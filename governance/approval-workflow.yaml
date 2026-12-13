@@ -1,0 +1,48 @@
+schema_version: "1.0.0"
+description: "Three-tier authority framework and human-in-the-loop approval gates."
+
+authority_tiers:
+  level_1_autonomous:
+    actor: chief_of_staff_and_specialists
+    actions:
+      - assign_tasks
+      - commission_research
+      - prioritize_routine_work
+      - update_category_a_memory
+      - prepare_drafts_and_va_specs
+      - run_qa_and_validation
+  level_2_execute_and_report:
+    actor: chief_of_staff
+    actions:
+      - reprioritize_approved_projects
+      - refine_internal_workflows_within_boundaries
+      - approve_category_b_memory_promotions
+      - reallocate_agent_workloads
+      - resolve_routine_blockers
+  level_3_prior_owner_approval:
+    actor: owner_only
+    gates:
+      - strategic_positioning_or_philosophy_changes
+      - significant_product_investment
+      - pricing_discounts_or_paid_spend
+      - live_listing_publish_or_edit
+      - external_public_communications
+      - new_paid_tools_or_architecture_changes
+      - material_educational_ip_compliance_or_brand_risks
+      - category_c_protected_memory_diffs
+
+owner_cadence:
+  weekly_executive_review: "20-30 min"
+  midweek_approval_review: "10-15 min"
+  daily_digest: "2-3 min (exceptions & urgent items only)"
+  monthly_strategic_review: "30-60 min"
+
+approval_packet_required_fields:
+  - decision_required
+  - business_justification_and_evidence
+  - available_alternatives
+  - recommended_option
+  - expected_commercial_benefit
+  - estimated_cost_and_effort
+  - key_risks_and_uncertainties
+  - consequences_of_delay

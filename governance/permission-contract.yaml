@@ -1,0 +1,54 @@
+schema_version: "1.0.0"
+description: "Centralized Google Drive & action permission contract for Phonics Planet Phase 1 agents."
+
+drive_layers:
+  "01 - Business Constitution":
+    chief_of_staff: [read, propose_diff]
+    specialists: [read]
+    owner: [read, write, approve]
+  "02 - Shared Business Knowledge":
+    chief_of_staff: [read, write, govern, approve_category_b]
+    specialists: [read, append_provisional, update_assigned_area]
+  "03 - Active Initiatives":
+    chief_of_staff: [read, write, prioritize, manage]
+    specialists: [read, update_assigned_initiative]
+  "04 - Episodic Memory":
+    chief_of_staff: [read, write, consolidate]
+    specialists: [read, append]
+  "05 - Decisions and Approvals":
+    chief_of_staff: [read, write_delegated_dec, manage_queue]
+    specialists: [read, submit_proposal]
+    owner: [approve_reserved_dec]
+  "06 - Performance and Learning":
+    chief_of_staff: [read, write, validate]
+    specialists: [read, record_observation]
+  "07 - Agent Working Memory":
+    chief_of_staff: [read, inspect]
+    specialists: [read_write_own_folder]
+  "08 - Research and Evidence":
+    chief_of_staff: [read, validate, consolidate]
+    specialists: [read, append_evidence]
+  "09 - Business Deliverables":
+    chief_of_staff: [read, review, coordinate_qa]
+    specialists: [read, create_update_assigned_drafts]
+  "10 - Governance":
+    chief_of_staff: [read, maintain_delegated]
+    specialists: [read]
+  "11 - Staging and Review":
+    chief_of_staff: [read, review, approve_category_b]
+    specialists: [read, create_proposal]
+    owner: [approve_category_c]
+  "99 - Archive":
+    chief_of_staff: [read, archive_controlled]
+    specialists: [read]
+    owner: [authorize_permanent_delete]
+
+prohibited_without_owner_approval:
+  - financial_expenditure
+  - pricing_or_discount_changes
+  - live_listing_publish_or_edit
+  - external_social_or_community_post
+  - protected_memory_modification
+  - permanent_file_deletion
+  - git_remote_push
+  - architecture_or_permission_expansion

@@ -1,0 +1,35 @@
+schema_version: "1.0.0"
+agent_id: agent-chief-of-staff
+
+authorized_tools:
+  google_drive:
+    permissions: [read, write_governed, propose_diff, archive_controlled]
+    scope: "Phonics Planet OS/"
+    restrictions:
+      - never_overwrite_constitution
+      - never_delete_material_files_without_owner_approval
+      - never_modify_sharing_permissions
+  google_docs:
+    permissions: [read, create, update_briefings_and_proposals]
+  google_sheets:
+    permissions: [read, update_registers]
+    restrictions:
+      - record_level_updates_only
+  github:
+    permissions: [read, local_branch_and_commit]
+    restrictions:
+      - never_push_to_remote_without_owner_approval
+      - never_commit_directly_to_main
+  subagent_orchestration:
+    permissions: [delegate_task, review_output, commission_educational_qa]
+    targets:
+      - agent-customer-intelligence
+      - agent-product-innovation
+      - agent-seo-marketplace
+      - agent-aeo-brand-authority
+      - agent-faceless-marketing
+
+prohibited_tools_or_actions:
+  - live_etsy_or_tpt_publishing
+  - paid_api_or_tool_expenditure
+  - external_social_posting
