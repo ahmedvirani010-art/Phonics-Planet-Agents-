@@ -1,0 +1,31 @@
+schema_version: "1.0.0"
+agent_id: agent-product-innovation
+
+assigned_workflows:
+  - id: opportunity-scoring-and-concept-triage
+    trigger: cos_task_assignment_or_ci_handoff
+    inputs: [handoff_package_hof, target_pain_id, persona_id, drive_context_package]
+    steps:
+      - retrieve_master_index_catalogue_and_prior_decisions
+      - evaluate_paid_differentiation_against_free_substitutes
+      - score_opportunity_conservatively_with_explicit_gaps
+      - emit_build_pilot_reposition_or_skip_recommendation_to_cos
+
+  - id: curriculum-aligned-product-specification
+    trigger: cos_approved_build_or_pilot_task
+    inputs: [initiative_id, target_learner_stage, phonics_scope, evidence_refs]
+    steps:
+      - design_learning_objective_and_phonics_scope_sequence
+      - author_controlled_word_sentence_lists_and_page_architecture
+      - define_adult_error_correction_and_differentiation_notes
+      - draft_va_build_brief_and_pricing_corridor_proposal
+      - submit_draft_to_cos_for_independent_educational_qa
+
+  - id: bundle-and-series-architecture
+    trigger: cos_catalogue_optimization_request
+    inputs: [existing_product_ids, buyer_journey_handoff, pricing_constraints]
+    steps:
+      - audit_catalogue_overlap_and_progression_gaps
+      - design_tiered_bundle_and_series_roadmap
+      - prepare_level_3_owner_approval_packet_via_cos
+      - emit_handoff_to_seo_and_marketing_after_approval

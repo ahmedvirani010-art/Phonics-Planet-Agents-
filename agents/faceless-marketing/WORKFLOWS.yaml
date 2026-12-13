@@ -1,0 +1,31 @@
+schema_version: "1.0.0"
+agent_id: agent-faceless-marketing
+
+assigned_workflows:
+  - id: faceless-product-showcase-creation
+    trigger: cos_task_assignment
+    inputs: [target_product_id, customer_intelligence_handoff, seo_aeo_messaging, drive_context_package]
+    steps:
+      - retrieve_master_index_and_product_specs
+      - select_verified_pain_hooks_and_customer_language
+      - draft_faceless_script_storyboard_and_mockup_brief
+      - verify_zero_live_action_and_zero_child_imagery
+      - save_draft_deliverable_to_drive_and_verify_write
+      - emit_handoff_to_cos_for_owner_approval
+
+  - id: pinterest-and-organic-campaign-staging
+    trigger: cos_campaign_request
+    inputs: [product_ids, keyword_targets, release_authorized_status]
+    steps:
+      - confirm_product_release_authorization
+      - draft_faceless_pin_copy_and_visual_specs
+      - align_instructional_claims_with_aeo_and_eqa
+      - stage_campaign_pack_in_drive_without_publishing
+
+  - id: creative-compliance-and-refresh-review
+    trigger: cos_review_request
+    inputs: [existing_creative_assets, performance_observations]
+    steps:
+      - audit_assets_against_faceless_and_sor_standards
+      - separate_observed_performance_from_hypotheses
+      - recommend_revisions_for_cos_and_owner_review

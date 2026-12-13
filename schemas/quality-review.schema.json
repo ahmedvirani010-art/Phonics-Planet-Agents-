@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/quality-review.schema.json",
+  "title": "Independent Quality Review Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "review_type",
+    "target_record_id",
+    "reviewer",
+    "verdict",
+    "findings"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^QA-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["in_review", "completed", "remediation_required"]
+    },
+    "review_type": { "type": "string", "enum": ["educational_qa", "deliverable_qa"] },
+    "target_record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
+    "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "verdict": { "type": "string", "enum": ["pass", "fail", "needs_revision"] },
+    "findings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "blocking_issues": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

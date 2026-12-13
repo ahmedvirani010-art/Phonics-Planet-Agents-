@@ -4,7 +4,7 @@ agent_id: agent-customer-intelligence
 assigned_workflows:
   - id: pain-and-evidence-investigation
     trigger: cos_task_assignment
-    inputs: [target_pain_or_persona_id, research_questions, existing_stage2_snapshot]
+    inputs: [target_pain_or_persona_id, research_questions, drive_context_package]
     steps:
       - retrieve_master_index_and_existing_records
       - check_duplicate_control_and_prior_crosswalks
@@ -15,7 +15,7 @@ assigned_workflows:
 
   - id: buyer-motivation-and-product-fit-verification
     trigger: cos_verification_request
-    priority_example: "Verify CP05 blending-card buyer motivation vs. free substitutes"
+    inputs: [target_pain_id, existing_product_ids]
     steps:
       - inspect_actual_order_or_review_evidence_if_available
       - compare_paid_value_against_free_substitutes

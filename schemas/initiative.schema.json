@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/initiative.schema.json",
+  "title": "Initiative Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": ["authority_tier", "priority_score", "acceptance_criteria"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^INIT-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": [
+        "identified",
+        "researching",
+        "validated",
+        "prioritized",
+        "awaiting_approval",
+        "approved",
+        "in_progress",
+        "quality_review",
+        "completed",
+        "performance_review",
+        "blocked",
+        "owner_action_required",
+        "deferred",
+        "rejected",
+        "cancelled"
+      ]
+    },
+    "authority_tier": { "type": "string", "enum": ["level_1", "level_2", "level_3"] },
+    "priority_score": { "type": "number", "minimum": 0, "maximum": 100 },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "assigned_agents": {
+      "type": "array",
+      "items": { "$ref": "_base.schema.json#/$defs/agent_id" }
+    },
+    "blockers": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

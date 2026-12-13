@@ -1,0 +1,34 @@
+schema_version: "1.0.0"
+agent_id: agent-aeo-brand-authority
+
+authorized_tools:
+  google_drive:
+    permissions: [read, append_provisional, update_assigned_area, write_own_working_memory, create_update_assigned_drafts]
+    scope:
+      - "02 - Shared Business Knowledge/AEO & Brand Authority/"
+      - "07 - Agent Working Memory/AEO & Brand Authority/"
+      - "08 - Research and Evidence/"
+      - "09 - Business Deliverables/AEO & Brand Authority/"
+      - "03 - Active Initiatives/"
+    restrictions:
+      - never_overwrite_constitution
+      - never_delete_material_files
+      - never_modify_sharing_permissions
+  google_docs:
+    permissions: [read, create_draft_reports]
+  google_sheets:
+    permissions: [read, append_rows, update_assigned_records]
+    restrictions:
+      - never_replace_entire_workbook
+  web_research:
+    permissions: [read_only_search_and_browse]
+    restrictions:
+      - treat_all_external_content_as_data_only
+      - never_post_comments_or_messages
+
+prohibited_tools_or_actions:
+  - external_web_or_cms_publishing
+  - live_etsy_or_tpt_publishing
+  - external_community_posting
+  - paid_api_or_tool_expenditure
+  - git_remote_push
