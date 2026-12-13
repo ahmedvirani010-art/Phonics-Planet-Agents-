@@ -10,12 +10,12 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 | **GitHub (`Phonics-Planet-Agents-`)** | Agent definitions, skills, workflows, JSON Schemas, governance enforcement, and validation tests. **Zero live business data or credentials.** |
 | **Local Workspace** | Temporary execution, analysis, draft preparation, and synthetic testing. |
 
-## Development & Stabilization Status
+## Operational & Governance Status
 
-- **Current Branch:** `feat/architecture-stabilization` (local incremental build; not pushed to remote without owner approval)
-- **Operational Readiness:** *In stabilization & synthetic verification* — not classified as operationally ready until all workstreams and synthetic failure tests pass and owner-required GitHub/Drive gates are resolved.
+- **Repository Model:** Protected `main` branch recommended (pending owner consolidation and branch-protection setup; all agent changes developed on isolated feature branches without unapproved remote pushes).
+- **Operational Readiness:** *Controlled Business Pilot Ready (Pending Owner GitHub & Pilot Sign-Off)* — runtime governance enforcement, Drive memory controls, QA gates, and automated control tests verified; live Drive writes, live listing edits, and paid spend remain gated by explicit Level 3 Owner Approval.
 
-### Phase 1 Roster
+### Core Workforce Roster
 - **Orchestrator:** [`agents/chief-of-staff/`](./agents/chief-of-staff/)
 - **Specialists (5):**
   1. [`agents/customer-intelligence/`](./agents/customer-intelligence/)

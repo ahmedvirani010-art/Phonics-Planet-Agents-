@@ -38,6 +38,23 @@
       "enum": ["owner", "agent-chief-of-staff"]
     },
     "expires_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "authorized_action": { "type": "string", "minLength": 1 },
+    "approval_stage": {
+      "type": "string",
+      "enum": [
+        "draft_approval",
+        "production_investment_approval",
+        "publishing_approval"
+      ]
+    },
+    "target_content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "single_use": {
+      "type": "boolean",
+      "default": true
+    },
     "conditions": {
       "type": "array",
       "items": { "type": "string" }

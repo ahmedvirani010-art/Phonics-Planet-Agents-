@@ -16,8 +16,19 @@
       "type": "string",
       "enum": ["in_review", "completed", "remediation_required"]
     },
-    "review_type": { "type": "string", "enum": ["educational_qa", "deliverable_qa"] },
+    "review_type": { "type": "string", "enum": ["educational_qa", "deliverable_qa", "gtm_claim_qa"] },
     "target_record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
+    "target_record_version": { "type": "integer", "minimum": 1 },
+    "target_content_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "reviewed_stage": {
+      "type": "string",
+      "enum": [
+        "product_specification",
+        "seo_assessment",
+        "aeo_assessment",
+        "marketing_preparation"
+      ]
+    },
     "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
     "verdict": { "type": "string", "enum": ["pass", "fail", "needs_revision"] },
     "findings": {
@@ -25,6 +36,10 @@
       "items": { "type": "string" }
     },
     "blocking_issues": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "introduced_claims": {
       "type": "array",
       "items": { "type": "string" }
     }

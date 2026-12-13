@@ -29,6 +29,16 @@ INITIATIVE_TRANSITIONS: dict[str, set[str]] = {
     "cancelled": set(),
 }
 
+TASK_TRANSITIONS: dict[str, set[str]] = {
+    "pending": {"in_progress", "blocked", "owner_action_required", "cancelled"},
+    "in_progress": {"quality_review", "blocked", "owner_action_required", "cancelled"},
+    "quality_review": {"completed", "in_progress", "blocked", "owner_action_required"},
+    "completed": set(),
+    "blocked": {"pending", "in_progress", "quality_review", "cancelled"},
+    "owner_action_required": {"pending", "in_progress", "cancelled"},
+    "cancelled": set(),
+}
+
 
 def _build_registry(schemas_dir: Path = SCHEMAS_DIR) -> Registry:
     resources = []
@@ -52,12 +62,19 @@ def validate_record(record: dict[str, Any], schema_name: str, schemas_dir: Path 
     validator.validate(record)
 
 
-def validate_lifecycle_transition(current_status: str, next_status: str) -> None:
-    """Enforce permitted Initiative lifecycle transitions."""
-    if current_status not in INITIATIVE_TRANSITIONS:
-        raise ValueError(f"Unknown current status: {current_status}")
-    allowed = INITIATIVE_TRANSITIONS[current_status]
+def validate_lifecycle_transition(
+    current_status: str,
+    next_status: str,
+    record_type: str = "initiative",
+) -> None:
+    """Enforce permitted lifecycle transitions for Initiative or Task records."""
+    transitions = INITIATIVE_TRANSITIONS if record_type == "initiative" else TASK_TRANSITIONS
+    if current_status not in transitions:
+        raise ValueError(f"Unknown current {record_type} status: {current_status}")
+    allowed = transitions[current_status]
     if next_status not in allowed:
         raise ValueError(
-            f"Invalid lifecycle transition '{current_status}' -> '{next_status}'. Allowed: {sorted(allowed)}"
+            f"Invalid {record_type} lifecycle transition '{current_status}' -> '{next_status}'. "
+            f"Allowed: {sorted(allowed)}"
         )
+

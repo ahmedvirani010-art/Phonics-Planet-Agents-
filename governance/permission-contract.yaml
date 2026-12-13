@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-description: "Centralized Google Drive & action permission contract for Phonics Planet Phase 1 agents."
+description: "Centralized Google Drive & action permission contract for Phonics Planet agents."
 
 drive_layers:
   "01 - Business Constitution":

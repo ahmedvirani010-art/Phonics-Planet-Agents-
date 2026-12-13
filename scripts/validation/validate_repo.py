@@ -95,6 +95,31 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
             if pat.search(content):
                 errors.append(f"Potential secret detected in {file_path}")
 
+    # Cross-validate agent registration and Drive scopes against permission-contract.yaml
+    contract_path = root / "governance" / "permission-contract.yaml"
+    if contract_path.exists() and agents_dir.exists():
+        from scripts.governance.enforcer import AGENT_ACTION_ALLOWLIST
+
+        contract = yaml.safe_load(contract_path.read_text(encoding="utf-8")) or {}
+        valid_layers = set((contract.get("drive_layers") or {}).keys())
+        for agent_dir in sorted(p for p in agents_dir.iterdir() if p.is_dir()):
+            id_path = agent_dir / "IDENTITY.md"
+            tools_path = agent_dir / "TOOLS.yaml"
+            if id_path.exists():
+                fm = extract_frontmatter(id_path)
+                aid = fm.get("id")
+                if aid not in AGENT_ACTION_ALLOWLIST:
+                    errors.append(f"Agent {aid} in {id_path} missing from enforcer.AGENT_ACTION_ALLOWLIST")
+            if tools_path.exists():
+                tools_cfg = yaml.safe_load(tools_path.read_text(encoding="utf-8")) or {}
+                scope = tools_cfg.get("authorized_tools", {}).get("google_drive", {}).get("scope", [])
+                if isinstance(scope, str):
+                    scope = [] if scope == "Phonics Planet OS/" else [scope]
+                for s in scope:
+                    top_layer = s.strip("/").split("/")[0]
+                    if top_layer not in valid_layers:
+                        errors.append(f"{tools_path} Drive scope '{s}' references unknown layer '{top_layer}'")
+
     return errors
 
 

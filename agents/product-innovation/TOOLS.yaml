@@ -5,7 +5,7 @@ authorized_tools:
   google_drive:
     permissions: [read, append_provisional, update_assigned_area, create_update_assigned_drafts, write_own_working_memory]
     scope:
-      - "02 - Shared Business Knowledge/Product Innovation/"
+      - "02 - Shared Business Knowledge/Product Intelligence/"
       - "03 - Active Initiatives/"
       - "07 - Agent Working Memory/Product Innovation/"
       - "09 - Business Deliverables/Product Specifications/"

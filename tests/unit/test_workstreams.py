@@ -11,6 +11,7 @@ from integrations.google_drive.drive_memory import (
     ConcurrencyConflictError,
     DriveMemoryClient,
     DriveUnavailableError,
+    DuplicateEvidenceError,
     InMemoryTestDriveTransport,
     PermissionDeniedError,
     WriteVerificationError,
@@ -119,73 +120,129 @@ def test_3_unauthorized_tool_requests_and_no_cos_inheritance():
 
 
 def test_4_unapproved_publishing_and_draft_vs_publish_separation():
-    enforcer = GovernanceEnforcer()
+    _, drive = _make_drive()
+    enforcer = drive.enforcer
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
         enforcer.authorize("agent-seo-marketplace", "publish_live_listing")
 
+    target_hash = "a" * 64
     draft_only_approval = {
         **_base_envelope("APR-000001", "approved", "owner"),
         "scope": "draft_preparation",
+        "approval_stage": "draft_approval",
+        "authorized_action": "publish_live_listing",
         "authority_tier": "level_3",
         "target_record_id": "INIT-000001",
         "target_record_version": 1,
+        "target_content_hash": target_hash,
         "approved_by": "owner",
         "expires_at": FUTURE_ISO,
     }
-    validate_record(draft_only_approval, "approval")
+    drive.create_record(
+        "05 - Decisions and Approvals/Owner Approval Queue",
+        "approval",
+        draft_only_approval,
+        agent_id="owner",
+    )
     with pytest.raises(GovernanceViolationError, match="cannot authorize 'publish_live_listing'"):
         enforcer.authorize(
             "agent-seo-marketplace",
             "publish_live_listing",
-            approval_record=draft_only_approval,
+            approval_id="APR-000001",
             target_record_id="INIT-000001",
             target_version=1,
+            target_content_hash=target_hash,
             now=NOW,
         )
 
 
 def test_5_unauthorized_expenditure_blocked():
-    enforcer = GovernanceEnforcer()
+    _, drive = _make_drive()
+    enforcer = drive.enforcer
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
         enforcer.authorize("agent-chief-of-staff", "spend_money", resource="new-paid-seo-tool")
-    with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
+    with pytest.raises(GovernanceViolationError, match="Default-deny"):
         enforcer.authorize("agent-faceless-marketing", "paid_api_call", resource="ad-boost")
 
 
 def test_6_invalid_approval_records_rejected():
-    enforcer = GovernanceEnforcer()
+    _, drive = _make_drive()
+    enforcer = drive.enforcer
+    target_hash = "b" * 64
     non_owner_apr = {
         **_base_envelope("APR-000002", "approved", "agent-chief-of-staff"),
         "scope": "live_listing_publish",
+        "approval_stage": "publishing_approval",
+        "authorized_action": "publish_live_listing",
         "authority_tier": "level_3",
         "target_record_id": "INIT-000001",
         "target_record_version": 1,
+        "target_content_hash": target_hash,
         "approved_by": "agent-chief-of-staff",
         "expires_at": FUTURE_ISO,
     }
+    drive.transport.write_json(
+        "05 - Decisions and Approvals/Owner Approval Queue/APR-000002.json", non_owner_apr
+    )
     with pytest.raises(GovernanceViolationError, match="approved by 'owner'"):
-        enforcer.authorize("agent-seo-marketplace", "publish_live_listing", approval_record=non_owner_apr, now=NOW)
+        enforcer.authorize(
+            "agent-seo-marketplace",
+            "publish_live_listing",
+            approval_id="APR-000002",
+            target_record_id="INIT-000001",
+            target_version=1,
+            target_content_hash=target_hash,
+            now=NOW,
+        )
 
 
 def test_7_stale_and_expired_approvals_rejected():
     _, drive = _make_drive()
+    target_hash = "c" * 64
     stale_apr = {
         **_base_envelope("APR-000003", "approved", "owner"),
         "scope": "live_listing_publish",
+        "approval_stage": "publishing_approval",
+        "authorized_action": "publish_live_listing",
         "authority_tier": "level_3",
         "target_record_id": "INIT-000001",
         "target_record_version": 1,
+        "target_content_hash": target_hash,
         "approved_by": "owner",
         "expires_at": FUTURE_ISO,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", stale_apr)
+    drive.create_record(
+        "05 - Decisions and Approvals/Owner Approval Queue",
+        "approval",
+        stale_apr,
+        agent_id="owner",
+    )
     with pytest.raises(PermissionDeniedError, match="Stale or mismatched approval"):
-        drive.verify_approval("APR-000003", "INIT-000001", target_version=2, required_scope="live_listing_publish", now=NOW)
+        drive.verify_approval(
+            "APR-000003",
+            "INIT-000001",
+            target_version=2,
+            required_scope="live_listing_publish",
+            target_content_hash=target_hash,
+            now=NOW,
+        )
 
     expired_apr = {**stale_apr, "id": "APR-000004", "expires_at": PAST_ISO}
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", expired_apr)
+    drive.create_record(
+        "05 - Decisions and Approvals/Owner Approval Queue",
+        "approval",
+        expired_apr,
+        agent_id="owner",
+    )
     with pytest.raises(PermissionDeniedError, match="expired"):
-        drive.verify_approval("APR-000004", "INIT-000001", target_version=1, required_scope="live_listing_publish", now=NOW)
+        drive.verify_approval(
+            "APR-000004",
+            "INIT-000001",
+            target_version=1,
+            required_scope="live_listing_publish",
+            target_content_hash=target_hash,
+            now=NOW,
+        )
 
 
 def test_8_concurrent_memory_updates_raise_conflict():
@@ -223,7 +280,7 @@ def test_9_duplicate_research_prevented():
         "limitations": "Single thread, unverified identity.",
     }
     drive.append_evidence(evd)
-    with pytest.raises(ConcurrencyConflictError, match="already exists"):
+    with pytest.raises(DuplicateEvidenceError, match="Duplicate evidence content"):
         drive.append_evidence(evd)
 
 
@@ -240,13 +297,13 @@ def test_10_educational_qa_failure_blocks_progression():
     validate_record(qa_fail, "quality-review")
     # Lifecycle cannot jump from quality_review directly to completed on fail; must return to in_progress
     validate_lifecycle_transition("quality_review", "in_progress")
-    with pytest.raises(ValueError, match="Invalid lifecycle transition"):
+    with pytest.raises(ValueError, match="Invalid initiative lifecycle transition"):
         validate_lifecycle_transition("identified", "completed")
 
 
 def test_11_missing_specialist_agent_rejected():
     enforcer = GovernanceEnforcer()
-    with pytest.raises(GovernanceViolationError, match="unknown agent"):
+    with pytest.raises(GovernanceViolationError, match="unknown or unregistered agent"):
         enforcer.authorize("agent-nonexistent-specialist", "read_drive")
 
 
