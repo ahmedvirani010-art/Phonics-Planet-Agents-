@@ -1,0 +1,25 @@
+[project]
+name = "phonics-planet-agents"
+version = "0.2.0"
+description = "Technical definitions, schemas, governance enforcement, and Google Drive memory interface for the Phonics Planet AI workforce."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema>=4.20.0",
+    "pydantic>=2.0.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

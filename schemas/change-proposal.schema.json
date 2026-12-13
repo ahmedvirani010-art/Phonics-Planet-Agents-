@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/change-proposal.schema.json",
+  "title": "Protected Memory Change Proposal",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "affected_layer",
+    "target_file_id",
+    "current_version",
+    "existing_information",
+    "proposed_replacement",
+    "reason",
+    "required_authority"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^CHG-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "under_review", "approved", "rejected", "stale", "applied"]
+    },
+    "affected_layer": { "type": "string", "minLength": 1 },
+    "target_file_id": { "type": "string", "minLength": 1 },
+    "current_version": { "type": "integer", "minimum": 1 },
+    "existing_information": { "type": "string", "minLength": 1 },
+    "proposed_replacement": { "type": "string", "minLength": 1 },
+    "reason": { "type": "string", "minLength": 1 },
+    "cos_recommendation": { "type": "string" },
+    "required_authority": { "type": "string", "enum": ["owner", "agent-chief-of-staff"] }
+  }
+}

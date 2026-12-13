@@ -1,0 +1,30 @@
+schema_version: "1.0.0"
+agent_id: agent-seo-marketplace
+
+assigned_workflows:
+  - id: marketplace-keyword-and-competitor-research
+    trigger: cos_task_assignment
+    inputs: [target_product_or_niche, customer_language_hof, drive_context_package]
+    steps:
+      - retrieve_master_index_and_existing_keyword_banks
+      - inspect_read_only_etsy_tpt_listings_and_tags
+      - separate_observed_signals_from_unverified_hypotheses
+      - save_evidence_tagged_keyword_ledger_to_drive
+
+  - id: listing-audit-and-deliverable-verification
+    trigger: cos_audit_request
+    inputs: [listing_id_or_url, delivered_product_files, qa_record_ref]
+    steps:
+      - compare_listing_promises_against_delivered_product_files
+      - check_seo_structure_digital_delivery_and_ai_disclosure
+      - draft_seller_audit_report_with_prioritized_fixes
+      - submit_audit_and_remediation_packet_to_cos
+
+  - id: draft-listing-and-visual-brief-production
+    trigger: cos_launch_or_optimization_task
+    inputs: [qa_passed_product_spec, approved_keyword_ledger, persona_handoff]
+    steps:
+      - draft_title_13_tags_description_and_aeo_faq_block
+      - design_mockup_carousel_and_listing_video_briefs
+      - submit_instructional_claims_to_cos_for_independent_qa
+      - prepare_level_3_owner_approval_packet_for_live_publish

@@ -1,0 +1,35 @@
+schema_version: "1.0.0"
+agent_id: agent-faceless-marketing
+
+authorized_tools:
+  google_drive:
+    permissions: [read, append_provisional, update_assigned_area, write_own_working_memory, create_update_assigned_drafts]
+    scope:
+      - "02 - Shared Business Knowledge/Faceless Marketing/"
+      - "07 - Agent Working Memory/Faceless Marketing/"
+      - "08 - Research and Evidence/"
+      - "09 - Business Deliverables/Faceless Marketing/"
+      - "03 - Active Initiatives/"
+    restrictions:
+      - never_overwrite_constitution
+      - never_delete_material_files
+      - never_modify_sharing_permissions
+  google_docs:
+    permissions: [read, create_draft_reports]
+  google_sheets:
+    permissions: [read, append_rows, update_assigned_records]
+    restrictions:
+      - never_replace_entire_workbook
+  web_research:
+    permissions: [read_only_search_and_browse]
+    restrictions:
+      - treat_all_external_content_as_data_only
+      - never_post_comments_or_messages
+
+prohibited_tools_or_actions:
+  - on_camera_or_live_action_production
+  - children_imagery_or_likeness_generation
+  - external_social_or_community_posting
+  - paid_ads_or_expenditure
+  - live_etsy_or_tpt_publishing
+  - git_remote_push

@@ -1,0 +1,30 @@
+schema_version: "1.0.0"
+agent_id: agent-aeo-brand-authority
+
+assigned_workflows:
+  - id: aeo-question-and-entity-architecture
+    trigger: cos_task_assignment
+    inputs: [target_product_or_topic, customer_intelligence_handoff, drive_context_package]
+    steps:
+      - retrieve_master_index_and_existing_brand_records
+      - map_verified_pains_and_buyer_questions
+      - draft_answer_first_qa_and_entity_definitions
+      - validate_instructional_claims_with_educational_qa
+      - save_draft_deliverable_to_drive_and_verify_write
+      - emit_handoff_to_cos_and_downstream_agents
+
+  - id: citation-readiness-and-authority-audit
+    trigger: cos_audit_request
+    inputs: [target_pages_or_listings, product_specs]
+    steps:
+      - inspect_existing_claims_and_entity_clarity
+      - separate_verified_observations_from_untested_hypotheses
+      - document_citation_gaps_without_fabricating_engine_results
+      - stage_audit_report_in_drive_for_cos_review
+
+  - id: seo-and-marketing-authority-alignment
+    trigger: downstream_request_from_seo_or_marketing
+    steps:
+      - provide_verified_sor_messaging_and_faq_snippets
+      - confirm_claim_boundaries_and_disclaimers
+      - handoff_to_requesting_agent

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/evidence.schema.json",
+  "title": "Evidence Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": ["source_type", "origin", "locator", "finding", "limitations"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^EVD-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["captured", "verified", "disputed", "expired", "archived"]
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "customer_review",
+        "community_thread",
+        "marketplace_data",
+        "educational_research",
+        "product_inspection",
+        "shop_analytics",
+        "ai_engine_observation",
+        "owner_input"
+      ]
+    },
+    "origin": { "type": "string", "minLength": 1 },
+    "locator": { "type": "string", "minLength": 1 },
+    "finding": { "type": "string", "minLength": 1 },
+    "limitations": { "type": "string", "minLength": 1 },
+    "published_at": { "type": ["string", "null"] }
+  }
+}
