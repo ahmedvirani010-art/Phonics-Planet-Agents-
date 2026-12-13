@@ -1,0 +1,31 @@
+schema_version: "1.0.0"
+agent_id: agent-customer-intelligence
+
+assigned_workflows:
+  - id: pain-and-evidence-investigation
+    trigger: cos_task_assignment
+    inputs: [target_pain_or_persona_id, research_questions, existing_stage2_snapshot]
+    steps:
+      - retrieve_master_index_and_existing_records
+      - check_duplicate_control_and_prior_crosswalks
+      - gather_and_tag_new_evidence_with_limitations
+      - record_contrary_evidence_and_free_substitutes
+      - update_provisional_registers_in_drive
+      - emit_handoff_to_cos_and_downstream_agents
+
+  - id: buyer-motivation-and-product-fit-verification
+    trigger: cos_verification_request
+    priority_example: "Verify CP05 blending-card buyer motivation vs. free substitutes"
+    steps:
+      - inspect_actual_order_or_review_evidence_if_available
+      - compare_paid_value_against_free_substitutes
+      - document_reversal_conditions
+      - deliver_verification_memo_to_cos
+
+  - id: persona-language-and-question-extraction
+    trigger: downstream_request_from_seo_aeo_or_marketing
+    steps:
+      - extract_verified_customer_language_with_use_limits
+      - map_persona_intent_and_inferred_questions
+      - flag_untested_hypotheses_separately_from_observed_terms
+      - handoff_to_requesting_agent
