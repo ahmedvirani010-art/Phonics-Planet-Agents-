@@ -1,52 +1,34 @@
-"""Repository-wide validation for YAML configs, agent frontmatter, schemas, and secret leaks."""
+"""Repository-wide validation for YAML configs, agents, workflows, schemas, and secret leaks."""
 
 from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-REQUIRED_AGENT_FILES = [
-    "IDENTITY.md",
-    "SOUL.md",
-    "AGENTS.md",
-    "RESPONSIBILITIES.md",
-    "MEMORY.md",
-    "TOOLS.yaml",
-    "WORKFLOWS.yaml",
-    "EVALUATION.md",
-    "README.md",
-]
-REQUIRED_FRONTMATTER_KEYS = {
-    "id",
-    "name",
-    "version",
-    "status",
-    "reports_to",
-    "department",
-    "phase",
-    "authority_level",
-    "memory_provider",
-}
-SECRET_PATTERNS = [
+if str(Path(__file__).resolve().parents[2]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from core.agent_registry import AgentRegistry, parse_frontmatter
+from core.config import REPO_ROOT
+from core.exceptions import RegistryError, WorkflowError
+from core.workflow_engine import WorkflowEngine
+from services.validation_service import ValidationService
+
+SECRET_PATTERNS = (
     re.compile(r"AIza[0-9A-Za-z\-_]{35}"),
     re.compile(r"ghp_[0-9A-Za-z]{36}"),
     re.compile(r"sk-[0-9A-Za-z]{20,}"),
     re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-]
+)
 
 
 def extract_frontmatter(md_path: Path) -> dict:
-    text = md_path.read_text(encoding="utf-8")
-    if not text.startswith("---\n"):
-        raise ValueError(f"{md_path} missing YAML frontmatter")
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        raise ValueError(f"{md_path} has unterminated YAML frontmatter")
-    return yaml.safe_load(text[4:end]) or {}
+    """Backward-compatible helper delegating to core.agent_registry.parse_frontmatter."""
+    return parse_frontmatter(md_path)
 
 
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:
@@ -57,35 +39,41 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
             continue
         try:
             yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
-        except Exception as exc:
+        except (OSError, yaml.YAMLError) as exc:
             errors.append(f"Invalid YAML {yaml_path}: {exc}")
 
-    for json_path in sorted((root / "schemas").glob("*.schema.json")):
-        try:
-            json.loads(json_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            errors.append(f"Invalid JSON Schema {json_path}: {exc}")
+    schemas_dir = root / "schemas"
+    if schemas_dir.is_dir():
+        for json_path in sorted(schemas_dir.glob("*.schema.json")):
+            try:
+                json.loads(json_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                errors.append(f"Invalid JSON Schema {json_path}: {exc}")
+        if not errors:
+            errors.extend(ValidationService(schemas_dir=schemas_dir).validate_all_schemas())
 
     agents_dir = root / "agents"
-    if agents_dir.exists():
-        for agent_dir in sorted(p for p in agents_dir.iterdir() if p.is_dir()):
-            for req in REQUIRED_AGENT_FILES:
-                if not (agent_dir / req).exists():
-                    errors.append(f"Agent {agent_dir.name} missing {req}")
-            id_path = agent_dir / "IDENTITY.md"
-            if id_path.exists():
-                try:
-                    fm = extract_frontmatter(id_path)
-                    missing = REQUIRED_FRONTMATTER_KEYS - set(fm.keys())
-                    if missing:
-                        errors.append(f"{id_path} missing frontmatter keys: {sorted(missing)}")
-                except Exception as exc:
-                    errors.append(str(exc))
+    registry: AgentRegistry | None = None
+    if agents_dir.is_dir():
+        try:
+            registry = AgentRegistry.from_directory(agents_dir)
+        except RegistryError as exc:
+            errors.append(str(exc))
+
+    pipeline_path = root / "workflows" / "end-to-end-product-pipeline.yaml"
+    if pipeline_path.is_file() and registry is not None:
+        try:
+            WorkflowEngine(registry=registry).load_and_validate(pipeline_path)
+        except WorkflowError as exc:
+            errors.append(str(exc))
 
     for file_path in sorted(root.rglob("*")):
         if not file_path.is_file():
             continue
-        if any(part in {".git", ".venv", "__pycache__", "node_modules"} for part in file_path.parts):
+        if any(
+            part in {".git", ".venv", "__pycache__", "node_modules"}
+            for part in file_path.parts
+        ):
             continue
         try:
             content = file_path.read_text(encoding="utf-8")
