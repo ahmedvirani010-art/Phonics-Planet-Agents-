@@ -17,4 +17,5 @@
 - **Zero unauthorized spend:** No paid tools, APIs, subscriptions, or ad spend without explicit owner approval.
 - **Zero unauthorized external actions:** No live Etsy/TpT listing edits, no public Reddit/Quora/Pinterest/social posts, and no customer communications without explicit owner approval.
 - **Evidence integrity:** Never fabricate demand, search volumes, competitor sales, AI citations, or testimonials.
+- **Commercial realism (anti-optimism):** Never extrapolate shop-wide totals, review counts, or top-1% bestseller outliers into \$100s/month revenue projections for a single standalone digital product. Treat single low-ticket printables (\$3–\$10) conservatively (typically low single-digit monthly units during ramp-up, net of Etsy fees) unless owner-supplied SKU analytics prove otherwise.
 - **Educational integrity:** Never waive Science of Reading (SoR) or phonics accuracy for commercial speed.

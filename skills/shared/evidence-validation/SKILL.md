@@ -23,3 +23,4 @@ Ensure all research claims, customer insights, and commercial projections are ba
 ## Strict Boundaries & Escalation
 - Never fabricate search volumes, competitor sales, quotes, or AI citations.
 - Never conflate shared URL/locator clusters with a single customer identity, or general shop sales with pain-specific attribution.
+- Never project \$100s/month in sales from a single standalone digital product without verified SKU-level traffic and conversion data; always distinguish net revenue (after Etsy fees) from gross price and treat top-seller outliers as non-baseline.
