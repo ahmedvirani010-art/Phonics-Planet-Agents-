@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/approval.schema.json",
+  "title": "Approval Record",
+  "required": [
+    "scope",
+    "authority_tier",
+    "target_record_id",
+    "target_record_version",
+    "approved_by",
+    "expires_at"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^APR-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "approved", "rejected", "expired", "revoked", "superseded"]
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "draft_preparation",
+        "product_investment",
+        "pricing_or_discount",
+        "live_listing_publish",
+        "external_communication",
+        "expenditure",
+        "protected_memory_change",
+        "system_architecture_change"
+      ]
+    },
+    "authority_tier": { "type": "string", "enum": ["level_2", "level_3"] },
+    "target_record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
+    "target_record_version": { "type": "integer", "minimum": 1 },
+    "approved_by": {
+      "type": "string",
+      "enum": ["owner", "agent-chief-of-staff"]
+    },
+    "expires_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "authorized_action": { "type": "string", "minLength": 1 },
+    "approval_stage": {
+      "type": "string",
+      "enum": [
+        "draft_approval",
+        "production_investment_approval",
+        "publishing_approval"
+      ]
+    },
+    "target_content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "single_use": {
+      "type": "boolean",
+      "default": true
+    },
+    "conditions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "action_payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "allOf": [
+    { "$ref": "_base.schema.json#/$defs/record_envelope" },
+    {
+      "if": {
+        "properties": { "authority_tier": { "const": "level_3" } },
+        "required": ["authority_tier"]
+      },
+      "then": {
+        "required": ["authorized_action", "approval_stage", "target_content_hash"]
+      }
+    }
+  ]
+}

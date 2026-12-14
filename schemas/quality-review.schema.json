@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/quality-review.schema.json",
+  "title": "Independent Quality Review Record",
+  "required": [
+    "review_type",
+    "target_record_id",
+    "reviewer",
+    "verdict",
+    "findings"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^QA-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["in_review", "completed", "remediation_required"]
+    },
+    "review_type": { "type": "string", "enum": ["educational_qa", "deliverable_qa", "gtm_claim_qa"] },
+    "target_record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
+    "target_record_version": { "type": "integer", "minimum": 1 },
+    "target_content_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "reviewed_stage": {
+      "type": "string",
+      "enum": [
+        "product_specification",
+        "seo_assessment",
+        "aeo_assessment",
+        "marketing_preparation"
+      ]
+    },
+    "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "verdict": { "type": "string", "enum": ["pass", "fail", "needs_revision"] },
+    "findings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "blocking_issues": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "introduced_claims": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "allOf": [
+    { "$ref": "_base.schema.json#/$defs/record_envelope" },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "pass" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "blocking_issues": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review_type": { "enum": ["educational_qa", "gtm_claim_qa"] }
+        },
+        "required": ["review_type"]
+      },
+      "then": {
+        "required": ["target_record_version", "target_content_hash"]
+      }
+    }
+  ]
+}

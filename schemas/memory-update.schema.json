@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/memory-update.schema.json",
+  "title": "Memory Update Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "update_category",
+    "target_layer",
+    "target_record_id",
+    "expected_version",
+    "operation",
+    "write_verified"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^MEM-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "verified", "failed", "conflict", "rolled_back"]
+    },
+    "update_category": { "type": "string", "enum": ["A", "B", "C"] },
+    "target_layer": { "type": "string", "minLength": 1 },
+    "target_record_id": { "type": "string", "minLength": 1 },
+    "expected_version": { "type": "integer", "minimum": 0 },
+    "operation": { "type": "string", "enum": ["create", "update", "append", "archive"] },
+    "write_verified": { "type": "boolean" },
+    "approval_ref": {
+      "type": ["string", "null"],
+      "pattern": "^APR-[0-9]{6}$"
+    }
+  }
+}
