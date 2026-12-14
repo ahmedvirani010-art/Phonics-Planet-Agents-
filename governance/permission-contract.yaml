@@ -2,6 +2,10 @@ schema_version: "1.0.0"
 description: "Centralized Google Drive & action permission contract for Phonics Planet agents."
 
 drive_layers:
+  "00 - Master Index and Context":
+    chief_of_staff: [read, maintain_index_and_id_register]
+    specialists: [read]
+    owner: [read, write, approve]
   "01 - Business Constitution":
     chief_of_staff: [read, propose_diff]
     specialists: [read]

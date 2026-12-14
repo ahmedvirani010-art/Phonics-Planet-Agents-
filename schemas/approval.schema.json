@@ -2,7 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://phonicsplanet.local/schemas/approval.schema.json",
   "title": "Approval Record",
-  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
   "required": [
     "scope",
     "authority_tier",
@@ -58,6 +57,22 @@
     "conditions": {
       "type": "array",
       "items": { "type": "string" }
+    },
+    "action_payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
-  }
+  },
+  "allOf": [
+    { "$ref": "_base.schema.json#/$defs/record_envelope" },
+    {
+      "if": {
+        "properties": { "authority_tier": { "const": "level_3" } },
+        "required": ["authority_tier"]
+      },
+      "then": {
+        "required": ["authorized_action", "approval_stage", "target_content_hash"]
+      }
+    }
+  ]
 }

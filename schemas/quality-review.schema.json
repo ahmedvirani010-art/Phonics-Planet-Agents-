@@ -2,7 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://phonicsplanet.local/schemas/quality-review.schema.json",
   "title": "Independent Quality Review Record",
-  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
   "required": [
     "review_type",
     "target_record_id",
@@ -43,5 +42,33 @@
       "type": "array",
       "items": { "type": "string" }
     }
-  }
+  },
+  "allOf": [
+    { "$ref": "_base.schema.json#/$defs/record_envelope" },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "pass" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "blocking_issues": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review_type": { "enum": ["educational_qa", "gtm_claim_qa"] }
+        },
+        "required": ["review_type"]
+      },
+      "then": {
+        "required": ["target_record_version", "target_content_hash"]
+      }
+    }
+  ]
 }

@@ -60,6 +60,11 @@ def validate_record(record: dict[str, Any], schema_name: str, schemas_dir: Path 
     registry = _build_registry(schemas_dir)
     validator = Draft202012Validator(schema, registry=registry)
     validator.validate(record)
+    if schema_name == "quality-review":
+        if record.get("verdict") == "pass" and (record.get("blocking_issues") or []):
+            raise ValueError(
+                "QA pass record rejected: verdict='pass' cannot contain unresolved blocking_issues"
+            )
 
 
 def validate_lifecycle_transition(

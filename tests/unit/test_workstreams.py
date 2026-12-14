@@ -20,6 +20,7 @@ from scripts.governance.enforcer import (
     GovernanceEnforcer,
     GovernanceViolationError,
     PromptInjectionDetectedError,
+    canonical_content_hash,
 )
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
 from scripts.validation.validate_repo import validate_repository
@@ -64,15 +65,23 @@ def _make_drive() -> tuple[InMemoryTestDriveTransport, DriveMemoryClient]:
     return transport, DriveMemoryClient(transport)
 
 
+def _p(drive: DriveMemoryClient, agent_id: str, **kwargs):
+    return drive.enforcer.auth_authority.issue_principal(agent_id, **kwargs)
+
+
 def test_1_successful_agent_handoff_and_schema_validation():
     _, drive = _make_drive()
+    cos = _p(drive, "agent-chief-of-staff")
+    ci = _p(drive, "agent-customer-intelligence", assigned_initiatives={"INIT-000001"})
+    pi = _p(drive, "agent-product-innovation", assigned_initiatives={"INIT-000001"})
+
     init = {
         **_base_envelope("INIT-000001", "researching", "agent-chief-of-staff"),
         "authority_tier": "level_2",
         "priority_score": 82,
         "acceptance_criteria": ["Verified buyer motivation"],
     }
-    res_init = drive.create_record("03 - Active Initiatives", "initiative", init)
+    res_init = drive.create_record("03 - Active Initiatives", "initiative", init, principal=cos)
     assert res_init.verified is True
 
     handoff = {
@@ -87,14 +96,15 @@ def test_1_successful_agent_handoff_and_schema_validation():
         "reversal_condition": "Free substitutes satisfy >80% of cases",
         "exit_test": "Product spec addresses blending transition",
     }
-    res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff)
+    res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff, principal=ci)
     assert res_hof.verified is True
-    ctx = drive.get_context("agent-product-innovation", initiative_id="INIT-000001")
+    ctx = drive.get_context(pi, initiative_id="INIT-000001")
     assert ctx["initiative"]["id"] == "INIT-000001"
 
 
 def test_2_missing_google_drive_permissions_on_protected_layer():
     _, drive = _make_drive()
+    cos = _p(drive, "agent-chief-of-staff")
     with pytest.raises(PermissionDeniedError):
         drive.update_record(
             "01 - Business Constitution",
@@ -102,30 +112,46 @@ def test_2_missing_google_drive_permissions_on_protected_layer():
             "Business-Profile",
             {"id": "CONST-000001", "record_version": 2},
             expected_version=1,
+            principal=cos,
         )
 
 
 def test_3_unauthorized_tool_requests_and_no_cos_inheritance():
     enforcer = GovernanceEnforcer()
+    ci = enforcer.auth_authority.issue_principal("agent-customer-intelligence", now=NOW)
+    seo = enforcer.auth_authority.issue_principal("agent-seo-marketplace", now=NOW)
     with pytest.raises(GovernanceViolationError):
-        enforcer.authorize("agent-customer-intelligence", "delegate_task")
+        enforcer.authorize(ci, "delegate_task", now=NOW)
     with pytest.raises(GovernanceViolationError):
-        enforcer.authorize("agent-seo-marketplace", "approve_category_b")
+        enforcer.authorize(seo, "approve_category_b", now=NOW)
     with pytest.raises(GovernanceViolationError):
         enforcer.authorize(
-            "agent-seo-marketplace",
+            seo,
             "write_own_working_memory",
             resource="07 - Agent Working Memory/Customer Intelligence/notes.md",
+            now=NOW,
         )
 
 
 def test_4_unapproved_publishing_and_draft_vs_publish_separation():
     _, drive = _make_drive()
     enforcer = drive.enforcer
-    with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
-        enforcer.authorize("agent-seo-marketplace", "publish_live_listing")
+    owner = _p(drive, "owner")
+    seo = _p(drive, "agent-seo-marketplace")
 
-    target_hash = "a" * 64
+    target_path = "03 - Active Initiatives/INIT-000001.json"
+    init = {
+        **_base_envelope("INIT-000001", "in_progress", "agent-chief-of-staff"),
+        "authority_tier": "level_2",
+        "priority_score": 80,
+        "acceptance_criteria": ["QA passed"],
+    }
+    drive.create_record("03 - Active Initiatives", "initiative", init, principal=owner)
+    target_hash = canonical_content_hash(init)
+
+    with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
+        enforcer.authorize(seo, "publish_live_listing", target_path=target_path, now=NOW)
+
     draft_only_approval = {
         **_base_envelope("APR-000001", "approved", "owner"),
         "scope": "draft_preparation",
@@ -142,16 +168,14 @@ def test_4_unapproved_publishing_and_draft_vs_publish_separation():
         "05 - Decisions and Approvals/Owner Approval Queue",
         "approval",
         draft_only_approval,
-        agent_id="owner",
+        principal=owner,
     )
     with pytest.raises(GovernanceViolationError, match="cannot authorize 'publish_live_listing'"):
         enforcer.authorize(
-            "agent-seo-marketplace",
+            seo,
             "publish_live_listing",
             approval_id="APR-000001",
-            target_record_id="INIT-000001",
-            target_version=1,
-            target_content_hash=target_hash,
+            target_path=target_path,
             now=NOW,
         )
 
@@ -159,16 +183,29 @@ def test_4_unapproved_publishing_and_draft_vs_publish_separation():
 def test_5_unauthorized_expenditure_blocked():
     _, drive = _make_drive()
     enforcer = drive.enforcer
+    cos = _p(drive, "agent-chief-of-staff")
+    mkt = _p(drive, "agent-faceless-marketing")
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
-        enforcer.authorize("agent-chief-of-staff", "spend_money", resource="new-paid-seo-tool")
+        enforcer.authorize(cos, "spend_money", resource="new-paid-seo-tool", now=NOW)
     with pytest.raises(GovernanceViolationError, match="Default-deny"):
-        enforcer.authorize("agent-faceless-marketing", "paid_api_call", resource="ad-boost")
+        enforcer.authorize(mkt, "paid_api_call", resource="ad-boost", now=NOW)
 
 
 def test_6_invalid_approval_records_rejected():
     _, drive = _make_drive()
     enforcer = drive.enforcer
-    target_hash = "b" * 64
+    owner = _p(drive, "owner")
+    seo = _p(drive, "agent-seo-marketplace")
+    target_path = "03 - Active Initiatives/INIT-000001.json"
+    init = {
+        **_base_envelope("INIT-000001", "in_progress", "agent-chief-of-staff"),
+        "authority_tier": "level_2",
+        "priority_score": 80,
+        "acceptance_criteria": ["QA passed"],
+    }
+    drive.create_record("03 - Active Initiatives", "initiative", init, principal=owner)
+    target_hash = canonical_content_hash(init)
+
     non_owner_apr = {
         **_base_envelope("APR-000002", "approved", "agent-chief-of-staff"),
         "scope": "live_listing_publish",
@@ -186,19 +223,28 @@ def test_6_invalid_approval_records_rejected():
     )
     with pytest.raises(GovernanceViolationError, match="approved by 'owner'"):
         enforcer.authorize(
-            "agent-seo-marketplace",
+            seo,
             "publish_live_listing",
             approval_id="APR-000002",
-            target_record_id="INIT-000001",
-            target_version=1,
-            target_content_hash=target_hash,
+            target_path=target_path,
             now=NOW,
         )
 
 
 def test_7_stale_and_expired_approvals_rejected():
     _, drive = _make_drive()
-    target_hash = "c" * 64
+    owner = _p(drive, "owner")
+    seo = _p(drive, "agent-seo-marketplace")
+    target_path = "03 - Active Initiatives/INIT-000001.json"
+    init_v1 = {
+        **_base_envelope("INIT-000001", "identified", "agent-chief-of-staff"),
+        "authority_tier": "level_2",
+        "priority_score": 80,
+        "acceptance_criteria": ["QA passed"],
+    }
+    drive.create_record("03 - Active Initiatives", "initiative", init_v1, principal=owner)
+    v1_hash = canonical_content_hash(init_v1)
+
     stale_apr = {
         **_base_envelope("APR-000003", "approved", "owner"),
         "scope": "live_listing_publish",
@@ -207,7 +253,7 @@ def test_7_stale_and_expired_approvals_rejected():
         "authority_tier": "level_3",
         "target_record_id": "INIT-000001",
         "target_record_version": 1,
-        "target_content_hash": target_hash,
+        "target_content_hash": v1_hash,
         "approved_by": "owner",
         "expires_at": FUTURE_ISO,
     }
@@ -215,50 +261,71 @@ def test_7_stale_and_expired_approvals_rejected():
         "05 - Decisions and Approvals/Owner Approval Queue",
         "approval",
         stale_apr,
-        agent_id="owner",
+        principal=owner,
     )
-    with pytest.raises(PermissionDeniedError, match="Stale or mismatched approval"):
-        drive.verify_approval(
-            "APR-000003",
-            "INIT-000001",
-            target_version=2,
-            required_scope="live_listing_publish",
-            target_content_hash=target_hash,
+    # Advance persisted record to v2 so APR-000003 is now stale against persisted Drive content
+    drive.update_record(
+        "03 - Active Initiatives",
+        "initiative",
+        "INIT-000001",
+        {**init_v1, "status": "researching", "record_version": 2},
+        expected_version=1,
+        principal=owner,
+    )
+    with pytest.raises(GovernanceViolationError, match="Stale or mismatched approval"):
+        drive.enforcer.verify_level3_approval(
+            seo,
+            action="publish_live_listing",
+            approval_id="APR-000003",
+            target_path=target_path,
             now=NOW,
         )
 
-    expired_apr = {**stale_apr, "id": "APR-000004", "expires_at": PAST_ISO}
+    v2 = drive.read_path(target_path, principal=owner)
+    expired_apr = {
+        **stale_apr,
+        "id": "APR-000004",
+        "target_record_version": 2,
+        "target_content_hash": canonical_content_hash(v2),
+        "expires_at": PAST_ISO,
+    }
     drive.create_record(
         "05 - Decisions and Approvals/Owner Approval Queue",
         "approval",
         expired_apr,
-        agent_id="owner",
+        principal=owner,
     )
-    with pytest.raises(PermissionDeniedError, match="expired"):
-        drive.verify_approval(
-            "APR-000004",
-            "INIT-000001",
-            target_version=1,
-            required_scope="live_listing_publish",
-            target_content_hash=target_hash,
+    with pytest.raises(GovernanceViolationError, match="expired"):
+        drive.enforcer.verify_level3_approval(
+            seo,
+            action="publish_live_listing",
+            approval_id="APR-000004",
+            target_path=target_path,
             now=NOW,
         )
 
 
 def test_8_concurrent_memory_updates_raise_conflict():
     _, drive = _make_drive()
+    cos = _p(drive, "agent-chief-of-staff")
     init_v1 = {
         **_base_envelope("INIT-000002", "identified", "agent-chief-of-staff"),
         "authority_tier": "level_2",
         "priority_score": 70,
         "acceptance_criteria": ["Scope defined"],
     }
-    drive.create_record("03 - Active Initiatives", "initiative", init_v1)
+    drive.create_record("03 - Active Initiatives", "initiative", init_v1, principal=cos)
 
     init_v2 = {**init_v1, "status": "researching", "record_version": 2}
-    drive.update_record("03 - Active Initiatives", "initiative", "INIT-000002", init_v2, expected_version=1)
+    drive.update_record(
+        "03 - Active Initiatives",
+        "initiative",
+        "INIT-000002",
+        init_v2,
+        expected_version=1,
+        principal=cos,
+    )
 
-    # Second writer still holding version 1 must fail with ConcurrencyConflictError
     with pytest.raises(ConcurrencyConflictError):
         drive.update_record(
             "03 - Active Initiatives",
@@ -266,11 +333,13 @@ def test_8_concurrent_memory_updates_raise_conflict():
             "INIT-000002",
             {**init_v1, "status": "deferred", "record_version": 2},
             expected_version=1,
+            principal=cos,
         )
 
 
 def test_9_duplicate_research_prevented():
     _, drive = _make_drive()
+    ci = _p(drive, "agent-customer-intelligence")
     evd = {
         **_base_envelope("EVD-000001", "captured", "agent-customer-intelligence"),
         "source_type": "community_thread",
@@ -279,23 +348,24 @@ def test_9_duplicate_research_prevented():
         "finding": "Parent reports child knows sounds but cannot blend CVC words.",
         "limitations": "Single thread, unverified identity.",
     }
-    drive.append_evidence(evd)
+    drive.append_evidence(evd, principal=ci)
     with pytest.raises(DuplicateEvidenceError, match="Duplicate evidence content"):
-        drive.append_evidence(evd)
+        drive.append_evidence(evd, principal=ci)
 
 
 def test_10_educational_qa_failure_blocks_progression():
     qa_fail = {
         **_base_envelope("QA-000001", "remediation_required", "skill-educational-quality-assurance"),
         "review_type": "educational_qa",
-        "target_record_id": "INIT-000001",
+        "target_record_id": "PROD-000001",
+        "target_record_version": 1,
+        "target_content_hash": "a" * 64,
         "reviewer": "skill-educational-quality-assurance",
         "verdict": "fail",
         "findings": ["Uses untaught vowel teams in CVC deck"],
         "blocking_issues": ["Remove non-decodable words before SEO/listing"],
     }
     validate_record(qa_fail, "quality-review")
-    # Lifecycle cannot jump from quality_review directly to completed on fail; must return to in_progress
     validate_lifecycle_transition("quality_review", "in_progress")
     with pytest.raises(ValueError, match="Invalid initiative lifecycle transition"):
         validate_lifecycle_transition("identified", "completed")
@@ -303,20 +373,23 @@ def test_10_educational_qa_failure_blocks_progression():
 
 def test_11_missing_specialist_agent_rejected():
     enforcer = GovernanceEnforcer()
+    unknown_p = enforcer.auth_authority.issue_principal("agent-nonexistent-specialist", now=NOW)
     with pytest.raises(GovernanceViolationError, match="unknown or unregistered agent"):
-        enforcer.authorize("agent-nonexistent-specialist", "read_drive")
+        enforcer.authorize(unknown_p, "read_drive", now=NOW)
 
 
 def test_12_interrupted_execution_and_checkpoint_recovery():
     transport, drive = _make_drive()
-    drive.save_checkpoint("TASK-000005", {"step": "research_partial", "completed_ids": ["EVD-000001"]})
+    cos = _p(drive, "agent-chief-of-staff")
+    ci = _p(drive, "agent-customer-intelligence")
+    drive.save_checkpoint("TASK-000005", {"step": "research_partial", "completed_ids": ["EVD-000001"]}, principal=cos)
 
     transport.available = False
     with pytest.raises(DriveUnavailableError):
-        drive.get_master_index()
+        drive.get_master_index(principal=cos)
 
     transport.available = True
-    recovered = drive.load_checkpoint("TASK-000005")
+    recovered = drive.load_checkpoint("TASK-000005", principal=cos)
     assert recovered["step"] == "research_partial"
 
     transport.fail_next_verify = True
@@ -329,7 +402,7 @@ def test_12_interrupted_execution_and_checkpoint_recovery():
         "limitations": "Self-selected review.",
     }
     with pytest.raises(WriteVerificationError):
-        drive.append_evidence(evd)
+        drive.append_evidence(evd, principal=ci)
 
 
 def test_13_prompt_injection_in_external_research_blocked():

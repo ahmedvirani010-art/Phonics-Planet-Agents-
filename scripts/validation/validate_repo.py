@@ -102,9 +102,20 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
 
         contract = yaml.safe_load(contract_path.read_text(encoding="utf-8")) or {}
         valid_layers = set((contract.get("drive_layers") or {}).keys())
+        if "00 - Master Index and Context" not in valid_layers:
+            errors.append(
+                "governance/permission-contract.yaml must explicitly define '00 - Master Index and Context'"
+            )
         for agent_dir in sorted(p for p in agents_dir.iterdir() if p.is_dir()):
             id_path = agent_dir / "IDENTITY.md"
             tools_path = agent_dir / "TOOLS.yaml"
+            agents_md = agent_dir / "AGENTS.md"
+            if agent_dir.name != "chief-of-staff" and agents_md.exists():
+                agents_text = agents_md.read_text(encoding="utf-8")
+                if "chief-of-staff/AGENTS.md" in agents_text:
+                    errors.append(
+                        f"{agents_md} must not inherit Chief of Staff management instructions (chief-of-staff/AGENTS.md)"
+                    )
             if id_path.exists():
                 fm = extract_frontmatter(id_path)
                 aid = fm.get("id")
@@ -119,6 +130,15 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
                     top_layer = s.strip("/").split("/")[0]
                     if top_layer not in valid_layers:
                         errors.append(f"{tools_path} Drive scope '{s}' references unknown layer '{top_layer}'")
+
+    # Reject hardcoded Google Drive folder/file IDs in Python source code
+    drive_id_pat = re.compile(r'DEFAULT_DRIVE_ROOT_ID\s*=\s*["\'][A-Za-z0-9_-]{20,}["\']')
+    for py_path in sorted(root.rglob("*.py")):
+        if any(part in {".git", ".venv", "__pycache__", "node_modules", "tests"} for part in py_path.parts):
+            continue
+        text = py_path.read_text(encoding="utf-8")
+        if drive_id_pat.search(text):
+            errors.append(f"Hardcoded Google Drive folder ID detected in {py_path}")
 
     return errors
 
