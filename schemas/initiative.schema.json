@@ -37,6 +37,21 @@
       "type": "array",
       "items": { "$ref": "_base.schema.json#/$defs/agent_id" }
     },
+    "initiative_type": {
+      "type": "string",
+      "enum": [
+        "product_development",
+        "educational_resource",
+        "curriculum",
+        "bundle",
+        "operational",
+        "infrastructure",
+        "seo_audit",
+        "brand_authority_ops",
+        "governance"
+      ]
+    },
+    "requires_educational_qa": { "type": "boolean" },
     "blockers": {
       "type": "array",
       "items": { "type": "string" }

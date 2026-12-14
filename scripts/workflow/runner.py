@@ -13,7 +13,12 @@ from typing import Any, Callable
 
 import yaml
 
-from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
+from integrations.google_drive.drive_memory import (
+    DriveMemoryClient,
+    PermissionDeniedError,
+    ScopedMemoryGateway,
+    canonical_content_hash,
+)
 from scripts.governance.enforcer import GovernanceViolationError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -63,6 +68,36 @@ class WorkflowRunner:
                 claims = gtm_doc.get("introduced_educational_claims") or []
                 if claims:
                     self.drive.verify_deliverable_qa(gp, review_type="gtm_claim_qa")
+
+    def _verify_stage_8c_deliverable_qa(self, initiative_id: str) -> None:
+        """Verify Chief of Staff deliverable QA (separate from Educational QA) for GTM deliverables."""
+        qa_paths = self.drive.transport.list_paths("09 - Business Deliverables/Quality Assurance")
+        qa_records = [self.drive.transport.read_json(p) for p in qa_paths if p.endswith(".json")]
+        deliv_qas = [q for q in qa_records if q.get("review_type") == "deliverable_qa"]
+        for gtm_folder in (
+            "09 - Business Deliverables/Listing Recommendations",
+            "09 - Business Deliverables/Marketing Content",
+        ):
+            for _, gtm_doc in self.drive._find_initiative_deliverables(gtm_folder, initiative_id):
+                gid = gtm_doc.get("id")
+                matching = [q for q in deliv_qas if q.get("target_record_id") == gid]
+                if not matching:
+                    raise PermissionDeniedError(
+                        f"Stage 8c Deliverable QA failed: no 'deliverable_qa' QA-* record targeting {gid}"
+                    )
+                latest = sorted(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))[-1]
+                if latest.get("reviewer") != "agent-chief-of-staff":
+                    raise PermissionDeniedError(
+                        f"Deliverable QA {latest.get('id')} must be authored by 'agent-chief-of-staff'"
+                    )
+                if latest.get("verdict") != "pass" or latest.get("blocking_issues"):
+                    raise PermissionDeniedError(
+                        f"Deliverable QA blocked for {gid}: {latest.get('id')} verdict='{latest.get('verdict')}'"
+                    )
+                if latest.get("target_record_version") and latest.get("target_record_version") != gtm_doc.get("record_version"):
+                    raise PermissionDeniedError(f"Stale Deliverable QA {latest.get('id')} for {gid}")
+                if latest.get("target_content_hash") and latest.get("target_content_hash") != canonical_content_hash(gtm_doc):
+                    raise PermissionDeniedError(f"Stale Deliverable QA {latest.get('id')} content hash mismatch for {gid}")
 
     def run(
         self,
@@ -125,6 +160,7 @@ class WorkflowRunner:
 
             ctx = self.drive.get_context(stage_principal, initiative_id=initiative_id)
             ctx["principal"] = stage_principal
+            ctx["memory"] = ScopedMemoryGateway(self.drive, stage_principal)
             ctx["upstream_outputs"] = {
                 dep: outputs[dep]
                 for dep in [*deps, *stage_cfg.get("optional_depends_on", [])]
@@ -169,9 +205,12 @@ class WorkflowRunner:
                     )
                 try:
                     result = handler(ctx, stage_cfg)
-                    outcome = result.get("execution_outcome", "succeeded")
+                    outcome = result.get("execution_outcome")
                     if outcome not in {"succeeded", "failed", "uncertain"}:
                         outcome = "uncertain"
+                    if outcome == "succeeded" and not (result.get("external_ref") and str(result.get("external_ref")).strip()):
+                        outcome = "uncertain"
+                        result["error"] = result.get("error") or "Missing external_ref receipt for succeeded outcome"
                     self.drive.enforcer.record_execution_outcome(
                         stage_principal,
                         approval_id,
@@ -234,6 +273,18 @@ class WorkflowRunner:
                             stage_outputs=outputs,
                             blocked_at=stage_id,
                             block_reason=f"Independent GTM Claim QA gate failed at {stage_id}: {exc}",
+                        )
+                elif stage_id == "8c_post_draft_deliverable_qa":
+                    try:
+                        self._verify_stage_8c_deliverable_qa(initiative_id)
+                    except (PermissionDeniedError, GovernanceViolationError) as exc:
+                        return PipelineRunResult(
+                            initiative_id=initiative_id,
+                            completed_stages=completed,
+                            skipped_stages=skipped,
+                            stage_outputs=outputs,
+                            blocked_at=stage_id,
+                            block_reason=f"Deliverable QA gate failed at {stage_id}: {exc}",
                         )
                 elif stage_id == "9_owner_approval":
                     approval_id = result.get("approval_id")

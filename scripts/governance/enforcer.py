@@ -430,7 +430,8 @@ class GovernanceEnforcer:
         if self.drive_client is None:
             return
         self._audit_seq += 1
-        audit_id = f"AUD-{self._audit_seq:06d}"
+        ts_compact = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        audit_id = f"AUD-{ts_compact}-{self._audit_seq:04d}-{secrets.token_hex(4)}"
         path = f"10 - Governance/Audit Log/{audit_id}.json"
         payload = {
             "id": audit_id,
@@ -444,7 +445,10 @@ class GovernanceEnforcer:
             "approval_id": entry.approval_id,
         }
         try:
-            self.drive_client.transport.write_json(path, payload)
+            with self.drive_client.writer.lock(path):
+                if self.drive_client.transport.exists(path):
+                    raise AuditPersistenceError(f"Refusing to overwrite existing audit record {path}")
+                self.drive_client.transport.write_json(path, payload)
         except Exception as exc:
             self.audit_degraded = True
             failed_record = {
@@ -923,6 +927,10 @@ class GovernanceEnforcer:
             raise GovernanceViolationError("DriveMemoryClient required")
         if outcome not in VALID_EXECUTION_OUTCOMES:
             raise ValueError(f"Invalid outcome '{outcome}'; must be one of {sorted(VALID_EXECUTION_OUTCOMES)}")
+        if outcome == "succeeded" and not (external_ref and str(external_ref).strip()):
+            raise GovernanceViolationError(
+                "Execution outcome 'succeeded' requires a non-empty external_ref receipt or independently verified result"
+            )
         verified = self.authenticate_agent(principal, now=now)
         exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
         check_time = now or datetime.now(timezone.utc)

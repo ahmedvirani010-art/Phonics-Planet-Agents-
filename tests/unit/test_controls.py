@@ -744,6 +744,28 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
         )
         return {"qa_id": "QA-000002"}
 
+    def stage_8c_deliv_qa(ctx, cfg):
+        listing = transport.read_json(list_path)
+        qa_rec = {
+            **_env("QA-000003", "completed", "agent-chief-of-staff"),
+            "review_type": "deliverable_qa",
+            "target_record_id": "LIST-000001",
+            "target_record_version": listing["record_version"],
+            "target_content_hash": canonical_content_hash(listing),
+            "reviewed_stage": "seo_assessment",
+            "reviewer": "agent-chief-of-staff",
+            "verdict": "pass",
+            "findings": ["Deliverable completeness and alignment verified"],
+            "blocking_issues": [],
+        }
+        drive.create_record(
+            "09 - Business Deliverables/Quality Assurance",
+            "quality-review",
+            qa_rec,
+            principal=ctx["principal"],
+        )
+        return {"qa_id": "QA-000003"}
+
     runner = WorkflowRunner(drive)
     handlers = {
         "1_customer_research": lambda ctx, cfg: {"outputs": ["EVD-000001"]},
@@ -758,6 +780,7 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
             "used_aeo": "7_aeo_assessment" in ctx["upstream_outputs"],
         },
         "8b_gtm_educational_claim_qa": stage_8b_gtm_qa,
+        "8c_post_draft_deliverable_qa": stage_8c_deliv_qa,
     }
     res = runner.run(
         "INIT-000001",
@@ -770,3 +793,4 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
     assert "7_aeo_assessment" in res.completed_stages
     assert res.stage_outputs["8_marketing_preparation"]["used_aeo"] is True
     assert "8b_gtm_educational_claim_qa" in res.completed_stages
+    assert "8c_post_draft_deliverable_qa" in res.completed_stages

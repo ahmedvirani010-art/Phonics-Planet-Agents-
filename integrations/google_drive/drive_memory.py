@@ -492,6 +492,10 @@ class DriveMemoryClient:
             if self._matches_prefix(norm_path, "99 - Archive") and agent_id != "agent-chief-of-staff":
                 raise PermissionDeniedError("Only owner or Chief of Staff can write to 99 - Archive")
 
+        # 1b. Protect Audit Log from overwrites (append-only)
+        if self._matches_prefix(norm_path, "10 - Governance/Audit Log") and existing_record is not None:
+            raise PermissionDeniedError("Audit log records are append-only and cannot be overwritten")
+
         # 2. Protect Execution Ledger from direct non-enforcer writes
         if self._matches_prefix(norm_path, "05 - Decisions and Approvals/Execution Ledger") and agent_id != "owner":
             raise PermissionDeniedError("Direct writes to Execution Ledger are prohibited; use GovernanceEnforcer lifecycle APIs")
@@ -761,24 +765,41 @@ class DriveMemoryClient:
         expected_payload: dict[str, Any],
         pre_checkpoint_id: str,
         expected_current_version: int | None = None,
+        expected_current_hash: str | None = None,
     ) -> str:
-        """Governed recovery: requires authorized principal, layer policy, writer lock, and version checks."""
+        """Governed recovery: requires authorized principal, layer policy, writer lock, and version/content checks."""
         norm_path = normalize_drive_path(path)
         verified = self._authorize(principal, "reconcile_write", resource=norm_path)
         with self.writer.lock(norm_path):
             current = None
             if self.transport.exists(norm_path):
                 current = self.transport.read_json(norm_path)
+                if expected_current_version is None and expected_current_hash is None:
+                    raise ConcurrencyConflictError(
+                        f"Reconcile requires expected_current_version or expected_current_hash when {norm_path} exists"
+                    )
                 if expected_current_version is not None and current.get("record_version") != expected_current_version:
                     raise ConcurrencyConflictError(
                         f"Reconcile version conflict on {norm_path}: expected current v{expected_current_version}, "
                         f"found v{current.get('record_version')}"
+                    )
+                if expected_current_hash is not None and canonical_content_hash(current) != expected_current_hash:
+                    raise ConcurrencyConflictError(
+                        f"Reconcile content hash mismatch on {norm_path}: persisted content changed"
                     )
             try:
                 self.verify_write(norm_path, expected_payload)
                 return "verified_persisted"
             except (WriteVerificationError, FileNotFoundError):
                 checkpoint = self.load_checkpoint(pre_checkpoint_id, principal=verified)
+                if current is not None:
+                    cur_ver = current.get("record_version")
+                    exp_ver = expected_payload.get("record_version")
+                    ckpt_ver = checkpoint.get("record_version")
+                    if isinstance(cur_ver, int) and isinstance(exp_ver, int) and cur_ver > exp_ver:
+                        raise ConcurrencyConflictError(
+                            f"Refusing to restore older checkpoint v{ckpt_ver} over newer valid record v{cur_ver} on {norm_path}"
+                        )
                 self._enforce_layer_write_policy(
                     verified,
                     norm_path,
@@ -849,17 +870,33 @@ class DriveMemoryClient:
                 matches.append((path, doc))
         return matches
 
+    NON_EDUCATIONAL_INITIATIVE_TYPES = {
+        "operational",
+        "infrastructure",
+        "seo_audit",
+        "brand_authority_ops",
+        "governance",
+    }
+
     def _enforce_educational_qa_gate(self, initiative_id: str, updated_initiative: dict[str, Any]) -> None:
-        """Block initiative completion if any product or GTM deliverable lacks an exact, blocking-free QA pass."""
+        """Block initiative completion if educational deliverables or GTM claims lack an exact, blocking-free QA pass."""
+        initiative_type = str(updated_initiative.get("initiative_type") or "product_development")
+        requires_educational_qa = updated_initiative.get("requires_educational_qa")
         prod_deliverables = self._find_initiative_deliverables(
             "09 - Business Deliverables/Product Specifications", initiative_id
         )
-        if not prod_deliverables:
-            raise PermissionDeniedError(
-                f"Educational QA gate blocked completion of {initiative_id}: no product specification deliverable found to verify."
-            )
-        for dp, _ in prod_deliverables:
-            self.verify_deliverable_qa(dp, review_type="educational_qa")
+        is_educational_initiative = (
+            bool(prod_deliverables)
+            or requires_educational_qa is True
+            or initiative_type not in self.NON_EDUCATIONAL_INITIATIVE_TYPES
+        )
+        if is_educational_initiative:
+            if not prod_deliverables:
+                raise PermissionDeniedError(
+                    f"Educational QA gate blocked completion of {initiative_id}: no product specification deliverable found to verify."
+                )
+            for dp, _ in prod_deliverables:
+                self.verify_deliverable_qa(dp, review_type="educational_qa")
 
         for gtm_folder in (
             "09 - Business Deliverables/Listing Recommendations",
@@ -882,7 +919,10 @@ class DriveMemoryClient:
         agent_id = verified.agent_id
 
         if schema_name == "quality-review":
-            self._authorize(verified, "create_qa_report", resource=norm_path)
+            if record.get("review_type") == "deliverable_qa" and agent_id in {"owner", "agent-chief-of-staff"}:
+                self._authorize(verified, "write_drive_governed", resource=norm_path)
+            else:
+                self._authorize(verified, "create_qa_report", resource=norm_path)
         elif schema_name == "evidence":
             self._authorize(verified, "append_provisional_evidence", resource=norm_path)
         elif schema_name == "change-proposal":
@@ -1098,3 +1138,51 @@ class DriveMemoryClient:
         path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
         self._authorize(principal, "load_checkpoint", resource=path)
         return self.transport.read_json(path)
+
+
+class ScopedMemoryGateway:
+    """Isolated runtime gateway bound to a single ExecutionPrincipal without raw transport or signing authority."""
+
+    def __init__(self, client: DriveMemoryClient, principal: ExecutionPrincipal):
+        self._client = client
+        self._principal = principal
+
+    @property
+    def agent_id(self) -> str:
+        return self._principal.agent_id
+
+    def get_context(self, initiative_id: str | None = None) -> dict[str, Any]:
+        return self._client.get_context(self._principal, initiative_id=initiative_id)
+
+    def read_path(self, path: str) -> dict[str, Any]:
+        return self._client.read_path(path, self._principal)
+
+    def get_record(self, layer: str, record_id: str) -> dict[str, Any]:
+        return self._client.get_record(layer, record_id, self._principal)
+
+    def create_record(self, layer: str, schema_name: str, record: dict[str, Any]) -> WriteResult:
+        return self._client.create_record(layer, schema_name, record, principal=self._principal)
+
+    def update_record(
+        self,
+        layer: str,
+        schema_name: str,
+        record_id: str,
+        updated_record: dict[str, Any],
+        expected_version: int,
+    ) -> WriteResult:
+        return self._client.update_record(
+            layer, schema_name, record_id, updated_record, expected_version, principal=self._principal
+        )
+
+    def append_evidence(self, evidence_record: dict[str, Any]) -> WriteResult:
+        return self._client.append_evidence(evidence_record, principal=self._principal)
+
+    def submit_change_proposal(self, proposal_record: dict[str, Any]) -> WriteResult:
+        return self._client.submit_change_proposal(proposal_record, principal=self._principal)
+
+    def save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
+        return self._client.save_checkpoint(checkpoint_id, state, principal=self._principal)
+
+    def load_checkpoint(self, checkpoint_id: str) -> dict[str, Any]:
+        return self._client.load_checkpoint(checkpoint_id, principal=self._principal)
