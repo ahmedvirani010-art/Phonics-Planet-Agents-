@@ -75,13 +75,28 @@ class GovernedMemoryWriter:
 
     _process_guard = threading.Lock()
     _process_locks: dict[str, threading.RLock] = {}
+    _instances: dict[tuple[str, str], "GovernedMemoryWriter"] = {}
+
+    def __new__(cls, store_namespace: str = "default", lock_dir: Path | None = None):
+        env_lock_dir = os.environ.get("PP_WRITER_LOCK_DIR")
+        base_dir = lock_dir or (Path(env_lock_dir) if env_lock_dir else Path(tempfile.gettempdir()) / "pp_governed_writer_locks")
+        key = (store_namespace, str(base_dir.resolve()))
+        with cls._process_guard:
+            if key not in cls._instances:
+                inst = super().__new__(cls)
+                inst._initialized = False
+                cls._instances[key] = inst
+            return cls._instances[key]
 
     def __init__(self, store_namespace: str = "default", lock_dir: Path | None = None):
+        if getattr(self, "_initialized", False):
+            return
         self.store_namespace = store_namespace
         env_lock_dir = os.environ.get("PP_WRITER_LOCK_DIR")
         base_dir = lock_dir or (Path(env_lock_dir) if env_lock_dir else Path(tempfile.gettempdir()) / "pp_governed_writer_locks")
         self.lock_dir = base_dir
         self.lock_dir.mkdir(parents=True, exist_ok=True)
+        self._initialized = True
 
     def _thread_lock_for(self, key: str) -> threading.RLock:
         with self._process_guard:
@@ -492,9 +507,14 @@ class DriveMemoryClient:
             if self._matches_prefix(norm_path, "99 - Archive") and agent_id != "agent-chief-of-staff":
                 raise PermissionDeniedError("Only owner or Chief of Staff can write to 99 - Archive")
 
-        # 2. Protect Execution Ledger from direct non-enforcer writes
+        # 2. Protect Execution Ledger & Audit Log from direct non-enforcer / overwrite writes
         if self._matches_prefix(norm_path, "05 - Decisions and Approvals/Execution Ledger") and agent_id != "owner":
             raise PermissionDeniedError("Direct writes to Execution Ledger are prohibited; use GovernanceEnforcer lifecycle APIs")
+        if self._matches_prefix(norm_path, "10 - Governance/Audit Log"):
+            if existing_record is not None:
+                raise PermissionDeniedError(f"Audit log record at '{norm_path}' is immutable and cannot be overwritten")
+            if agent_id != "owner":
+                raise PermissionDeniedError("Direct writes to Audit Log are prohibited; use GovernanceEnforcer")
 
         # 3. Protect Owner Approval Queue from agent self-approval or forgery
         if self._matches_prefix(norm_path, "05 - Decisions and Approvals/Owner Approval Queue"):
@@ -512,12 +532,22 @@ class DriveMemoryClient:
                         "Chief of Staff cannot mark owner-reserved decisions as approved"
                     )
 
-        # 5. Validated & Authoritative Knowledge protection across ALL non-owner roles
+        # 5. Category B Knowledge vs Protected Owner Policies & Authoritative Knowledge (AUD-006)
         if self._matches_prefix(norm_path, "02 - Shared Business Knowledge"):
             new_val = (record or {}).get("validation_status")
             old_val = (existing_record or {}).get("validation_status")
             new_status = (record or {}).get("status")
+            is_protected_policy = bool(
+                (record or {}).get("protected_policy")
+                or (existing_record or {}).get("protected_policy")
+                or (record or {}).get("category") == "owner_policy"
+                or (existing_record or {}).get("category") == "owner_policy"
+            )
             if agent_id != "owner":
+                if is_protected_policy:
+                    raise PermissionDeniedError(
+                        f"Only 'owner' may create, promote, modify, or archive protected owner policy at '{norm_path}'"
+                    )
                 if new_val == "authoritative" or old_val == "authoritative":
                     raise PermissionDeniedError(
                         f"Only 'owner' may create, promote, modify, or archive authoritative knowledge at '{norm_path}'"
@@ -762,14 +792,18 @@ class DriveMemoryClient:
         pre_checkpoint_id: str,
         expected_current_version: int | None = None,
     ) -> str:
-        """Governed recovery: requires authorized principal, layer policy, writer lock, and version checks."""
+        """Governed recovery: requires authorized principal, layer policy, writer lock, and version/content checks (AUD-007)."""
         norm_path = normalize_drive_path(path)
         verified = self._authorize(principal, "reconcile_write", resource=norm_path)
         with self.writer.lock(norm_path):
             current = None
             if self.transport.exists(norm_path):
                 current = self.transport.read_json(norm_path)
-                if expected_current_version is not None and current.get("record_version") != expected_current_version:
+                if expected_current_version is None:
+                    raise ConcurrencyConflictError(
+                        f"Reconcile requires expected_current_version when {norm_path} exists (found v{current.get('record_version')})"
+                    )
+                if current.get("record_version") != expected_current_version:
                     raise ConcurrencyConflictError(
                         f"Reconcile version conflict on {norm_path}: expected current v{expected_current_version}, "
                         f"found v{current.get('record_version')}"
@@ -779,6 +813,13 @@ class DriveMemoryClient:
                 return "verified_persisted"
             except (WriteVerificationError, FileNotFoundError):
                 checkpoint = self.load_checkpoint(pre_checkpoint_id, principal=verified)
+                if current is not None:
+                    cur_ver = current.get("record_version")
+                    ckpt_ver = checkpoint.get("record_version")
+                    if isinstance(cur_ver, int) and isinstance(ckpt_ver, int) and cur_ver > ckpt_ver + 1:
+                        raise ConcurrencyConflictError(
+                            f"Refusing rollback on {norm_path}: current v{cur_ver} is newer than in-flight checkpoint v{ckpt_ver}"
+                        )
                 self._enforce_layer_write_policy(
                     verified,
                     norm_path,
@@ -814,12 +855,15 @@ class DriveMemoryClient:
             )
 
         latest = sorted(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))[-1]
-        if latest.get("reviewer") != "skill-educational-quality-assurance":
+        expected_reviewer = (
+            "agent-chief-of-staff" if review_type == "deliverable_qa" else "skill-educational-quality-assurance"
+        )
+        if latest.get("reviewer") != expected_reviewer:
             raise PermissionDeniedError(
-                f"Educational QA {latest.get('id')} must be authored by 'skill-educational-quality-assurance'"
+                f"QA {latest.get('id')} ({review_type}) must be authored by '{expected_reviewer}', not '{latest.get('reviewer')}'"
             )
         if deliv.get("created_by") == latest.get("reviewer"):
-            raise PermissionDeniedError("Educational QA self-approval prohibited")
+            raise PermissionDeniedError("QA self-approval prohibited")
         if latest.get("verdict") != "pass":
             raise PermissionDeniedError(
                 f"Educational QA gate blocked for {deliv_id}: latest {latest.get('id')} verdict is '{latest.get('verdict')}'"
@@ -850,10 +894,33 @@ class DriveMemoryClient:
         return matches
 
     def _enforce_educational_qa_gate(self, initiative_id: str, updated_initiative: dict[str, Any]) -> None:
-        """Block initiative completion if any product or GTM deliverable lacks an exact, blocking-free QA pass."""
+        """Enforce educational QA based on initiative_type and educational deliverables (AUD-002, AUD-009)."""
         prod_deliverables = self._find_initiative_deliverables(
             "09 - Business Deliverables/Product Specifications", initiative_id
         )
+        gtm_with_claims: list[tuple[str, dict[str, Any]]] = []
+        for gtm_folder in (
+            "09 - Business Deliverables/Listing Recommendations",
+            "09 - Business Deliverables/Marketing Content",
+            "09 - Business Deliverables/AEO Content",
+        ):
+            for gp, gtm_doc in self._find_initiative_deliverables(gtm_folder, initiative_id):
+                claims = gtm_doc.get("introduced_educational_claims") or []
+                if claims:
+                    gtm_with_claims.append((gp, gtm_doc))
+
+        initiative_type = updated_initiative.get("initiative_type", "educational_product")
+        requires_eqa = updated_initiative.get("requires_educational_qa")
+        non_educational_types = {"operations", "analytics", "technical_governance"}
+
+        if (
+            initiative_type in non_educational_types
+            and requires_eqa is False
+            and not prod_deliverables
+            and not gtm_with_claims
+        ):
+            return
+
         if not prod_deliverables:
             raise PermissionDeniedError(
                 f"Educational QA gate blocked completion of {initiative_id}: no product specification deliverable found to verify."
@@ -861,14 +928,8 @@ class DriveMemoryClient:
         for dp, _ in prod_deliverables:
             self.verify_deliverable_qa(dp, review_type="educational_qa")
 
-        for gtm_folder in (
-            "09 - Business Deliverables/Listing Recommendations",
-            "09 - Business Deliverables/Marketing Content",
-        ):
-            for gp, gtm_doc in self._find_initiative_deliverables(gtm_folder, initiative_id):
-                claims = gtm_doc.get("introduced_educational_claims") or []
-                if claims:
-                    self.verify_deliverable_qa(gp, review_type="gtm_claim_qa")
+        for gp, _ in gtm_with_claims:
+            self.verify_deliverable_qa(gp, review_type="gtm_claim_qa")
 
     def create_record(
         self,
@@ -882,7 +943,10 @@ class DriveMemoryClient:
         agent_id = verified.agent_id
 
         if schema_name == "quality-review":
-            self._authorize(verified, "create_qa_report", resource=norm_path)
+            if record.get("review_type") == "deliverable_qa":
+                self._authorize(verified, "write_drive_governed", resource=norm_path)
+            else:
+                self._authorize(verified, "create_qa_report", resource=norm_path)
         elif schema_name == "evidence":
             self._authorize(verified, "append_provisional_evidence", resource=norm_path)
         elif schema_name == "change-proposal":

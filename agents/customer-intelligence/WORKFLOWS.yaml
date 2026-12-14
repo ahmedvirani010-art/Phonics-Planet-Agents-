@@ -1,5 +1,12 @@
 schema_version: "1.0.0"
 agent_id: agent-customer-intelligence
+skills:
+  - memory-retrieval
+  - memory-handoff
+  - approval-verification
+  - decision-proposal
+  - evidence-validation
+  - customer-intelligence-research
 
 assigned_workflows:
   - id: pain-and-evidence-investigation

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/owner-instruction.schema.json",
+  "title": "Owner Instruction Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": ["instruction_text", "priority"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^INST-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["submitted", "triaged", "delegated", "completed", "cancelled"]
+    },
+    "instruction_text": { "type": "string", "minLength": 1 },
+    "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"] },
+    "target_initiative_id": { "type": "string", "pattern": "^INIT-[0-9]{6}$" }
+  }
+}

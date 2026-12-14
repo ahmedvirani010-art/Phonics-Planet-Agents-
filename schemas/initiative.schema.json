@@ -40,6 +40,20 @@
     "blockers": {
       "type": "array",
       "items": { "type": "string" }
+    },
+    "initiative_type": {
+      "type": "string",
+      "enum": [
+        "educational_product",
+        "curriculum_update",
+        "gtm_campaign",
+        "operations",
+        "analytics",
+        "technical_governance"
+      ]
+    },
+    "requires_educational_qa": {
+      "type": "boolean"
     }
   }
 }

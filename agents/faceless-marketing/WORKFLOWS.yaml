@@ -1,5 +1,12 @@
 schema_version: "1.0.0"
 agent_id: agent-faceless-marketing
+skills:
+  - memory-retrieval
+  - memory-handoff
+  - approval-verification
+  - decision-proposal
+  - evidence-validation
+  - faceless-marketing-campaigns
 
 assigned_workflows:
   - id: faceless-product-showcase-creation

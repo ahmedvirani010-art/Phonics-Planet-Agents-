@@ -58,11 +58,21 @@ class WorkflowRunner:
         for gtm_folder in (
             "09 - Business Deliverables/Listing Recommendations",
             "09 - Business Deliverables/Marketing Content",
+            "09 - Business Deliverables/AEO Content",
         ):
             for gp, gtm_doc in self.drive._find_initiative_deliverables(gtm_folder, initiative_id):
                 claims = gtm_doc.get("introduced_educational_claims") or []
                 if claims:
                     self.drive.verify_deliverable_qa(gp, review_type="gtm_claim_qa")
+
+    def _verify_stage_8c_cos_deliverable_qa(self, initiative_id: str) -> None:
+        for folder in (
+            "09 - Business Deliverables/Listing Recommendations",
+            "09 - Business Deliverables/Marketing Content",
+            "09 - Business Deliverables/AEO Content",
+        ):
+            for dp, _ in self.drive._find_initiative_deliverables(folder, initiative_id):
+                self.drive.verify_deliverable_qa(dp, review_type="deliverable_qa")
 
     def run(
         self,
@@ -156,7 +166,12 @@ class WorkflowRunner:
                         now=now,
                     )
                     self.drive.enforcer.begin_execution(
-                        stage_principal, approval_id, res["reservation_id"], now=now
+                        stage_principal,
+                        approval_id,
+                        res["reservation_id"],
+                        action=action,
+                        action_payload=action_payload,
+                        now=now,
                     )
                 except GovernanceViolationError as exc:
                     return PipelineRunResult(
@@ -169,7 +184,7 @@ class WorkflowRunner:
                     )
                 try:
                     result = handler(ctx, stage_cfg)
-                    outcome = result.get("execution_outcome", "succeeded")
+                    outcome = result.get("execution_outcome")
                     if outcome not in {"succeeded", "failed", "uncertain"}:
                         outcome = "uncertain"
                     self.drive.enforcer.record_execution_outcome(
@@ -178,7 +193,9 @@ class WorkflowRunner:
                         res["reservation_id"],
                         outcome,
                         external_ref=result.get("external_ref"),
-                        error=result.get("error"),
+                        verified_result=result.get("verified_result"),
+                        action_payload=action_payload,
+                        error=result.get("error") or ("Missing execution_outcome" if "execution_outcome" not in result else None),
                         now=now,
                     )
                     if outcome != "succeeded":
@@ -234,6 +251,18 @@ class WorkflowRunner:
                             stage_outputs=outputs,
                             blocked_at=stage_id,
                             block_reason=f"Independent GTM Claim QA gate failed at {stage_id}: {exc}",
+                        )
+                elif stage_id == "8c_cos_deliverable_qa":
+                    try:
+                        self._verify_stage_8c_cos_deliverable_qa(initiative_id)
+                    except (PermissionDeniedError, GovernanceViolationError) as exc:
+                        return PipelineRunResult(
+                            initiative_id=initiative_id,
+                            completed_stages=completed,
+                            skipped_stages=skipped,
+                            stage_outputs=outputs,
+                            blocked_at=stage_id,
+                            block_reason=f"Chief of Staff Deliverable QA gate failed at {stage_id}: {exc}",
                         )
                 elif stage_id == "9_owner_approval":
                     approval_id = result.get("approval_id")

@@ -1,0 +1,316 @@
+{
+  "reviewed_repository": "https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-",
+  "review_date": "2026-12-13",
+  "skills": [
+    {
+      "name": "memory-retrieval",
+      "title": "Memory Retrieval and Task Context",
+      "path": "skills/shared/memory-retrieval/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-001, REM-008; OBS-010",
+      "agents": [
+        "agent-chief-of-staff",
+        "agent-customer-intelligence",
+        "agent-product-innovation",
+        "agent-seo-marketplace",
+        "agent-aeo-brand-authority",
+        "agent-faceless-marketing",
+        "skill-educational-quality-assurance"
+      ],
+      "sha256": "5ff10066e956e911c05ae44c8aa8bf5a7282af1b254379807ab809247b3002fe",
+      "scope": "shared",
+      "description": "Retrieve scoped context before work or resumption."
+    },
+    {
+      "name": "memory-handoff",
+      "title": "Memory Handoff and Verified Persistence",
+      "path": "skills/shared/memory-handoff/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-001, REM-007, REM-009, REM-011",
+      "agents": [
+        "agent-chief-of-staff",
+        "agent-customer-intelligence",
+        "agent-product-innovation",
+        "agent-seo-marketplace",
+        "agent-aeo-brand-authority",
+        "agent-faceless-marketing"
+      ],
+      "sha256": "8173afec8abf543ff3ee8b1ee4fa1fa1eb3909c00687970b91436c40914316cb",
+      "scope": "shared",
+      "description": "Verify writes and transfer work to a named receiver."
+    },
+    {
+      "name": "approval-verification",
+      "title": "Authenticated Approval and Action Verification",
+      "path": "skills/shared/approval-verification/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-002, REM-003, REM-004; OBS-006",
+      "agents": [
+        "agent-chief-of-staff",
+        "agent-customer-intelligence",
+        "agent-product-innovation",
+        "agent-seo-marketplace",
+        "agent-aeo-brand-authority",
+        "agent-faceless-marketing"
+      ],
+      "sha256": "43649ace8c77b2a0b344a3b4e6fe81bef30c2fa8caa06af26931d8b3a9b96644",
+      "scope": "shared",
+      "description": "Check an approval without executing the proposed action."
+    },
+    {
+      "name": "decision-proposal",
+      "title": "Decision Proposal and Owner Approval Packet",
+      "path": "skills/shared/decision-proposal/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-002; OBS-006, OBS-017",
+      "agents": [
+        "agent-chief-of-staff",
+        "agent-customer-intelligence",
+        "agent-product-innovation",
+        "agent-seo-marketplace",
+        "agent-aeo-brand-authority",
+        "agent-faceless-marketing"
+      ],
+      "sha256": "56c858f9775f310124c92bbab6931833d3d1c56b95512836beebe88581b843f7",
+      "scope": "shared",
+      "description": "Prepare a decision or protected change for review."
+    },
+    {
+      "name": "evidence-validation",
+      "title": "Evidence Validation, Deduplication and Claim Audit",
+      "path": "skills/shared/evidence-validation/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-013, REM-014; OBS-015",
+      "agents": [
+        "agent-chief-of-staff",
+        "agent-customer-intelligence",
+        "agent-product-innovation",
+        "agent-seo-marketplace",
+        "agent-aeo-brand-authority",
+        "agent-faceless-marketing",
+        "skill-educational-quality-assurance"
+      ],
+      "sha256": "aa8bf50b997d3aae12b443589345c81697f86a2b4a15fcc842ff51ed8bac0513",
+      "scope": "shared",
+      "description": "Check claims and independent evidence before reuse."
+    },
+    {
+      "name": "knowledge-promotion",
+      "title": "Knowledge Promotion and Conflict Resolution",
+      "path": "skills/shared/knowledge-promotion/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-004, REM-008; OBS-010",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "6e53698f42b8dc60c27971f987e5dea59cd71ba78b4e8a8b9dba0c8e63a5af86",
+      "scope": "orchestrator_only",
+      "description": "Review shared knowledge and its downstream dependencies."
+    },
+    {
+      "name": "task-delegation",
+      "title": "Task Delegation, Capacity and Handoff Control",
+      "path": "skills/shared/task-delegation/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-010, REM-012; OBS-016",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "61692ccbc3cbad2cb9257faceca5337de53d08b32177b84dea942e6b00513ce2",
+      "scope": "orchestrator_only",
+      "description": "Assign work and verify acknowledgement or rework."
+    },
+    {
+      "name": "initiative-prioritization",
+      "title": "Commercial Initiative Prioritization",
+      "path": "skills/shared/initiative-prioritization/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "OBS-016; commercial owner-time leverage",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "3b92560b35320c3ba187696dcc4a93b27b76c7cedbe6964f8bc1ed44fd64b231",
+      "scope": "orchestrator_only",
+      "description": "Rank initiatives under budget and capacity limits."
+    },
+    {
+      "name": "deliverable-quality-assurance",
+      "title": "Independent Deliverable Quality Assurance",
+      "path": "skills/shared/deliverable-quality-assurance/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-005, REM-011, REM-014",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "75a485a3d020d467b3fe95ad6b2d43e1ef01c101b5e4c046a354ec4ed38d4917",
+      "scope": "orchestrator_only",
+      "description": "Review a submitted deliverable against its assignment."
+    },
+    {
+      "name": "educational-quality-assurance",
+      "title": "Independent Educational Quality Assurance",
+      "path": "skills/educational-quality-assurance/SKILL.md",
+      "version": "2.1.0",
+      "action": "Replace after review",
+      "priority": "P0",
+      "gap": "REM-005, REM-014; OBS-007",
+      "agents": [
+        "skill-educational-quality-assurance"
+      ],
+      "sha256": "18cfdafec92dc91985b1bc9668671fe7b9988c862af41cb4e3a01a0e4eb6ed41",
+      "scope": "independent_on_demand",
+      "description": "Review phonics content against the taught inventory."
+    },
+    {
+      "name": "customer-intelligence-research",
+      "title": "Customer Intelligence and Demand Validation",
+      "path": "skills/specialist/customer-intelligence-research/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "Customer Intelligence methodology, research reuse and downstream mapping",
+      "agents": [
+        "agent-customer-intelligence"
+      ],
+      "sha256": "89b8b0736a2c8e17043b4e3a91442e41d8ea77ecca0d1957acc47efdafd7fb7a",
+      "scope": "specialist",
+      "description": "Research customer pain and distinguish purchase signals."
+    },
+    {
+      "name": "product-opportunity-and-va-specification",
+      "title": "Product Opportunity Assessment and VA-Ready Specification",
+      "path": "skills/specialist/product-opportunity-and-va-specification/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "Product innovation scoring, economics, IP, detailed VA execution",
+      "agents": [
+        "agent-product-innovation"
+      ],
+      "sha256": "8d3293d1d8407d80547b9d7245ddc15a3ee5dafbc03ae838822c17e6153154d2",
+      "scope": "specialist",
+      "description": "Compare printable opportunities and draft a VA production specification."
+    },
+    {
+      "name": "marketplace-listing-optimization",
+      "title": "Marketplace Listing Audit and Conversion Optimization",
+      "path": "skills/specialist/marketplace-listing-optimization/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "SEO listing scoring, experiments, benchmarking and promise-vs-file checks",
+      "agents": [
+        "agent-seo-marketplace"
+      ],
+      "sha256": "d10cac6a39ea690426f917cce74a95a909534605ad12f2153df24bfd093bb970",
+      "scope": "specialist",
+      "description": "Audit an Etsy listing or draft a controlled change."
+    },
+    {
+      "name": "aeo-community-authority",
+      "title": "AEO, Customer Questions and Community Authority",
+      "path": "skills/specialist/aeo-community-authority/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "AEO visibility testing, community strategy, trust and distribution",
+      "agents": [
+        "agent-aeo-brand-authority"
+      ],
+      "sha256": "2f394013e0dadee83e5d350b48d736943056b4a720f02d4cbf4859afa361f370",
+      "scope": "specialist",
+      "description": "Draft helpful answers and measure observed citations."
+    },
+    {
+      "name": "faceless-marketing-campaigns",
+      "title": "Faceless Marketing and Content Experiments",
+      "path": "skills/specialist/faceless-marketing-campaigns/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "Marketing channel selection, production briefs, attribution, experiments",
+      "agents": [
+        "agent-faceless-marketing"
+      ],
+      "sha256": "0a27fca048482385f48f8a174e201ff341104cfd1fd02b0de77334cb2a65d705",
+      "scope": "specialist",
+      "description": "Plan faceless marketing drafts and evaluate experiments."
+    },
+    {
+      "name": "weekly-executive-review",
+      "title": "Weekly Executive Review and Owner Decision Queue",
+      "path": "skills/shared/weekly-executive-review/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "OBS-017; consolidated reporting, owner time leverage",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "dc0a6d15e4940adc6ed772e9c90ec14cae18e0234396f2285a8689b7e5dc4559",
+      "scope": "orchestrator_only",
+      "description": "Prepare the weekly briefing and owner queue."
+    },
+    {
+      "name": "memory-health-review",
+      "title": "Memory Health, Freshness and Reconciliation",
+      "path": "skills/shared/memory-health-review/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P1",
+      "gap": "REM-004, REM-007, REM-008, REM-009; freshness and memory quality",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "35743dc7b57d262056af8de22652b6c51f57b44173afe6e46d5cf173a1e3a0cc",
+      "scope": "orchestrator_only",
+      "description": "Check memory integrity and recovery coverage."
+    },
+    {
+      "name": "controlled-pilot-assurance",
+      "title": "Controlled Business Pilot and Technical Control Assurance",
+      "path": "skills/shared/controlled-pilot-assurance/SKILL.md",
+      "version": "1.1.0",
+      "action": "Add after review",
+      "priority": "P0",
+      "gap": "REM-001–013, REM-015; runtime controls and pilot readiness",
+      "agents": [
+        "agent-chief-of-staff"
+      ],
+      "sha256": "cdc268a1b2bc2d4dfcd5d950a7f6780e23e3bbf1a57aaa6692b352692e44f9f8",
+      "scope": "orchestrator_only",
+      "description": "Coordinate a controlled pilot and report its limits."
+    }
+  ],
+  "note": "Candidate only. Repository comparison used selected default-branch files. Source commit refers to the uploaded pack.",
+  "source_pack_commit": "fea259612d2f593f3a0e9ccc0f6c08bfbf4e71d8",
+  "pack_version": "2.1.0",
+  "owner_packet_keys": [
+    "decision_required",
+    "business_justification_and_evidence",
+    "available_alternatives",
+    "recommended_option",
+    "expected_commercial_benefit",
+    "estimated_cost_and_effort",
+    "key_risks_and_uncertainties",
+    "consequences_of_delay"
+  ]
+}

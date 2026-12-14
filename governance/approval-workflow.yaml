@@ -2,15 +2,20 @@ schema_version: "1.0.0"
 description: "Three-tier authority framework and human-in-the-loop approval gates."
 
 authority_tiers:
-  level_1_autonomous:
-    actor: chief_of_staff_and_specialists
+  level_1_autonomous_orchestrator:
+    actor: chief_of_staff
     actions:
       - assign_tasks
       - commission_research
       - prioritize_routine_work
       - update_category_a_memory
-      - prepare_drafts_and_va_specs
       - run_qa_and_validation
+  level_1_autonomous_specialist:
+    actor: specialists
+    actions:
+      - update_assigned_category_a_memory
+      - prepare_assigned_drafts_and_va_specs
+      - append_provisional_evidence
   level_2_execute_and_report:
     actor: chief_of_staff
     actions:
