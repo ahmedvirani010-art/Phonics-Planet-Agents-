@@ -53,7 +53,7 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
     errors: list[str] = []
 
     for yaml_path in sorted(root.rglob("*.yaml")):
-        if ".venv" in yaml_path.parts or "node_modules" in yaml_path.parts:
+        if any(part in {".venv", "node_modules", "dist"} for part in yaml_path.parts):
             continue
         try:
             yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
@@ -85,7 +85,7 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
     for file_path in sorted(root.rglob("*")):
         if not file_path.is_file():
             continue
-        if any(part in {".git", ".venv", "__pycache__", "node_modules"} for part in file_path.parts):
+        if any(part in {".git", ".venv", "__pycache__", "node_modules", "dist"} for part in file_path.parts):
             continue
         try:
             content = file_path.read_text(encoding="utf-8")

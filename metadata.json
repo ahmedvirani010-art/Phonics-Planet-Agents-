@@ -1,0 +1,8 @@
+{
+  "name": "Phonics Planet Executive Command Centre",
+  "description": "Minimalistic executive oversight, task management, governance, and approval command centre for the Phonics Planet AI workforce.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
