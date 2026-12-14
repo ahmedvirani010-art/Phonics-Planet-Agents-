@@ -1,0 +1,131 @@
+{
+  "task": {
+    "schema_version": "1.0.0",
+    "title": "SYNTHETIC ONLY",
+    "created_at": "2026-12-13T00:00:00Z",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "created_by": "agent-chief-of-staff",
+    "owner": "agent-chief-of-staff",
+    "approval_status": "not_required",
+    "related_records": [],
+    "evidence_refs": [],
+    "record_version": 1,
+    "id": "TASK-000001",
+    "status": "pending",
+    "initiative_id": "INIT-000001",
+    "assigned_to": "agent-customer-intelligence",
+    "objective": "Compare alternatives",
+    "acceptance_criteria": [
+      "Include free substitute"
+    ],
+    "dependencies": [],
+    "deliverables": [
+      "Decision brief"
+    ]
+  },
+  "agent-handoff": {
+    "schema_version": "1.0.0",
+    "title": "SYNTHETIC ONLY",
+    "created_at": "2026-12-13T00:00:00Z",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "created_by": "agent-customer-intelligence",
+    "owner": "agent-customer-intelligence",
+    "approval_status": "not_required",
+    "related_records": [],
+    "evidence_refs": [],
+    "record_version": 1,
+    "id": "HOF-000001",
+    "status": "submitted",
+    "from_agent": "agent-customer-intelligence",
+    "to_agent": "agent-chief-of-staff",
+    "initiative_id": "INIT-000001",
+    "task_id": "TASK-000001",
+    "outcome_summary": "Comparison drafted",
+    "open_gaps": [
+      "No measured orders"
+    ],
+    "exit_test": "Verify the comparison against source files"
+  },
+  "quality-review": {
+    "schema_version": "1.0.0",
+    "title": "SYNTHETIC ONLY",
+    "created_at": "2026-12-13T00:00:00Z",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "created_by": "skill-educational-quality-assurance",
+    "owner": "agent-chief-of-staff",
+    "approval_status": "not_required",
+    "related_records": [],
+    "evidence_refs": [],
+    "record_version": 1,
+    "id": "QA-000001",
+    "status": "remediation_required",
+    "review_type": "educational_qa",
+    "target_record_id": "TASK-000001",
+    "reviewer": "skill-educational-quality-assurance",
+    "verdict": "needs_revision",
+    "findings": [
+      "Missing sequence"
+    ],
+    "blocking_issues": [
+      "Supply inventory"
+    ]
+  },
+  "approval": {
+    "schema_version": "1.0.0",
+    "title": "SYNTHETIC ONLY",
+    "created_at": "2026-12-13T00:00:00Z",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "created_by": "owner",
+    "owner": "agent-chief-of-staff",
+    "approval_status": "rejected",
+    "related_records": [],
+    "evidence_refs": [],
+    "record_version": 1,
+    "id": "APR-000001",
+    "status": "rejected",
+    "scope": "draft_preparation",
+    "authority_tier": "level_3",
+    "target_record_id": "TASK-000001",
+    "target_record_version": 1,
+    "approved_by": "owner",
+    "expires_at": "2026-12-14T00:00:00Z"
+  },
+  "knowledge": {
+    "schema_version": "1.0.0",
+    "title": "SYNTHETIC ONLY",
+    "created_at": "2026-12-13T00:00:00Z",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "created_by": "agent-chief-of-staff",
+    "owner": "agent-chief-of-staff",
+    "approval_status": "not_required",
+    "related_records": [],
+    "evidence_refs": [],
+    "record_version": 1,
+    "id": "KB-000001",
+    "status": "active",
+    "category": "customer_intelligence",
+    "statement": "Synthetic observation only",
+    "confidence_level": "low",
+    "validation_status": "provisional",
+    "next_review_date": "2027-01-01"
+  },
+  "evidence": {
+    "schema_version": "1.0.0",
+    "title": "SYNTHETIC ONLY",
+    "created_at": "2026-12-13T00:00:00Z",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "created_by": "agent-chief-of-staff",
+    "owner": "agent-chief-of-staff",
+    "approval_status": "not_required",
+    "related_records": [],
+    "evidence_refs": [],
+    "record_version": 1,
+    "id": "EVD-000001",
+    "status": "captured",
+    "source_type": "product_inspection",
+    "origin": "Synthetic sample",
+    "locator": "Fixture page 1",
+    "finding": "One prompt",
+    "limitations": "No market inference"
+  }
+}

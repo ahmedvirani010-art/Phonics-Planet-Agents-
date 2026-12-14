@@ -9,11 +9,18 @@ from __future__ import annotations
 import copy
 import json
 import subprocess
+import threading
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from scripts.validation.schema_validator import validate_record
+from scripts.governance.enforcer import (
+    GovernanceEnforcer,
+    GovernanceViolationError,
+    canonical_json_digest,
+    normalize_drive_path,
+)
+from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
 
 
 class DriveMemoryError(Exception):
@@ -25,15 +32,15 @@ class DriveUnavailableError(DriveMemoryError):
 
 
 class PermissionDeniedError(DriveMemoryError):
-    """Raised when an operation violates Drive layer permissions."""
+    """Raised when an operation violates Drive layer permissions or QA/approval gates."""
 
 
 class ConcurrencyConflictError(DriveMemoryError):
-    """Raised when record_version does not match expected_version."""
+    """Raised when record_version does not match expected_version or duplicate record exists."""
 
 
 class WriteVerificationError(DriveMemoryError):
-    """Raised when post-write verification fails."""
+    """Raised when post-write content or version verification fails."""
 
 
 class DriveTransport(Protocol):
@@ -46,37 +53,47 @@ class DriveTransport(Protocol):
 
 
 class InMemoryTestDriveTransport:
-    """Isolated synthetic Drive transport for unit and workflow testing."""
+    """Isolated synthetic Drive transport for unit and workflow testing with thread-safe access."""
 
     def __init__(self, initial_files: dict[str, dict[str, Any]] | None = None, available: bool = True):
         self._files: dict[str, dict[str, Any]] = copy.deepcopy(initial_files or {})
         self.available = available
         self.fail_next_verify = False
+        self.corrupt_next_write: dict[str, Any] | None = None
+        self._lock = threading.Lock()
 
     def _check_available(self) -> None:
         if not self.available:
             raise DriveUnavailableError("Google Drive transport unavailable")
 
     def read_json(self, path: str) -> dict[str, Any]:
-        self._check_available()
-        if path not in self._files:
-            raise FileNotFoundError(f"Drive record not found: {path}")
-        if self.fail_next_verify:
-            self.fail_next_verify = False
-            raise WriteVerificationError(f"Verification mismatch for {path}")
-        return copy.deepcopy(self._files[path])
+        with self._lock:
+            self._check_available()
+            if path not in self._files:
+                raise FileNotFoundError(f"Drive record not found: {path}")
+            if self.fail_next_verify:
+                self.fail_next_verify = False
+                raise WriteVerificationError(f"Verification mismatch for {path}")
+            return copy.deepcopy(self._files[path])
 
     def write_json(self, path: str, payload: dict[str, Any]) -> None:
-        self._check_available()
-        self._files[path] = copy.deepcopy(payload)
+        with self._lock:
+            self._check_available()
+            stored = copy.deepcopy(payload)
+            if self.corrupt_next_write is not None:
+                stored.update(self.corrupt_next_write)
+                self.corrupt_next_write = None
+            self._files[path] = stored
 
     def exists(self, path: str) -> bool:
-        self._check_available()
-        return path in self._files
+        with self._lock:
+            self._check_available()
+            return path in self._files
 
     def list_paths(self, prefix: str) -> list[str]:
-        self._check_available()
-        return sorted(p for p in self._files if p.startswith(prefix))
+        with self._lock:
+            self._check_available()
+            return sorted(p for p in self._files if p.startswith(prefix))
 
 
 class GDriveCliTransport:
@@ -101,7 +118,7 @@ class GDriveCliTransport:
 
     def write_json(self, path: str, payload: dict[str, Any]) -> None:
         raise PermissionDeniedError(
-            "Direct unreviewed CLI writes disabled; use governed update_file flow with staging."
+            "Direct unreviewed CLI writes disabled; use governed update_file flow with authorized sandbox."
         )
 
     def exists(self, path: str) -> bool:
@@ -117,39 +134,86 @@ class WriteResult:
     record_id: str
     record_version: int
     verified: bool
+    content_digest: str = ""
+    operation_id: str | None = None
+    reconciled: bool = False
 
 
 class DriveMemoryClient:
-    """Governed memory client enforcing schema, version, checkpoint, and write-verify rules."""
+    """Governed memory client enforcing authorization, schema, CAS, digest verification, and QA/lifecycle gates."""
 
-    PROTECTED_LAYERS = {"01 - Business Constitution", "99 - Archive"}
+    PROTECTED_LAYERS: frozenset[str] = frozenset({"01 - Business Constitution", "99 - Archive"})
 
-    def __init__(self, transport: DriveTransport):
+    def __init__(self, transport: DriveTransport, enforcer: GovernanceEnforcer | None = None):
         self.transport = transport
+        self.enforcer = enforcer or GovernanceEnforcer()
+        self._write_lock = threading.Lock()
+        self._operation_receipts: dict[str, WriteResult] = {}
 
-    def get_master_index(self) -> dict[str, Any]:
-        return self.transport.read_json("00 - Master Index and Context/Master-Memory-Index.json")
+    def _authorize_path(
+        self,
+        actor_id: str,
+        operation: str,
+        path: str,
+        existing_record: dict[str, Any] | None = None,
+    ) -> str:
+        try:
+            return self.enforcer.authorize_drive_path(actor_id, operation, path, existing_record=existing_record)
+        except GovernanceViolationError as exc:
+            raise PermissionDeniedError(str(exc)) from exc
 
-    def get_record(self, layer: str, record_id: str) -> dict[str, Any]:
-        return self.transport.read_json(f"{layer}/{record_id}.json")
+    def get_master_index(self, actor_id: str = "agent-chief-of-staff") -> dict[str, Any]:
+        path = self._authorize_path(actor_id, "read", "00 - Master Index and Context/Master-Memory-Index.json")
+        return self.transport.read_json(path)
+
+    def get_record(self, layer: str, record_id: str, actor_id: str = "agent-chief-of-staff") -> dict[str, Any]:
+        path = self._authorize_path(actor_id, "read", f"{layer}/{record_id}.json")
+        return self.transport.read_json(path)
 
     def get_context(
         self,
         agent_id: str,
         initiative_id: str | None = None,
         knowledge_ids: list[str] | None = None,
+        task_id: str | None = None,
+        decision_ids: list[str] | None = None,
+        require_constitution: bool = False,
     ) -> dict[str, Any]:
-        """Retrieve a minimal task-specific context package (never full-Drive dumps)."""
+        """Retrieve a scoped context manifest (Constitution, task, decisions, approvals, freshness, knowledge)."""
+        master_index = self.get_master_index(actor_id=agent_id)
+        constitution_paths = self.transport.list_paths("01 - Business Constitution/")
+        if require_constitution and not constitution_paths:
+            raise DriveMemoryError("Critical dependency missing: 01 - Business Constitution unavailable")
+
         context: dict[str, Any] = {
-            "master_index_version": self.get_master_index().get("schema_version"),
+            "master_index_version": master_index.get("schema_version"),
             "agent_id": agent_id,
+            "constitution_refs": constitution_paths,
             "initiative": None,
+            "task": None,
+            "decisions": [],
+            "pending_approvals": self.get_pending_approvals(actor_id=agent_id),
             "knowledge": [],
+            "freshness_warnings": [],
         }
+
         if initiative_id:
-            path = f"03 - Active Initiatives/{initiative_id}.json"
+            path = normalize_drive_path(f"03 - Active Initiatives/{initiative_id}.json")
             if self.transport.exists(path):
                 context["initiative"] = self.transport.read_json(path)
+
+        if task_id:
+            path = normalize_drive_path(f"03 - Active Initiatives/{task_id}.json")
+            if self.transport.exists(path):
+                context["task"] = self.transport.read_json(path)
+
+        for dec_id in decision_ids or []:
+            matches = [
+                p for p in self.transport.list_paths("05 - Decisions and Approvals/") if p.endswith(f"/{dec_id}.json")
+            ]
+            for m in matches:
+                context["decisions"].append(self.transport.read_json(m))
+
         for kid in knowledge_ids or []:
             matches = [
                 p
@@ -157,27 +221,158 @@ class DriveMemoryClient:
                 if p.endswith(f"/{kid}.json")
             ]
             for m in matches:
-                context["knowledge"].append(self.transport.read_json(m))
+                kb = self.transport.read_json(m)
+                context["knowledge"].append(kb)
+                if kb.get("status") == "review_due":
+                    context["freshness_warnings"].append(f"{kid} marked review_due")
+
         return context
 
-    def verify_write(self, path: str, expected_id: str, expected_version: int) -> bool:
+    def verify_write(
+        self,
+        path: str,
+        expected_id: str,
+        expected_version: int,
+        expected_digest: str | None = None,
+    ) -> bool:
+        """Verify persisted ID, version, and canonical SHA-256 content digest (REM-009)."""
         persisted = self.transport.read_json(path)
         if persisted.get("id") != expected_id or persisted.get("record_version") != expected_version:
             raise WriteVerificationError(
                 f"Write verification failed for {path}: expected {expected_id} v{expected_version}"
             )
+        if expected_digest is not None:
+            actual_digest = canonical_json_digest(persisted)
+            if actual_digest != expected_digest:
+                raise WriteVerificationError(
+                    f"Content digest mismatch for {path}: expected {expected_digest}, got {actual_digest}"
+                )
         return True
 
-    def create_record(self, layer: str, schema_name: str, record: dict[str, Any]) -> WriteResult:
-        if layer in self.PROTECTED_LAYERS:
-            raise PermissionDeniedError(f"Direct create prohibited in protected layer: {layer}")
-        validate_record(record, schema_name)
-        path = f"{layer}/{record['id']}.json"
+    def _reconcile_operation(
+        self,
+        operation_id: str | None,
+        path: str,
+        expected_id: str,
+        expected_version: int,
+        expected_digest: str,
+    ) -> WriteResult | None:
+        """Check prior operation receipt or persisted content for idempotent recovery (REM-009)."""
+        if not operation_id:
+            return None
+        prior = self._operation_receipts.get(operation_id)
+        if prior:
+            if prior.path == path and prior.content_digest == expected_digest:
+                return WriteResult(
+                    path=prior.path,
+                    record_id=prior.record_id,
+                    record_version=prior.record_version,
+                    verified=True,
+                    content_digest=prior.content_digest,
+                    operation_id=operation_id,
+                    reconciled=True,
+                )
+            raise WriteVerificationError(
+                f"Operation ID '{operation_id}' already committed different payload; reconciliation required"
+            )
         if self.transport.exists(path):
-            raise ConcurrencyConflictError(f"Record already exists: {path}")
-        self.transport.write_json(path, record)
-        verified = self.verify_write(path, record["id"], record["record_version"])
-        return WriteResult(path=path, record_id=record["id"], record_version=record["record_version"], verified=verified)
+            persisted = self.transport.read_json(path)
+            if (
+                persisted.get("id") == expected_id
+                and persisted.get("record_version") == expected_version
+                and canonical_json_digest(persisted) == expected_digest
+            ):
+                res = WriteResult(
+                    path=path,
+                    record_id=expected_id,
+                    record_version=expected_version,
+                    verified=True,
+                    content_digest=expected_digest,
+                    operation_id=operation_id,
+                    reconciled=True,
+                )
+                self._operation_receipts[operation_id] = res
+                return res
+        return None
+
+    def create_record(
+        self,
+        layer: str,
+        schema_name: str,
+        record: dict[str, Any],
+        actor_id: str = "agent-chief-of-staff",
+        operation_id: str | None = None,
+    ) -> WriteResult:
+        raw_path = f"{layer}/{record['id']}.json"
+        path = self._authorize_path(actor_id, "create", raw_path)
+        validate_record(record, schema_name)
+        digest = canonical_json_digest(record)
+
+        with self._write_lock:
+            reconciled = self._reconcile_operation(operation_id, path, record["id"], record["record_version"], digest)
+            if reconciled:
+                return reconciled
+            if self.transport.exists(path):
+                raise ConcurrencyConflictError(f"Record already exists: {path}")
+            self.transport.write_json(path, record)
+            verified = self.verify_write(path, record["id"], record["record_version"], expected_digest=digest)
+            result = WriteResult(
+                path=path,
+                record_id=record["id"],
+                record_version=record["record_version"],
+                verified=verified,
+                content_digest=digest,
+                operation_id=operation_id,
+            )
+            if operation_id:
+                self._operation_receipts[operation_id] = result
+            return result
+
+    def _verify_independent_qa_gate(
+        self,
+        record_id: str,
+        current_record: dict[str, Any],
+        actor_id: str,
+        qa_record_id: str | None,
+        qa_layer: str = "09 - Business Deliverables/QA",
+    ) -> None:
+        """Require independent passing QA bound to exact target ID/version/hash before completion (REM-005)."""
+        if not qa_record_id:
+            raise PermissionDeniedError(
+                f"QA gate blocked completion of {record_id}: missing independent QA-* record reference"
+            )
+        qa_path = normalize_drive_path(f"{qa_layer}/{qa_record_id}.json")
+        if not self.transport.exists(qa_path):
+            raise PermissionDeniedError(f"QA gate blocked completion of {record_id}: {qa_path} not found")
+        qa_rec = self.transport.read_json(qa_path)
+        validate_record(qa_rec, "quality-review")
+
+        if qa_rec.get("verdict") != "pass":
+            raise PermissionDeniedError(
+                f"QA gate blocked completion of {record_id}: {qa_record_id} verdict is '{qa_rec.get('verdict')}'"
+            )
+        if qa_rec.get("target_record_id") != record_id:
+            raise PermissionDeniedError(
+                f"QA gate blocked completion of {record_id}: {qa_record_id} targets '{qa_rec.get('target_record_id')}'"
+            )
+        reviewer = qa_rec.get("reviewer")
+        if reviewer in {current_record.get("created_by"), actor_id}:
+            raise PermissionDeniedError(
+                f"QA gate blocked completion of {record_id}: reviewer '{reviewer}' is not independent of author/actor"
+            )
+        expected_version = current_record.get("record_version")
+        qa_target_ver = qa_rec.get("target_record_version")
+        if qa_target_ver is not None and qa_target_ver != expected_version:
+            raise PermissionDeniedError(
+                f"Stale QA {qa_record_id}: reviewed v{qa_target_ver}, current target is v{expected_version}"
+            )
+        qa_target_hash = qa_rec.get("target_content_hash")
+        if qa_target_hash is not None:
+            current_hash = canonical_json_digest(current_record)
+            if qa_target_hash != current_hash:
+                raise PermissionDeniedError(
+                    f"Stale QA {qa_record_id}: target content hash mismatch (content changed after QA)"
+                )
 
     def update_record(
         self,
@@ -186,34 +381,106 @@ class DriveMemoryClient:
         record_id: str,
         updated_record: dict[str, Any],
         expected_version: int,
+        actor_id: str = "agent-chief-of-staff",
+        operation_id: str | None = None,
+        qa_record_id: str | None = None,
+        qa_layer: str = "09 - Business Deliverables/QA",
     ) -> WriteResult:
-        if layer in self.PROTECTED_LAYERS:
-            raise PermissionDeniedError(
-                f"Direct overwrite prohibited in protected layer '{layer}'; submit CHG-* via 11 - Staging and Review."
+        raw_path = f"{layer}/{record_id}.json"
+        with self._write_lock:
+            norm_path = normalize_drive_path(raw_path)
+            # Check layer/path permission before reading protected layers
+            top_layer = norm_path.split("/", 1)[0]
+            if top_layer in self.PROTECTED_LAYERS:
+                self._authorize_path(actor_id, "update", norm_path)
+
+            current = self.transport.read_json(norm_path)
+            path = self._authorize_path(actor_id, "update", norm_path, existing_record=current)
+
+            digest = canonical_json_digest(updated_record)
+            reconciled = self._reconcile_operation(
+                operation_id, path, record_id, updated_record.get("record_version", -1), digest
             )
-        path = f"{layer}/{record_id}.json"
-        current = self.transport.read_json(path)
-        if current.get("record_version") != expected_version:
-            raise ConcurrencyConflictError(
-                f"Version conflict on {path}: expected v{expected_version}, found v{current.get('record_version')}"
+            if reconciled:
+                return reconciled
+
+            if current.get("record_version") != expected_version:
+                raise ConcurrencyConflictError(
+                    f"Version conflict on {path}: expected v{expected_version}, found v{current.get('record_version')}"
+                )
+            if updated_record.get("record_version") != expected_version + 1:
+                raise ValueError(f"Updated record must increment record_version to {expected_version + 1}")
+
+            validate_record(updated_record, schema_name)
+
+            # REM-011: Enforce lifecycle transitions inside the governed update path
+            if schema_name == "initiative" and current.get("status") != updated_record.get("status"):
+                validate_lifecycle_transition(current["status"], updated_record["status"])
+                # REM-005: Independent QA gate on completion
+                if updated_record["status"] == "completed":
+                    self._verify_independent_qa_gate(
+                        record_id=record_id,
+                        current_record=current,
+                        actor_id=actor_id,
+                        qa_record_id=qa_record_id,
+                        qa_layer=qa_layer,
+                    )
+
+            # Save recoverable checkpoint before overwrite
+            self.save_checkpoint(f"pre-update-{record_id}-v{expected_version}", current)
+            self.transport.write_json(path, updated_record)
+            verified = self.verify_write(path, record_id, updated_record["record_version"], expected_digest=digest)
+            result = WriteResult(
+                path=path,
+                record_id=record_id,
+                record_version=updated_record["record_version"],
+                verified=verified,
+                content_digest=digest,
+                operation_id=operation_id,
             )
-        if updated_record.get("record_version") != expected_version + 1:
-            raise ValueError(f"Updated record must increment record_version to {expected_version + 1}")
-        validate_record(updated_record, schema_name)
+            if operation_id:
+                self._operation_receipts[operation_id] = result
+            return result
 
-        # Save recoverable checkpoint before overwrite
-        self.save_checkpoint(f"pre-update-{record_id}-v{expected_version}", current)
-        self.transport.write_json(path, updated_record)
-        verified = self.verify_write(path, record_id, updated_record["record_version"])
-        return WriteResult(path=path, record_id=record_id, record_version=updated_record["record_version"], verified=verified)
+    def append_evidence(
+        self,
+        evidence_record: dict[str, Any],
+        actor_id: str = "agent-chief-of-staff",
+        operation_id: str | None = None,
+    ) -> WriteResult:
+        """Append evidence while detecting duplicate (origin, locator) clusters across different EVD IDs (REM-013)."""
+        layer = "08 - Research and Evidence/Raw Research"
+        origin = evidence_record.get("origin")
+        locator = evidence_record.get("locator")
+        if origin and locator:
+            for existing_path in self.transport.list_paths(f"{layer}/"):
+                existing = self.transport.read_json(existing_path)
+                if (
+                    existing.get("id") != evidence_record.get("id")
+                    and existing.get("origin") == origin
+                    and existing.get("locator") == locator
+                ):
+                    raise ConcurrencyConflictError(
+                        f"Duplicate evidence locator detected: ({origin}, {locator}) already captured in {existing.get('id')}"
+                    )
+        return self.create_record(layer, "evidence", evidence_record, actor_id=actor_id, operation_id=operation_id)
 
-    def append_evidence(self, evidence_record: dict[str, Any]) -> WriteResult:
-        return self.create_record("08 - Research and Evidence/Raw Research", "evidence", evidence_record)
+    def submit_change_proposal(
+        self,
+        proposal_record: dict[str, Any],
+        actor_id: str = "agent-chief-of-staff",
+        operation_id: str | None = None,
+    ) -> WriteResult:
+        return self.create_record(
+            "11 - Staging and Review",
+            "change-proposal",
+            proposal_record,
+            actor_id=actor_id,
+            operation_id=operation_id,
+        )
 
-    def submit_change_proposal(self, proposal_record: dict[str, Any]) -> WriteResult:
-        return self.create_record("11 - Staging and Review", "change-proposal", proposal_record)
-
-    def get_pending_approvals(self) -> list[dict[str, Any]]:
+    def get_pending_approvals(self, actor_id: str = "agent-chief-of-staff") -> list[dict[str, Any]]:
+        self._authorize_path(actor_id, "read", "05 - Decisions and Approvals/Owner Approval Queue")
         paths = self.transport.list_paths("05 - Decisions and Approvals/Owner Approval Queue/")
         pending = []
         for p in paths:
@@ -229,11 +496,15 @@ class DriveMemoryClient:
         target_version: int,
         required_scope: str,
         now: datetime | None = None,
+        content_hash: str | None = None,
+        destination: str | None = None,
     ) -> dict[str, Any]:
-        """Verify an APR-* record is approved, scope-matched, version-bound, and unexpired."""
-        path = f"05 - Decisions and Approvals/Owner Approval Queue/{approval_id}.json"
+        """Verify an APR-* record from protected Drive is approved, scope-matched, version/hash-bound, and unexpired."""
+        path = normalize_drive_path(f"05 - Decisions and Approvals/Owner Approval Queue/{approval_id}.json")
         rec = self.transport.read_json(path)
         validate_record(rec, "approval")
+        if rec.get("approved_by") != "owner":
+            raise PermissionDeniedError(f"Approval {approval_id} must be approved by 'owner'")
         if rec.get("status") != "approved":
             raise PermissionDeniedError(f"Approval {approval_id} status is '{rec.get('status')}', not 'approved'")
         if rec.get("scope") != required_scope:
@@ -245,16 +516,21 @@ class DriveMemoryClient:
                 f"Stale or mismatched approval {approval_id}: bound to {rec.get('target_record_id')} v{rec.get('target_record_version')}, "
                 f"current is {target_record_id} v{target_version}"
             )
-        check_time = now or datetime.now(timezone.utc)
-        expires_at = datetime.fromisoformat(rec["expires_at"].replace("Z", "+00:00"))
+        if rec.get("content_hash") and content_hash != rec.get("content_hash"):
+            raise PermissionDeniedError(f"Approval {approval_id} content_hash mismatch")
+        if rec.get("destination") and destination != rec.get("destination"):
+            raise PermissionDeniedError(f"Approval {approval_id} destination mismatch")
+        check_time = now or datetime.now(UTC)
+        expires_at = datetime.fromisoformat(rec["expires_at"])
         if check_time >= expires_at:
             raise PermissionDeniedError(f"Approval {approval_id} expired at {rec['expires_at']}")
         return rec
 
     def save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
-        path = f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json"
+        path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
         self.transport.write_json(path, state)
         return path
 
     def load_checkpoint(self, checkpoint_id: str) -> dict[str, Any]:
-        return self.transport.read_json(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
+        path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
+        return self.transport.read_json(path)
