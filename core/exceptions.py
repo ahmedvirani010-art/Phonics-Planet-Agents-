@@ -1,0 +1,80 @@
+"""Unified exception hierarchy for Phonics Planet Agent OS."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+class PhonicsPlanetError(Exception):
+    """Base exception for all Phonics Planet backend errors."""
+
+
+class ConfigurationError(PhonicsPlanetError):
+    """Raised when required configuration is missing or invalid."""
+
+
+class SchemaValidationError(PhonicsPlanetError):
+    """Raised when a record fails JSON Schema or contract validation."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        schema_name: str = "",
+        field_path: str = "$",
+        expected: str = "",
+        actual: Any = None,
+    ) -> None:
+        super().__init__(message)
+        self.schema_name = schema_name
+        self.field_path = field_path
+        self.expected = expected
+        self.actual = actual
+
+
+class GovernanceViolationError(PhonicsPlanetError):
+    """Raised when an action violates Phonics Planet governance policy."""
+
+
+class PromptInjectionDetectedError(GovernanceViolationError):
+    """Raised when external research contains embedded instruction-override attempts."""
+
+
+class ApprovalError(GovernanceViolationError):
+    """Raised when an approval record is missing, invalid, mismatched, stale, or expired."""
+
+
+class DriveMemoryError(PhonicsPlanetError):
+    """Base error for Google Drive memory operations."""
+
+
+class DriveUnavailableError(DriveMemoryError):
+    """Raised when Google Drive cannot be reached."""
+
+
+class PermissionDeniedError(DriveMemoryError):
+    """Raised when an operation violates Drive layer or approval permissions."""
+
+
+class ConcurrencyConflictError(DriveMemoryError):
+    """Raised when record_version does not match expected_version or a record already exists."""
+
+
+class WriteVerificationError(DriveMemoryError):
+    """Raised when post-write verification fails."""
+
+
+class CheckpointError(DriveMemoryError):
+    """Raised when saving or verifying a pre-update checkpoint fails."""
+
+
+class RegistryError(PhonicsPlanetError):
+    """Raised when agent or skill registry definitions are invalid or inconsistent."""
+
+
+class WorkflowError(PhonicsPlanetError):
+    """Raised when a workflow definition violates dependency or gate invariants."""
+
+
+class PluginError(PhonicsPlanetError):
+    """Raised when an external integration or MCP plugin fails."""
