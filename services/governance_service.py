@@ -1,0 +1,306 @@
+"""Centralized default-deny governance policy and authorization engine."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from core.config import REPO_ROOT
+from core.exceptions import ApprovalError, GovernanceViolationError
+from services.approval_service import ApprovalService
+
+DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
+
+# Default-deny matrix: only explicitly listed actions are permitted per agent.
+AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
+    "agent-chief-of-staff": frozenset(
+        {
+            "read_drive",
+            "write_drive_governed",
+            "propose_diff",
+            "approve_category_b",
+            "delegate_task",
+            "prioritize_initiative",
+            "commission_educational_qa",
+            "archive_controlled",
+            "escalate_owner_action",
+        }
+    ),
+    "agent-customer-intelligence": frozenset(
+        {
+            "read_drive",
+            "append_provisional_evidence",
+            "update_assigned_initiative",
+            "write_own_working_memory",
+            "propose_diff",
+            "read_only_web_research",
+        }
+    ),
+    "agent-product-innovation": frozenset(
+        {
+            "read_drive",
+            "append_provisional_evidence",
+            "update_assigned_initiative",
+            "write_own_working_memory",
+            "create_deliverable_draft",
+            "propose_diff",
+        }
+    ),
+    "agent-seo-marketplace": frozenset(
+        {
+            "read_drive",
+            "append_provisional_evidence",
+            "update_assigned_initiative",
+            "write_own_working_memory",
+            "create_deliverable_draft",
+            "propose_diff",
+            "read_only_marketplace_research",
+        }
+    ),
+    "agent-aeo-brand-authority": frozenset(
+        {
+            "read_drive",
+            "append_provisional_evidence",
+            "update_assigned_initiative",
+            "write_own_working_memory",
+            "create_deliverable_draft",
+            "propose_diff",
+            "read_only_web_research",
+        }
+    ),
+    "agent-faceless-marketing": frozenset(
+        {
+            "read_drive",
+            "append_provisional_evidence",
+            "update_assigned_initiative",
+            "write_own_working_memory",
+            "create_deliverable_draft",
+            "propose_diff",
+        }
+    ),
+    "skill-educational-quality-assurance": frozenset(
+        {
+            "read_drive",
+            "create_qa_report",
+        }
+    ),
+}
+
+OWNER_APPROVAL_ACTIONS: dict[str, str] = {
+    "spend_money": "expenditure",
+    "paid_api_call": "expenditure",
+    "change_pricing": "pricing_or_discount",
+    "publish_live_listing": "live_listing_publish",
+    "edit_live_listing": "live_listing_publish",
+    "post_external_communication": "external_communication",
+    "modify_constitution": "protected_memory_change",
+    "git_remote_push": "system_architecture_change",
+    "permanent_delete": "protected_memory_change",
+}
+
+AGENT_WORKING_MEMORY_FOLDERS: dict[str, str] = {
+    "agent-customer-intelligence": "07 - Agent Working Memory/Customer Intelligence/",
+    "agent-product-innovation": "07 - Agent Working Memory/Product Innovation/",
+    "agent-seo-marketplace": "07 - Agent Working Memory/SEO and Marketplace/",
+    "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO & Brand Authority/",
+    "agent-faceless-marketing": "07 - Agent Working Memory/Faceless Marketing/",
+}
+
+PROTECTED_DRIVE_LAYERS: frozenset[str] = frozenset(
+    {
+        "01 - Business Constitution",
+        "99 - Archive",
+    }
+)
+
+WRITE_ACTIONS: frozenset[str] = frozenset(
+    {
+        "write_drive_governed",
+        "append_provisional_evidence",
+        "update_assigned_initiative",
+        "write_own_working_memory",
+        "create_deliverable_draft",
+        "create_qa_report",
+    }
+)
+
+
+@dataclass(frozen=True)
+class AuditEvent:
+    """Immutable authorization audit decision record."""
+
+    timestamp: str
+    agent_id: str
+    action: str
+    resource: str
+    allowed: bool
+    reason: str
+
+
+@dataclass(frozen=True)
+class GovernancePolicy:
+    """Loaded authorization policy backed by governance/permission-contract.yaml."""
+
+    contract: dict[str, Any]
+    agent_allowlist: dict[str, frozenset[str]] = None  # type: ignore[assignment]
+    owner_approval_actions: dict[str, str] = None  # type: ignore[assignment]
+    working_memory_folders: dict[str, str] = None  # type: ignore[assignment]
+    protected_layers: frozenset[str] = PROTECTED_DRIVE_LAYERS
+
+    def __post_init__(self) -> None:
+        if self.agent_allowlist is None:
+            object.__setattr__(self, "agent_allowlist", AGENT_ACTION_ALLOWLIST)
+        if self.owner_approval_actions is None:
+            object.__setattr__(self, "owner_approval_actions", OWNER_APPROVAL_ACTIONS)
+        if self.working_memory_folders is None:
+            object.__setattr__(self, "working_memory_folders", AGENT_WORKING_MEMORY_FOLDERS)
+
+    @classmethod
+    def from_yaml(cls, path: Path = DEFAULT_PERMISSION_CONTRACT_PATH) -> GovernancePolicy:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or "drive_layers" not in raw:
+            raise GovernanceViolationError(f"Invalid permission contract at {path}")
+        return cls(contract=raw)
+
+    def is_known_agent(self, agent_id: str) -> bool:
+        return agent_id in self.agent_allowlist
+
+    def is_protected_resource(self, resource: str) -> bool:
+        normalized = resource.strip().lstrip("/")
+        return any(
+            normalized == layer or normalized.startswith(f"{layer}/")
+            for layer in self.protected_layers
+        )
+
+
+class GovernanceService:
+    """Default-deny authorization, approval-binding, and immutable audit-logging service."""
+
+    def __init__(
+        self,
+        policy: GovernancePolicy | None = None,
+        approval_service: ApprovalService | None = None,
+        audit_sink: Callable[[AuditEvent], None] | None = None,
+    ) -> None:
+        self.policy = policy or GovernancePolicy.from_yaml()
+        self._approvals = approval_service or ApprovalService()
+        self._audit_sink = audit_sink
+        self._audit_events: list[AuditEvent] = []
+
+    @property
+    def audit_log(self) -> tuple[AuditEvent, ...]:
+        """Immutable snapshot of recorded audit decisions."""
+        return tuple(self._audit_events)
+
+    def record_event(
+        self,
+        agent_id: str,
+        action: str,
+        resource: str,
+        allowed: bool,
+        reason: str,
+    ) -> AuditEvent:
+        """Record an immutable audit decision; fail safely if audit recording fails."""
+        event = AuditEvent(
+            timestamp=datetime.now(UTC).isoformat(),
+            agent_id=agent_id,
+            action=action,
+            resource=resource,
+            allowed=allowed,
+            reason=reason,
+        )
+        if self._audit_sink is not None:
+            try:
+                self._audit_sink(event)
+            except Exception as exc:
+                raise GovernanceViolationError(
+                    f"Fail-safe abort: failed to record authorization decision: {exc}"
+                ) from exc
+        self._audit_events.append(event)
+        return event
+
+    def authorize(
+        self,
+        agent_id: str,
+        action: str,
+        resource: str = "",
+        approval_record: dict[str, Any] | None = None,
+        target_record_id: str | None = None,
+        target_version: int | None = None,
+        now: datetime | None = None,
+    ) -> AuditEvent:
+        """Execute the mandatory authorization sequence; raises GovernanceViolationError on denial."""
+        # 1. Identify agent (unknown agents are ALWAYS denied, even on Level 3 actions)
+        if not self.policy.is_known_agent(agent_id):
+            self.record_event(
+                agent_id, action, resource, False, f"Unknown or unauthorized agent '{agent_id}'"
+            )
+            raise GovernanceViolationError(f"Default-deny: unknown agent '{agent_id}'")
+
+        # 2. Check owner-approval-gated actions (Level 3)
+        if action in self.policy.owner_approval_actions:
+            required_scope = self.policy.owner_approval_actions[action]
+            try:
+                verified = self._approvals.verify_approval(
+                    approval_record,
+                    required_scope=required_scope,
+                    target_record_id=target_record_id,
+                    target_version=target_version,
+                    required_authority="owner",
+                    now=now,
+                )
+            except ApprovalError as exc:
+                self.record_event(agent_id, action, resource, False, str(exc))
+                raise GovernanceViolationError(
+                    f"Approval cannot authorize '{action}': {exc}"
+                ) from exc
+
+            return self.record_event(
+                agent_id,
+                action,
+                resource,
+                True,
+                f"Authorized via owner approval {verified.get('id')}",
+            )
+
+        # 3. Default-deny agent action allowlist check
+        allowed_actions = self.policy.agent_allowlist[agent_id]
+        if action not in allowed_actions:
+            self.record_event(
+                agent_id, action, resource, False, f"Action '{action}' not permitted for '{agent_id}'"
+            )
+            raise GovernanceViolationError(
+                f"Default-deny: '{agent_id}' is not permitted to perform '{action}'"
+            )
+
+        # 4. Protected Drive layer restriction for non-owner-approved write actions
+        if action in WRITE_ACTIONS and resource and self.policy.is_protected_resource(resource):
+            self.record_event(
+                agent_id,
+                action,
+                resource,
+                False,
+                f"Direct write to protected Drive layer denied: {resource}",
+            )
+            raise GovernanceViolationError(
+                f"Protected Drive layer write denied for '{agent_id}' on '{resource}'"
+            )
+
+        # 5. Working-memory isolation: specialists can only write to their own folder
+        if action == "write_own_working_memory" and resource:
+            expected_prefix = self.policy.working_memory_folders.get(agent_id)
+            normalized = resource.strip().lstrip("/")
+            if not expected_prefix or not normalized.startswith(expected_prefix):
+                self.record_event(
+                    agent_id, action, resource, False, "Cross-agent working memory write denied"
+                )
+                raise GovernanceViolationError(
+                    f"'{agent_id}' cannot write to another agent's working memory: {resource}"
+                )
+
+        return self.record_event(agent_id, action, resource, True, "Authorized by agent allowlist")
