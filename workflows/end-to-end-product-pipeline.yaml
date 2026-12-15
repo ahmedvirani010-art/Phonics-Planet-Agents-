@@ -11,14 +11,14 @@ description: >
 stages:
   - stage: 1_customer_research
     owner: agent-customer-intelligence
-    skills: [memory-retrieval, evidence-validation, memory-handoff]
+    skills: [memory-retrieval, customer-intelligence-research, evidence-validation, memory-handoff]
     outputs: [PER, PAIN, EVD, HOF]
     gate: cos_evidence_and_dedup_check
 
   - stage: 2_opportunity_assessment
     owner: agent-product-innovation
     depends_on: [1_customer_research]
-    skills: [memory-retrieval, evidence-validation, memory-handoff]
+    skills: [memory-retrieval, product-opportunity-and-va-specification, evidence-validation, memory-handoff]
     outputs: [OPP, HOF]
     gate: conservative_scoring_check
 
@@ -33,6 +33,7 @@ stages:
   - stage: 4_product_specification
     owner: agent-product-innovation
     depends_on: [3_commercial_validation]
+    skills: [memory-retrieval, product-opportunity-and-va-specification, memory-handoff]
     outputs: [va_ready_spec, HOF]
     gate: spec_completeness_check
 
@@ -40,6 +41,7 @@ stages:
     owner: skill-educational-quality-assurance
     commissioned_by: agent-chief-of-staff
     depends_on: [4_product_specification]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
     outputs: [QA]
     gate: mandatory_pass_verdict
     on_fail: return_to_4_product_specification_and_block_progression
@@ -47,6 +49,7 @@ stages:
   - stage: 6_seo_assessment
     owner: agent-seo-marketplace
     depends_on: [5_independent_educational_qa]
+    skills: [memory-retrieval, marketplace-listing-optimization, evidence-validation, memory-handoff]
     outputs: [listing_audit, optimized_listing_draft, mockup_and_video_brief, HOF]
     gate: no_live_edit_before_owner_approval
 
@@ -54,6 +57,7 @@ stages:
     owner: agent-aeo-brand-authority
     conditional: when_educational_questions_or_authority_pathway_relevant
     depends_on: [5_independent_educational_qa]
+    skills: [memory-retrieval, aeo-community-authority, evidence-validation, memory-handoff]
     outputs: [AEO, authority_drafts, HOF]
     gate: community_rules_and_no_unapproved_posting
 
@@ -61,6 +65,7 @@ stages:
     owner: agent-faceless-marketing
     depends_on: [6_seo_assessment]
     optional_depends_on: [7_aeo_assessment]
+    skills: [memory-retrieval, faceless-marketing-campaigns, evidence-validation, memory-handoff]
     outputs: [pinterest_plan, faceless_reel_script, content_calendar, HOF]
     gate: faceless_and_no_unapproved_publishing
 
@@ -69,14 +74,24 @@ stages:
     commissioned_by: agent-chief-of-staff
     depends_on: [6_seo_assessment, 8_marketing_preparation]
     optional_depends_on: [7_aeo_assessment]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
     outputs: [QA]
     gate: mandatory_pass_verdict_on_introduced_educational_claims
     on_fail: return_to_offending_gtm_stage_and_block_owner_approval
 
+  - stage: 8c_cos_deliverable_qa
+    owner: agent-chief-of-staff
+    depends_on: [6_seo_assessment, 8_marketing_preparation, 8b_gtm_educational_claim_qa]
+    optional_depends_on: [7_aeo_assessment]
+    skills: [deliverable-quality-assurance]
+    outputs: [QA]
+    gate: independent_deliverable_completeness_and_formatting_recheck_before_owner_packet
+    on_fail: return_to_author_and_block_owner_escalation
+
   - stage: 9_owner_approval
     owner: owner
     coordinated_by: agent-chief-of-staff
-    depends_on: [5_independent_educational_qa, 8b_gtm_educational_claim_qa]
+    depends_on: [5_independent_educational_qa, 8b_gtm_educational_claim_qa, 8c_cos_deliverable_qa]
     skills: [decision-proposal, approval-verification]
     outputs: [APR]
     gate: explicit_level_3_owner_approval_required
@@ -91,5 +106,6 @@ stages:
   - stage: 11_performance_review
     owner: agent-chief-of-staff
     depends_on: [10_authorized_implementation]
+    skills: [evidence-validation, knowledge-promotion, weekly-executive-review]
     outputs: [EXP, LL, KB]
     gate: distinguish_correlation_from_causation_before_kb_promotion

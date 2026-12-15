@@ -263,6 +263,25 @@ def canonical_content_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
+canonical_json_digest = canonical_content_hash
+
+SPECIALIST_AGENT_IDS: frozenset[str] = frozenset({
+    "agent-customer-intelligence",
+    "agent-product-innovation",
+    "agent-seo-marketplace",
+    "agent-aeo-brand-authority",
+    "agent-faceless-marketing",
+    "skill-educational-quality-assurance",
+})
+
+PRIVILEGED_CONNECTORS: frozenset[str] = frozenset({
+    "principal_signing_authority",
+    "gdrive_cli_raw",
+    "etsy_write_api",
+    "git_remote",
+})
+
+
 @dataclass(frozen=True)
 class ExecutionPrincipal:
     """Cryptographically signed execution identity issued by the trusted runtime."""
@@ -318,7 +337,16 @@ class TrustedExecutionAuthority:
         assigned_tasks: set[str] | frozenset[str] | list[str] | None = None,
         ttl_seconds: int = 3600,
         now: datetime | None = None,
+        caller_agent_id: str = "runtime_controller",
     ) -> ExecutionPrincipal:
+        if caller_agent_id in SPECIALIST_AGENT_IDS:
+            raise GovernanceViolationError(
+                f"Runtime isolation violation: specialist '{caller_agent_id}' cannot access TrustedExecutionAuthority"
+            )
+        if caller_agent_id == "agent-chief-of-staff" and agent_id == "owner":
+            raise GovernanceViolationError(
+                "Runtime isolation violation: Chief of Staff cannot mint an 'owner' ExecutionPrincipal"
+            )
         if not agent_id or not isinstance(agent_id, str):
             raise GovernanceViolationError("Cannot issue principal for empty or non-string agent_id")
         ts = now or datetime.now(timezone.utc)
@@ -426,11 +454,12 @@ class GovernanceEnforcer:
             self._persist_audit_entry(entry, strict=strict_persist)
 
     def _persist_audit_entry(self, entry: ActionLogEntry, strict: bool = False) -> None:
-        """Persist auditable action record to Google Drive 10 - Governance/Audit Log/ with visible failure recovery."""
+        """Persist auditable action record to Google Drive 10 - Governance/Audit Log/ with unique IDs and overwrite protection."""
         if self.drive_client is None:
             return
         self._audit_seq += 1
-        audit_id = f"AUD-{self._audit_seq:06d}"
+        ts_compact = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        audit_id = f"AUD-{ts_compact}-{self._audit_seq:04d}-{secrets.token_hex(4)}"
         path = f"10 - Governance/Audit Log/{audit_id}.json"
         payload = {
             "id": audit_id,
@@ -444,6 +473,8 @@ class GovernanceEnforcer:
             "approval_id": entry.approval_id,
         }
         try:
+            if self.drive_client.transport.exists(path):
+                raise AuditPersistenceError(f"Refusing to overwrite existing audit record at {path}")
             self.drive_client.transport.write_json(path, payload)
         except Exception as exc:
             self.audit_degraded = True
@@ -864,14 +895,38 @@ class GovernanceEnforcer:
             )
             return ledger_record
 
+    def check_connector_access(
+        self,
+        principal: ExecutionPrincipal,
+        connector_name: str,
+        now: datetime | None = None,
+    ) -> ExecutionPrincipal:
+        """Enforce trusted runtime isolation: block specialists from raw privileged connectors."""
+        verified = self.authenticate_agent(principal, now=now)
+        if verified.agent_id in SPECIALIST_AGENT_IDS and connector_name in PRIVILEGED_CONNECTORS:
+            self._log(
+                verified.agent_id,
+                f"connector:{connector_name}",
+                connector_name,
+                False,
+                f"Runtime isolation violation: specialist '{verified.agent_id}' denied raw connector '{connector_name}'",
+                session_id=verified.session_id,
+            )
+            raise GovernanceViolationError(
+                f"Runtime isolation violation: specialist '{verified.agent_id}' cannot access raw connector '{connector_name}'"
+            )
+        return verified
+
     def begin_execution(
         self,
         principal: ExecutionPrincipal,
         approval_id: str,
         reservation_id: str,
+        action: str | None = None,
+        action_payload: dict[str, Any] | None = None,
         now: datetime | None = None,
     ) -> dict[str, Any]:
-        """Transition a reserved Level 3 execution into the 'executing' state."""
+        """Transition a reserved Level 3 execution into the 'executing' state with action/payload binding."""
         if self.drive_client is None:
             raise GovernanceViolationError("DriveMemoryClient required")
         verified = self.authenticate_agent(principal, now=now)
@@ -890,6 +945,15 @@ class GovernanceEnforcer:
                 raise GovernanceViolationError(
                     f"Reservation mismatch for {approval_id}: invalid reservation_id or actor"
                 )
+            if action is not None and rec.get("action") != action:
+                raise GovernanceViolationError(
+                    f"Action binding mismatch for {approval_id}: expected '{rec.get('action')}', got '{action}'"
+                )
+            if rec.get("action_payload_hash") is not None:
+                if action_payload is not None and canonical_content_hash(action_payload) != rec.get("action_payload_hash"):
+                    raise GovernanceViolationError(
+                        f"Payload binding mismatch for {approval_id}: execution payload does not match reserved hash"
+                    )
             rec["state"] = "executing"
             rec["started_at"] = check_time.isoformat()
             rec.setdefault("history", []).append(
@@ -913,16 +977,24 @@ class GovernanceEnforcer:
         principal: ExecutionPrincipal,
         approval_id: str,
         reservation_id: str,
-        outcome: str,
+        outcome: str | None,
         external_ref: str | None = None,
+        verified_result: dict[str, Any] | None = None,
+        action_payload: dict[str, Any] | None = None,
         error: str | None = None,
         now: datetime | None = None,
     ) -> dict[str, Any]:
         """Record terminal or uncertain outcome ('succeeded', 'failed', 'uncertain') for an executing action."""
         if self.drive_client is None:
             raise GovernanceViolationError("DriveMemoryClient required")
-        if outcome not in VALID_EXECUTION_OUTCOMES:
-            raise ValueError(f"Invalid outcome '{outcome}'; must be one of {sorted(VALID_EXECUTION_OUTCOMES)}")
+        if not outcome or outcome not in VALID_EXECUTION_OUTCOMES:
+            raise GovernanceViolationError(
+                f"Missing or invalid execution outcome '{outcome}'; missing outcomes never default to success"
+            )
+        if outcome == "succeeded" and not (external_ref and str(external_ref).strip()) and not verified_result:
+            raise GovernanceViolationError(
+                "Succeeded execution requires a non-empty external_ref receipt or independently verified_result"
+            )
         verified = self.authenticate_agent(principal, now=now)
         exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
         check_time = now or datetime.now(timezone.utc)
@@ -939,9 +1011,15 @@ class GovernanceEnforcer:
                 raise GovernanceViolationError(
                     f"Reservation mismatch for {approval_id}: invalid reservation_id or actor"
                 )
+            if rec.get("action_payload_hash") is not None and action_payload is not None:
+                if canonical_content_hash(action_payload) != rec.get("action_payload_hash"):
+                    raise GovernanceViolationError(
+                        f"Payload binding mismatch for {approval_id} at outcome recording"
+                    )
             rec["state"] = outcome
             rec["completed_at"] = check_time.isoformat()
             rec["external_ref"] = external_ref
+            rec["verified_result"] = verified_result
             rec["error"] = error
             rec["reconciliation_required"] = outcome == "uncertain"
             rec.setdefault("history", []).append(

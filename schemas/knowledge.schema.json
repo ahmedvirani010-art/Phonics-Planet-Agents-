@@ -26,13 +26,15 @@
         "commercial_intelligence",
         "seo_intelligence",
         "aeo_intelligence",
-        "marketing_intelligence"
+        "marketing_intelligence",
+        "owner_policy"
       ]
     },
     "statement": { "type": "string", "minLength": 1 },
     "confidence_level": { "type": "string", "enum": ["low", "medium", "high"] },
     "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
     "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
-    "limitations": { "type": "string" }
+    "limitations": { "type": "string" },
+    "protected_policy": { "type": "boolean" }
   }
 }

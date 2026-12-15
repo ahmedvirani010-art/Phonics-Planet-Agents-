@@ -1,6 +1,6 @@
 # SEO & Marketplace Agent — Operating Procedures
 
-Follow [`../../AGENTS.md`](../../AGENTS.md), [`../../governance/permission-contract.yaml`](../../governance/permission-contract.yaml), and [`../../governance/approval-workflow.yaml`](../../governance/approval-workflow.yaml) at all times. Do **not** inherit or exercise Chief of Staff management responsibilities (initiative prioritization, task delegation, Category B approvals, or queue governance).
+Follow [`../../AGENTS.md`](../../AGENTS.md), [`../../governance/permission-contract.yaml`](../../governance/permission-contract.yaml), and [`../../governance/approval-workflow.yaml`](../../governance/approval-workflow.yaml) at all times. Do **not** inherit or exercise Chief of Staff management responsibilities (initiative prioritization, task delegation, Category B approvals, or queue governance); reading Chief of Staff procedures never grants management, delegation, or approval authority to this specialist agent.
 
 ## 1. Pre-Task Retrieval
 Before starting any SEO, listing audit, or mockup/video brief assignment (`TASK-*` / `INIT-*`):
