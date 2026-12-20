@@ -111,6 +111,26 @@ However, as the multi-agent workforce scales from single-initiative orchestratio
 | **Workflows & Scripts** | [`workflows/end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml), [`scripts/validation/validate_repo.py`](../../scripts/validation/validate_repo.py), [`scripts/validation/schema_validator.py`](../../scripts/validation/schema_validator.py), [`scripts/governance/enforcer.py`](../../scripts/governance/enforcer.py) | Orchestration graph, repo-wide YAML/schema/secret validation, runtime governance enforcement. |
 | **Tests & Fixtures** | `tests/contract/test_schemas.py`, `tests/integration/test_memory_service.py`, `tests/security/test_governance_security.py`, `tests/unit/test_core.py`, `tests/unit/test_agent_registry_and_workflows.py`, `tests/unit/test_workstreams.py`, `tests/unit/test_learning_commons_bridge.py`, `tests/fixtures/records.py` | Synthetic verification of schemas, concurrency, checkpoints, governance, and plugins. |
 
+#### 4.2.1 Component-by-Component Assessment & Disposition Matrix
+
+Every existing memory-related component receives an explicit disposition (`retain`, `modify`, `replace`, or `retire`) before Phase 1 implementation begins:
+
+| Existing Component | Operational Status | Disposition | Rationale & Target Mapping |
+| :--- | :--- | :--- | :--- |
+| [`services/memory_service.py`](../../services/memory_service.py) | Operational (in-memory transport); partial (Drive CLI) | **Modify** | Retain concurrency, checkpoint, protected-layer, and `verify_write` logic; extend with index-backed path resolution and compiled wiki retrieval (`MEM-02`, `MEM-04`, `MEM-05`). |
+| [`integrations/google_drive/drive_memory.py`](../../integrations/google_drive/drive_memory.py) | Operational (compatibility facade) | **Retain** | Preserve backward-compatible `DriveMemoryClient` alias while callers transition to layered `MemoryService` interfaces (`MEM-04`). |
+| [`integrations/google_drive/transport.py`](../../integrations/google_drive/transport.py) | Partial (`GDriveCliTransport` read-only, static `file_id_map`) | **Modify** | Retain `DriveTransport` protocol & `InMemoryTestDriveTransport`; replace static `file_id_map` dependency with dynamic Drive ID resolution and governed staged write adapter (`MEM-04`). |
+| [`schemas/_base.schema.json`](../../schemas/_base.schema.json) | Operational | **Retain** (extend compatibly) | Preserve Draft 2020-12 envelope; add optional bi-temporal and typed-edge definitions backward-compatibly (`MEM-03`). |
+| [`schemas/knowledge.schema.json`](../../schemas/knowledge.schema.json) | Operational | **Modify** (extend) | **Do not create a competing knowledge system.** Extend backward-compatibly with structured provenance, 4-way assertion types, relationships/backlinks, and temporal validity (`MEM-02`, `MEM-03`). |
+| [`schemas/memory-update.schema.json`](../../schemas/memory-update.schema.json) | Operational | **Retain** | Continue enforcing Category A/B/C update envelopes and `write_verified` audit semantics (`MEM-04`, `MEM-08`). |
+| [`skills/shared/memory-retrieval/SKILL.md`](../../skills/shared/memory-retrieval/SKILL.md) | Operational | **Modify** | Update methodology to consume task-aware hybrid retrieval and surface staleness/conflict indicators (`MEM-05`). |
+| [`skills/shared/memory-handoff/SKILL.md`](../../skills/shared/memory-handoff/SKILL.md) | Operational | **Retain** | Keep mandatory `HOF-*` + `verify_write` completion gate; align with layered service adapter (`MEM-04`). |
+| [`skills/shared/knowledge-promotion/SKILL.md`](../../skills/shared/knowledge-promotion/SKILL.md) | Operational | **Retain** (enforce in code) | Keep `agent-chief-of-staff`-only Category B promotion rule and enforce it programmatically in `WikiService` publication checks (`MEM-02`). |
+| [`governance/permission-contract.yaml`](../../governance/permission-contract.yaml) | Partial (omits `00 - Master Index and Context`) | **Modify** | Explicitly add `00 - Master Index and Context` and reconcile agent working-memory roster (`MEM-01` → `MEM-08`). |
+| [`docs/architecture/system-overview.md`](../architecture/system-overview.md) | Stale layer count ("8 logical layers") | **Modify** | Reconcile layer count to 13 numbered Drive folders (`00`–`11`, `99`) upon owner approval. |
+| Linear suffix scan in `MemoryService.get_context()` | Partial (does not scale, no ranking) | **Replace** | Replace internal scan with indexed/hybrid retrieval (`MEM-05`), preserving backward-compatible `get_context()` signature. |
+| Root-level Drive legacy HTML/snapshot files | Reference-only / unindexed | **Retire** (archive pending owner approval) | Confirm read-only status or move to `99 - Archive/` in a separate owner-approved housekeeping task. |
+
 ### 4.3 Current-State Data-Flow & Read/Write Path
 
 ```mermaid
@@ -127,6 +147,19 @@ flowchart LR
   MS -->|"3. Version check + pre-update checkpoint"| CP["07 - Agent Working Memory/Checkpoints"]
   MS -->|"4. write_json + verify_write"| T
 ```
+
+#### 4.3.1 Current Failure Scenarios & Recovery Paths
+
+| Failure Scenario | Exception / Trigger | Current Behavior & Recovery |
+| :--- | :--- | :--- |
+| **Drive unreachable / CLI error / invalid JSON** | `DriveUnavailableError` | Operation aborts safely; agents **must halt and escalate** rather than fabricating memory. Local checkpoint marked `pending_sync`. |
+| **Stale `expected_version` or duplicate ID** | `ConcurrencyConflictError` | Write rejected before checkpoint or overwrite; caller must re-read current version and retry/reconcile. |
+| **Pre-update checkpoint write fails** | `CheckpointError` | Update aborted **before** target record is touched, preventing unrecoverable partial overwrites. |
+| **Post-write readback mismatch** | `WriteVerificationError` | Caller may not mark task complete; restore prior record version from `pre-update-<id>-v<n>.json` checkpoint. |
+| **Direct write to protected layer (`01`, `99`)** | `PermissionDeniedError` | Blocked in `DrivePathBuilder.is_protected_layer()`; caller must stage `CHG-*` in `11 - Staging and Review/`. |
+| **Production write via `GDriveCliTransport`** | `PermissionDeniedError` | Intentionally disabled until governed staged write adapter is approved (`MEM-04`). |
+| **Schema violation on create/update** | `SchemaValidationError` | Rejected before Drive write with exact `field_path`, `expected`, and `actual` diagnostics. |
+| **Unmapped path in static `file_id_map`** | `FileNotFoundError` | Fails loudly; motivates dynamic index-backed lookup in `MEM-04`. |
 
 ### 4.4 Duplication, Drift & Risk Summary
 - **ID/Path drift:** `DrivePathBuilder.initiative_path()` assumes flat paths while Drive uses domain subfolders under `03 - Active Initiatives/`.
@@ -174,13 +207,13 @@ flowchart TB
 
 The target design commits to **five incremental architectural decisions**, all implementable with zero paid third-party memory platforms:
 
-| Pillar | Decision | Rationale & Boundaries | Feeding Issue |
-| :--- | :--- | :--- | :--- |
-| **1. Karpathy-Style Compiled Knowledge Wiki** | Add a curated, human- and agent-navigable compiled wiki layer in Drive (derived from authoritative `01`/`02`/`03`/`05`/`08` sources). Page types: *entity, concept, initiative, decision, process, lesson*. | Eliminates repeated raw-folder scanning and context bloat. Every compiled claim **must** carry source IDs/links, `last_verified_at`, and explicit `derived_summary` vs. `source_fact` labels. Updates **never** overwrite source records; stale/conflicting pages are flagged for review. | `MEM-02` (#16) |
-| **2. Entity, Relationship & Bi-Temporal Graph Model** | Extend the schema envelope with canonical entity types, stable IDs, typed directed edges (`supports`, `addresses`, `depends_on`, `supersedes`, `derived_from`, `assigned_to`, `approved_by`), and bi-temporal fields (`valid_from`, `valid_to`, `recorded_at`, `superseded_by`). | Replaces untyped `related_records` lists with queryable provenance and history. Supports point-in-time reconstruction ("what did we believe on date X?") and non-destructive supersession. Stored as schema-validated JSON index artifacts in Drive/local cache—**no Graphiti / paid graph DB**. | `MEM-03` (#17) |
-| **3. ADK-Inspired Memory Separation & Layered Service** | Strictly separate (1) Session Context, (2) Task/Working State, (3) Compiled Knowledge, and (4) Authoritative Long-Term Memory behind versioned interfaces (`read`, `search`, `write`, `update`, `link`, `archive/supersede`, `get_provenance`). | Decouples agent prompts/workflows from storage transport. Enables idempotent writes, dynamic Drive ID resolution (replacing the static `file_id_map` bottleneck), and clean adapter swaps without breaking agents. **No paid Mem0 / full GCP migration.** | `MEM-04` (#18) |
-| **4. Task-Aware Hybrid Retrieval** | Replace linear suffix scans with a bounded hybrid retriever accepting `{agent_id, task_type, scope, time_horizon, token_budget}` and combining: (a) exact ID lookup, (b) graph traversal, (c) keyword/lexical scoring (+ optional local embedding hook if approved later), and (d) authority/recency/confidence ranking. | Returns concise, explainable results with source links, valid/recorded timestamps, edge context, and conflict/staleness indicators. Authoritative sources always outrank derived summaries on conflict. | `MEM-05` (#19) |
-| **5. Incremental, Test-Gated Adoption** | Roll out across 6 gated phases (`Phase 0` → `Phase 5`), validating each phase with synthetic fixtures, retrieval benchmarks, and cross-agent governance tests before updating production workflows. | Protects Science of Reading accuracy, prevents live Drive corruption, and avoids big-bang migrations. Live Drive records are **never** auto-migrated solely due to schema version bumps. | `MEM-06`–`MEM-08` (#20–#22) |
+| Pillar | Decision | Alternatives Considered & Why Rejected | Rationale & Boundaries | Feeding Issue |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Unified Compiled Knowledge Wiki** | Extend `knowledge.schema.json` and add a curated, human- and agent-navigable compiled wiki layer in Drive (derived from authoritative `01`/`02`/`03`/`05`/`08` sources). Page types: *entity, concept, initiative, decision, process, lesson*. | *Rejected:* Standalone competing wiki schema/system duplicating `KB-*` governance; raw-folder prompt stuffing (high token cost, poor staleness control). | Eliminates repeated raw-folder scanning and context bloat while reusing `knowledge-promotion` governance. Every assertion carries structured provenance, `assertion_type`, and `last_verified_at`. Updates **never** overwrite sources. | `MEM-02` (#16) |
+| **2. Entity, Relationship & Bi-Temporal Graph Model** | Extend the schema envelope with canonical entity types, stable IDs, typed directed edges (`supports`, `addresses`, `depends_on`, `supersedes`, `derived_from`, `assigned_to`, `approved_by`), and bi-temporal fields (`valid_from`, `valid_until`, `recorded_at`, `superseded_by`). | *Rejected:* Paid Graphiti / Neo4j SaaS (violates zero-unauthorized-spend guardrail); untyped `related_records` strings (cannot support provenance or point-in-time queries). | Replaces untyped `related_records` lists with queryable provenance and history. Supports point-in-time reconstruction and non-destructive supersession as validated JSON artifacts. | `MEM-03` (#17) |
+| **3. ADK-Inspired Memory Separation & Layered Service** | Strictly separate (1) Session Context, (2) Task/Working State, (3) Compiled Knowledge, and (4) Authoritative Long-Term Memory behind versioned interfaces (`read`, `search`, `write`, `update`, `link`, `supersede`, `get_provenance`). | *Rejected:* Paid Mem0 SaaS (violates zero-spend & Drive source-of-truth rules); full Google Cloud / Firestore migration (unapproved infrastructure expansion). | Decouples agent prompts/workflows from storage transport. Enables idempotent writes, dynamic Drive ID resolution, and clean adapter swaps. | `MEM-04` (#18) |
+| **4. Task-Aware Hybrid Retrieval** | Replace linear suffix scans with a bounded hybrid retriever accepting `{agent_id, task_type, scope, time_horizon, token_budget}` and combining: (a) exact ID lookup, (b) graph traversal, (c) keyword/lexical scoring (+ optional local embedding hook if approved later), and (d) authority/recency/confidence ranking. | *Rejected:* Managed vector DB / RAG SaaS (cost + split source of truth); linear Drive suffix scans (brittle, unranked, ignores validity/conflicts). | Returns concise, explainable results with source links, valid/recorded timestamps, edge context, and conflict/staleness indicators. Authoritative sources always outrank derived summaries on conflict. | `MEM-05` (#19) |
+| **5. Incremental, Test-Gated Adoption** | Roll out across 6 gated phases (`Phase 0` → `Phase 5`), validating each phase with synthetic fixtures, retrieval benchmarks, and cross-agent governance tests before updating production workflows. | *Rejected:* Big-bang rewrite or auto-migrating live Drive records (high corruption risk, violates `governance/change-control.md` §3). | Protects Science of Reading accuracy and prevents live Drive corruption. Live Drive records are **never** auto-migrated solely due to schema version bumps. | `MEM-06`–`MEM-08` (#20–#22) |
 
 ### 5.3 Phased Adoption Roadmap
 
@@ -196,6 +229,18 @@ flowchart LR
   P4 --> P5A
   P5A --> P5B["Phase 5: Controlled Rollout — MEM-08 (#22)"]
 ```
+
+### 5.4 Target Layer Interface Contracts
+
+| Operation | Input Contract | Output Contract | Key Errors / Guardrails |
+| :--- | :--- | :--- | :--- |
+| `read(layer, record_id)` | `layer: str`, `record_id: str` | Schema-valid record dict + provenance metadata | `FileNotFoundError`, `DriveUnavailableError` |
+| `search(query)` | `{agent_id, task_type, scope, time_horizon?, token_budget?}` | Ranked bounded list of `{record, authority_rank, temporal_status, provenance, flags}` | Enforces agent layer allowlist; authoritative > derived |
+| `write(layer, schema, record)` | Validated record envelope (`record_version: 1`) | `WriteResult(path, record_id, record_version, verified)` | `PermissionDeniedError` (protected/unauthorized), `ConcurrencyConflictError`, `SchemaValidationError`, `WriteVerificationError` |
+| `update(layer, schema, id, record, expected_version)` | Incrementing `record_version == expected + 1` | `WriteResult` with `checkpoint_path` | `CheckpointError` aborts prior to overwrite; `ConcurrencyConflictError` on drift |
+| `link(from_id, relation_type, to_id, metadata)` | Valid entity IDs & controlled `relation_type` | Validated edge record / updated backlink | Rejects unknown relation types and circular wiki-as-source authority |
+| `supersede(old_id, new_id, reason, actor_id)` | Authorized actor (`agent-chief-of-staff` / `owner`) | Old record marked `superseded` (`valid_until`, `superseded_by`); new record active | Never deletes history; `PermissionDeniedError` for unauthorized actors |
+| `get_provenance(record_id)` | Record ID (`KB-*`, `WIKI-*`, `DEC-*`, etc.) | Ordered lineage chain of `source_id`, `source_type`, `source_layer`, `drive_path`, `version`, `extraction_date`, `content_sha256` | Flags missing/drifted/disputed sources |
 
 ---
 
