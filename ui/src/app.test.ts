@@ -161,7 +161,9 @@ describe('screen render smoke tests', () => {
   it('renders all 9 screens and sub-views without throwing', () => {
     const data = SYNTHETIC_STATE;
     const ui = createInitialUiState();
-    expect(renderCommandCenter(data, ui).value).toContain('CEO Command Center');
+    const cmdHtml = renderCommandCenter(data, ui).value;
+    expect(cmdHtml).toContain('CEO Command Center');
+    expect(cmdHtml).toContain('Overall Conversion Performance');
     expect(renderDecisions(data, ui).value).toContain('Pending Approvals');
     expect(renderDecisions(data, { ...ui, decisionsSubTab: 'log' }).value).toContain('Decision Log');
     expect(renderProductCatalog(data, ui).value).toContain('Product Catalog');

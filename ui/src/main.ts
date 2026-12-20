@@ -653,6 +653,7 @@ function handleAction(action: string, target: HTMLElement): void {
       return;
     case 'open-sku':
       store.updateUi((ui) => {
+        ui.activeScreen = 'catalog';
         ui.selectedCatalogSkuId = id;
         ui.catalogDetailTab = 'triage';
       });

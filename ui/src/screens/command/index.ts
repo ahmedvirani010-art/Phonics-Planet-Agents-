@@ -31,6 +31,22 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
       : 0;
   const flagship = data.catalogProducts[0];
 
+  const totalViews = data.catalogProducts.reduce((s, p) => s + p.views, 0);
+  const totalOrders = data.catalogProducts.reduce((s, p) => s + p.orders, 0);
+  const blendedOpv = totalViews > 0 ? (totalOrders / totalViews) * 100 : 0;
+  const totalNetRev = data.catalogProducts.reduce((s, p) => s + p.netRev, 0);
+  const avgFeeDrag =
+    data.catalogProducts.length > 0
+      ? data.catalogProducts.reduce((s, p) => s + p.feeDrag, 0) / data.catalogProducts.length
+      : 0;
+  const leakCount = data.catalogProducts.filter(
+    (p) => p.views > 0 && (p.orders / p.views) * 100 < 2.0,
+  ).length;
+  const deployedSkus = data.catalogProducts.filter((p) => p.workflowStatus === 'Deployed');
+  const postViewsSum = deployedSkus.reduce((s, p) => s + p.postViews, 0);
+  const postOrdersSum = deployedSkus.reduce((s, p) => s + p.postOrders, 0);
+  const postOpv = postViewsSum > 0 ? (postOrdersSum / postViewsSum) * 100 : null;
+
   return html`
     <div class="space-y-6">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -87,6 +103,68 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
           actionAttr: 'goto-screen',
           actionValue: 'workforce',
         })}
+      </div>
+
+      <div class="card p-5 space-y-4 border-t-4 border-t-sage">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-editorial text-lg font-bold">Overall Conversion Performance (30-Day Catalog)</h2>
+              ${SmallPill(`${blendedOpv.toFixed(2)}% Blended OPV`, blendedOpv >= 2.5 ? 'green' : 'amber')}
+              ${leakCount > 0 ? SmallPill(`${leakCount} Traffic Leak${leakCount === 1 ? '' : 's'} (<2% OPV)`, 'amber') : SmallPill('0 Traffic Leaks', 'green')}
+            </div>
+            <p class="text-xs text-ink-2 mt-0.5">Aggregated across ${data.catalogProducts.length} active SKUs. Click any SKU to inspect CRO actions and post-deploy lift.</p>
+          </div>
+          <button type="button" data-action="goto-screen" data-value="catalog" class="px-3 py-1.5 rounded-lg text-xs font-semibold btn-outline whitespace-nowrap self-start lg:self-auto">Open Catalog Triage →</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+            <div class="text-[11px] text-ink-2">Blended OPV %</div>
+            <div class="font-editorial text-xl font-bold mt-1 ${blendedOpv >= 2.5 ? 'text-sage' : 'text-amber-ink'}">${blendedOpv.toFixed(2)}%</div>
+            <div class="text-[10px] text-ink-2 mt-0.5">Target &ge; 3.00%</div>
+          </div>
+          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+            <div class="text-[11px] text-ink-2">Total Views (30d)</div>
+            <div class="font-editorial text-xl font-bold mt-1 text-ink">${totalViews.toLocaleString()}</div>
+            <div class="text-[10px] text-ink-2 mt-0.5">${data.catalogProducts.length} tracked listings</div>
+          </div>
+          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+            <div class="text-[11px] text-ink-2">Total Orders (30d)</div>
+            <div class="font-editorial text-xl font-bold mt-1 text-ink">${totalOrders.toLocaleString()}</div>
+            <div class="text-[10px] text-ink-2 mt-0.5">Avg fee drag ${avgFeeDrag.toFixed(1)}%</div>
+          </div>
+          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+            <div class="text-[11px] text-ink-2">Catalog Net Revenue</div>
+            <div class="font-editorial text-xl font-bold mt-1 text-sage">$${totalNetRev.toFixed(2)}</div>
+            <div class="text-[10px] text-ink-2 mt-0.5">Net after marketplace fees</div>
+          </div>
+          <div class="p-3.5 rounded-xl border border-stone bg-cream col-span-2 lg:col-span-1">
+            <div class="text-[11px] text-ink-2">Deployed Lift Tracking</div>
+            <div class="font-editorial text-xl font-bold mt-1 text-terra">${postOpv !== null ? `${postOpv.toFixed(2)}%` : `${deployedSkus.length} / ${data.catalogProducts.length}`}</div>
+            <div class="text-[10px] text-ink-2 mt-0.5">${postOpv !== null ? `${deployedSkus.length} deployed SKU(s) OPV` : 'Deploy changes to track lift'}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          ${data.catalogProducts.slice(0, 3).map((p) => {
+            const opv = p.views > 0 ? (p.orders / p.views) * 100 : 0;
+            const barPct = Math.min(100, Math.round((opv / 6) * 100));
+            return html`
+              <button type="button" data-action="open-sku" data-id="${p.id}" class="text-left p-3.5 rounded-xl border border-stone bg-cream hover:border-terra transition space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-ink truncate">${p.title}</span>
+                  ${SmallPill(`${opv.toFixed(2)}%`, opv >= 2.5 ? 'green' : 'amber')}
+                </div>
+                ${ProgressBar(barPct, opv >= 2.5 ? 'bg-sage' : 'bg-amber')}
+                <div class="flex items-center justify-between text-[11px] text-ink-2">
+                  <span>${p.orders} orders / ${p.views.toLocaleString()} views</span>
+                  <span class="font-semibold text-ink">$${p.netRev.toFixed(2)}</span>
+                </div>
+              </button>
+            `;
+          })}
+        </div>
       </div>
 
       <div class="card p-5 space-y-4 border-t-4 border-t-ink">
