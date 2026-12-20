@@ -98,6 +98,7 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
             "confidence_level": "medium",
             "validation_status": "validated",
             "next_review_date": "2027-06-01",
+            "classification": "internal",
         },
         "memory-update": {
             **base_envelope("MEM-000001", "verified", "agent-chief-of-staff"),

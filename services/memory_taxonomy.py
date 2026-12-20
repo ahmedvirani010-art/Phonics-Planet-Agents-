@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -13,7 +13,8 @@ from typing import Any
 import yaml
 
 from core.config import REPO_ROOT
-from core.exceptions import TemporalValidationError
+from core.exceptions import ClassificationError, TemporalValidationError
+from core.identity import Reader
 
 DEFAULT_TAXONOMY_PATH = REPO_ROOT / "schemas" / "memory-taxonomy.yaml"
 
@@ -145,6 +146,7 @@ class MemoryTaxonomy:
     entity_types: frozenset[str]
     relationship_rules: dict[str, RelationshipRule]
     resolution_thresholds: dict[str, float]
+    layer_defaults: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_yaml(cls, path: Path = DEFAULT_TAXONOMY_PATH) -> MemoryTaxonomy:
@@ -175,6 +177,7 @@ class MemoryTaxonomy:
             entity_types=entity_types,
             relationship_rules=rules,
             resolution_thresholds=thresholds,
+            layer_defaults=dict(raw.get("layer_default_classification", {})),
         )
 
     def classification_rank(self, classification: str) -> int:
@@ -188,17 +191,75 @@ class MemoryTaxonomy:
             return "internal"
         return max(classifications, key=self.classification_rank)
 
-    def can_agent_read(
+    def normalize_classification(self, value: Any) -> str:
+        """Return a valid classification or raise (fail closed on missing/invalid)."""
+        if not isinstance(value, str) or value not in self.access_classifications:
+            raise ClassificationError(f"Missing or invalid classification: {value!r}")
+        return value
+
+    def reader_clearance(
         self,
-        agent_id: str | None,
-        classification: str,
-        agent_clearances: dict[str, str] | None = None,
-    ) -> bool:
-        """Default-deny classification check; unknown agents cannot read restricted/owner_only."""
-        if agent_id is None:
-            return True
-        table = agent_clearances or AGENT_MAX_CLASSIFICATION
-        max_cls = table.get(agent_id)
+        reader: Reader,
+        clearances: dict[str, str] | None = None,
+    ) -> str | None:
+        """Maximum readable classification for a reader; None means deny-all.
+
+        Unauthenticated (string) callers are capped at `internal`.
+        """
+        if reader.agent_id is None:
+            return None
+        table = clearances or AGENT_MAX_CLASSIFICATION
+        max_cls = table.get(reader.agent_id)
         if max_cls is None:
+            return None
+        if not reader.authenticated:
+            cap = "internal"
+            if self.classification_rank(max_cls) > self.classification_rank(cap):
+                return cap
+        return max_cls
+
+    def can_read(
+        self,
+        reader: Reader,
+        classification: Any,
+        clearances: dict[str, str] | None = None,
+    ) -> bool:
+        """Fail-closed classification check: missing/invalid classification denies."""
+        try:
+            cls = self.normalize_classification(classification)
+        except ClassificationError:
             return False
-        return self.classification_rank(classification) <= self.classification_rank(max_cls)
+        clearance = self.reader_clearance(reader, clearances)
+        if clearance is None:
+            return False
+        return self.classification_rank(cls) <= self.classification_rank(clearance)
+
+    def layer_default_classification(self, layer: str) -> str | None:
+        """Default classification for a memory layer; None means fail closed."""
+        return self.layer_defaults.get(layer)
+
+
+INFERRED_DERIVATIONS = frozenset({"inferred", "model_generated"})
+AUTHORITATIVE_STATUSES = frozenset({"validated", "authoritative"})
+
+
+def provenance_errors(entries: Any) -> list[str]:
+    """Shared provenance contract check across wiki, graph and retrieval records."""
+    if not isinstance(entries, list) or not entries:
+        return ["provenance must contain at least one entry"]
+    errors: list[str] = []
+    for idx, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            errors.append(f"provenance[{idx}] must be an object")
+            continue
+        if not entry.get("source_record_id"):
+            errors.append(f"provenance[{idx}] missing source_record_id")
+        if not entry.get("drive_locator"):
+            errors.append(f"provenance[{idx}] missing drive_locator")
+        if (
+            entry.get("derivation_type") in INFERRED_DERIVATIONS
+            and entry.get("validation_status") in AUTHORITATIVE_STATUSES
+            and not entry.get("reviewer")
+        ):
+            errors.append(f"provenance[{idx}] inferred claim cannot be authoritative without reviewer")
+    return errors

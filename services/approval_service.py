@@ -35,6 +35,8 @@ class ApprovalService:
         target_record_id: str | None = None,
         target_version: int | None = None,
         required_authority: str | None = None,
+        required_payload_hash: str | None = None,
+        required_binding: dict[str, Any] | None = None,
         now: datetime | None = None,
     ) -> dict[str, Any]:
         """Verify an APR-* record; raises ApprovalError on any violation."""
@@ -89,6 +91,23 @@ class ApprovalService:
                 f"current is {target_record_id or approval_record.get('target_record_id')} "
                 f"v{target_version}"
             )
+
+        if (
+            required_payload_hash is not None
+            and approval_record.get("target_payload_hash") != required_payload_hash
+        ):
+            raise ApprovalError(
+                f"Approval {approval_id} is bound to different content "
+                "(payload hash mismatch); approval invalidated by material change"
+            )
+
+        if required_binding:
+            actual = approval_record.get("binding_metadata") or {}
+            for key, value in required_binding.items():
+                if actual.get(key) != value:
+                    raise ApprovalError(
+                        f"Approval {approval_id} binding mismatch for '{key}'"
+                    )
 
         check_time = now or datetime.now(UTC)
         expires_at = datetime.fromisoformat(approval_record["expires_at"])

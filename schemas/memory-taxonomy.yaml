@@ -168,3 +168,10 @@ relationship_types:
     inverse_label: related_to
     cardinality: many_to_many
     cycles_allowed: true
+
+# Layers that may default to `internal` when a stored record carries no classification.
+# Knowledge, wiki and graph layers are intentionally absent: they fail closed.
+layer_default_classification:
+  initiative: internal
+  task: internal
+  episodic: internal

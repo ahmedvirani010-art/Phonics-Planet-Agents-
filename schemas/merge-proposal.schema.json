@@ -19,41 +19,99 @@
     "record_version"
   ],
   "properties": {
-    "proposal_id": { "type": "string", "pattern": "^MRG-[A-Z0-9-]+$" },
-    "surviving_entity_id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^MRG-[A-Z0-9-]+$"
+    },
+    "surviving_entity_id": {
+      "type": "string",
+      "pattern": "^ENT-[A-Z0-9-]+$"
+    },
     "candidate_entity_ids": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+      "items": {
+        "type": "string",
+        "pattern": "^ENT-[A-Z0-9-]+$"
+      },
       "minItems": 1
     },
-    "rationale": { "type": "string", "minLength": 1 },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
     "evidence_refs": {
       "type": "array",
-      "items": { "type": "string", "minLength": 3 }
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
     },
-    "confidence": { "$ref": "provenance.schema.json#/$defs/confidence_score" },
+    "confidence": {
+      "$ref": "provenance.schema.json#/$defs/confidence_score"
+    },
     "impact_analysis": {
       "type": "object",
-      "required": ["affected_relationship_count"],
+      "required": [
+        "affected_relationship_count"
+      ],
       "properties": {
-        "affected_relationship_count": { "type": "integer", "minimum": 0 },
+        "affected_relationship_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "affected_relationship_ids": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "notes": { "type": "string" }
+        "notes": {
+          "type": "string"
+        }
       }
     },
     "status": {
       "type": "string",
-      "enum": ["proposed", "under_review", "approved", "rejected", "applied"]
+      "enum": [
+        "proposed",
+        "under_review",
+        "approved",
+        "rejected",
+        "in_progress",
+        "applied"
+      ]
     },
-    "proposed_by": { "$ref": "_base.schema.json#/$defs/agent_id" },
-    "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
-    "created_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
-    "updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
-    "applied_at": { "type": ["string", "null"] },
-    "schema_version": { "$ref": "_base.schema.json#/$defs/semver" },
-    "record_version": { "type": "integer", "minimum": 1 }
+    "proposed_by": {
+      "$ref": "_base.schema.json#/$defs/agent_id"
+    },
+    "reviewer": {
+      "$ref": "_base.schema.json#/$defs/agent_id"
+    },
+    "created_at": {
+      "$ref": "_base.schema.json#/$defs/iso_datetime"
+    },
+    "updated_at": {
+      "$ref": "_base.schema.json#/$defs/iso_datetime"
+    },
+    "applied_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_version": {
+      "$ref": "_base.schema.json#/$defs/semver"
+    },
+    "record_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "execution": {
+      "type": "object"
+    }
   }
 }

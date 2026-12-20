@@ -1,257 +1,215 @@
-"""Synthetic unit tests for MEM-02 KnowledgeWikiService."""
+"""Unit tests for MEM-02 hardened KnowledgeWikiService."""
 
 from __future__ import annotations
 
-import copy
 from datetime import UTC, datetime
 
 import pytest
 
-from core.exceptions import PermissionDeniedError
-from integrations.google_drive.transport import InMemoryTestDriveTransport
+from core.exceptions import MemoryConflictError, PermissionDeniedError
 from services.knowledge_wiki_service import KnowledgeWikiService, SourceDocumentInput
+from services.memory_authz import MemoryAuthorizer
+from tests.fixtures.memory import AUTH, CI, COS, OWNER, make_stack, prov, seed_source
 
-T0 = datetime(2026, 12, 20, 12, 0, 0, tzinfo=UTC)
-T1 = datetime(2026, 12, 21, 12, 0, 0, tzinfo=UTC)
 
-
-def _claim(
-    claim_id: str,
-    text: str,
-    source_id: str = "KB-000001",
+def _doc(
+    source_id: str,
+    locator: str,
     *,
-    derivation_type: str = "verbatim",
-    validation_status: str = "validated",
-    reviewer: str | None = None,
-) -> dict:
-    rec: dict = {
-        "claim_id": claim_id,
-        "claim_text": text,
-        "source_record_id": source_id,
-        "drive_locator": f"02 - Shared Business Knowledge/{source_id}.json",
-        "derivation_type": derivation_type,
-        "validation_status": validation_status,
-        "confidence": 0.9,
-        "recorded_at": "2026-12-20T12:00:00Z",
-    }
-    if reviewer:
-        rec["reviewer"] = reviewer
-    return rec
-
-
-def _source(
-    source_id: str = "KB-000001",
     page_type: str = "concept",
-    *,
-    summary: str = "CVC blending bridges phonemic awareness to decoding.",
-    classification: str = "internal",
+    title: str = "CVC Blending",
+    summary: str = "Short vowel blending summary.",
     claims: list[dict] | None = None,
+    classification: str | None = None,
     forward_links: list[str] | None = None,
+    additional_sources: list[dict] | None = None,
     has_conflict: bool = False,
 ) -> SourceDocumentInput:
     return SourceDocumentInput(
         source_record_id=source_id,
-        drive_locator=f"02 - Shared Business Knowledge/{source_id}.json",
+        drive_locator=locator,
         page_type=page_type,
-        title=f"Page for {source_id}",
+        title=title,
         summary=summary,
-        scope="early-literacy",
-        source_payload={"statement": summary},
-        claims=claims if claims is not None else [_claim("CLM-001", summary, source_id)],
+        scope="K-1 phonics",
+        claims=(
+            claims
+            if claims is not None
+            else [prov("CLM-1", source_id, locator, claim_text="CVC uses short vowels.")]
+        ),
         classification=classification,
-        tags=["phonics", page_type],
         forward_links=forward_links or [],
+        additional_sources=additional_sources or [],
         has_conflict=has_conflict,
     )
 
 
-def test_all_seven_page_types_compile_and_are_idempotent():
-    transport = InMemoryTestDriveTransport()
-    wiki = KnowledgeWikiService(transport)
+def test_compile_stages_by_default_and_never_exposes_unpublished_page() -> None:
+    transport, svc, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    seed_source(transport, "EVD-000001", loc, classification="internal")
 
-    page_types = [
-        "entity",
-        "concept",
-        "initiative",
-        "decision",
-        "process",
-        "lesson",
-        "evidence_source",
-    ]
-    sources = [
-        _source(f"KB-00000{i}", pt) for i, pt in enumerate(page_types, start=1)
-    ]
+    report = svc.wiki.compile_sources([_doc("EVD-000001", loc)], actor=COS, run_id="RUN-1")
+    assert report.status == "completed"
+    assert report.created_page_ids == ()
+    assert len(report.proposed_page_ids) == 1
+    page_id = report.proposed_page_ids[0]
 
-    r1 = wiki.compile_sources(sources, run_id="RUN-1", now=T0)
-    assert r1.status == "completed"
-    assert len(r1.created_page_ids) == 7
-    assert r1.rejected_sources == ()
+    # Unpublished proposal is never reachable via get or search.
+    with pytest.raises(FileNotFoundError):
+        svc.wiki.get_knowledge_page(page_id, caller=OWNER)
+    assert svc.wiki.search_knowledge("blending", caller=OWNER) == []
 
-    # Idempotent recompile with identical inputs produces no new pages or versions.
-    r2 = wiki.compile_sources(sources, run_id="RUN-2", now=T1)
-    assert r2.created_page_ids == ()
-    assert r2.proposed_page_ids == ()
-    assert len(r2.unchanged_page_ids) == 7
+    # Publish via authorized actor (CoS for internal).
+    page = svc.wiki.publish_proposed_page(page_id, 1, actor=COS)
+    assert page["status"] == "active"
+    assert page["published_by"] == "agent-chief-of-staff"
+    assert svc.wiki.get_knowledge_page(page_id, caller=CI)["id"] == page_id
+    assert len(svc.wiki.search_knowledge("blending", caller=CI)) == 1
 
 
-def test_source_records_never_mutated_and_changed_source_stages_proposal():
-    raw_source = {"id": "KB-000001", "statement": "Original statement"}
-    source_snapshot = copy.deepcopy(raw_source)
-    transport = InMemoryTestDriveTransport(
-        initial_files={"02 - Shared Business Knowledge/KB-000001.json": raw_source}
-    )
-    wiki = KnowledgeWikiService(transport)
-
-    src_v1 = _source("KB-000001", "concept", summary="Original statement")
-    r1 = wiki.compile_sources([src_v1], run_id="RUN-1", now=T0)
-    assert len(r1.created_page_ids) == 1
-    pid = r1.created_page_ids[0]
-
-    # Source changed -> creates proposed v2, marks published v1 stale.
-    src_v2 = _source("KB-000001", "concept", summary="Updated statement")
-    r2 = wiki.compile_sources([src_v2], run_id="RUN-2", now=T1)
-    assert r2.proposed_page_ids == (pid,)
-    assert r2.stale_page_ids == (pid,)
-
-    assert wiki.get_knowledge_page(pid)["status"] == "stale"
-    assert transport.read_json("02 - Shared Business Knowledge/KB-000001.json") == source_snapshot
-
-    # Conflict change marks existing page disputed.
-    src_conflict = _source(
-        "KB-000001", "concept", summary="Conflicting statement", has_conflict=True
-    )
-    r3 = wiki.compile_sources([src_conflict], run_id="RUN-3", now=T1)
-    assert r3.proposed_page_ids == (pid,)
-    assert wiki.get_knowledge_page(pid)["status"] == "disputed"
-
-
-def test_inferred_claims_cannot_be_promoted_without_reviewer():
-    transport = InMemoryTestDriveTransport()
-    wiki = KnowledgeWikiService(transport)
-
-    bad_claim = _claim(
-        "CLM-BAD",
-        "Unreviewed inference",
-        derivation_type="inferred",
-        validation_status="authoritative",
-        reviewer=None,
-    )
-    r = wiki.compile_sources([_source("KB-000010", "concept", claims=[bad_claim])], now=T0)
-    assert r.created_page_ids == ()
-    assert len(r.rejected_sources) == 1
-    assert "cannot be 'authoritative'" in r.rejected_sources[0]["reason"]
-
-
-def test_missing_source_flagged_stale_and_integrity_audit_detects_orphans_and_broken_links():
-    transport = InMemoryTestDriveTransport()
-    wiki = KnowledgeWikiService(transport)
-
-    wiki.compile_sources(
-        [
-            _source("KB-000001", "concept", forward_links=["PAGE-CON-MISSING"]),
-            _source("KB-000002", "lesson"),
-        ],
-        run_id="RUN-1",
-        now=T0,
-    )
-    report = wiki.audit_wiki_integrity()
-    assert "PAGE-LES-KB-000002" in report.orphan_pages
-    assert {"page_id": "PAGE-CON-KB-000001", "target_id": "PAGE-CON-MISSING"} in report.broken_links
-
-    stale = wiki.mark_missing_sources_stale(existing_source_ids={"KB-000002"}, now=T1)
-    assert stale == ["PAGE-CON-KB-000001"]
-    assert wiki.get_knowledge_page("PAGE-CON-KB-000001")["status"] == "stale"
-
-
-def test_permissions_enforced_on_compilation_and_retrieval():
-    transport = InMemoryTestDriveTransport()
-    wiki = KnowledgeWikiService(transport)
-
-    restricted = _source("KB-000099", "decision", classification="restricted")
-    # Specialist lacks clearance to compile restricted source.
-    r_denied = wiki.compile_sources(
-        [restricted], agent_id="agent-product-innovation", now=T0
-    )
-    assert r_denied.created_page_ids == ()
-    assert len(r_denied.rejected_sources) == 1
-
-    # CoS compiles restricted page.
-    r_ok = wiki.compile_sources([restricted], agent_id="agent-chief-of-staff", now=T0)
-    pid = r_ok.created_page_ids[0]
-
-    # Specialist cannot read or discover restricted page via search.
+def test_auto_publish_denied_without_owner_approved_policy() -> None:
+    transport, svc, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    seed_source(transport, "EVD-000001", loc, classification="internal")
     with pytest.raises(PermissionDeniedError):
-        wiki.get_knowledge_page(pid, agent_id="agent-product-innovation")
-    assert wiki.search_knowledge("KB-000099", agent_id="agent-product-innovation") == []
-    assert len(wiki.search_knowledge("KB-000099", agent_id="agent-chief-of-staff")) == 1
+        svc.wiki.compile_sources([_doc("EVD-000001", loc)], actor=COS, auto_publish=True)
 
 
-def test_classification_inheritance_is_monotonic_on_update():
-    transport = InMemoryTestDriveTransport()
-    wiki = KnowledgeWikiService(transport)
-
-    wiki.compile_sources(
-        [_source("KB-000005", "process", classification="restricted")],
-        agent_id="agent-chief-of-staff",
-        now=T0,
+def test_auto_publish_allowed_only_when_policy_approved_and_internal() -> None:
+    transport, _, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    seed_source(transport, "EVD-000001", loc, classification="internal")
+    wiki = KnowledgeWikiService(
+        transport,
+        authorizer=MemoryAuthorizer(authenticator=AUTH),
+        auto_publish_policy_approved=True,
     )
-    # Recompile with lower classification; proposal must inherit 'restricted'.
-    wiki.compile_sources(
-        [_source("KB-000005", "process", summary="Updated", classification="internal")],
-        agent_id="agent-chief-of-staff",
-        now=T1,
+    report = wiki.compile_sources([_doc("EVD-000001", loc)], actor=COS, auto_publish=True)
+    assert len(report.created_page_ids) == 1
+
+
+def test_compile_is_idempotent_and_rejects_unreviewed_inferred_claims() -> None:
+    transport, svc, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    seed_source(transport, "EVD-000001", loc, classification="internal")
+
+    doc = _doc("EVD-000001", loc)
+    r1 = svc.wiki.compile_sources([doc], actor=COS, run_id="RUN-1")
+    r2 = svc.wiki.compile_sources([doc], actor=COS, run_id="RUN-2")
+    assert r1.proposed_page_ids == r2.unchanged_page_ids
+
+    inferred = _doc(
+        "EVD-000001",
+        loc,
+        claims=[
+            prov(
+                "CLM-INF-1",
+                "EVD-000001",
+                loc,
+                derivation_type="inferred",
+                validation_status="validated",
+            )
+        ],
     )
-    proposal = transport.read_json(
-        "11 - Staging and Review/Wiki Proposals/PAGE-PRC-KB-000005-v2.json"
+    r3 = svc.wiki.compile_sources([inferred], actor=COS, run_id="RUN-3")
+    assert len(r3.rejected_sources) == 1
+    assert "reviewer" in r3.rejected_sources[0]["reason"]
+
+
+def test_multi_source_inherits_most_restrictive_and_requires_owner_to_publish() -> None:
+    transport, svc, _ = make_stack()
+    loc1 = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    loc2 = "08 - Research and Evidence/Raw Research/EVD-000002.json"
+    seed_source(transport, "EVD-000001", loc1, classification="internal")
+    seed_source(transport, "EVD-000002", loc2, classification="restricted")
+
+    doc = _doc(
+        "EVD-000001",
+        loc1,
+        additional_sources=[{"source_record_id": "EVD-000002", "drive_locator": loc2}],
     )
-    assert proposal["classification"] == "restricted"
+    report = svc.wiki.compile_sources([doc], actor=OWNER, run_id="RUN-M")
+    page_id = report.proposed_page_ids[0]
+
+    # CoS cannot publish restricted pages; Owner can.
+    with pytest.raises(PermissionDeniedError):
+        svc.wiki.publish_proposed_page(page_id, 1, actor=COS)
+    page = svc.wiki.publish_proposed_page(page_id, 1, actor=OWNER)
+    assert page["classification"] == "restricted"
+
+    # CI cannot see it; CoS (restricted clearance) can.
+    with pytest.raises(FileNotFoundError):
+        svc.wiki.get_knowledge_page(page_id, caller=CI)
+    assert svc.wiki.get_knowledge_page(page_id, caller=COS)["id"] == page_id
 
 
-def test_interrupted_run_recovery_is_idempotent():
-    class FlakyTransport(InMemoryTestDriveTransport):
-        def __init__(self) -> None:
-            super().__init__()
-            self.writes = 0
-            self.fail_on_write = 2
+def test_source_update_marks_existing_page_stale_and_blocks_stale_publish() -> None:
+    transport, svc, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    seed_source(transport, "EVD-000001", loc, classification="internal", statement="v1")
 
-        def write_json(self, path: str, payload: dict) -> None:
-            self.writes += 1
-            if self.writes == self.fail_on_write:
-                raise RuntimeError("Simulated mid-run interruption")
-            super().write_json(path, payload)
+    r1 = svc.wiki.compile_sources([_doc("EVD-000001", loc)], actor=COS, run_id="RUN-1")
+    page_id = r1.proposed_page_ids[0]
+    svc.wiki.publish_proposed_page(page_id, 1, actor=COS)
 
-    transport = FlakyTransport()
-    wiki = KnowledgeWikiService(transport)
-    sources = [_source("KB-000001", "concept"), _source("KB-000002", "lesson")]
+    # Source changes after compilation -> recompilation stages v2 and marks v1 stale.
+    seed_source(transport, "EVD-000001", loc, classification="internal", statement="v2")
+    r2 = svc.wiki.compile_sources([_doc("EVD-000001", loc)], actor=COS, run_id="RUN-2")
+    assert page_id in r2.stale_page_ids
+    assert page_id in r2.proposed_page_ids
+    assert svc.wiki.get_knowledge_page(page_id, caller=COS)["status"] == "stale"
 
-    with pytest.raises(RuntimeError, match="interruption"):
-        wiki.compile_sources(sources, run_id="RUN-FAIL", now=T0)
-
-    # Retrying after interruption skips already-written page and finishes cleanly.
-    transport.fail_on_write = -1
-    r_retry = wiki.compile_sources(sources, run_id="RUN-RECOVER", now=T1)
-    assert r_retry.status == "completed"
-    assert r_retry.unchanged_page_ids == ("PAGE-CON-KB-000001",)
-    assert r_retry.created_page_ids == ("PAGE-LES-KB-000002",)
+    # Modify source again before publishing v2 -> publish refuses due to staleness.
+    seed_source(transport, "EVD-000001", loc, classification="internal", statement="v3")
+    with pytest.raises(MemoryConflictError):
+        svc.wiki.publish_proposed_page(page_id, 2, actor=COS)
 
 
-def test_integrity_audit_flags_unreviewed_inferred_authoritative_claim():
-    transport = InMemoryTestDriveTransport()
-    wiki = KnowledgeWikiService(transport)
-    wiki.compile_sources([_source("KB-000020", "concept")], run_id="RUN-1", now=T0)
-    path = wiki._page_path("PAGE-CON-KB-000020")
-    page = transport.read_json(path)
-    page["claims"].append(
-        _claim(
-            "CLM-INF",
-            "Injected unreviewed inference",
-            derivation_type="inferred",
-            validation_status="authoritative",
-            reviewer=None,
-        )
+def test_disputed_proposal_cannot_be_published_and_missing_source_marks_stale() -> None:
+    transport, svc, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    seed_source(transport, "EVD-000001", loc, classification="internal")
+
+    r1 = svc.wiki.compile_sources(
+        [_doc("EVD-000001", loc, has_conflict=True)], actor=COS, run_id="RUN-C"
     )
-    transport.write_json(path, page)
-    report = wiki.audit_wiki_integrity()
-    assert {"page_id": "PAGE-CON-KB-000020", "claim_id": "CLM-INF"} in report.unsupported_claims
+    page_id = r1.proposed_page_ids[0]
+    with pytest.raises(MemoryConflictError):
+        svc.wiki.publish_proposed_page(page_id, 1, actor=COS)
+
+    loc2 = "08 - Research and Evidence/Raw Research/EVD-000002.json"
+    seed_source(transport, "EVD-000002", loc2, classification="internal")
+    r2 = svc.wiki.compile_sources([_doc("EVD-000002", loc2)], actor=COS, run_id="RUN-2")
+    pid2 = r2.proposed_page_ids[0]
+    svc.wiki.publish_proposed_page(pid2, 1, actor=COS)
+
+    stale = svc.wiki.mark_missing_sources_stale(set(), actor=COS, now=datetime.now(UTC))
+    assert pid2 in stale
+    assert svc.wiki.get_knowledge_page(pid2, caller=COS)["status"] == "stale"
 
 
+def test_backlinks_and_integrity_audit() -> None:
+    transport, svc, _ = make_stack()
+    loc1 = "08 - Research and Evidence/Raw Research/EVD-000001.json"
+    loc2 = "08 - Research and Evidence/Raw Research/EVD-000002.json"
+    seed_source(transport, "EVD-000001", loc1)
+    seed_source(transport, "EVD-000002", loc2)
+
+    pid2 = svc.wiki.build_page_id("concept", "EVD-000002")
+    r = svc.wiki.compile_sources(
+        [
+            _doc("EVD-000001", loc1, forward_links=[pid2, "PAGE-CON-MISSING"]),
+            _doc("EVD-000002", loc2),
+        ],
+        actor=COS,
+        run_id="RUN-L",
+    )
+    for pid in r.proposed_page_ids:
+        svc.wiki.publish_proposed_page(pid, 1, actor=COS)
+
+    pid1 = svc.wiki.build_page_id("concept", "EVD-000001")
+    assert pid1 in svc.wiki.get_knowledge_page(pid2, caller=COS)["backlinks"]
+    audit = svc.wiki.audit_wiki_integrity()
+    assert audit.broken_links == ({"page_id": pid1, "target_id": "PAGE-CON-MISSING"},)
+    assert audit.unsupported_claims == ()

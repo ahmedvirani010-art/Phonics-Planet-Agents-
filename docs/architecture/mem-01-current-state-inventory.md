@@ -10,6 +10,8 @@
 > [!IMPORTANT]
 > This inventory reflects **verified repository files** and a **strictly read-only structural listing** of the top-level `Phonics Planet OS` Google Drive folder performed on 2026-12-20. No file contents, customer data, or credentials were copied into GitHub, and no Drive records were modified. Nested file counts and corpus content quality remain open owner/technical-lead validation items.
 
+**Status legend:** `Active` / `Implemented` = verified in this Git repository via code and tests. `Pending Owner Validation` / `Gap` = live Google Drive state or owner-reserved decision not yet confirmed (see open items in Section 2).
+
 ---
 
 ## 1. Current-State Component Register

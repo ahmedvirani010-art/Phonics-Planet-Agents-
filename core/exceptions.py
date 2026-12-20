@@ -80,6 +80,10 @@ class PluginError(PhonicsPlanetError):
     """Raised when an external integration or MCP plugin fails."""
 
 
+class ClassificationError(DriveMemoryError):
+    """Raised when an access classification is missing or invalid (fail closed)."""
+
+
 class MemoryConflictError(DriveMemoryError):
     """Raised when competing authoritative claims or entities conflict."""
 

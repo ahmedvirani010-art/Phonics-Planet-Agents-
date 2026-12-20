@@ -2,7 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://phonicsplanet.local/schemas/knowledge.schema.json",
   "title": "Shared Business Knowledge Record",
-  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "allOf": [
+    {
+      "$ref": "_base.schema.json#/$defs/record_envelope"
+    }
+  ],
   "required": [
     "category",
     "statement",
@@ -11,10 +15,19 @@
     "next_review_date"
   ],
   "properties": {
-    "id": { "type": "string", "pattern": "^KB-[0-9]{6}$" },
+    "id": {
+      "type": "string",
+      "pattern": "^KB-[0-9]{6}$"
+    },
     "status": {
       "type": "string",
-      "enum": ["active", "review_due", "disputed", "superseded", "archived"]
+      "enum": [
+        "active",
+        "review_due",
+        "disputed",
+        "superseded",
+        "archived"
+      ]
     },
     "category": {
       "type": "string",
@@ -29,10 +42,29 @@
         "marketing_intelligence"
       ]
     },
-    "statement": { "type": "string", "minLength": 1 },
-    "confidence_level": { "type": "string", "enum": ["low", "medium", "high"] },
-    "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
-    "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
-    "limitations": { "type": "string" }
+    "statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "confidence_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "validation_status": {
+      "$ref": "_base.schema.json#/$defs/validation_status"
+    },
+    "next_review_date": {
+      "$ref": "_base.schema.json#/$defs/iso_date"
+    },
+    "limitations": {
+      "type": "string"
+    },
+    "classification": {
+      "$ref": "provenance.schema.json#/$defs/classification"
+    }
   }
 }

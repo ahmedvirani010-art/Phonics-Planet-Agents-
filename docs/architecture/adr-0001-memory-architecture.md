@@ -36,12 +36,23 @@ Implement both the **compiled knowledge wiki (MEM-02)** and **entity/relationshi
 - **Positive:** Fully reversible, auditable, low cost, enforces three-environment separation, zero vendor lock-in.
 - **Negative / Trade-offs:** Retrieval must stay strictly bounded (`depth=1` default, explicit limits) and future scale may justify a pluggable read-index adapter behind `DriveTransport` via a subsequent ADR.
 
+## ADK-Inspired Memory Separation
+
+Issue #15 requires an explicit separation between session memory, task/initiative state, and long-term memory so transient working context never silently contaminates authoritative knowledge:
+
+| Memory Category | Intended Role | Authoritative Drive Location | Lifecycle & Retention | Promotion Rule | Retrieval Boundary |
+|---|---|---|---|---|---|
+| **Session memory** | Current interaction, scratchpads, checkpoints, lease locks, merge execution logs, compilation run reports | `07 - Agent Working Memory/` | Short-lived; checkpoints/locks expire or release after execution; cleanup policy subject to owner confirmation | Never auto-promoted; material findings must be emitted as `EVD-*` or `HOF-*` records | Scoped to owning agent (`write_own_working_memory`) or service runtime |
+| **Task / initiative state** | Active execution, task progress, acceptance criteria, and inter-agent handoffs | `03 - Active Initiatives/` (+ handoff history in `04 - Episodic Memory/`) | Retained for initiative duration; archived to `99 - Archive/` on closure | Completed learnings promoted to `KB-*` or staged wiki proposals (`11 - Staging and Review/`) | Retrieved by `initiative_id` / `task_id` via `MemoryService.retrieve_context` |
+| **Long-term memory** | Validated business knowledge, decisions, approvals, canonical entities, typed relationships, and compiled wiki pages | `02 - Shared Business Knowledge/` (`KB-*`, `Compiled Wiki/`, `Knowledge Graph/`), `05 - Decisions and Approvals/` | Append-only versioned JSON; bitemporal history retained; review cadence per `next_review_date` | Compiled wiki staged by default (`proposed`); publication and graph merges require authorized approval | Classification-filtered (`public` / `internal` / `restricted` / `owner_only`); missing/invalid classification fails closed |
+
 ## Migration Boundaries & Rollback
 
 - Existing `MemoryService` signatures remain backward-compatible.
+- Legacy `KB-*` records lacking a valid `classification` field fail closed until owner-approved backfill classifies them.
 - Live Drive records are **not** auto-migrated.
-- Any derived wiki or graph folder can be rebuilt deterministically from authoritative source records or safely archived without affecting source layers.
+- Any derived wiki or graph folder can be rebuilt deterministically from authoritative source records or restored via `services/memory_backup.py` (`snapshot_prefixes` / `restore_snapshot`) without affecting source or protected layers.
 
 ## Approval Gate
 
-Requires explicit Business Owner approval before writing derived wiki/graph records to live Google Drive.
+Requires explicit Business Owner approval before writing derived wiki/graph records to live Google Drive. Note: code integration via PR does not retroactively alter the original Issue #15 pre-implementation approval sequencing; formal ADR-0001 approval must be recorded before merge and tracked separately from operational acceptance.

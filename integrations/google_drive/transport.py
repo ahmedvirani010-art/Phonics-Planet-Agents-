@@ -68,6 +68,11 @@ class InMemoryTestDriveTransport:
         self._check_available()
         return sorted(p for p in self._files if p.startswith(prefix))
 
+    def delete(self, path: str) -> None:
+        """Remove a synthetic file (test transport only; used by governed rollback)."""
+        self._check_available()
+        self._files.pop(path, None)
+
 
 class GDriveCliTransport:
     """Read-only / governed wrapper around the gdrive CLI for production use."""
