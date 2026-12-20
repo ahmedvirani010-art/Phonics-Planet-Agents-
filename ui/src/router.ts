@@ -79,8 +79,23 @@ export function applyRouteToUi(
       ui.decisionsSubTab = route.param1;
     }
   } else if (route.screen === 'pipeline') {
-    if (route.param1 === 'studio' || route.param1 === 'board') {
-      ui.pipelineSubTab = route.param1;
+    if (route.param1 === 'studio') {
+      ui.pipelineSubTab = 'studio';
+      ui.selectedPipelineStage = null;
+      ui.selectedPipelineItemId = null;
+    } else if (route.param1 === 'stage' && route.param2) {
+      const stageNum = parseInt(route.param2, 10);
+      ui.pipelineSubTab = 'board';
+      ui.selectedPipelineStage = stageNum >= 1 && stageNum <= 6 ? stageNum : null;
+      ui.selectedPipelineItemId = null;
+    } else if (route.param1 && /^stage-[1-6]$/.test(route.param1)) {
+      ui.pipelineSubTab = 'board';
+      ui.selectedPipelineStage = parseInt(route.param1.slice(6), 10);
+      ui.selectedPipelineItemId = route.param2 ?? null;
+    } else {
+      ui.pipelineSubTab = 'board';
+      ui.selectedPipelineStage = null;
+      ui.selectedPipelineItemId = null;
     }
   }
 }
@@ -103,8 +118,17 @@ export function routeFromUi(ui: UiState): ParsedRoute {
   if (ui.activeScreen === 'decisions' && ui.decisionsSubTab === 'log') {
     return { screen: 'decisions', param1: 'log' };
   }
-  if (ui.activeScreen === 'pipeline' && ui.pipelineSubTab === 'studio') {
-    return { screen: 'pipeline', param1: 'studio' };
+  if (ui.activeScreen === 'pipeline') {
+    if (ui.pipelineSubTab === 'studio') {
+      return { screen: 'pipeline', param1: 'studio' };
+    }
+    if (ui.selectedPipelineStage !== null) {
+      return {
+        screen: 'pipeline',
+        param1: `stage-${ui.selectedPipelineStage}`,
+        param2: ui.selectedPipelineItemId ?? undefined,
+      };
+    }
   }
   return { screen: ui.activeScreen };
 }

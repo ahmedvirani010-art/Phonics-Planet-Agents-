@@ -530,6 +530,46 @@ function handleAction(action: string, target: HTMLElement): void {
     case 'set-pip-subtab':
       store.updateUi((ui) => {
         ui.pipelineSubTab = value === 'studio' ? 'studio' : 'board';
+        ui.selectedPipelineStage = null;
+        ui.selectedPipelineItemId = null;
+      });
+      return;
+    case 'open-stage': {
+      const stageNum = parseInt(id, 10);
+      if (stageNum >= 1 && stageNum <= 6) {
+        store.updateUi((ui) => {
+          ui.activeScreen = 'pipeline';
+          ui.pipelineSubTab = 'board';
+          ui.selectedPipelineStage = stageNum;
+          ui.selectedPipelineItemId = null;
+        });
+      }
+      return;
+    }
+    case 'open-stage-task': {
+      const [stageStr, itemId] = id.split('|');
+      const stageNum = parseInt(stageStr ?? '', 10);
+      if (stageNum >= 1 && stageNum <= 6) {
+        store.updateUi((ui) => {
+          ui.activeScreen = 'pipeline';
+          ui.pipelineSubTab = 'board';
+          ui.selectedPipelineStage = stageNum;
+          ui.selectedPipelineItemId = itemId || null;
+        });
+      }
+      return;
+    }
+    case 'back-pipeline':
+      store.updateUi((ui) => {
+        ui.selectedPipelineStage = null;
+        ui.selectedPipelineItemId = null;
+      });
+      return;
+    case 'open-agent-link':
+      store.updateUi((ui) => {
+        ui.activeScreen = 'workforce';
+        ui.selectedAgentId = id || null;
+        ui.selectedRespId = null;
       });
       return;
     case 'filter-pipeline':
@@ -549,7 +589,15 @@ function handleAction(action: string, target: HTMLElement): void {
     }
     case 'move-pipeline': {
       const stage = actions.movePipelineStage(id, parseInt(value, 10) || 0);
-      if (stage !== null) showToast(`Moved to Stage ${stage}`);
+      if (stage !== null) {
+        if (store.getUi().selectedPipelineStage !== null) {
+          store.updateUi((ui) => {
+            ui.selectedPipelineStage = stage;
+            ui.selectedPipelineItemId = id;
+          });
+        }
+        showToast(`Moved to Stage ${stage}`);
+      }
       return;
     }
     case 'inspect-pipeline':
@@ -561,6 +609,8 @@ function handleAction(action: string, target: HTMLElement): void {
         store.updateUi((ui) => {
           ui.activeScreen = 'catalog';
           ui.selectedCatalogSkuId = null;
+          ui.selectedPipelineStage = null;
+          ui.selectedPipelineItemId = null;
         });
         showToast(`${title} added to Product Catalog`);
       }
@@ -842,6 +892,10 @@ function bindGlobalListeners(): void {
       store.updateUi((ui) => {
         ui.activeScreen = screen;
         if (screen === 'catalog') ui.selectedCatalogSkuId = null;
+        if (screen === 'pipeline') {
+          ui.selectedPipelineStage = null;
+          ui.selectedPipelineItemId = null;
+        }
         if (screen === 'workforce') {
           ui.selectedAgentId = null;
           ui.selectedRespId = null;
@@ -922,6 +976,11 @@ function bindGlobalListeners(): void {
     if (!el?.dataset?.change) return;
     if (el.dataset.change === 'toggle-ms') {
       actions.toggleMicroSkill(el.dataset.id ?? '', el.checked);
+    } else if (el.dataset.change === 'toggle-pip-check') {
+      const [itemId, key] = (el.dataset.id ?? '').split('|');
+      if (itemId && key) {
+        actions.togglePipelineCheck(itemId, key as keyof PipelineChecks, el.checked);
+      }
     }
   });
 

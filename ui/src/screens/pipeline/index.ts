@@ -1,16 +1,281 @@
 import { html, type SafeHtml } from '../../components/ui/html';
 import { Pill, SmallPill } from '../../components/ui/pill';
 import { EmptyState, FilterChips, KpiTile, ProgressBar, Tabs } from '../../components/ui/primitives';
-import type { OsState, UiState } from '../../types/domain';
+import type { OsState, PipelineChecks, PipelineItem, UiState } from '../../types/domain';
 
-const STAGES = [
-  { num: 1, name: '1. Opportunity & Triage', sub: 'Rubric >=80 • 0 Overlap', accent: 'border-t-4 border-t-stone-thumb' },
-  { num: 2, name: '2. Spec & VA Brief', sub: 'Standards Crosswalk', accent: 'border-t-4 border-t-amber' },
-  { num: 3, name: '3. Asset & Human Guide', sub: 'US Letter + A4', accent: 'border-t-4 border-t-amber' },
-  { num: 4, name: '4. Educational QA', sub: '>=95% Decodable + Preflight', accent: 'border-t-4 border-t-terra' },
-  { num: 5, name: '5. Listing & Mockups', sub: 'AEO Copy + 15s Video', accent: 'border-t-4 border-t-terra' },
-  { num: 6, name: '6. Live -> Catalog Loop', sub: 'Manual Publish Only', accent: 'border-t-4 border-t-sage' },
+interface StageSpec {
+  num: number;
+  name: string;
+  sub: string;
+  accent: string;
+  ownerRole: string;
+  objective: string;
+  exitGate: string;
+  deliverables: string[];
+}
+
+export const PIPELINE_STAGES: readonly StageSpec[] = [
+  {
+    num: 1,
+    name: '1. Opportunity & Triage',
+    sub: 'Rubric >=80 • 0 Overlap',
+    accent: 'border-t-4 border-t-stone-thumb',
+    ownerRole: 'Customer Intelligence',
+    objective: 'Validate buyer pain, catalog fit, competitor gap, and keyword efficiency before committing design hours.',
+    exitGate: '4-signal rubric >= 80/100 and zero SKU cannibalization confirmed.',
+    deliverables: ['4-Signal Discovery Score', 'Target Persona & Pain Mapping', 'Zero-Overlap Catalog Check'],
+  },
+  {
+    num: 2,
+    name: '2. Spec & VA Brief',
+    sub: 'Standards Crosswalk',
+    accent: 'border-t-4 border-t-amber',
+    ownerRole: 'Product Innovation',
+    objective: 'Author clean-room word lists, decodable sentences, and a U.S. standards-aligned layout brief.',
+    exitGate: 'Curriculum blueprint signed off with 100% original sentences and dual-format specs.',
+    deliverables: ['Standards-Mapped Blueprint', 'Clean-Room Word & Sentence List', 'US Letter + A4 Layout Brief'],
+  },
+  {
+    num: 3,
+    name: '3. Asset & Human Guide',
+    sub: 'US Letter + A4',
+    accent: 'border-t-4 border-t-amber',
+    ownerRole: 'Product Innovation',
+    objective: 'Produce print-ready US Letter and A4 PDFs (color + ink-saving B&W) with a human-authored adult quick-start guide.',
+    exitGate: 'All PDF variants exported and 5-minute adult coaching script attached.',
+    deliverables: ['US Letter (8.5×11") Color & B&W PDFs', 'A4 (210×297mm) Color & B&W PDFs', 'Human-Authored Adult Guide'],
+  },
+  {
+    num: 4,
+    name: '4. Educational QA',
+    sub: '>=95% Decodable + Preflight',
+    accent: 'border-t-4 border-t-terra',
+    ownerRole: 'Educational Quality Assurance',
+    objective: 'Run independent Science of Reading verification, deterministic decodability (>=95%), and 300 DPI print preflight.',
+    exitGate: 'Independent QA gate passed with zero print/bleed errors and >=95% decodability.',
+    deliverables: ['Decodability Verification (>=95%)', 'Print Preflight Pass Certificate', 'Non-Affiliation Disclaimer Check'],
+  },
+  {
+    num: 5,
+    name: '5. Listing & Mockups',
+    sub: 'AEO Copy + 15s Video',
+    accent: 'border-t-4 border-t-terra',
+    ownerRole: 'SEO & Marketplace / Faceless Marketing',
+    objective: 'Stage 10-slot gallery mockups (4:3 mobile safe zone + real interior spreads), 15s faceless video, and AEO/SEO listing copy.',
+    exitGate: 'Manual Publish Pack assembled and Level 3 Owner Approval granted.',
+    deliverables: ['Title, 13 Tags & AEO Description Draft', '10-Slot Gallery Mockups (4:3 Verified)', '15s Faceless Preview Video'],
+  },
+  {
+    num: 6,
+    name: '6. Live -> Catalog Loop',
+    sub: 'Manual Publish Only',
+    accent: 'border-t-4 border-t-sage',
+    ownerRole: 'Owner + SEO & Marketplace',
+    objective: 'Owner publishes manually from the staged pack, then tracks 14/30-day views, orders, and OPV% in Product Catalog.',
+    exitGate: 'Tracked in Product Catalog with post-deployment conversion baseline logged.',
+    deliverables: ['Manual Publish Confirmation', 'Catalog Telemetry Entry', '14/30-Day OPV Lift Review'],
+  },
 ];
+
+const CHECK_LABELS: ReadonlyArray<[keyof PipelineChecks, string]> = [
+  ['spec', 'Standards-Aligned Curriculum Spec + 0 Overlap'],
+  ['pdfs', 'US Letter (8.5×11") + A4 Dual Print PDFs'],
+  ['guide', 'Human-Authored Adult Quick-Start Guide'],
+  ['qa', 'Educational QA (>=95% Decodability + Preflight)'],
+  ['media', '10 Gallery Slots + Real Previews + 15s Video'],
+  ['legal', 'Non-Affiliation Disclaimer Embedded'],
+];
+
+function renderStageDetail(data: OsState, ui: UiState, stageNum: number): SafeHtml {
+  const stage = PIPELINE_STAGES.find((s) => s.num === stageNum) ?? PIPELINE_STAGES[0];
+  const stageItems = data.pipelineItems.filter((i) => i.stage === stage.num);
+  const selectedItem: PipelineItem | undefined =
+    stageItems.find((i) => i.id === ui.selectedPipelineItemId) ?? stageItems[0];
+
+  const matchingAgent = selectedItem
+    ? data.agents.find(
+        (a) =>
+          a.name.toLowerCase().includes(selectedItem.owner.toLowerCase()) ||
+          selectedItem.owner.toLowerCase().includes(a.name.toLowerCase()),
+      )
+    : undefined;
+
+  const relatedQueues = selectedItem
+    ? data.queues.filter(
+        (q) =>
+          q.agent.toLowerCase().includes(selectedItem.owner.toLowerCase()) ||
+          selectedItem.owner.toLowerCase().includes(q.agent.toLowerCase()),
+      )
+    : [];
+
+  return html`
+    <div class="space-y-6">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <button type="button" data-action="back-pipeline" class="text-xs font-semibold text-terra hover:underline mb-1">← Back to Product Pipeline</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold">${stage.name}</h1>
+            ${Pill(`${stageItems.length} Task${stageItems.length === 1 ? '' : 's'}`, 'terra')}
+            ${Pill(stage.ownerRole, 'stone')}
+          </div>
+          <p class="text-xs text-ink-2 mt-1">${stage.objective}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-stone shrink-0">
+          ${PIPELINE_STAGES.map(
+            (s) => html`
+              <button type="button" data-action="open-stage" data-id="${s.num}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${s.num === stage.num ? 'bg-ink text-white' : 'text-ink-2 hover:bg-paper'}">S${s.num}</button>
+            `,
+          )}
+        </div>
+      </div>
+
+      <div class="card ${stage.accent} p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+        <div class="lg:col-span-5 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-ink-2">Stage Exit Gate</div>
+          <div class="font-semibold text-ink leading-relaxed">${stage.exitGate}</div>
+        </div>
+        <div class="lg:col-span-7 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-ink-2">Required Stage Deliverables</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${stage.deliverables.map((d) => SmallPill(d, 'stone'))}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-editorial text-base font-bold">Tasks in Stage ${stage.num}</h2>
+            ${stage.num === 1
+              ? html`<button type="button" data-action="open-add-pipeline-modal" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold btn-primary">+ New Task</button>`
+              : ''}
+          </div>
+          ${stageItems.length > 0
+            ? html`
+                <div class="space-y-2.5">
+                  ${stageItems.map((item) => {
+                    const doneChecks = Object.values(item.checks).filter(Boolean).length;
+                    const active = selectedItem?.id === item.id;
+                    return html`
+                      <button type="button" data-action="open-stage-task" data-id="${stage.num}|${item.id}" class="w-full text-left p-4 rounded-xl border transition space-y-2 ${active ? 'bg-surface border-terra ring-1 ring-terra' : 'bg-surface border-stone hover:bg-cream'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-mono text-[11px] text-ink-2">${item.id}</span>
+                          ${SmallPill(`${item.rubricScore}/100`, 'green')}
+                        </div>
+                        <div class="font-semibold text-xs text-ink leading-snug">${item.title}</div>
+                        <div class="flex items-center justify-between text-[11px] text-ink-2">
+                          <span>${item.tier} • $${item.price.toFixed(2)}</span>
+                          <span class="font-semibold text-sage">${doneChecks}/6 gates</span>
+                        </div>
+                        ${ProgressBar((doneChecks / 6) * 100, 'bg-sage')}
+                      </button>
+                    `;
+                  })}
+                </div>
+              `
+            : EmptyState(`No tasks currently in Stage ${stage.num}.`)}
+        </div>
+
+        <div class="lg:col-span-8 space-y-5">
+          ${selectedItem
+            ? html`
+                <div class="card p-6 space-y-5">
+                  <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-stone">
+                    <div>
+                      <div class="text-xs font-semibold text-terra-ink uppercase tracking-wide">${selectedItem.id} • Stage ${selectedItem.stage} of 6</div>
+                      <h2 class="font-editorial text-xl font-bold mt-1">${selectedItem.title}</h2>
+                      <p class="text-xs text-ink-2 mt-1">Owner: <b>${selectedItem.owner}</b> • Tier: <b>${selectedItem.tier}</b> • Target Price: <b>$${selectedItem.price.toFixed(2)}</b></p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${Pill(`Rubric ${selectedItem.rubricScore}/100`, 'green')}
+                      ${Pill(selectedItem.lift, 'terra')}
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-cream border border-stone">
+                      <div class="text-[10px] uppercase text-ink-2 font-semibold">Target Price</div>
+                      <div class="font-editorial text-lg font-bold mt-0.5">$${selectedItem.price.toFixed(2)}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-cream border border-stone">
+                      <div class="text-[10px] uppercase text-ink-2 font-semibold">Rubric Score</div>
+                      <div class="font-editorial text-lg font-bold mt-0.5 text-sage">${selectedItem.rubricScore}/100</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-cream border border-stone">
+                      <div class="text-[10px] uppercase text-ink-2 font-semibold">VA Cost</div>
+                      <div class="font-editorial text-lg font-bold mt-0.5">$${selectedItem.vaCost}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-cream border border-stone">
+                      <div class="text-[10px] uppercase text-ink-2 font-semibold">Checklist</div>
+                      <div class="font-editorial text-lg font-bold mt-0.5">${Object.values(selectedItem.checks).filter(Boolean).length} / 6</div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <h3 class="font-editorial text-base font-bold">Launch Readiness Gate Checklist</h3>
+                      <span class="text-[11px] text-ink-2">Toggle deliverables as verified</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                      ${CHECK_LABELS.map(
+                        ([key, label]) => html`
+                          <label class="flex items-center gap-3 p-3 rounded-xl border border-stone bg-cream cursor-pointer hover:bg-surface">
+                            <input type="checkbox" data-change="toggle-pip-check" data-id="${selectedItem.id}|${key}" ${selectedItem.checks[key] ? 'checked' : ''} class="accent-sage w-4 h-4 rounded" />
+                            <span class="font-medium ${selectedItem.checks[key] ? 'text-ink' : 'text-ink-2'}">${label}</span>
+                          </label>
+                        `,
+                      )}
+                    </div>
+                  </div>
+
+                  <div class="pt-4 border-t border-stone flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap gap-2">
+                      ${matchingAgent
+                        ? html`<button type="button" data-action="open-agent-link" data-id="${matchingAgent.id}" class="px-3 py-2 rounded-lg text-xs font-semibold btn-outline">Open ${matchingAgent.name} Playbook →</button>`
+                        : ''}
+                      <button type="button" data-action="set-pip-subtab" data-value="studio" class="px-3 py-2 rounded-lg text-xs font-semibold btn-outline">Open Curriculum Studio</button>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      ${selectedItem.stage > 1
+                        ? html`<button type="button" data-action="move-pipeline" data-id="${selectedItem.id}" data-value="-1" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-outline">← Move to Stage ${selectedItem.stage - 1}</button>`
+                        : ''}
+                      ${selectedItem.stage < 6
+                        ? html`<button type="button" data-action="move-pipeline" data-id="${selectedItem.id}" data-value="1" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Advance to Stage ${selectedItem.stage + 1} →</button>`
+                        : html`<button type="button" data-action="send-catalog" data-id="${selectedItem.id}" class="px-4 py-2 rounded-lg text-xs font-semibold bg-sage text-white hover:bg-sage-hover">Track in Product Catalog →</button>`}
+                    </div>
+                  </div>
+                </div>
+
+                ${relatedQueues.length > 0
+                  ? html`
+                      <div class="card p-5 space-y-3 text-xs">
+                        <div class="flex items-center justify-between">
+                          <h3 class="font-editorial text-base font-bold">Related Workforce Queue Items (${selectedItem.owner})</h3>
+                          <button type="button" data-action="goto-screen" data-value="workforce" class="text-[11px] font-semibold text-terra hover:underline">Open Workforce →</button>
+                        </div>
+                        <div class="space-y-2">
+                          ${relatedQueues.map(
+                            (q) => html`
+                              <div class="p-3 rounded-xl border border-stone bg-cream flex items-center justify-between gap-3">
+                                <div>
+                                  <div class="font-semibold text-ink">${q.title}</div>
+                                  <div class="text-[11px] text-ink-2">${q.id} • Queue ${q.queue} • ${q.stage}</div>
+                                </div>
+                                ${SmallPill(`${q.progress}%`, 'green')}
+                              </div>
+                            `,
+                          )}
+                        </div>
+                      </div>
+                    `
+                  : ''}
+              `
+            : EmptyState('Select a task on the left or switch stages above to inspect task details.')}
+        </div>
+      </div>
+    </div>
+  `;
+}
 
 export function renderCurriculumStudio(data: OsState, ui: UiState): SafeHtml {
   const totalRubric = data.rubric.reduce((s, r) => s + r.score, 0);
@@ -115,6 +380,10 @@ export function renderCurriculumStudio(data: OsState, ui: UiState): SafeHtml {
 }
 
 export function renderProductPipeline(data: OsState, ui: UiState): SafeHtml {
+  if (ui.pipelineSubTab !== 'studio' && ui.selectedPipelineStage !== null) {
+    return renderStageDetail(data, ui, ui.selectedPipelineStage);
+  }
+
   const isStudio = ui.pipelineSubTab === 'studio';
   const items =
     ui.pipelineTierFilter === 'ALL'
@@ -140,7 +409,7 @@ export function renderProductPipeline(data: OsState, ui: UiState): SafeHtml {
             <h1 class="font-editorial text-2xl sm:text-3xl font-bold">Product Pipeline &amp; Curriculum Studio</h1>
             ${Pill(`${data.pipelineItems.length} In Flight`, 'terra')}
           </div>
-          <p class="text-sm text-ink-2 mt-1">Unified product engine: 4-signal discovery, 6-stage launch pipeline, curriculum blueprints, and rubric scoring.</p>
+          <p class="text-sm text-ink-2 mt-1">Click any stage or task card to open its full task details, gate checklist, and handoff controls.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           ${Tabs(
@@ -234,42 +503,47 @@ export function renderProductPipeline(data: OsState, ui: UiState): SafeHtml {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              ${STAGES.map((st) => {
+              ${PIPELINE_STAGES.map((st) => {
                 const colItems = items.filter((i) => i.stage === st.num);
                 return html`
-                  <div class="card ${st.accent} p-4 flex flex-col gap-3">
-                    <div class="flex items-start justify-between gap-2">
+                  <div class="card ${st.accent} p-4 flex flex-col gap-3 hover:border-terra transition">
+                    <button type="button" data-action="open-stage" data-id="${st.num}" class="w-full text-left flex items-start justify-between gap-2 group">
                       <div>
-                        <h2 class="font-semibold text-xs text-ink">${st.name}</h2>
+                        <h2 class="font-semibold text-xs text-ink group-hover:text-terra transition">${st.name}</h2>
                         <div class="text-[11px] text-ink-2">${st.sub}</div>
                       </div>
-                      ${SmallPill(String(colItems.length), 'stone')}
-                    </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${SmallPill(String(colItems.length), 'stone')}
+                        <span class="text-[11px] font-semibold text-terra">Open →</span>
+                      </div>
+                    </button>
 
                     <div class="space-y-3 flex-1">
                       ${colItems.length > 0
                         ? colItems.map((item) => {
                             const doneChecks = Object.values(item.checks).filter(Boolean).length;
                             return html`
-                              <div class="p-3.5 rounded-xl border border-stone bg-cream space-y-2.5 text-xs">
-                                <div class="flex items-center justify-between gap-1.5">
-                                  ${SmallPill(`${item.tier} • $${item.price.toFixed(2)}`, 'stone')}
-                                  ${SmallPill(`${item.rubricScore}/100`, 'green')}
-                                </div>
-                                <div class="font-semibold text-ink leading-snug">${item.title}</div>
-                                <div class="flex items-center justify-between text-[11px] text-ink-2">
-                                  <span>${item.owner}</span>
-                                  <span class="font-semibold text-sage">${item.lift}</span>
-                                </div>
-                                <div class="space-y-1">
-                                  <div class="flex justify-between text-[10px] text-ink-2">
-                                    <span>Launch Gate Checklist</span>
-                                    <span class="font-semibold">${doneChecks}/6 passed</span>
+                              <div class="p-3.5 rounded-xl border border-stone bg-cream space-y-2.5 text-xs hover:border-terra transition">
+                                <button type="button" data-action="open-stage-task" data-id="${st.num}|${item.id}" class="w-full text-left space-y-2 group">
+                                  <div class="flex items-center justify-between gap-1.5">
+                                    ${SmallPill(`${item.tier} • $${item.price.toFixed(2)}`, 'stone')}
+                                    ${SmallPill(`${item.rubricScore}/100`, 'green')}
                                   </div>
-                                  ${ProgressBar((doneChecks / 6) * 100, 'bg-sage')}
-                                </div>
+                                  <div class="font-semibold text-ink group-hover:text-terra transition leading-snug">${item.title}</div>
+                                  <div class="flex items-center justify-between text-[11px] text-ink-2">
+                                    <span>${item.owner}</span>
+                                    <span class="font-semibold text-sage">${item.lift}</span>
+                                  </div>
+                                  <div class="space-y-1">
+                                    <div class="flex justify-between text-[10px] text-ink-2">
+                                      <span>Launch Gate Checklist</span>
+                                      <span class="font-semibold">${doneChecks}/6 passed</span>
+                                    </div>
+                                    ${ProgressBar((doneChecks / 6) * 100, 'bg-sage')}
+                                  </div>
+                                </button>
                                 <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-                                  <button type="button" data-action="inspect-pipeline" data-id="${item.id}" class="text-[11px] font-semibold text-terra hover:underline">Checklist</button>
+                                  <button type="button" data-action="open-stage-task" data-id="${st.num}|${item.id}" class="text-[11px] font-semibold text-terra hover:underline">Task Details →</button>
                                   <div class="flex gap-1">
                                     ${item.stage > 1 ? html`<button type="button" data-action="move-pipeline" data-id="${item.id}" data-value="-1" class="px-2 py-1 rounded-md text-[10px] font-medium btn-outline">←</button>` : ''}
                                     ${item.stage < 6

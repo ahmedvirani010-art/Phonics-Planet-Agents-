@@ -409,7 +409,9 @@ export function renderProductCatalog(data: OsState, ui: UiState): SafeHtml {
                         <div class="font-medium text-xs text-ink leading-snug">${p.suggestedAction}</div>
                       </button>
                     </td>
-                    <td class="py-4 pl-3 text-right whitespace-nowrap">${Pill(p.workflowStatus)}</td>
+                    <td class="py-4 pl-3 text-right whitespace-nowrap">
+                      <button type="button" data-action="open-sku" data-id="${p.id}" class="cursor-pointer hover:opacity-85">${Pill(p.workflowStatus)}</button>
+                    </td>
                   </tr>
                 `;
               })}

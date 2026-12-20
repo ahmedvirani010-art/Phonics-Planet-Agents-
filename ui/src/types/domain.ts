@@ -364,6 +364,8 @@ export interface UiState {
   selectedAgentId: string | null;
   selectedRespId: string | null;
   selectedCatalogSkuId: string | null;
+  selectedPipelineStage: number | null;
+  selectedPipelineItemId: string | null;
   selectedDecisionId: string | null;
   selectedPersonaId: string | null;
   selectedUnitId: string | null;
