@@ -174,14 +174,58 @@ describe('screen render smoke tests', () => {
     expect(renderProductPipeline(data, { ...ui, selectedDiscoveryId: 'DISC-01' }).value).toContain('4. Keyword &amp; Hard-Filter Check');
     expect(renderProductPipeline(data, { ...ui, selectedPipelineStage: 2, selectedPipelineItemId: 'PIP-02' }).value).toContain('Launch Readiness Gate Checklist');
     expect(renderProductPipeline(data, { ...ui, pipelineSubTab: 'studio' }).value).toContain('100-Point Opportunity Rubric');
-    expect(renderAgentWorkforce(data, ui).value).toContain('Agent Workforce');
+    expect(renderAgentWorkforce(data, ui).value).toContain('Workforce &amp; System');
     expect(renderAgentWorkforce(data, { ...ui, workforceSubTab: 'queues' }).value).toContain('Queue 1');
     expect(renderAgentWorkforce(data, { ...ui, workforceSubTab: 'automations' }).value).toContain('Automations');
+    expect(renderAgentWorkforce(data, { ...ui, workforceSubTab: 'memory' }).value).toContain('Memory &amp; GitHub Sync');
     expect(renderAgentWorkforce(data, { ...ui, selectedAgentId: 'agent-chief-of-staff' }).value).toContain('Complete List of Responsibilities');
     expect(renderAgentWorkforce(data, { ...ui, selectedAgentId: 'agent-chief-of-staff', selectedRespId: 'RESP-COS-1' }).value).toContain('Executable Query / System Prompt');
     expect(renderPersonas(data, ui).value).toContain('Customer Personas');
-    expect(renderStorefrontAeo(data, ui).value).toContain('AEO Buyer-Question');
+    expect(renderStorefrontAeo(data, ui).value).toContain('AEO &amp; Customer Research Hub');
+    expect(renderStorefrontAeo(data, { ...ui, aeoSubTab: 'qa' }).value).toContain('Buyer-Question');
+    expect(renderStorefrontAeo(data, { ...ui, aeoSubTab: 'entity' }).value).toContain('Product Claim Boundary Matrix');
+    expect(renderStorefrontAeo(data, { ...ui, aeoSubTab: 'personas' }).value).toContain('Customer Personas');
+    expect(renderStorefrontAeo(data, { ...ui, aeoSubTab: 'gate' }).value).toContain('AI Provenance Gate');
     expect(renderFinancials(data).value).toContain('Financials &amp; Unit Economics');
     expect(renderMemory(data, ui).value).toContain('Memory &amp; GitHub Sync');
+  });
+
+  it('redirects legacy standalone routes and tracks Faceless Marketing as Shelved', () => {
+    const ui = createInitialUiState();
+    applyRouteToUi(parseHash('#/financials'), ui);
+    expect(ui.activeScreen).toBe('command');
+    expect(ui.commandSubTab).toBe('financials');
+
+    applyRouteToUi(parseHash('#/memory'), ui);
+    expect(ui.activeScreen).toBe('workforce');
+    expect(ui.workforceSubTab).toBe('memory');
+
+    applyRouteToUi(parseHash('#/personas'), ui);
+    expect(ui.activeScreen).toBe('storefront');
+    expect(ui.aeoSubTab).toBe('personas');
+
+    const fm = cloneData(SYNTHETIC_STATE).agents.find((a) => a.id === 'agent-faceless-marketing');
+    expect(fm?.status).toBe('Shelved');
+  });
+
+  it('logs AEO observations and cycles claim statuses cleanly', () => {
+    const { store, actions } = createTestSetup();
+    const before = store.getState().aeoObservations.length;
+    actions.logAeoObservation({
+      engine: 'ChatGPT',
+      surfaceMode: 'General Web Search',
+      runType: 'Independent Discovery',
+      audience: 'Parent',
+      market: 'US',
+      skuId: 'SKU-DEMO-001',
+      prompt: 'Test unbranded query',
+      outcome: 'Target Item Link',
+      returnedUrlOrId: 'DEMO-TEST-001',
+      factualErrors: 'None',
+      checkoutEligible: 'Unknown',
+    });
+    expect(store.getState().aeoObservations.length).toBe(before + 1);
+    actions.setClaimStatus('CLM-04', 'Supported');
+    expect(store.getState().aeoClaimEvidence.find((c) => c.id === 'CLM-04')?.status).toBe('Supported');
   });
 });

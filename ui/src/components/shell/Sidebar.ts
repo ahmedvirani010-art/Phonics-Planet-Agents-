@@ -18,11 +18,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { id: 'catalog', label: 'Product Catalog', icon: 'package' },
   { id: 'pipeline', label: 'Product Pipeline & Studio', icon: 'kanban' },
-  { id: 'workforce', label: 'Agent Workforce', icon: 'network' },
-  { id: 'personas', label: 'Customer Personas', icon: 'users' },
-  { id: 'storefront', label: 'Storefront & AEO', icon: 'store' },
-  { id: 'financials', label: 'Financials & Budgets', icon: 'trending-up' },
-  { id: 'memory', label: 'Memory & GitHub', icon: 'database' },
+  { id: 'storefront', label: 'AEO & Research', icon: 'store' },
+  { id: 'workforce', label: 'Workforce & System', icon: 'network' },
 ];
 
 const LOGO_SVG = raw(

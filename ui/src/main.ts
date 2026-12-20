@@ -36,12 +36,25 @@ import { renderFinancials } from './screens/financials';
 import { renderMemory } from './screens/memory';
 import { renderPersonas } from './screens/personas';
 import { renderProductPipeline } from './screens/pipeline';
-import { renderStorefrontAeo } from './screens/storefront';
+import { buildJsonLdDraft, renderStorefrontAeo } from './screens/storefront';
 import { renderAgentWorkforce } from './screens/workforce';
 import { createActions } from './state/actions';
 import { parseImportedJson, serializeOsState } from './state/persistence';
 import { createStore } from './state/store';
-import type { AutonomyTier, DecisionLogEntry, ListingDiff, PendingDecision, PipelineChecks, ScreenId, UiState } from './types/domain';
+import type {
+  AeoClaimStatus,
+  AeoEngine,
+  AeoOutcome,
+  AeoReadAloudChecks,
+  AeoRunType,
+  AutonomyTier,
+  DecisionLogEntry,
+  ListingDiff,
+  PendingDecision,
+  PipelineChecks,
+  ScreenId,
+  UiState,
+} from './types/domain';
 
 const LUCIDE_ICONS = {
   LayoutDashboard,
@@ -877,7 +890,23 @@ function handleAction(action: string, target: HTMLElement): void {
       openLogEvidenceModal();
       return;
 
-    // Storefront & AEO
+    // Command Center consolidated sub-tab
+    case 'set-command-tab':
+      store.updateUi((ui) => {
+        ui.commandSubTab = value === 'financials' ? 'financials' : 'overview';
+        if (ui.commandSubTab === 'financials') ui.selectedPillarId = null;
+      });
+      return;
+
+    // AEO & Customer Research Hub
+    case 'set-aeo-tab':
+      store.updateUi((ui) => {
+        const valid = ['lab', 'qa', 'entity', 'personas', 'gate'] as const;
+        if ((valid as readonly string[]).includes(value)) {
+          ui.aeoSubTab = value as UiState['aeoSubTab'];
+        }
+      });
+      return;
     case 'toggle-step':
       actions.toggleStorefrontStep(id);
       return;
@@ -886,10 +915,140 @@ function handleAction(action: string, target: HTMLElement): void {
         ui.aeoAudienceFilter = value;
       });
       return;
+    case 'filter-aeo-engine':
+      store.updateUi((ui) => {
+        ui.aeoEngineFilter = value;
+      });
+      return;
+    case 'filter-aeo-run-type':
+      store.updateUi((ui) => {
+        ui.aeoRunTypeFilter = value;
+      });
+      return;
+    case 'filter-aeo-sku':
+      store.updateUi((ui) => {
+        ui.aeoSkuFilter = value;
+      });
+      return;
     case 'aeo-status':
       actions.setAeoDiffStatus(id, value === 'Accepted' ? 'Accepted' : 'Rejected');
       showToast(`AEO answer ${value}`);
       return;
+    case 'toggle-aeo-read-aloud': {
+      const key = el.dataset.key as keyof AeoReadAloudChecks | undefined;
+      if (id && key) actions.toggleAeoReadAloud(id, key);
+      return;
+    }
+    case 'set-claim-status':
+      actions.setClaimStatus(id, value as AeoClaimStatus);
+      showToast(`Claim assessment → ${value}`);
+      return;
+    case 'open-log-aeo-obs': {
+      const skuOpts = store.getState().catalogProducts.map((p) => html`<option value="${p.id}">${p.id}</option>`);
+      openModal({
+        title: 'Log Answer-Engine Observation',
+        body: html`
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="font-semibold text-ink">Engine Surface</span>
+              <select id="aeoObsEngine" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream">
+                <option value="ChatGPT">ChatGPT</option>
+                <option value="ChatGPT (@Etsy)">ChatGPT (@Etsy)</option>
+                <option value="Gemini Apps">Gemini Apps</option>
+                <option value="Google AI Mode">Google AI Mode</option>
+                <option value="Claude Web Search">Claude Web Search</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-ink">Run Type</span>
+              <select id="aeoObsRunType" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream">
+                <option value="Independent Discovery">Independent Discovery</option>
+                <option value="URL-Supplied Accuracy">URL-Supplied Accuracy</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-ink">Outcome</span>
+              <select id="aeoObsOutcome" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream">
+                <option value="Not Observed">Not Observed</option>
+                <option value="Target Item Link">Target Item Link</option>
+                <option value="Shopping Card">Shopping Card</option>
+                <option value="Shop Mention">Shop Mention</option>
+                <option value="Other Shop Item">Other Shop Item</option>
+                <option value="Not Tested">Not Tested</option>
+                <option value="Inaccessible">Inaccessible</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-ink">SKU</span>
+              <select id="aeoObsSku" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream">${skuOpts}</select>
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-ink">Audience</span>
+              <select id="aeoObsAudience" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream">
+                <option value="Parent">Parent</option>
+                <option value="Teacher">Teacher</option>
+                <option value="Homeschool">Homeschool</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-ink">Market</span>
+              <input id="aeoObsMarket" type="text" value="US" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" />
+            </label>
+            <label class="space-y-1 sm:col-span-2">
+              <span class="font-semibold text-ink">Returned URL / ID or Note</span>
+              <input id="aeoObsUrl" type="text" placeholder="e.g. None returned or DEMO-CARD-002" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" />
+            </label>
+            <label class="space-y-1 sm:col-span-2">
+              <span class="font-semibold text-ink">Factual Errors Observed</span>
+              <input id="aeoObsErr" type="text" placeholder="e.g. Missed A4 parity or None observed" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" />
+            </label>
+          </div>
+        `,
+        footer: html`<button type="button" id="saveAeoObsBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Save Observation</button>`,
+      });
+      document.getElementById('saveAeoObsBtn')?.addEventListener('click', () => {
+        const val = (idStr: string) => (document.getElementById(idStr) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
+        const newId = actions.logAeoObservation({
+          engine: val('aeoObsEngine') as AeoEngine,
+          surfaceMode: 'Manual Fresh-Chat Run',
+          runType: val('aeoObsRunType') as AeoRunType,
+          audience: (val('aeoObsAudience') || 'Parent') as 'Parent' | 'Teacher' | 'Homeschool',
+          market: val('aeoObsMarket') || 'Unknown',
+          skuId: val('aeoObsSku') || 'SKU-DEMO-001',
+          prompt: 'Logged manual observation',
+          outcome: val('aeoObsOutcome') as AeoOutcome,
+          returnedUrlOrId: val('aeoObsUrl') || 'None recorded',
+          factualErrors: val('aeoObsErr') || 'None observed',
+          checkoutEligible: 'Unknown',
+        });
+        closeModal();
+        showToast(`Logged observation ${newId}`);
+      });
+      return;
+    }
+    case 'export-aeo-handoff': {
+      const s = store.getState();
+      const accepted = s.aeoDiffs.filter((d) => d.status === 'Accepted');
+      const issues = s.aeoClaimEvidence.filter((c) => c.status === 'Confirmed Issue');
+      const payload = JSON.stringify(
+        {
+          handoffId: 'HOF-AEO-SEO-DEMO',
+          fromAgent: 'agent-aeo-brand-authority',
+          toAgent: 'agent-seo-marketplace',
+          acceptedQaCount: accepted.length,
+          openClaimIssues: issues.map((i) => ({ id: i.id, skuId: i.skuId, gapNote: i.gapNote })),
+          jsonLdDraft: JSON.parse(buildJsonLdDraft(s)),
+        },
+        null,
+        2,
+      );
+      openModal({
+        title: 'HOF-* Handoff Draft: AEO → SEO & Marketplace',
+        body: html`<pre class="p-3 rounded-xl bg-ink text-paper text-[11px] font-mono overflow-x-auto max-h-80">${payload}</pre>`,
+        footer: html`<button type="button" data-action="copy-text" data-value="${payload}" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Copy Handoff JSON</button>`,
+      });
+      return;
+    }
     case 'export-publish-pack':
       showToast('Manual publish pack staged (demo — zero auto-push)');
       return;

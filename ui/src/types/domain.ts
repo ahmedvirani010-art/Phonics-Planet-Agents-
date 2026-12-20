@@ -19,7 +19,7 @@ export type ScreenId =
   | 'listing';
 
 export type AutonomyTier = 'L1 Auto' | 'L2 Report' | 'L3 HITL';
-export type AgentStatus = 'Active' | 'Paused';
+export type AgentStatus = 'Active' | 'Paused' | 'Shelved';
 
 export interface DiscoveryCandidate {
   id: string;

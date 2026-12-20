@@ -64,13 +64,52 @@ export function applyRouteToUi(
     return;
   }
 
+  // Redirect legacy standalone routes onto consolidated workspaces.
+  if (route.screen === 'financials') {
+    ui.activeScreen = 'command';
+    ui.commandSubTab = 'financials';
+    ui.selectedPillarId = null;
+    return;
+  }
+  if (route.screen === 'memory') {
+    ui.activeScreen = 'workforce';
+    ui.workforceSubTab = 'memory';
+    ui.selectedAgentId = null;
+    ui.selectedRespId = null;
+    return;
+  }
+  if (route.screen === 'personas') {
+    ui.activeScreen = 'storefront';
+    ui.aeoSubTab = 'personas';
+    return;
+  }
+
   ui.activeScreen = route.screen;
 
   if (route.screen === 'command') {
-    ui.selectedPillarId = route.param1 === 'pillar' ? (route.param2 ?? null) : null;
+    if (route.param1 === 'financials') {
+      ui.commandSubTab = 'financials';
+      ui.selectedPillarId = null;
+    } else {
+      ui.commandSubTab = 'overview';
+      ui.selectedPillarId = route.param1 === 'pillar' ? (route.param2 ?? null) : null;
+    }
+  } else if (route.screen === 'storefront') {
+    const validAeo = ['lab', 'qa', 'entity', 'personas', 'gate'] as const;
+    if (route.param1 && (validAeo as readonly string[]).includes(route.param1)) {
+      ui.aeoSubTab = route.param1 as UiState['aeoSubTab'];
+    } else {
+      ui.aeoSubTab = 'lab';
+    }
   } else if (route.screen === 'workforce') {
-    ui.selectedAgentId = route.param1 ?? null;
-    ui.selectedRespId = route.param2 ?? null;
+    if (route.param1 === 'memory' || route.param1 === 'queues' || route.param1 === 'automations' || route.param1 === 'roster') {
+      ui.workforceSubTab = route.param1;
+      ui.selectedAgentId = null;
+      ui.selectedRespId = null;
+    } else {
+      ui.selectedAgentId = route.param1 ?? null;
+      ui.selectedRespId = route.param2 ?? null;
+    }
   } else if (route.screen === 'catalog') {
     ui.selectedCatalogSkuId = route.param1 ?? null;
     if (route.param2 === 'diff' || route.param2 === 'triage') {
@@ -112,19 +151,32 @@ export function applyRouteToUi(
 }
 
 export function routeFromUi(ui: UiState): ParsedRoute {
-  if (ui.activeScreen === 'command' && ui.selectedPillarId) {
-    return {
-      screen: 'command',
-      param1: 'pillar',
-      param2: ui.selectedPillarId,
-    };
+  if (ui.activeScreen === 'command') {
+    if (ui.commandSubTab === 'financials') {
+      return { screen: 'command', param1: 'financials' };
+    }
+    if (ui.selectedPillarId) {
+      return {
+        screen: 'command',
+        param1: 'pillar',
+        param2: ui.selectedPillarId,
+      };
+    }
   }
-  if (ui.activeScreen === 'workforce' && ui.selectedAgentId) {
-    return {
-      screen: 'workforce',
-      param1: ui.selectedAgentId,
-      param2: ui.selectedRespId ?? undefined,
-    };
+  if (ui.activeScreen === 'storefront' && ui.aeoSubTab !== 'lab') {
+    return { screen: 'storefront', param1: ui.aeoSubTab };
+  }
+  if (ui.activeScreen === 'workforce') {
+    if (ui.selectedAgentId) {
+      return {
+        screen: 'workforce',
+        param1: ui.selectedAgentId,
+        param2: ui.selectedRespId ?? undefined,
+      };
+    }
+    if (ui.workforceSubTab === 'memory') {
+      return { screen: 'workforce', param1: 'memory' };
+    }
   }
   if (ui.activeScreen === 'catalog' && ui.selectedCatalogSkuId) {
     return {

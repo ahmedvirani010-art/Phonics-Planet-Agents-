@@ -1,6 +1,7 @@
 import { html, type SafeHtml } from '../../components/ui/html';
 import { Pill, SmallPill } from '../../components/ui/pill';
-import { EmptyState, FilterChips, KpiTile, ProgressBar } from '../../components/ui/primitives';
+import { EmptyState, FilterChips, KpiTile, ProgressBar, Tabs } from '../../components/ui/primitives';
+import { renderFinancials } from '../financials';
 import type { OsState, StrategyPillar, UiState } from '../../types/domain';
 
 const TOUCHPOINT_NOTES: Record<UiState['touchpoint'], string> = {
@@ -219,6 +220,15 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
           <div class="flex flex-wrap items-center gap-2.5">
             <h1 class="font-editorial text-2xl sm:text-3xl font-bold">CEO Command Center</h1>
             ${Pill('Phase 1: Lean Core', 'green')}
+            ${Tabs(
+              [
+                { id: 'overview', label: 'Executive Overview' },
+                { id: 'financials', label: 'Financials & Sprints' },
+              ],
+              ui.commandSubTab,
+              'set-command-tab',
+              'dark',
+            )}
           </div>
           <p class="text-sm text-ink-2 mt-1">${TOUCHPOINT_NOTES[ui.touchpoint]}</p>
         </div>

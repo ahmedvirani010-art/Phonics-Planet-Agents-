@@ -435,13 +435,14 @@ export function renderAgentWorkforce(data: OsState, ui: UiState): SafeHtml {
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div class="text-xs text-ink-2">Organisation • Phase 1 Lean Operating Model</div>
-          <h1 class="font-editorial text-2xl sm:text-3xl font-bold mt-0.5">Agent Workforce</h1>
+          <h1 class="font-editorial text-2xl sm:text-3xl font-bold mt-0.5">Workforce &amp; System</h1>
         </div>
         ${Tabs(
           [
             { id: 'roster', label: `1. Agent Roster (${activeAgents}/${data.agents.length})` },
             { id: 'queues', label: `2. Controlled Queues (${q1Count}/2 WIP)` },
             { id: 'automations', label: `3. Automations (${activeAutos})` },
+            { id: 'memory', label: '4. Memory & GitHub' },
           ],
           ui.workforceSubTab,
           'set-wf-subtab',
@@ -449,18 +450,22 @@ export function renderAgentWorkforce(data: OsState, ui: UiState): SafeHtml {
         )}
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        ${KpiTile({ label: 'Active Workforce', value: html`${activeAgents}<span class="text-sm font-sans font-normal text-ink-2"> / ${data.agents.length} online</span>` })}
-        ${KpiTile({ label: 'Queue 1 WIP Cap', value: html`<span class="${q1Count >= 2 ? 'text-terra' : 'text-sage'}">${q1Count} / 2</span> <span class="text-xs font-sans font-semibold">${q1Count >= 2 ? 'AT CAP' : 'OPEN'}</span>` })}
-        ${KpiTile({ label: 'Avg QA Pass Rate', value: html`<span class="text-sage">${avgQa}%</span>` })}
-        ${KpiTile({ label: 'Owner Time Saved', value: html`${totalHoursSaved} <span class="text-sm font-sans font-normal text-ink-2">hrs/wk</span>` })}
-      </div>
+      ${ui.workforceSubTab === 'memory'
+        ? renderMemory(data, ui)
+        : html`
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              ${KpiTile({ label: 'Active Workforce', value: html`${activeAgents}<span class="text-sm font-sans font-normal text-ink-2"> / ${data.agents.length} online</span>` })}
+              ${KpiTile({ label: 'Queue 1 WIP Cap', value: html`<span class="${q1Count >= 2 ? 'text-terra' : 'text-sage'}">${q1Count} / 2</span> <span class="text-xs font-sans font-semibold">${q1Count >= 2 ? 'AT CAP' : 'OPEN'}</span>` })}
+              ${KpiTile({ label: 'Avg QA Pass Rate', value: html`<span class="text-sage">${avgQa}%</span>` })}
+              ${KpiTile({ label: 'Owner Time Saved', value: html`${totalHoursSaved} <span class="text-sm font-sans font-normal text-ink-2">hrs/wk</span>` })}
+            </div>
 
-      ${ui.workforceSubTab === 'queues'
-        ? queuesView
-        : ui.workforceSubTab === 'automations'
-          ? automationsView
-          : rosterView}
+            ${ui.workforceSubTab === 'queues'
+              ? queuesView
+              : ui.workforceSubTab === 'automations'
+                ? automationsView
+                : rosterView}
+          `}
     </div>
   `;
 }

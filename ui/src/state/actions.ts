@@ -510,6 +510,63 @@ export function createActions(store: Store) {
       });
     },
 
+    logAeoObservation(input: {
+      engine: AeoEngine;
+      surfaceMode: string;
+      runType: AeoRunType;
+      audience: 'Parent' | 'Teacher' | 'Homeschool';
+      market: string;
+      skuId: string;
+      prompt: string;
+      outcome: AeoOutcome;
+      returnedUrlOrId: string;
+      factualErrors: string;
+      checkoutEligible: 'Verified' | 'Not Eligible' | 'Unknown';
+    }): string {
+      const id = `OBS-${Date.now().toString().slice(-4)}`;
+      store.updateData((d) => {
+        d.aeoObservations.unshift({
+          id,
+          engine: input.engine,
+          surfaceMode: input.surfaceMode || 'Default mode',
+          runType: input.runType,
+          audience: input.audience,
+          market: input.market || 'Unknown',
+          listingVersion: 'v1.4 (Manual Log)',
+          date: todayIso(),
+          prompt: input.prompt || 'Unbranded fresh-chat query',
+          outcome: input.outcome,
+          returnedUrlOrId: input.returnedUrlOrId || 'None recorded',
+          factualErrors: input.factualErrors || 'None noted',
+          checkoutEligible: input.checkoutEligible,
+          skuId: input.skuId || 'SKU-DEMO-001',
+        });
+      });
+      return id;
+    },
+
+    toggleAeoReadAloud(id: string, key: keyof AeoReadAloudChecks): void {
+      store.updateData((d) => {
+        const item = d.aeoDiffs.find((x) => x.id === id);
+        if (!item) return;
+        const current = item.readAloudChecks ?? {
+          parentAction: false,
+          teacherFit: false,
+          formatPrepClear: false,
+          noHypeClaims: false,
+        };
+        current[key] = !current[key];
+        item.readAloudChecks = current;
+      });
+    },
+
+    setClaimStatus(id: string, status: AeoClaimStatus): void {
+      store.updateData((d) => {
+        const claim = d.aeoClaimEvidence.find((x) => x.id === id);
+        if (claim) claim.status = status;
+      });
+    },
+
     setListingDiffStatus(id: string, status: 'Accepted' | 'Rejected'): void {
       store.updateData((d) => {
         const item = d.listingDiffs.find((x) => x.id === id);
