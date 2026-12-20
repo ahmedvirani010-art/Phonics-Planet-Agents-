@@ -115,21 +115,25 @@ However, as the multi-agent workforce scales from single-initiative orchestratio
 
 Every existing memory-related component receives an explicit disposition (`retain`, `modify`, `replace`, or `retire`) before Phase 1 implementation begins:
 
-| Existing Component | Operational Status | Disposition | Rationale & Target Mapping |
+| Existing / Target Component | 5-Tier Status Classification | Disposition | Rationale & Target Mapping |
 | :--- | :--- | :--- | :--- |
-| [`services/memory_service.py`](../../services/memory_service.py) | Operational (in-memory transport); partial (Drive CLI) | **Modify** | Retain concurrency, checkpoint, protected-layer, and `verify_write` logic; extend with index-backed path resolution and compiled wiki retrieval (`MEM-02`, `MEM-04`, `MEM-05`). |
-| [`integrations/google_drive/drive_memory.py`](../../integrations/google_drive/drive_memory.py) | Operational (compatibility facade) | **Retain** | Preserve backward-compatible `DriveMemoryClient` alias while callers transition to layered `MemoryService` interfaces (`MEM-04`). |
-| [`integrations/google_drive/transport.py`](../../integrations/google_drive/transport.py) | Partial (`GDriveCliTransport` read-only, static `file_id_map`) | **Modify** | Retain `DriveTransport` protocol & `InMemoryTestDriveTransport`; replace static `file_id_map` dependency with dynamic Drive ID resolution and governed staged write adapter (`MEM-04`). |
-| [`schemas/_base.schema.json`](../../schemas/_base.schema.json) | Operational | **Retain** (extend compatibly) | Preserve Draft 2020-12 envelope; add optional bi-temporal and typed-edge definitions backward-compatibly (`MEM-03`). |
-| [`schemas/knowledge.schema.json`](../../schemas/knowledge.schema.json) | Operational | **Modify** (extend) | **Do not create a competing knowledge system.** Extend backward-compatibly with structured provenance, 4-way assertion types, relationships/backlinks, and temporal validity (`MEM-02`, `MEM-03`). |
-| [`schemas/memory-update.schema.json`](../../schemas/memory-update.schema.json) | Operational | **Retain** | Continue enforcing Category A/B/C update envelopes and `write_verified` audit semantics (`MEM-04`, `MEM-08`). |
-| [`skills/shared/memory-retrieval/SKILL.md`](../../skills/shared/memory-retrieval/SKILL.md) | Operational | **Modify** | Update methodology to consume task-aware hybrid retrieval and surface staleness/conflict indicators (`MEM-05`). |
-| [`skills/shared/memory-handoff/SKILL.md`](../../skills/shared/memory-handoff/SKILL.md) | Operational | **Retain** | Keep mandatory `HOF-*` + `verify_write` completion gate; align with layered service adapter (`MEM-04`). |
-| [`skills/shared/knowledge-promotion/SKILL.md`](../../skills/shared/knowledge-promotion/SKILL.md) | Operational | **Retain** (enforce in code) | Keep `agent-chief-of-staff`-only Category B promotion rule and enforce it programmatically in `WikiService` publication checks (`MEM-02`). |
-| [`governance/permission-contract.yaml`](../../governance/permission-contract.yaml) | Partial (omits `00 - Master Index and Context`) | **Modify** | Explicitly add `00 - Master Index and Context` and reconcile agent working-memory roster (`MEM-01` → `MEM-08`). |
-| [`docs/architecture/system-overview.md`](../architecture/system-overview.md) | Stale layer count ("8 logical layers") | **Modify** | Reconcile layer count to 13 numbered Drive folders (`00`–`11`, `99`) upon owner approval. |
-| Linear suffix scan in `MemoryService.get_context()` | Partial (does not scale, no ranking) | **Replace** | Replace internal scan with indexed/hybrid retrieval (`MEM-05`), preserving backward-compatible `get_context()` signature. |
-| Root-level Drive legacy HTML/snapshot files | Reference-only / unindexed | **Retire** (archive pending owner approval) | Confirm read-only status or move to `99 - Archive/` in a separate owner-approved housekeeping task. |
+| [`services/memory_service.py`](../../services/memory_service.py) | **Implemented and tested** (in-memory); **Partially implemented** (Drive CLI) | **Modify** | Retain concurrency, checkpoint, protected-layer, and `verify_write` logic; extend with index-backed path resolution and compiled wiki retrieval (`MEM-02`, `MEM-04`, `MEM-05`). |
+| [`integrations/google_drive/drive_memory.py`](../../integrations/google_drive/drive_memory.py) | **Implemented and tested** | **Retain** | Preserve backward-compatible `DriveMemoryClient` alias while callers transition to layered `MemoryService` interfaces (`MEM-04`). |
+| [`integrations/google_drive/transport.py`](../../integrations/google_drive/transport.py) | **Partially implemented** (`GDriveCliTransport` read-only, static `file_id_map`) | **Modify** | Retain `DriveTransport` protocol & `InMemoryTestDriveTransport`; replace static `file_id_map` dependency with dynamic Drive ID resolution and governed staged write adapter (`MEM-04`). |
+| [`schemas/_base.schema.json`](../../schemas/_base.schema.json) | **Implemented and tested** | **Retain** (extend compatibly) | Preserve Draft 2020-12 envelope; add optional bi-temporal and typed-edge definitions backward-compatibly (`MEM-03`). |
+| [`schemas/knowledge.schema.json`](../../schemas/knowledge.schema.json) | **Implemented and tested** | **Modify** (extend) | **Do not create a competing knowledge system.** Extend backward-compatibly with structured provenance, 4-way assertion types, relationships/backlinks, and temporal validity (`MEM-02`, `MEM-03`). |
+| [`schemas/memory-update.schema.json`](../../schemas/memory-update.schema.json) | **Implemented and tested** | **Retain** | Continue enforcing Category A/B/C update envelopes and `write_verified` audit semantics (`MEM-04`, `MEM-08`). |
+| [`skills/shared/memory-retrieval/SKILL.md`](../../skills/shared/memory-retrieval/SKILL.md) | **Implemented but not tested adequately** (procedural doc only) | **Modify** | Update methodology to consume task-aware hybrid retrieval and surface staleness/conflict indicators (`MEM-05`). |
+| [`skills/shared/memory-handoff/SKILL.md`](../../skills/shared/memory-handoff/SKILL.md) | **Implemented but not tested adequately** (procedural doc only) | **Retain** | Keep mandatory `HOF-*` + `verify_write` completion gate; align with layered service adapter (`MEM-04`). |
+| [`skills/shared/knowledge-promotion/SKILL.md`](../../skills/shared/knowledge-promotion/SKILL.md) | **Implemented but not tested adequately** (policy not enforced in code) | **Retain** (enforce in code) | Keep `agent-chief-of-staff`-only Category B promotion rule and enforce it programmatically in `WikiService` publication checks (`MEM-02`). |
+| [`governance/permission-contract.yaml`](../../governance/permission-contract.yaml) | **Partially implemented** (omits `00 - Master Index and Context`) | **Modify** | Explicitly add `00 - Master Index and Context` and reconcile agent working-memory roster (`MEM-01` → `MEM-08`). |
+| [`docs/architecture/system-overview.md`](../architecture/system-overview.md) | **Partially implemented** (stale "8 logical layers") | **Modify** | Reconcile layer count to 13 numbered Drive folders (`00`–`11`, `99`) upon owner approval. |
+| Linear suffix scan in `MemoryService.get_context()` | **Partially implemented** (no ranking/graph/temporal filters) | **Replace** | Replace internal scan with indexed/hybrid retrieval (`MEM-05`), preserving backward-compatible `get_context()` signature. |
+| Root-level Drive legacy HTML/snapshot files | **Implemented but not tested adequately** (unindexed snapshots) | **Retire** (archive pending owner approval) | Confirm read-only status or move to `99 - Archive/` in a separate owner-approved housekeeping task. |
+| Compiled knowledge wiki (`MEM-02A/B/C`) | **Proposed** | **New** (extend existing knowledge layer) | Build on `knowledge.schema.json` + `knowledge-promotion` (`MEM-02` / #16). |
+| Typed graph index & bi-temporal engine (`MEM-03`) | **Proposed** | **New** | JSON-based entity/edge/bi-temporal model with zero paid graph DB (`MEM-03` / #17). |
+| Observation/learning capture & eval suite (`MEM-06`–`MEM-08`) | **Proposed** | **New** | Incremental post-retrieval rollout in Phases 4–5. |
+| Paid Mem0 / Graphiti / full GCP migration | **Deferred** (excluded) | **Retire / Exclude** | Prohibited without separate owner approval and budget authorization. |
 
 ### 4.3 Current-State Data-Flow & Read/Write Path
 
@@ -241,6 +245,40 @@ flowchart LR
 | `link(from_id, relation_type, to_id, metadata)` | Valid entity IDs & controlled `relation_type` | Validated edge record / updated backlink | Rejects unknown relation types and circular wiki-as-source authority |
 | `supersede(old_id, new_id, reason, actor_id)` | Authorized actor (`agent-chief-of-staff` / `owner`) | Old record marked `superseded` (`valid_until`, `superseded_by`); new record active | Never deletes history; `PermissionDeniedError` for unauthorized actors |
 | `get_provenance(record_id)` | Record ID (`KB-*`, `WIKI-*`, `DEC-*`, etc.) | Ordered lineage chain of `source_id`, `source_type`, `source_layer`, `drive_path`, `version`, `extraction_date`, `content_sha256` | Flags missing/drifted/disputed sources |
+
+### 5.5 Graph Architecture & Traversal Specification
+
+The compiled wiki is the **human-readable interface** over the Knowledge & Graph layers—never the primary memory store. The target graph supports end-to-end Phonics Planet traceability:
+
+```mermaid
+flowchart LR
+  P["Customer Persona"] -->|"exhibits"| SI["Search Intent"]
+  SI -->|"reveals"| CP["Customer Pain"]
+  CP -->|"addressed_by"| PR["Product / Opportunity"]
+  PR -->|"supported_by"| EV["Evidence (EVD-*)"]
+  EV -->|"informs"| DEC["Decision (DEC-*)"]
+```
+
+| Graph Dimension | Specification |
+| :--- | :--- |
+| **Node Types** | `entity`, `concept`, `initiative`, `decision`, `process`, `evidence`, `lesson`, `product`, `knowledge`, `persona`, `search_intent`, `customer_pain` |
+| **Relationship Types & Direction** | Directed typed edges: `related_concept`, `related_product`, `related_initiative`, `supports`, `addresses`, `depends_on`, `supersedes`, `derived_from`, `contradicts`, plus mirrored inbound `backlinks[]` on linked wiki pages |
+| **Edge Metadata** | `relation_type`, `target_id`, `target_type`, `direction` (`outbound`/`inbound`), optional `confidence_level`, `source_refs[]`, `valid_from`, `valid_until`, `recorded_at` |
+| **Temporal Validity** | Bi-temporal: *valid time* (`valid_from`, `valid_until`) vs. *recorded time* (`recorded_at`, `reviewed_at`). Supersession writes `valid_until` + `superseded_by` without deleting prior edges. |
+| **Entity Resolution** | Canonical 6-digit stable IDs (`KB-NNNNNN`, `WIKI-NNNNNN`, `EVD-NNNNNN`, `DEC-NNNNNN`, `INIT-NNNNNN`, etc.) paired with `<page_type>:<slug>` `topic_key` to detect duplicate entities. |
+| **Contradictory Relationships** | Represented explicitly with `contradicts` edges and `review_flags` (`topic_conflict` / `source_disputed`). Never silently overwritten; escalated via `CHG-*` in `11 - Staging and Review/`. |
+| **Traversal & Retrieval Rules** | Bounded breadth-first expansion (`max_hops`), filtering out `superseded`/`archived` nodes unless `include_historical=True`, ranking authoritative Drive sources above derived compiled pages. |
+
+### 5.6 Six-Class Memory Taxonomy & Lifecycle Matrix
+
+| Memory Class | Storage Location | Retention | Authority Level | Retrieval Rule | Update / Promotion Rule |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Session Memory** | Local ephemeral runtime | Single turn / run | Non-authoritative | Active prompt context only | Discarded after run; never cited as source of truth |
+| **2. Working Memory** | Drive `07 - Agent Working Memory/` & checkpoints | Active task + rollback window | Agent-scoped draft | Scoped to owning agent / CoS | Direct write in own folder; checkpoint before overwrite |
+| **3. Episodic Memory** | Drive `04 - Episodic Memory/`, `06 - Performance and Learning/` | Time-stamped history | Historical record | Filtered by date/initiative | Append-only logs; consolidated into validated lessons |
+| **4. Semantic Knowledge** | Drive `02 - Shared Business Knowledge/` (`KB-*`, compiled `WIKI-*`) | Long-term, review-dated | Authoritative (`KB-*`) / Derived (`WIKI-*`) | Exact ID, graph, keyword, temporal | Specialist proposes; CoS/Owner publishes; stale/conflict flagged |
+| **5. Procedural Memory** | GitHub `skills/`, `agents/*/`, `workflows/` | Versioned in Git | Technical contract | Loaded by role/workflow | PR/branch change control; never stores business data |
+| **6. Decision & Approval Memory** | Drive `05 - Decisions and Approvals/` (`DEC-*`, `APR-*`), `10 - Governance/Audit Log/` | Permanent immutable history | Highest business authority (after Constitution) | Exact ID + `valid_from`/`superseded_by` | Owner approval required for reserved `DEC-*`; non-destructive supersession |
 
 ---
 
@@ -361,11 +399,24 @@ Mapped directly to GitHub Issue [#15](https://github.com/ahmedvirani010-art/Phon
 
 ---
 
-## 11. Owner Approval Gate
+## 11. Measurable Owner Approval Gate
 
 > [!IMPORTANT]
-> **Implementation Hold:** Per Issue `#15` and [`governance/change-control.md`](../../governance/change-control.md), **no Phase 1 (`MEM-02` / `MEM-03`) implementation work may begin** until the Business Owner explicitly approves this PRD.
+> **Implementation Hold:** Per Issue `#15` and [`governance/change-control.md`](../../governance/change-control.md), **production Phase 1 rollout may not begin** until the Business Owner verifies every measurable gate below and records explicit sign-off.
 
+### Required Pre-Approval Evidence
+- [x] **5-tier component classification** complete (Section 4.2.1).
+- [x] **6-class memory taxonomy & lifecycle matrix** documented (Section 5.6).
+- [x] **Graph node/edge/temporal/entity-resolution spec** documented (Section 5.5).
+- [x] **ADR alternatives rejected & trade-offs** documented (Section 5.2).
+- [x] **Data classes, access boundaries & failure scenarios** documented (Sections 4.3.1 & 7).
+- [ ] **Owner confirms Drive `01 - Business Constitution/` & legacy root HTML disposition** (Section 10).
+- [ ] **Synthetic acceptance suite passes cleanly:**
+  - `.venv/bin/python scripts/validation/validate_repo.py` → `Repository validation passed.`
+  - `.venv/bin/pytest -q` → `0` failures
+  - `.venv/bin/ruff check .` → `All checks passed!`
+
+### Owner Sign-Off
 - **Decision:** `[ ] Approved` / `[ ] Approved with Changes` / `[ ] Deferred`
 - **Owner:** `owner`
 - **Linked Approval Record (`APR-*` / `CHG-*`):** *(to be populated in Google Drive `05 - Decisions and Approvals/` or `11 - Staging and Review/` upon sign-off)*
