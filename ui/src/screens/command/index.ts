@@ -29,8 +29,6 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
     data.monthlyRevenueTarget > 0
       ? Math.round((data.monthlyRevenue / data.monthlyRevenueTarget) * 100)
       : 0;
-  const flagship = data.catalogProducts[0];
-
   const totalViews = data.catalogProducts.reduce((s, p) => s + p.views, 0);
   const totalOrders = data.catalogProducts.reduce((s, p) => s + p.orders, 0);
   const blendedOpv = totalViews > 0 ? (totalOrders / totalViews) * 100 : 0;
@@ -66,27 +64,7 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        ${KpiTile({
-          label: 'Monthly Net Revenue',
-          badge: html`<span class="text-[10px] font-semibold text-terra">Budgets →</span>`,
-          value: html`$${data.monthlyRevenue} <span class="text-xs font-sans font-normal text-ink-2">/ $${data.monthlyRevenueTarget} target</span>`,
-          progress: revPct,
-          progressColor: 'bg-terra',
-          sub: `${revPct}% of Phase 1 baseline`,
-          actionAttr: 'goto-screen',
-          actionValue: 'financials',
-        })}
-        ${KpiTile({
-          label: flagship ? `Flagship Audit (${flagship.id})` : 'Flagship Audit',
-          badge: Pill('Target 90+', 'green'),
-          value: html`${data.flagshipAuditScore} <span class="text-base text-sage">→ 92</span>`,
-          progress: data.flagshipAuditScore,
-          progressColor: 'bg-sage',
-          sub: flagship?.title ?? 'No flagship SKU',
-          actionAttr: 'open-flagship',
-          actionValue: flagship?.id ?? '',
-        })}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         ${KpiTile({
           label: 'Pending HITL Gates',
           badge: Pill(`${criticalCount} Critical`, criticalCount > 0 ? 'red' : 'green'),
@@ -113,12 +91,21 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
               ${SmallPill(`${blendedOpv.toFixed(2)}% Blended OPV`, blendedOpv >= 2.5 ? 'green' : 'amber')}
               ${leakCount > 0 ? SmallPill(`${leakCount} Traffic Leak${leakCount === 1 ? '' : 's'} (<2% OPV)`, 'amber') : SmallPill('0 Traffic Leaks', 'green')}
             </div>
-            <p class="text-xs text-ink-2 mt-0.5">Aggregated across ${data.catalogProducts.length} active SKUs. Click any SKU to inspect CRO actions and post-deploy lift.</p>
+            <p class="text-xs text-ink-2 mt-0.5">Monthly revenue and conversion metrics aggregated across ${data.catalogProducts.length} active SKUs. Click any SKU to inspect CRO actions.</p>
           </div>
           <button type="button" data-action="goto-screen" data-value="catalog" class="px-3 py-1.5 rounded-lg text-xs font-semibold btn-outline whitespace-nowrap self-start lg:self-auto">Open Catalog Triage →</button>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+          <button type="button" data-action="goto-screen" data-value="financials" class="text-left p-3.5 rounded-xl border border-stone bg-cream hover:border-terra transition col-span-2 lg:col-span-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-ink-2">Monthly Net Revenue</span>
+              <span class="text-[10px] font-semibold text-terra">Budgets →</span>
+            </div>
+            <div class="font-editorial text-xl font-bold text-ink">$${data.monthlyRevenue} <span class="text-xs font-sans font-normal text-ink-2">/ $${data.monthlyRevenueTarget} target</span></div>
+            ${ProgressBar(revPct, 'bg-terra')}
+            <div class="text-[10px] text-ink-2">${revPct}% of Phase 1 baseline</div>
+          </button>
           <div class="p-3.5 rounded-xl border border-stone bg-cream">
             <div class="text-[11px] text-ink-2">Blended OPV %</div>
             <div class="font-editorial text-xl font-bold mt-1 ${blendedOpv >= 2.5 ? 'text-sage' : 'text-amber-ink'}">${blendedOpv.toFixed(2)}%</div>
@@ -135,14 +122,9 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
             <div class="text-[10px] text-ink-2 mt-0.5">Avg fee drag ${avgFeeDrag.toFixed(1)}%</div>
           </div>
           <div class="p-3.5 rounded-xl border border-stone bg-cream">
-            <div class="text-[11px] text-ink-2">Catalog Net Revenue</div>
-            <div class="font-editorial text-xl font-bold mt-1 text-sage">$${totalNetRev.toFixed(2)}</div>
-            <div class="text-[10px] text-ink-2 mt-0.5">Net after marketplace fees</div>
-          </div>
-          <div class="p-3.5 rounded-xl border border-stone bg-cream col-span-2 lg:col-span-1">
             <div class="text-[11px] text-ink-2">Deployed Lift Tracking</div>
             <div class="font-editorial text-xl font-bold mt-1 text-terra">${postOpv !== null ? `${postOpv.toFixed(2)}%` : `${deployedSkus.length} / ${data.catalogProducts.length}`}</div>
-            <div class="text-[10px] text-ink-2 mt-0.5">${postOpv !== null ? `${deployedSkus.length} deployed SKU(s) OPV` : 'Deploy changes to track lift'}</div>
+            <div class="text-[10px] text-ink-2 mt-0.5">${postOpv !== null ? `${deployedSkus.length} deployed SKU(s) OPV` : `Catalog Net: $${totalNetRev.toFixed(2)}`}</div>
           </div>
         </div>
 
