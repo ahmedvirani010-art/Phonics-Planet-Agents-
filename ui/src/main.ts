@@ -597,9 +597,44 @@ function handleAction(action: string, target: HTMLElement): void {
         ui.selectedDecisionId = id;
       });
       return;
+    case 'toggle-decision-brief':
+      store.updateUi((ui) => {
+        ui.decisionFullBrief = !ui.decisionFullBrief;
+      });
+      return;
+    case 'open-decision-target': {
+      const [tType, tId] = id.split('|');
+      store.updateUi((ui) => {
+        if (tType === 'sku' && tId) {
+          ui.activeScreen = 'catalog';
+          ui.selectedCatalogSkuId = tId;
+          ui.catalogDetailTab = 'diff';
+        } else if (tType === 'financials') {
+          ui.activeScreen = 'command';
+          ui.commandSubTab = 'financials';
+          ui.financialsSubTab = tId === 'economics' || tId === 'budget' ? tId : 'sprints';
+        } else if (tType === 'memory') {
+          ui.activeScreen = 'workforce';
+          ui.workforceSubTab = 'memory';
+        } else if (tType === 'pipeline') {
+          ui.activeScreen = 'pipeline';
+          ui.pipelineSubTab = 'board';
+        } else if (tType === 'aeo') {
+          ui.activeScreen = 'storefront';
+          ui.aeoSubTab = 'qa';
+        }
+      });
+      return;
+    }
     case 'decide-gate':
       if (actions.decideGate(id, value as PendingDecision['status'])) {
-        showToast(`${id} marked as ${value} & logged`);
+        const nextPending = store.getData().decisions.find((d) => d.status === 'Pending');
+        if (nextPending) {
+          store.updateUi((ui) => {
+            ui.selectedDecisionId = nextPending.id;
+          });
+        }
+        showToast(`${id} marked as ${value}${nextPending ? ` • Next: ${nextPending.id}` : ' • Inbox clear!'}`);
       }
       return;
     case 'filter-dlog':
@@ -866,27 +901,105 @@ function handleAction(action: string, target: HTMLElement): void {
       showToast(`Diff marked ${value}`);
       return;
     case 'preview-draft': {
-      const accepted = store.getData().listingDiffs.filter((r) => r.status === 'Accepted');
+      const s = store.getData();
+      const uiState = store.getUi();
+      const sku = s.catalogProducts.find((p) => p.id === uiState.selectedCatalogSkuId) ?? s.catalogProducts[0];
+      const titleDiff = s.listingDiffs.find((r) => r.tab === 'Title');
+      const finalTitle = (titleDiff?.status === 'Accepted' ? titleDiff.proposed : sku?.title) ?? 'CVC Successive Blending Cards';
+      const tagDiffs = s.listingDiffs.filter((r) => r.tab === '13 Tags');
+      const proposedTag = tagDiffs.find((r) => r.status === 'Accepted')?.proposed ?? 'phonics center cards';
+      const tagList = [
+        proposedTag,
+        'cvc blending cards',
+        'short vowel phonics',
+        'kindergarten reading',
+        'early reader pdf',
+        'homeschool phonics',
+        'small group literacy',
+        'decodable word cards',
+        'us letter a4 pdf',
+        'ink saving bw',
+        'science of reading',
+        'preschool reading',
+        'printable flashcards',
+      ].slice(0, 13);
+      const tagsCsv = tagList.join(', ');
+      const descDiff = s.listingDiffs.find((r) => r.tab === 'Description');
+      const opening = (descDiff?.status === 'Accepted' ? descDiff.proposed : sku?.textProposed) ?? '';
+      const acceptedFaqs = s.aeoDiffs
+        .filter((d) => d.status === 'Accepted' && (!sku || !d.skuId || d.skuId === sku.id))
+        .map((d) => `Q: ${d.question}\nA: ${d.proposed}`)
+        .join('\n\n');
+      const fullDesc = [
+        opening,
+        acceptedFaqs ? `\nFREQUENTLY ASKED QUESTIONS\n${acceptedFaqs}` : '',
+        '\nDISCLOSURE & FORMAT\n• Digital PDF download — includes US Letter (8.5×11 in) & A4 (210×297 mm).\n• Independent original resource; not affiliated with UFLI or Orton-Gillingham.\n• Delivered cards & adult guide are human-authored. Listing copy assisted & owner-verified.',
+      ].filter(Boolean).join('\n');
+      const altDiff = s.listingDiffs.find((r) => r.tab === 'Gallery & Alt Text');
+      const altText = (altDiff?.status === 'Accepted' ? altDiff.proposed : altDiff?.original) ?? 'Printable phonics blending cards showing dot-and-arrow decoding cues.';
+
       openModal({
-        title: 'Combined Listing Draft Preview',
+        title: `Etsy Seller Paste Sheet — ${sku?.id ?? 'Flagship'}`,
         body: html`
-          <div class="space-y-3 text-xs">
-            <p class="text-ink-2">Accepted edits ready for manual copy-paste (${accepted.length} of ${store.getData().listingDiffs.length}):</p>
-            ${accepted.length > 0
-              ? accepted.map(
-                  (a) => html`<div class="p-3 rounded-lg bg-sage-bg/50 border border-sage-border"><b>${a.field}:</b> ${a.proposed}</div>`,
-                )
-              : html`<p class="text-amber-ink">No edits accepted yet.</p>`}
+          <div class="space-y-4 text-xs">
+            <div class="p-3 rounded-xl bg-cream border border-stone space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-ink">1. Final Listing Title</span>
+                <div class="flex items-center gap-2">
+                  ${Pill(`${finalTitle.length} / 140 chars`, finalTitle.length <= 140 ? 'green' : 'red')}
+                  <button type="button" data-action="copy-text" data-value="${finalTitle}" class="px-2.5 py-1 rounded-md font-semibold btn-outline">Copy Title</button>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-surface border border-stone font-semibold text-ink">${finalTitle}</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-cream border border-stone space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-ink">2. 13 Etsy Tags (≤20 chars each)</span>
+                <button type="button" data-action="copy-text" data-value="${tagsCsv}" class="px-2.5 py-1 rounded-md font-semibold btn-outline">Copy All Tags</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${tagList.map((t) => html`<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${t.length <= 20 ? 'pill-green' : 'pill-red'}">${t} (${t.length})</span>`)}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-cream border border-stone space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-ink">3. Merged Description (+ Accepted AEO FAQs &amp; Disclosures)</span>
+                <button type="button" data-action="copy-text" data-value="${fullDesc}" class="px-2.5 py-1 rounded-md font-semibold btn-outline">Copy Description</button>
+              </div>
+              <pre class="p-2.5 rounded-lg bg-surface border border-stone text-[11px] whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">${fullDesc}</pre>
+            </div>
+
+            <div class="p-3 rounded-xl bg-cream border border-stone flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-bold text-ink">4. Slot 1 Alt Text (${altText.length}/250)</span>
+                <div class="text-[11px] text-ink-2 truncate">${altText}</div>
+              </div>
+              <button type="button" data-action="copy-text" data-value="${altText}" class="px-2.5 py-1 rounded-md font-semibold btn-outline shrink-0">Copy Alt</button>
+            </div>
           </div>
         `,
+        footer: sku
+          ? html`<button type="button" id="pasteSheetDeployBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Mark ${sku.id} Deployed (Start Watchdog) →</button>`
+          : undefined,
       });
+      if (sku) {
+        document.getElementById('pasteSheetDeployBtn')?.addEventListener('click', () => {
+          actions.approveCatalogChange(sku.id, sku.ownerComments || 'Approved via Etsy Seller Paste Sheet');
+          actions.markCatalogDeployed(sku.id, sku.ownerComments || 'Published manually via Etsy Seller Paste Sheet');
+          closeModal();
+          showToast(`${sku.id} marked Deployed — conversion watchdog active`);
+        });
+      }
       return;
     }
 
     // Workforce
     case 'set-wf-subtab':
       store.updateUi((ui) => {
-        ui.workforceSubTab = value === 'queues' || value === 'automations' ? value : 'roster';
+        ui.workforceSubTab =
+          value === 'queues' || value === 'automations' || value === 'memory' ? value : 'roster';
       });
       return;
     case 'open-agent':
@@ -1309,6 +1422,32 @@ function bindGlobalListeners(): void {
     const route = parseHash(window.location.hash);
     const flagshipId = store.getData().catalogProducts[0]?.id ?? null;
     store.updateUi((ui) => applyRouteToUi(route, ui, flagshipId));
+  });
+
+  // Keyboard triage shortcuts on Decisions room (A=Approve, R=Revise, D=Defer, J/K=Next/Prev)
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const ui = store.getUi();
+    if (ui.activeScreen !== 'decisions' || ui.decisionsSubTab !== 'pending') return;
+    const list = store.getData().decisions;
+    if (list.length === 0) return;
+    const idx = Math.max(0, list.findIndex((d) => d.id === ui.selectedDecisionId));
+    const curr = list[idx];
+    if (!curr) return;
+    const k = e.key.toLowerCase();
+    if (k === 'j') {
+      store.updateUi((u) => { u.selectedDecisionId = list[(idx + 1) % list.length].id; });
+    } else if (k === 'k') {
+      store.updateUi((u) => { u.selectedDecisionId = list[(idx - 1 + list.length) % list.length].id; });
+    } else if (k === 'a' || k === 'r' || k === 'd') {
+      const status: PendingDecision['status'] = k === 'a' ? 'Approved' : k === 'r' ? 'Revision Requested' : 'Deferred';
+      if (actions.decideGate(curr.id, status)) {
+        const nextPending = store.getData().decisions.find((d) => d.status === 'Pending');
+        if (nextPending) store.updateUi((u) => { u.selectedDecisionId = nextPending.id; });
+        showToast(`${curr.id} → ${status}${nextPending ? ` • Next: ${nextPending.id}` : ' • Inbox clear!'}`);
+      }
+    }
   });
 }
 

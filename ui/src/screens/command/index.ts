@@ -283,6 +283,150 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
         })}
       </div>
 
+      ${(() => {
+        const leakSkus = data.catalogProducts.filter((p) => p.views > 0 && (p.orders / p.views) * 100 < 2.0);
+        const pendingSkus = data.catalogProducts.filter((p) => p.workflowStatus === 'Pending Approval');
+        const staleEngines = data.engines.filter((e) => e.health === 'RED' || e.health === 'STALE' || e.health === 'AMBER');
+        const activeSprints = data.sprints.filter((s) => s.status === 'Active');
+        const vaPct = data.vaBudgetCap > 0 ? Math.round((data.vaSpendActual / data.vaBudgetCap) * 100) : 0;
+
+        if (ui.touchpoint === 'Daily Digest') {
+          return html`
+            <div class="card p-5 space-y-4 border-l-4 border-l-terra">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-editorial text-lg font-bold">Daily Digest — 2–3 Min Exception Queue</h2>
+                  <p class="text-xs text-ink-2">Only urgent blockers, spend triggers, and traffic leaks requiring your attention today.</p>
+                </div>
+                ${Pill(`${pending.filter((d) => d.severity === 'Critical').length + leakSkus.length} Action Item(s)`, criticalCount > 0 || leakSkus.length > 0 ? 'amber' : 'green')}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="p-3.5 rounded-xl bg-cream border border-stone space-y-2">
+                  <div class="font-bold text-ink">Urgent HITL Gates</div>
+                  ${pending.filter((d) => d.severity === 'Critical').length > 0
+                    ? pending.filter((d) => d.severity === 'Critical').map((d) => html`
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="truncate">${d.id} • ${d.title}</span>
+                          <button type="button" data-action="decide-gate" data-id="${d.id}" data-value="Approved" class="px-2 py-1 rounded-md text-[10px] font-semibold btn-primary shrink-0">Approve</button>
+                        </div>
+                      `)
+                    : html`<div class="text-sage font-medium">✓ Zero critical gates blocking today</div>`}
+                </div>
+                <div class="p-3.5 rounded-xl bg-cream border border-stone space-y-2">
+                  <div class="font-bold text-ink">Spend &amp; Cap Health</div>
+                  <div class="font-semibold ${vaPct >= 100 ? 'text-crimson-ink' : vaPct >= 80 ? 'text-amber-ink' : 'text-sage'}">
+                    VA Budget: $${data.vaSpendActual} / $${data.vaBudgetCap} (${vaPct}%)
+                  </div>
+                  <button type="button" data-action="set-command-tab" data-value="financials" class="text-[11px] font-semibold text-terra hover:underline">Open Financials &amp; Sprints →</button>
+                </div>
+                <div class="p-3.5 rounded-xl bg-cream border border-stone space-y-2">
+                  <div class="font-bold text-ink">Traffic Leaks (&lt;2.0% OPV)</div>
+                  ${leakSkus.length > 0
+                    ? leakSkus.map((p) => html`
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="truncate">${p.id} • ${((p.orders / p.views) * 100).toFixed(2)}%</span>
+                          <button type="button" data-action="open-sku" data-id="${p.id}" class="text-[10px] font-semibold text-terra hover:underline shrink-0">Fix →</button>
+                        </div>
+                      `)
+                    : html`<div class="text-sage font-medium">✓ Zero catalog traffic leaks</div>`}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        if (ui.touchpoint === 'Midweek Approval') {
+          return html`
+            <div class="card p-5 space-y-4 border-l-4 border-l-sage">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-editorial text-lg font-bold">Midweek Approval — Inline Batch Triage (10–15 Min)</h2>
+                  <p class="text-xs text-ink-2">Approve or open pending gates and SKU updates right here without bouncing across screens.</p>
+                </div>
+                ${Pill(`${pending.length} Gates • ${pendingSkus.length} SKUs`, 'terra')}
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                <div class="space-y-2">
+                  <div class="font-bold text-ink-2 uppercase text-[10px]">Pending Decision Gates</div>
+                  ${pending.length > 0
+                    ? pending.map((d) => html`
+                        <div class="p-3 rounded-xl bg-cream border border-stone flex items-center justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="font-semibold text-ink truncate">${d.id} • ${d.title}</div>
+                            <div class="text-[11px] text-ink-2">${d.gate} • Due ${d.dueDate}</div>
+                          </div>
+                          <div class="flex gap-1.5 shrink-0">
+                            <button type="button" data-action="jump-decision" data-id="${d.id}" class="px-2 py-1 rounded-md text-[10px] font-medium btn-outline">Brief</button>
+                            <button type="button" data-action="decide-gate" data-id="${d.id}" data-value="Approved" class="px-2 py-1 rounded-md text-[10px] font-semibold btn-primary">Approve</button>
+                          </div>
+                        </div>
+                      `)
+                    : html`<div class="p-3 rounded-xl bg-sage-bg/50 border border-sage-border text-sage font-medium">✓ All pending gates cleared</div>`}
+                </div>
+                <div class="space-y-2">
+                  <div class="font-bold text-ink-2 uppercase text-[10px]">Pending SKU Optimizations</div>
+                  ${pendingSkus.length > 0
+                    ? pendingSkus.map((p) => html`
+                        <div class="p-3 rounded-xl bg-cream border border-stone flex items-center justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="font-semibold text-ink truncate">${p.title}</div>
+                            <div class="text-[11px] text-ink-2">${p.id} • ${p.views > 0 ? ((p.orders / p.views) * 100).toFixed(2) : '0.00'}% OPV</div>
+                          </div>
+                          <div class="flex gap-1.5 shrink-0">
+                            <button type="button" data-action="open-sku" data-id="${p.id}" class="px-2 py-1 rounded-md text-[10px] font-medium btn-outline">Inspect</button>
+                            <button type="button" data-action="approve-sku" data-id="${p.id}" class="px-2 py-1 rounded-md text-[10px] font-semibold btn-primary">Approve</button>
+                          </div>
+                        </div>
+                      `)
+                    : html`<div class="p-3 rounded-xl bg-sage-bg/50 border border-sage-border text-sage font-medium">✓ All SKU updates approved</div>`}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        if (ui.touchpoint === 'Weekly Review') {
+          return html`
+            <div class="card p-5 space-y-4 border-l-4 border-l-ink">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-editorial text-lg font-bold">Weekly Review — Stale Engines, WIP &amp; Sprint Pace (20–30 Min)</h2>
+                  <p class="text-xs text-ink-2">Focus on slipping engines (&gt;7d stale), Queue 1 WIP cap, and active sprint hours burn.</p>
+                </div>
+                ${SmallPill(`${staleEngines.length} Attention Engine(s)`, staleEngines.length > 0 ? 'amber' : 'green')}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="space-y-2">
+                  <div class="font-bold text-ink-2 uppercase text-[10px]">Engines Needing Follow-Up</div>
+                  ${staleEngines.length > 0
+                    ? staleEngines.map((e) => html`
+                        <div class="p-3 rounded-xl bg-cream border border-stone flex items-center justify-between gap-2">
+                          <div><b>${e.name}</b><div class="text-[11px] text-ink-2">Slip: +${e.slip}d • Open: ${e.open}</div></div>
+                          ${SmallPill(e.health)}
+                        </div>
+                      `)
+                    : html`<div class="p-3 rounded-xl bg-cream border border-stone text-sage font-medium">✓ All engines green</div>`}
+                </div>
+                <div class="space-y-2">
+                  <div class="font-bold text-ink-2 uppercase text-[10px]">Active 90-Day Sprints</div>
+                  ${activeSprints.map((sp) => html`
+                    <div class="p-3 rounded-xl bg-cream border border-stone space-y-1.5">
+                      <div class="flex justify-between font-semibold"><span>${sp.name}</span><span>${sp.pct}%</span></div>
+                      ${ProgressBar(sp.pct, 'bg-terra', 'h-1.5')}
+                      <div class="flex justify-between text-[10px] text-ink-2"><span>${sp.hoursLogged ?? 0} / ${sp.hoursBudget ?? 20}h logged</span><button type="button" data-action="set-command-tab" data-value="financials" class="text-terra font-semibold hover:underline">Manage →</button></div>
+                    </div>
+                  `)}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        return html`
+          <div class="card p-4 bg-sage-bg/50 border border-sage-border flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span><b>Monthly Strategic Review Mode:</b> Reviewing 30-day revenue pace (<b>$${data.monthlyRevenue} / $${data.monthlyRevenueTarget}</b>), unit economics, and 18-month horizon exit gates below.</span>
+            <button type="button" data-action="set-command-tab" data-value="financials" class="px-3 py-1.5 rounded-lg font-semibold btn-primary">Open Unit Economics →</button>
+          </div>
+        `;
+      })()}
+
       <div class="card p-5 space-y-4 border-t-4 border-t-sage">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>

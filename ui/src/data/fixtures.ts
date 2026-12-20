@@ -344,6 +344,8 @@ export const SYNTHETIC_STATE: OsState = {
         delayCost: 'Leaves mobile conversion gap open during peak traffic.',
       },
       compliance: ['No prohibited trademarks', 'Human-authored guide verified', 'Manual publish only'],
+      targetType: 'sku',
+      targetId: 'SKU-DEMO-001',
     },
     {
       id: 'GATE-DEMO-02',
@@ -364,6 +366,8 @@ export const SYNTHETIC_STATE: OsState = {
         delayCost: 'Delays bundle launch into next sprint.',
       },
       compliance: ['Margin > 80%', 'No overlapping freebies'],
+      targetType: 'financials',
+      targetId: 'economics',
     },
     {
       id: 'GATE-DEMO-03',
@@ -384,6 +388,8 @@ export const SYNTHETIC_STATE: OsState = {
         delayCost: 'Manual reporting continues.',
       },
       compliance: ['Read-only scope', 'Env-only secret storage'],
+      targetType: 'memory',
+      targetId: 'memory',
     },
   ],
 
@@ -1211,6 +1217,7 @@ export function createInitialUiState(): UiState {
       offsiteAdsPct: 0,
     },
     decisionsSubTab: 'pending',
+    decisionFullBrief: false,
     catalogDetailTab: 'triage',
     workforceSubTab: 'roster',
     pipelineSubTab: 'board',

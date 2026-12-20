@@ -150,6 +150,8 @@ export interface PendingDecision {
   workstream: string;
   brief: DecisionBrief;
   compliance: string[];
+  targetType?: 'sku' | 'pipeline' | 'aeo' | 'financials' | 'memory';
+  targetId?: string;
 }
 
 export interface AgentLog {
@@ -476,6 +478,7 @@ export interface UiState {
     offsiteAdsPct: 0 | 12 | 15;
   };
   decisionsSubTab: 'pending' | 'log';
+  decisionFullBrief: boolean;
   catalogDetailTab: 'triage' | 'diff';
   workforceSubTab: 'roster' | 'queues' | 'automations' | 'memory';
   pipelineSubTab: 'board' | 'studio';
