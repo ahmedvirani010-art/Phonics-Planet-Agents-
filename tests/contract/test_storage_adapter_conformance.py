@@ -118,6 +118,25 @@ def test_governed_writer_conformance_auth_validation_concurrency_verify_audit():
             expected_version=5,
         )
 
+    # Direct write to protected layer without approval scope is denied.
+    with pytest.raises(PermissionDeniedError, match="protected layer"):
+        writer.write_governed(
+            path="01 - Business Constitution/Policy.json",
+            schema_name="initiative",
+            payload=init,
+            actor=owner,
+        )
+
+    # Non-incremented record_version on update is rejected.
+    with pytest.raises(ValueError, match="increment record_version to 2"):
+        writer.write_governed(
+            path=path,
+            schema_name="initiative",
+            payload={**init, "status": "validated", "record_version": 5},
+            actor=owner,
+            expected_version=1,
+        )
+
     # Update with corrupt write fails post-write verification while keeping checkpoint intact.
     def _corrupt(p: str, data: dict) -> None:
         transport.write_json(p, data if "/Checkpoints/" in p else {**data, "record_version": 99})
@@ -142,6 +161,8 @@ def test_governed_writer_conformance_auth_validation_concurrency_verify_audit():
     events = audit.list_events()
     assert any(e.result == "denied" and e.reason_code == "authorization_denied" for e in events)
     assert any(e.result == "denied" and e.reason_code == "schema_validation_failed" for e in events)
+    assert any(e.result == "denied" and e.reason_code == "protected_layer_requires_approval" for e in events)
     assert any(e.result == "denied" and e.reason_code == "version_conflict" for e in events)
+    assert any(e.result == "denied" and e.reason_code == "invalid_version_increment" for e in events)
     assert any(e.result == "error" and e.reason_code == "write_verification_failed" for e in events)
     assert any(e.result == "allowed" and e.reason_code == "verified" for e in events)

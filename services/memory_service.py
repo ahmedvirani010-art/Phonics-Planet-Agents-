@@ -970,6 +970,16 @@ class MemoryService:
         action: str = WRITE_ACTION,
     ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
+            self._audit(
+                actor_id=getattr(actor, "agent_id", None),
+                operation="create_record",
+                resource_type=schema_name,
+                resource_id=str(record.get("id", "<missing>")),
+                classification=str(record.get("classification") or "owner_only"),
+                result="denied",
+                reason_code="protected_layer_denied",
+                source_reference=layer,
+            )
             raise PermissionDeniedError(f"Direct create prohibited in protected layer: {layer}")
         path = DrivePathBuilder.record_path(layer, record["id"])
         cls = self._validate_write_classification(record.get("classification"))
@@ -1010,6 +1020,16 @@ class MemoryService:
         action: str = WRITE_ACTION,
     ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
+            self._audit(
+                actor_id=getattr(actor, "agent_id", None),
+                operation="update_record",
+                resource_type=schema_name,
+                resource_id=record_id,
+                classification=str(updated_record.get("classification") or "owner_only"),
+                result="denied",
+                reason_code="protected_layer_denied",
+                source_reference=layer,
+            )
             raise PermissionDeniedError(
                 f"Direct overwrite prohibited in protected layer '{layer}'; "
                 "submit CHG-* via 11 - Staging and Review."

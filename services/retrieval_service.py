@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from core.exceptions import PermissionDeniedError
@@ -40,6 +41,7 @@ from services.retrieval_filters import (
 from services.retrieval_ranker import (
     LAYER_PRIORITY,
     RankedCandidate,
+    compute_recency_score,
     compute_score_breakdown,
     detect_conflicts,
     estimate_tokens,
@@ -304,9 +306,21 @@ class HybridRetrievalService:
                 return
 
             classes_seen.append(cls)
-            temp_score = 1.0 if (valid_at_dt or as_of_dt or request.time_horizon == "historical") else (
-                0.95 if status == "active" else 0.70
-            )
+            if valid_at_dt or as_of_dt or request.time_horizon == "historical":
+                temp_score = 1.0
+            else:
+                ref_dt = parse_iso(
+                    payload.get("updated_at")
+                    or payload.get("recorded_from")
+                    or payload.get("created_at")
+                )
+                age_days = (
+                    (datetime.now(UTC) - ref_dt).total_seconds() / 86400.0
+                    if ref_dt is not None
+                    else None
+                )
+                recency = compute_recency_score(age_days)
+                temp_score = recency if status == "active" else round(0.75 * recency, 4)
             existing = candidates.get(record_id)
             if existing is not None:
                 merged_methods = list(dict.fromkeys([*existing.retrieval_methods, method]))

@@ -139,7 +139,7 @@ def test_governed_gdrive_writer_separates_readonly_and_enforces_controls():
             payload=init,
             actor=owner,
         )
-    assert audit.list_events(result_filter=None) if False else any(
+    assert any(
         e.reason_code == "write_executor_unavailable" for e in audit.list_events()
     )
 

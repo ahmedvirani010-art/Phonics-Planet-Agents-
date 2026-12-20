@@ -249,6 +249,29 @@ class GovernedGDriveWriter:
                 )
                 raise
 
+        # 0. Block direct writes to protected layers without explicit approval scope.
+        norm_path = path.strip().strip("/")
+        is_protected = any(
+            norm_path == layer or norm_path.startswith(f"{layer}/")
+            for layer in ("01 - Business Constitution", "99 - Archive")
+        )
+        if is_protected and required_approval_scope is None:
+            self._audit_event(
+                actor_id=str(actor_id),
+                operation="governed_write",
+                resource_type=schema_name,
+                resource_id=rec_id,
+                classification=classification,
+                result="denied",
+                reason_code="protected_layer_requires_approval",
+                source_reference=path,
+                correlation_id=correlation_id,
+                record_version=payload.get("record_version"),
+            )
+            raise PermissionDeniedError(
+                f"Direct write to protected layer path '{path}' requires an approved scope."
+            )
+
         # 3. Verify expected version for updates and capture checkpoint.
         checkpoint_path: str | None = None
         if expected_version is not None:
@@ -285,6 +308,22 @@ class GovernedGDriveWriter:
                 raise ConcurrencyConflictError(
                     f"Version conflict on {path}: expected v{expected_version}, "
                     f"found v{current.get('record_version')}"
+                )
+            if payload.get("record_version") != expected_version + 1:
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="denied",
+                    reason_code="invalid_version_increment",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=payload.get("record_version"),
+                )
+                raise ValueError(
+                    f"Updated record must increment record_version to {expected_version + 1}"
                 )
             checkpoint_path = f"{self._checkpoint_prefix}/pre-update-{rec_id}-v{expected_version}.json"
             self._write_executor(checkpoint_path, copy.deepcopy(current))
