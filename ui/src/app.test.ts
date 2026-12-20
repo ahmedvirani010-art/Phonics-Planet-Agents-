@@ -247,4 +247,24 @@ describe('screen render smoke tests', () => {
     });
     expect(store.getState().vaSpendActual).toBe(90);
   });
+
+  it('enforces pipeline gates, pushes AEO diffs to catalog, and tracks dirtyCount', () => {
+    const { store, actions } = createTestSetup();
+    expect(store.getDirtyCount()).toBe(0);
+    // PIP-02 starts in Stage 2 or 3; ensure unchecked item blocks forward advance
+    const item = store.getData().pipelineItems[0];
+    item.stage = 4;
+    item.checks.qa = false;
+    expect(actions.getMissingPipelineChecks(item.id)).toContain('Educational QA (>=95%)');
+    expect(actions.movePipelineStage(item.id, 1)).toBeNull();
+    expect(actions.movePipelineStage(item.id, 1, true)).toBe(5);
+    expect(store.getDirtyCount()).toBeGreaterThan(0);
+
+    const push = actions.pushAeoToCatalog('AEO-02');
+    expect(push.ok).toBe(true);
+    expect(store.getData().listingDiffs.some((d) => d.id === 'LD-AEO-AEO-02')).toBe(true);
+
+    store.markClean();
+    expect(store.getDirtyCount()).toBe(0);
+  });
 });

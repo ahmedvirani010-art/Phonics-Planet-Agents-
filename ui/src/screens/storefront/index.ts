@@ -345,7 +345,10 @@ function renderBuyerQaMap(data: OsState, ui: UiState): SafeHtml {
 
               <div class="flex items-center justify-between pt-1">
                 <span class="text-[11px] font-semibold ${d.status === 'Accepted' ? 'text-sage' : d.status === 'Rejected' ? 'text-crimson-ink' : 'text-ink-2'}">Status: ${d.status}</span>
-                <div class="flex gap-1.5">
+                <div class="flex flex-wrap gap-1.5">
+                  ${d.status === 'Accepted'
+                    ? html`<button type="button" data-action="push-aeo-to-catalog" data-id="${d.id}" class="px-2.5 py-1 rounded-lg font-semibold bg-terra-bg text-terra-ink border border-terra-border hover:opacity-90">Push to ${d.skuId ?? 'SKU'} Diff →</button>`
+                    : ''}
                   <button type="button" data-action="aeo-status" data-id="${d.id}" data-value="Accepted" class="px-2.5 py-1 rounded-lg font-medium btn-primary">Accept</button>
                   <button type="button" data-action="aeo-status" data-id="${d.id}" data-value="Rejected" class="px-2.5 py-1 rounded-lg font-medium btn-outline">Reject</button>
                   <button type="button" data-action="copy-text" data-value="${d.proposed}" class="px-2.5 py-1 rounded-lg font-medium btn-outline">Copy</button>

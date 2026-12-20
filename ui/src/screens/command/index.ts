@@ -622,7 +622,6 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
               <button type="button" data-action="goto-screen" data-value="decisions" class="w-full py-2 rounded-lg text-xs font-semibold btn-primary">Open Decisions Room →</button>
             </div>
           </div>
-          <button type="button" data-action="reset-demo" class="w-full py-2 rounded-lg text-xs font-medium btn-outline text-ink-2">Reset Demo State</button>
         </div>
       </div>
     </div>

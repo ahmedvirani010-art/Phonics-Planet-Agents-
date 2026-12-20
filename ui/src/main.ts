@@ -124,7 +124,7 @@ function render(): void {
   const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
 
   if (topBar) topBar.innerHTML = renderMobileTopBar().value;
-  if (sidebar) sidebar.innerHTML = renderSidebar(data, ui).value;
+  if (sidebar) sidebar.innerHTML = renderSidebar(data, ui, store.getDirtyCount()).value;
   if (banner) banner.innerHTML = renderSyntheticBanner(data).value;
   if (app) app.innerHTML = renderActiveScreen();
 
@@ -764,7 +764,38 @@ function handleAction(action: string, target: HTMLElement): void {
       return;
     }
     case 'move-pipeline': {
-      const stage = actions.movePipelineStage(id, parseInt(value, 10) || 0);
+      const dir = parseInt(value, 10) || 0;
+      if (dir > 0) {
+        const missing = actions.getMissingPipelineChecks(id);
+        if (missing.length > 0) {
+          openModal({
+            title: `Stage Exit Gate Blocked — ${id}`,
+            body: html`
+              <div class="space-y-3 text-xs">
+                <p class="text-crimson-ink font-semibold">Required deliverable(s) are not verified yet:</p>
+                <ul class="list-disc list-inside space-y-1 text-ink">
+                  ${missing.map((m) => html`<li>${m}</li>`)}
+                </ul>
+                <p class="text-ink-2">Complete the checklist first, or use an explicit Owner Override (logged to Decision Log).</p>
+              </div>
+            `,
+            footer: html`<button type="button" id="overrideStageBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Owner Override &amp; Advance →</button>`,
+          });
+          document.getElementById('overrideStageBtn')?.addEventListener('click', () => {
+            const st = actions.movePipelineStage(id, dir, true);
+            closeModal();
+            if (st !== null) {
+              store.updateUi((ui) => {
+                ui.selectedPipelineStage = st;
+                ui.selectedPipelineItemId = id;
+              });
+              showToast(`Override logged — moved to Stage ${st}`);
+            }
+          });
+          return;
+        }
+      }
+      const stage = actions.movePipelineStage(id, dir);
       if (stage !== null) {
         if (store.getUi().selectedPipelineStage !== null) {
           store.updateUi((ui) => {
@@ -827,6 +858,26 @@ function handleAction(action: string, target: HTMLElement): void {
         ui.catalogFilter = value;
       });
       return;
+    case 'set-catalog-view':
+      store.updateUi((ui) => {
+        ui.catalogViewMode = value === 'full' ? 'full' : 'baseline';
+      });
+      return;
+    case 'sort-catalog':
+      store.updateUi((ui) => {
+        const valid = ['leaks', 'views', 'opv', 'netRev', 'netLift'] as const;
+        if ((valid as readonly string[]).includes(value)) {
+          ui.catalogSort = value as UiState['catalogSort'];
+        }
+      });
+      return;
+    case 'push-aeo-to-catalog': {
+      const res = actions.pushAeoToCatalog(id);
+      if (res.ok) {
+        showToast(`Pushed ${id} to ${res.skuId} Description Diff queue`);
+      }
+      return;
+    }
     case 'open-sku':
       store.updateUi((ui) => {
         ui.activeScreen = 'catalog';
@@ -1318,10 +1369,26 @@ function bindGlobalListeners(): void {
           closeMobileDrawer();
           break;
         case 'export-json':
+          store.markClean();
           openExportModal();
           break;
         case 'import-json':
           triggerImportPicker();
+          break;
+        case 'quick-jump':
+          openQuickJumpModal();
+          break;
+        case 'reset-confirm':
+          openModal({
+            title: 'Reset Demo State?',
+            body: html`<p class="text-xs text-ink-2">This will discard all local edits and restore the synthetic baseline. Export JSON first if you want to keep changes.</p>`,
+            footer: html`<button type="button" id="confirmResetBtn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-crimson-ink text-white hover:opacity-90">Yes, Reset to Baseline</button>`,
+          });
+          document.getElementById('confirmResetBtn')?.addEventListener('click', () => {
+            actions.resetAll();
+            closeModal();
+            showToast('Demo state reset to baseline');
+          });
           break;
       }
       return;
@@ -1424,8 +1491,13 @@ function bindGlobalListeners(): void {
     store.updateUi((ui) => applyRouteToUi(route, ui, flagshipId));
   });
 
-  // Keyboard triage shortcuts on Decisions room (A=Approve, R=Revise, D=Defer, J/K=Next/Prev)
+  // Keyboard triage shortcuts + global Cmd/Ctrl+K Quick Jump
   document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openQuickJumpModal();
+      return;
+    }
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
     const ui = store.getUi();
@@ -1448,6 +1520,66 @@ function bindGlobalListeners(): void {
         showToast(`${curr.id} → ${status}${nextPending ? ` • Next: ${nextPending.id}` : ' • Inbox clear!'}`);
       }
     }
+  });
+}
+
+function openQuickJumpModal(): void {
+  const s = store.getData();
+  const entries = [
+    ...s.catalogProducts.map((p) => ({ group: 'SKU', id: p.id, label: `${p.id} — ${p.title}`, nav: 'catalog' as ScreenId })),
+    ...s.decisions.map((d) => ({ group: 'Gate', id: d.id, label: `${d.id} — ${d.title}`, nav: 'decisions' as ScreenId })),
+    ...s.pipelineItems.map((i) => ({ group: 'Pipeline', id: i.id, label: `${i.id} — ${i.title} (Stage ${i.stage})`, nav: 'pipeline' as ScreenId })),
+    ...s.agents.map((a) => ({ group: 'Agent', id: a.id, label: `${a.name} — ${a.status}`, nav: 'workforce' as ScreenId })),
+    ...s.aeoClaimEvidence.map((c) => ({ group: 'AEO Claim', id: c.id, label: `${c.id} (${c.skuId}) — ${c.status}`, nav: 'storefront' as ScreenId })),
+  ];
+
+  const renderList = (query: string) => {
+    const q = query.trim().toLowerCase();
+    const hits = entries.filter((e) => !q || e.label.toLowerCase().includes(q) || e.group.toLowerCase().includes(q)).slice(0, 12);
+    return html`
+      ${hits.length === 0
+        ? html`<div class="py-4 text-center text-ink-2 text-xs">No matches found.</div>`
+        : hits.map(
+            (h) => html`
+              <button type="button" data-qj="${h.group}|${h.id}" class="w-full text-left px-3 py-2 rounded-lg border border-stone bg-cream hover:border-terra flex items-center justify-between gap-2 text-xs">
+                <span class="truncate font-medium text-ink">${h.label}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface border border-stone text-ink-2 shrink-0">${h.group}</span>
+              </button>
+            `,
+          )}
+    `;
+  };
+
+  openModal({
+    title: 'Quick Jump (⌘K)',
+    body: html`
+      <div class="space-y-3">
+        <input id="qjInput" type="text" placeholder="Search SKUs, Gates, Pipeline tasks, Agents, AEO claims…" class="w-full px-3.5 py-2.5 rounded-xl border border-stone bg-surface text-xs focus:outline-none focus:border-terra" />
+        <div id="qjList" class="space-y-1.5 max-h-72 overflow-y-auto">${renderList('')}</div>
+      </div>
+    `,
+  });
+
+  const input = document.getElementById('qjInput') as HTMLInputElement | null;
+  const listEl = document.getElementById('qjList');
+  input?.focus();
+  input?.addEventListener('input', () => {
+    if (listEl) listEl.innerHTML = renderList(input.value).value;
+  });
+  listEl?.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-qj]');
+    if (!btn?.dataset.qj) return;
+    const [group, id] = btn.dataset.qj.split('|');
+    store.updateUi((ui) => {
+      if (group === 'SKU') { ui.activeScreen = 'catalog'; ui.selectedCatalogSkuId = id; }
+      else if (group === 'Gate') { ui.activeScreen = 'decisions'; ui.decisionsSubTab = 'pending'; ui.selectedDecisionId = id; }
+      else if (group === 'Pipeline') {
+        const it = s.pipelineItems.find((x) => x.id === id);
+        ui.activeScreen = 'pipeline'; ui.pipelineSubTab = 'board'; ui.selectedPipelineStage = it?.stage ?? 1; ui.selectedPipelineItemId = id;
+      } else if (group === 'Agent') { ui.activeScreen = 'workforce'; ui.selectedAgentId = id; ui.selectedRespId = null; }
+      else if (group === 'AEO Claim') { ui.activeScreen = 'storefront'; ui.aeoSubTab = 'entity'; }
+    });
+    closeModal();
   });
 }
 

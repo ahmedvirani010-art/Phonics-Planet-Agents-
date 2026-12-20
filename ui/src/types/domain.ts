@@ -480,6 +480,8 @@ export interface UiState {
   decisionsSubTab: 'pending' | 'log';
   decisionFullBrief: boolean;
   catalogDetailTab: 'triage' | 'diff';
+  catalogViewMode: 'baseline' | 'full';
+  catalogSort: 'leaks' | 'views' | 'opv' | 'netRev' | 'netLift';
   workforceSubTab: 'roster' | 'queues' | 'automations' | 'memory';
   pipelineSubTab: 'board' | 'studio';
   aeoSubTab: 'lab' | 'qa' | 'entity' | 'personas' | 'gate';

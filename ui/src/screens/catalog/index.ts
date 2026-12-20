@@ -397,11 +397,30 @@ export function renderProductCatalog(data: OsState, ui: UiState): SafeHtml {
     if (p) return renderCatalogDetail(p, data, ui);
   }
 
-  const items =
+  const rawItems =
     ui.catalogFilter === 'ALL'
       ? data.catalogProducts
       : data.catalogProducts.filter((p) => p.workflowStatus === ui.catalogFilter);
 
+  const calcOpv = (p: CatalogProduct) => (p.views > 0 ? (p.orders / p.views) * 100 : 0);
+  const calcNetLift = (p: CatalogProduct) =>
+    p.workflowStatus === 'Deployed' && p.postLogged
+      ? p.postOrders * p.price * (1 - p.feeDrag / 100) - p.netRev
+      : -Infinity;
+
+  const items = [...rawItems].sort((a, b) => {
+    if (ui.catalogSort === 'views') return b.views - a.views;
+    if (ui.catalogSort === 'opv') return calcOpv(a) - calcOpv(b);
+    if (ui.catalogSort === 'netRev') return b.netRev - a.netRev;
+    if (ui.catalogSort === 'netLift') return calcNetLift(b) - calcNetLift(a);
+    // Default: Traffic Leaks (<2.0% OPV) sorted by highest views first
+    const aLeak = calcOpv(a) < 2.0 ? 1 : 0;
+    const bLeak = calcOpv(b) < 2.0 ? 1 : 0;
+    if (aLeak !== bLeak) return bLeak - aLeak;
+    return b.views - a.views;
+  });
+
+  const showFull = ui.catalogViewMode === 'full';
   const totalViews = data.catalogProducts.reduce((a, p) => a + p.views, 0);
   const totalOrders = data.catalogProducts.reduce((a, p) => a + p.orders, 0);
   const avgOpv = totalViews > 0 ? ((totalOrders / totalViews) * 100).toFixed(2) : '0.00';
@@ -427,42 +446,62 @@ export function renderProductCatalog(data: OsState, ui: UiState): SafeHtml {
         ${KpiTile({ label: 'Deployed & Tracking', value: html`<span class="text-terra">${deployedCount} / ${data.catalogProducts.length}</span>` })}
       </div>
 
-      <div class="card p-5">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-ink-2 font-semibold">Sort:</span>
+            ${FilterChips(['leaks', 'views', 'opv', 'netRev', 'netLift'], ui.catalogSort, 'sort-catalog', 'terra')}
+          </div>
+          ${Tabs(
+            [
+              { id: 'baseline', label: 'Baseline Triage (8 cols)' },
+              { id: 'full', label: 'Post-Deploy Lift (13 cols)' },
+            ],
+            ui.catalogViewMode,
+            'set-catalog-view',
+            'dark',
+          )}
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead>
               <tr class="border-b border-stone text-ink-2 text-[10px] uppercase tracking-wider">
-                <th class="py-3 pr-4">Product Details</th>
+                <th class="py-3 pr-4 sticky left-0 bg-surface z-10 shadow-[1px_0_0_#E8E2D9]">Product Details</th>
                 <th class="py-3 px-2.5 text-right whitespace-nowrap">Views</th>
                 <th class="py-3 px-2.5 text-right whitespace-nowrap">Orders</th>
                 <th class="py-3 px-2.5 text-right whitespace-nowrap">OPV %</th>
                 <th class="py-3 px-2.5 text-right whitespace-nowrap">Net Rev</th>
                 <th class="py-3 px-2.5 text-right whitespace-nowrap">Fee %</th>
-                <th class="py-3 px-2.5 text-right whitespace-nowrap">Post Views</th>
-                <th class="py-3 px-2.5 text-right whitespace-nowrap">Post Orders</th>
-                <th class="py-3 px-2.5 text-right whitespace-nowrap">Post OPV %</th>
-                <th class="py-3 px-2.5 text-right whitespace-nowrap">OPV Lift</th>
-                <th class="py-3 px-2.5 text-right whitespace-nowrap">Net Lift</th>
+                ${showFull
+                  ? html`
+                      <th class="py-3 px-2.5 text-right whitespace-nowrap">Post Views</th>
+                      <th class="py-3 px-2.5 text-right whitespace-nowrap">Post Orders</th>
+                      <th class="py-3 px-2.5 text-right whitespace-nowrap">Post OPV %</th>
+                      <th class="py-3 px-2.5 text-right whitespace-nowrap">OPV Lift</th>
+                      <th class="py-3 px-2.5 text-right whitespace-nowrap">Net Lift</th>
+                    `
+                  : ''}
                 <th class="py-3 px-3">Suggested Action</th>
                 <th class="py-3 pl-3 text-right whitespace-nowrap">Stage</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-subtle">
               ${items.map((p) => {
-                const baseOpv = p.views > 0 ? (p.orders / p.views) * 100 : 0;
+                const baseOpv = calcOpv(p);
                 const postOpv = p.postViews > 0 ? (p.postOrders / p.postViews) * 100 : 0;
                 const hasPost = p.workflowStatus === 'Deployed' && p.postLogged;
                 const opvLift = postOpv - baseOpv;
                 const postNetRev = p.postOrders * p.price * (1 - p.feeDrag / 100);
                 const netLift = postNetRev - p.netRev;
                 return html`
-                  <tr class="hover:bg-cream align-top">
-                    <td class="py-4 pr-4 min-w-[220px]">
+                  <tr class="hover:bg-cream align-top group">
+                    <td class="py-4 pr-4 min-w-[220px] sticky left-0 bg-surface group-hover:bg-cream z-10 shadow-[1px_0_0_#E8E2D9]">
                       <div class="font-semibold text-sm text-ink">${p.title}</div>
                       <div class="text-[11px] text-ink-2 mt-0.5">${p.id} • ${p.format}</div>
                       <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                         ${SmallPill(`$${p.price.toFixed(2)}`, 'stone')}
                         ${SmallPill(p.tier, p.feeDrag > 25 ? 'red' : 'stone')}
+                        ${baseOpv < 2.0 ? SmallPill('Leak', 'amber') : ''}
                       </div>
                     </td>
                     <td class="py-4 px-2.5 text-right font-medium text-ink whitespace-nowrap">${p.views.toLocaleString()}</td>
@@ -470,16 +509,20 @@ export function renderProductCatalog(data: OsState, ui: UiState): SafeHtml {
                     <td class="py-4 px-2.5 text-right font-bold whitespace-nowrap ${baseOpv < 2 ? 'text-amber-ink' : 'text-sage'}">${baseOpv.toFixed(2)}%</td>
                     <td class="py-4 px-2.5 text-right font-semibold text-ink whitespace-nowrap">$${p.netRev.toFixed(2)}</td>
                     <td class="py-4 px-2.5 text-right whitespace-nowrap ${p.feeDrag > 25 ? 'text-crimson-ink font-semibold' : 'text-ink-2'}">${p.feeDrag.toFixed(1)}%</td>
-                    <td class="py-4 px-2.5 text-right whitespace-nowrap text-ink-2">${hasPost ? p.postViews.toLocaleString() : '—'}</td>
-                    <td class="py-4 px-2.5 text-right whitespace-nowrap text-ink-2">${hasPost ? p.postOrders.toLocaleString() : '—'}</td>
-                    <td class="py-4 px-2.5 text-right font-semibold whitespace-nowrap ${hasPost ? 'text-sage' : 'text-ink-2'}">${hasPost ? `${postOpv.toFixed(2)}%` : '—'}</td>
-                    <td class="py-4 px-2.5 text-right font-semibold whitespace-nowrap ${hasPost ? (opvLift >= 0 ? 'text-sage' : 'text-crimson-ink') : 'text-ink-2'}">${hasPost ? `${opvLift >= 0 ? '+' : ''}${opvLift.toFixed(2)} pts` : '—'}</td>
-                    <td class="py-4 px-2.5 text-right font-semibold whitespace-nowrap ${hasPost ? (netLift >= 0 ? 'text-sage' : 'text-crimson-ink') : 'text-ink-2'}">${hasPost ? `${netLift >= 0 ? '+' : ''}$${netLift.toFixed(2)}` : '—'}</td>
+                    ${showFull
+                      ? html`
+                          <td class="py-4 px-2.5 text-right whitespace-nowrap text-ink-2">${hasPost ? p.postViews.toLocaleString() : '—'}</td>
+                          <td class="py-4 px-2.5 text-right whitespace-nowrap text-ink-2">${hasPost ? p.postOrders.toLocaleString() : '—'}</td>
+                          <td class="py-4 px-2.5 text-right font-semibold whitespace-nowrap ${hasPost ? 'text-sage' : 'text-ink-2'}">${hasPost ? `${postOpv.toFixed(2)}%` : '—'}</td>
+                          <td class="py-4 px-2.5 text-right font-semibold whitespace-nowrap ${hasPost ? (opvLift >= 0 ? 'text-sage' : 'text-crimson-ink') : 'text-ink-2'}">${hasPost ? `${opvLift >= 0 ? '+' : ''}${opvLift.toFixed(2)} pts` : '—'}</td>
+                          <td class="py-4 px-2.5 text-right font-semibold whitespace-nowrap ${hasPost ? (netLift >= 0 ? 'text-sage' : 'text-crimson-ink') : 'text-ink-2'}">${hasPost ? `${netLift >= 0 ? '+' : ''}$${netLift.toFixed(2)}` : '—'}</td>
+                        `
+                      : ''}
                     <td class="py-4 px-3 min-w-[230px]">
-                      <button type="button" data-action="open-sku" data-id="${p.id}" class="w-full text-left p-2.5 rounded-xl border border-stone bg-surface hover:border-terra transition group">
+                      <button type="button" data-action="open-sku" data-id="${p.id}" class="w-full text-left p-2.5 rounded-xl border border-stone bg-surface hover:border-terra transition">
                         <div class="flex items-center justify-between gap-2 mb-1">
                           ${SmallPill(p.changeType, 'terra')}
-                          <span class="text-[11px] font-semibold text-terra group-hover:underline">Inspect →</span>
+                          <span class="text-[11px] font-semibold text-terra">Inspect →</span>
                         </div>
                         <div class="font-medium text-xs text-ink leading-snug">${p.suggestedAction}</div>
                       </button>

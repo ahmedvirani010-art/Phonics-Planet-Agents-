@@ -66,10 +66,10 @@ export const PIPELINE_STAGES: readonly StageSpec[] = [
     name: '5. Listing & Mockups',
     sub: 'AEO Copy + 15s Video',
     accent: 'border-t-4 border-t-terra',
-    ownerRole: 'SEO & Marketplace / Faceless Marketing',
-    objective: 'Stage 10-slot gallery mockups (4:3 mobile safe zone + real interior spreads), 15s faceless video, and AEO/SEO listing copy.',
+    ownerRole: 'SEO & Marketplace (Video Shelved)',
+    objective: 'Stage static 10-slot gallery mockups (4:3 mobile safe zone + real interior spreads) and AEO/SEO listing copy. 15s video is optional/shelved.',
     exitGate: 'Manual Publish Pack assembled and Level 3 Owner Approval granted.',
-    deliverables: ['Title, 13 Tags & AEO Description Draft', '10-Slot Gallery Mockups (4:3 Verified)', '15s Faceless Preview Video'],
+    deliverables: ['Title, 13 Tags & AEO Description Draft', 'Static 10-Slot Gallery Mockups (4:3 Verified)', '15s Video (Optional / Shelved)'],
   },
   {
     num: 6,

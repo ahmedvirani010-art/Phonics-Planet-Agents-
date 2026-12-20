@@ -47,7 +47,7 @@ export function renderMobileTopBar(): SafeHtml {
   `;
 }
 
-export function renderSidebar(data: OsState, ui: UiState): SafeHtml {
+export function renderSidebar(data: OsState, ui: UiState, dirtyCount = 0): SafeHtml {
   const capPct =
     data.ownerHoursCap > 0
       ? Math.min(100, Math.round((data.ownerHoursUsed / data.ownerHoursCap) * 100))
@@ -65,6 +65,13 @@ export function renderSidebar(data: OsState, ui: UiState): SafeHtml {
         </div>
         <button type="button" data-shell="close-drawer" class="lg:hidden p-1.5 rounded-lg hover:bg-subtle" aria-label="Close Navigation">
           <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-3 pt-3">
+        <button type="button" data-shell="quick-jump" class="w-full px-3 py-2 rounded-xl border border-stone bg-cream hover:border-terra text-xs text-ink-2 flex items-center justify-between transition">
+          <span>Quick Jump…</span>
+          <kbd class="px-1.5 py-0.5 rounded bg-surface border border-stone text-[10px] font-mono">⌘K</kbd>
         </button>
       </div>
 
@@ -93,6 +100,14 @@ export function renderSidebar(data: OsState, ui: UiState): SafeHtml {
       <div class="w-full h-1.5 bg-stone-2 rounded-full overflow-hidden">
         <div class="h-full bg-terra rounded-full" style="width: ${capPct}%"></div>
       </div>
+      ${dirtyCount > 0
+        ? html`
+            <button type="button" data-shell="export-json" class="w-full px-2.5 py-1.5 rounded-lg bg-amber-bg border border-amber-border text-amber-ink text-[11px] font-semibold flex items-center justify-between hover:opacity-90">
+              <span>● Unsynced to Drive</span>
+              <span>${dirtyCount} edit${dirtyCount === 1 ? '' : 's'}</span>
+            </button>
+          `
+        : ''}
       <div class="flex items-center justify-between pt-1 gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <div class="w-7 h-7 rounded-full bg-ink text-white text-xs font-semibold flex items-center justify-center shrink-0">OS</div>
@@ -105,8 +120,11 @@ export function renderSidebar(data: OsState, ui: UiState): SafeHtml {
           <button type="button" data-shell="import-json" title="Import OS State JSON" aria-label="Import OS State JSON" class="p-1.5 rounded-lg border border-stone bg-surface hover:bg-subtle text-ink-2">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
           </button>
-          <button type="button" data-shell="export-json" title="Export OS State JSON" aria-label="Export OS State JSON" class="p-1.5 rounded-lg border border-stone bg-surface hover:bg-subtle text-ink-2">
+          <button type="button" data-shell="export-json" title="Export OS State JSON" aria-label="Export OS State JSON" class="p-1.5 rounded-lg border ${dirtyCount > 0 ? 'border-amber-border bg-amber-bg text-amber-ink' : 'border-stone bg-surface text-ink-2'} hover:opacity-90">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" data-shell="reset-confirm" title="Reset Demo State" aria-label="Reset Demo State" class="px-2 py-1 rounded-lg border border-stone bg-surface hover:border-crimson-border text-[10px] font-semibold text-ink-2 hover:text-crimson-ink">
+            Reset
           </button>
         </div>
       </div>

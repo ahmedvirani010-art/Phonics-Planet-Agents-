@@ -1219,6 +1219,8 @@ export function createInitialUiState(): UiState {
     decisionsSubTab: 'pending',
     decisionFullBrief: false,
     catalogDetailTab: 'triage',
+    catalogViewMode: 'baseline',
+    catalogSort: 'leaks',
     workforceSubTab: 'roster',
     pipelineSubTab: 'board',
     aeoSubTab: 'lab',

@@ -96,20 +96,79 @@ export function createActions(store: Store) {
       });
     },
 
-    movePipelineStage(itemId: string, dir: number): number | null {
+    movePipelineStage(itemId: string, dir: number, override = false): number | null {
       let next: number | null = null;
       store.updateData((d) => {
         const item = d.pipelineItems.find((x) => x.id === itemId);
         if (!item) return;
-        next = Math.max(1, Math.min(6, item.stage + dir));
-        item.stage = next;
-        if (next >= 2) item.checks.spec = true;
-        if (next >= 3) item.checks.pdfs = true;
-        if (next >= 4) item.checks.guide = true;
-        if (next >= 5) item.checks.qa = true;
-        if (next >= 6) item.checks.media = true;
+        const target = Math.max(1, Math.min(6, item.stage + dir));
+        if (dir > 0 && !override) {
+          const reqs: Array<[keyof PipelineChecks, string]> = [];
+          if (item.stage === 2) reqs.push(['spec', 'Curriculum Spec']);
+          if (item.stage === 3) reqs.push(['pdfs', 'US Letter + A4 PDFs'], ['guide', 'Human-Authored Guide']);
+          if (item.stage === 4) reqs.push(['qa', 'Educational QA (>=95%)']);
+          if (item.stage === 5) reqs.push(['legal', 'Non-Affiliation Disclaimer']);
+          const missing = reqs.filter(([k]) => !item.checks[k]).map(([, lbl]) => lbl);
+          if (missing.length > 0) return;
+        }
+        if (dir > 0 && override) {
+          d.decisionLog.unshift({
+            id: `DEC-${String(d.decisionLog.length + 1).padStart(4, '0')}`,
+            date: todayIso(),
+            title: `Owner Override: Advance ${item.id} to Stage ${target}`,
+            gate: 'Scope',
+            owner: 'Owner',
+            status: 'Approved',
+            rationale: 'Explicit owner override past unchecked stage exit gate.',
+            outcome: `Moved to Stage ${target}`,
+          });
+        }
+        item.stage = target;
+        next = target;
       });
       return next;
+    },
+
+    getMissingPipelineChecks(itemId: string): string[] {
+      const item = store.getData().pipelineItems.find((x) => x.id === itemId);
+      if (!item) return [];
+      const reqs: Array<[keyof PipelineChecks, string]> = [];
+      if (item.stage === 2) reqs.push(['spec', 'Curriculum Spec']);
+      if (item.stage === 3) reqs.push(['pdfs', 'US Letter + A4 PDFs'], ['guide', 'Human-Authored Guide']);
+      if (item.stage === 4) reqs.push(['qa', 'Educational QA (>=95%)']);
+      if (item.stage === 5) reqs.push(['legal', 'Non-Affiliation Disclaimer']);
+      return reqs.filter(([k]) => !item.checks[k]).map(([, lbl]) => lbl);
+    },
+
+    pushAeoToCatalog(aeoId: string): { ok: boolean; skuId: string } {
+      let ok = false;
+      let skuId = 'SKU-DEMO-001';
+      store.updateData((d) => {
+        const aeo = d.aeoDiffs.find((x) => x.id === aeoId);
+        if (!aeo) return;
+        skuId = aeo.skuId || d.catalogProducts[0]?.id || 'SKU-DEMO-001';
+        const diffId = `LD-AEO-${aeo.id}`;
+        const existing = d.listingDiffs.find((x) => x.id === diffId);
+        if (existing) {
+          existing.original = aeo.original;
+          existing.proposed = aeo.proposed;
+          existing.status = 'Pending';
+        } else {
+          d.listingDiffs.unshift({
+            id: diffId,
+            tab: 'Description',
+            field: `AEO Q&A (${aeo.id}): ${aeo.question}`,
+            badge: aeo.evidenceLabel === 'Verified' ? 'High' : 'Medium',
+            points: 4,
+            source: 'AEO',
+            original: aeo.original,
+            proposed: aeo.proposed,
+            status: 'Pending',
+          });
+        }
+        ok = true;
+      });
+      return { ok, skuId };
     },
 
     togglePipelineCheck(itemId: string, key: keyof PipelineChecks, checked: boolean): void {
