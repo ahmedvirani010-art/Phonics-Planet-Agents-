@@ -603,11 +603,16 @@ class KnowledgeWikiService(ListenerMixin):
         now: datetime | None = None,
     ) -> list[str]:
         """Flag published wiki pages as stale if their source record was moved or deleted."""
-        self.authz.authorize_write(actor, action=WRITE_ACTION, resource=self.pages_prefix, now=now)
+        principal = self.authz.authorize_write(
+            actor, action=WRITE_ACTION, resource=self.pages_prefix, now=now
+        )
+        reader = Reader(principal.agent_id, True)
         now_iso = format_iso_utc(now or datetime.now(UTC))
         stale_ids: list[str] = []
         for path in self.transport.list_paths(f"{self.pages_prefix}/"):
             page = self.transport.read_json(path)
+            if not self.authz.can_read(reader, self._live_classification(page)):
+                continue
             src_ids = set(page.get("source_fingerprints", {}).keys())
             if src_ids and not src_ids.issubset(existing_source_ids):
                 if page.get("status") != "stale":

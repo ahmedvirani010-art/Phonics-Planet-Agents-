@@ -6,7 +6,9 @@ import copy
 from typing import Any
 
 from core.exceptions import PermissionDeniedError
+from core.identity import ActorPrincipal
 from integrations.google_drive.transport import DriveTransport
+from services.memory_authz import WRITE_ACTION, MemoryAuthorizer
 
 PROTECTED_PREFIXES: tuple[str, ...] = (
     "01 - Business Constitution",
@@ -54,9 +56,17 @@ def restore_snapshot(
     transport: DriveTransport,
     snapshot: dict[str, dict[str, Any]],
     *,
+    actor: ActorPrincipal,
+    authorizer: MemoryAuthorizer,
     prefixes: list[str] | tuple[str, ...] = ALLOWED_DERIVED_PREFIXES,
 ) -> dict[str, int]:
-    """Restore derived prefixes to a prior snapshot; refuses protected or non-derived paths."""
+    """Restore derived prefixes to a prior snapshot; requires verified owner authorization."""
+    authorizer.authorize_write(
+        actor,
+        action=WRITE_ACTION,
+        resource=",".join(_normalize(p) for p in prefixes),
+        owner_only=True,
+    )
     norm_prefixes = [_validate_derived_prefix(p) for p in prefixes]
     for path in snapshot:
         norm_path = _normalize(path)

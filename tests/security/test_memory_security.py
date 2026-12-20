@@ -284,3 +284,146 @@ def test_classification_upgrade_propagates_to_incident_edges() -> None:
     edge = svc.graph.get_history("REL-U1", caller=OWNER)[-1]
     assert edge["classification"] == "restricted"
     assert svc.graph.get_history("REL-U1", caller=CI) == []
+
+
+def test_memory_service_write_paths_reject_unauthenticated_and_unauthorized_actors() -> None:
+    from tests.fixtures.records import make_valid_records
+
+    _, svc, _ = make_stack()
+    init = make_valid_records()["initiative"]
+    evd = make_valid_records()["evidence"]
+    chg = make_valid_records()["change-proposal"]
+
+    # Forged string actor rejected on create_record, update_record, save_checkpoint, append_evidence, submit_change_proposal.
+    with pytest.raises(GovernanceViolationError):
+        svc.create_record("03 - Active Initiatives", "initiative", init, actor="owner")  # type: ignore[arg-type]
+    with pytest.raises(GovernanceViolationError):
+        svc.update_record(
+            "03 - Active Initiatives",
+            "initiative",
+            "INIT-000001",
+            {**init, "record_version": 2},
+            expected_version=1,
+            actor="owner",  # type: ignore[arg-type]
+        )
+    with pytest.raises(GovernanceViolationError):
+        svc.save_checkpoint("CHK-FORGED", {"x": 1}, actor="owner")  # type: ignore[arg-type]
+    with pytest.raises(GovernanceViolationError):
+        svc.append_evidence(evd, actor="owner")  # type: ignore[arg-type]
+    with pytest.raises(GovernanceViolationError):
+        svc.submit_change_proposal(chg, actor="owner")  # type: ignore[arg-type]
+
+    # Unauthorized specialist cannot invoke governed create_record / update_record / save_checkpoint.
+    with pytest.raises(PermissionDeniedError):
+        svc.create_record("03 - Active Initiatives", "initiative", init, actor=CI)
+    with pytest.raises(PermissionDeniedError):
+        svc.save_checkpoint("CHK-CI", {"x": 1}, actor=CI)
+
+    # Authorized write succeeds; unauthorized specialist cannot overwrite it.
+    svc.create_record("03 - Active Initiatives", "initiative", init, actor=COS)
+    with pytest.raises(PermissionDeniedError):
+        svc.update_record(
+            "03 - Active Initiatives",
+            "initiative",
+            "INIT-000001",
+            {**init, "record_version": 2},
+            expected_version=1,
+            actor=CI,
+        )
+
+    # Expired principal rejected.
+    expired = AUTH.issue("owner", ttl_seconds=1, now=datetime.now(UTC) - timedelta(seconds=10))
+    with pytest.raises(GovernanceViolationError):
+        svc.update_record(
+            "03 - Active Initiatives",
+            "initiative",
+            "INIT-000001",
+            {**init, "record_version": 2},
+            expected_version=1,
+            actor=expired,
+        )
+
+
+def test_memory_service_update_record_blocks_cross_clearance_and_declassification() -> None:
+    from tests.fixtures.records import make_valid_records
+
+    _, svc, _ = make_stack()
+    kb_restricted = {**make_valid_records()["knowledge"], "classification": "restricted"}
+    svc.create_record("02 - Shared Business Knowledge", "knowledge", kb_restricted, actor=OWNER)
+
+    # CoS cannot declassify restricted -> internal.
+    with pytest.raises(PermissionDeniedError, match="Declassification requires the owner"):
+        svc.update_record(
+            "02 - Shared Business Knowledge",
+            "knowledge",
+            "KB-000001",
+            {**kb_restricted, "classification": "internal", "record_version": 2},
+            expected_version=1,
+            actor=COS,
+        )
+
+    # Owner_only record cannot be updated by CoS.
+    kb_oo = {**make_valid_records()["knowledge"], "id": "KB-000002", "classification": "owner_only"}
+    svc.create_record("02 - Shared Business Knowledge", "knowledge", kb_oo, actor=OWNER)
+    with pytest.raises(PermissionDeniedError):
+        svc.update_record(
+            "02 - Shared Business Knowledge",
+            "knowledge",
+            "KB-000002",
+            {**kb_oo, "statement": "tampered", "record_version": 2},
+            expected_version=1,
+            actor=COS,
+        )
+
+
+def test_record_conflict_blocks_inaccessible_owner_only_target() -> None:
+    transport, svc, _ = make_stack()
+    svc.graph.create_entity(
+        make_entity("ENT-OO-CNF", "instructional_concept", "Secret", classification="owner_only"),
+        actor=OWNER,
+    )
+    with pytest.raises(FileNotFoundError, match="not found or not accessible"):
+        svc.graph.record_conflict("CNF-999", "ENT-OO-CNF", ["CLM-1", "CLM-2"], actor=COS)
+    assert not transport.exists("02 - Shared Business Knowledge/Knowledge Graph/Conflicts/CNF-999.json")
+    assert svc.graph.get_entity("ENT-OO-CNF", caller=OWNER)["status"] == "active"
+
+
+def test_restore_snapshot_requires_verified_owner() -> None:
+    from services.memory_backup import restore_snapshot, snapshot_prefixes
+
+    transport, svc, _ = make_stack()
+    svc.graph.create_entity(make_entity("ENT-BK", "instructional_concept", "Backup"), actor=OWNER)
+    snap = snapshot_prefixes(transport)
+
+    with pytest.raises(GovernanceViolationError):
+        restore_snapshot(transport, snap, actor="owner", authorizer=svc.authz)  # type: ignore[arg-type]
+    with pytest.raises(PermissionDeniedError):
+        restore_snapshot(transport, snap, actor=COS, authorizer=svc.authz)
+    with pytest.raises(PermissionDeniedError):
+        restore_snapshot(transport, snap, actor=CI, authorizer=svc.authz)
+
+
+def test_mark_missing_sources_stale_skips_unreadable_owner_only_pages() -> None:
+    transport, svc, _ = make_stack()
+    loc = "08 - Research and Evidence/Raw Research/EVD-OO.json"
+    seed_source(transport, "EVD-OO", loc, classification="owner_only")
+    report = svc.wiki.compile_sources(
+        [
+            SourceDocumentInput(
+                source_record_id="EVD-OO",
+                drive_locator=loc,
+                page_type="concept",
+                title="Owner Only Page",
+                summary="Restricted.",
+                scope="test",
+                claims=[prov("CLM-OO", "EVD-OO", loc)],
+            )
+        ],
+        actor=OWNER,
+    )
+    pid = report.proposed_page_ids[0]
+    svc.wiki.publish_proposed_page(pid, 1, actor=OWNER)
+
+    # CoS lacks clearance for owner_only page: must not mark it stale or disclose its ID.
+    assert svc.wiki.mark_missing_sources_stale(set(), actor=COS) == []
+    assert svc.wiki.get_knowledge_page(pid, caller=OWNER)["status"] == "active"

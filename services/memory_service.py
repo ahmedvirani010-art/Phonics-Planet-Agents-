@@ -15,12 +15,12 @@ from core.exceptions import (
     PermissionDeniedError,
     WriteVerificationError,
 )
-from core.identity import ActorAuthenticator
+from core.identity import ActorAuthenticator, ActorPrincipal
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.graph_memory_service import GraphMemoryService, GraphTraversalResult, ResolutionResult
 from services.knowledge_wiki_service import KnowledgeWikiService
-from services.memory_authz import MemoryAuthorizer
+from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, MemoryAuthorizer
 from services.memory_cache import MemoryCache
 from services.memory_taxonomy import format_iso_utc
 from services.validation_service import ValidationService
@@ -700,13 +700,24 @@ class MemoryService:
 
     # --- Checkpoint & verification helpers ---
 
-    def save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
+    def _save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
         try:
             self.transport.write_json(path, state)
         except DriveMemoryError as exc:
             raise CheckpointError(f"Failed to save checkpoint '{checkpoint_id}': {exc}") from exc
         return path
+
+    def save_checkpoint(
+        self,
+        checkpoint_id: str,
+        state: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+    ) -> str:
+        path = DrivePathBuilder.checkpoint_path(checkpoint_id)
+        self.authz.authorize_write(actor, action=WRITE_ACTION, resource=path)
+        return self._save_checkpoint(checkpoint_id, state)
 
     def load_checkpoint(self, checkpoint_id: str) -> dict[str, Any]:
         return self.transport.read_json(DrivePathBuilder.checkpoint_path(checkpoint_id))
@@ -731,11 +742,26 @@ class MemoryService:
 
     # --- Governed write operations ---
 
-    def create_record(self, layer: str, schema_name: str, record: dict[str, Any]) -> WriteResult:
+    def _validate_write_classification(self, value: Any) -> str | None:
+        if value is None:
+            return None
+        return self.authz.taxonomy.normalize_classification(value)
+
+    def create_record(
+        self,
+        layer: str,
+        schema_name: str,
+        record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+        action: str = WRITE_ACTION,
+    ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
             raise PermissionDeniedError(f"Direct create prohibited in protected layer: {layer}")
-        self._validator.validate_record(record, schema_name)
         path = DrivePathBuilder.record_path(layer, record["id"])
+        cls = self._validate_write_classification(record.get("classification"))
+        self.authz.authorize_write(actor, action=action, resource=path, classification=cls)
+        self._validator.validate_record(record, schema_name)
         if self.transport.exists(path):
             raise ConcurrencyConflictError(f"Record already exists: {path}")
         self.transport.write_json(path, record)
@@ -755,6 +781,9 @@ class MemoryService:
         record_id: str,
         updated_record: dict[str, Any],
         expected_version: int,
+        *,
+        actor: ActorPrincipal,
+        action: str = WRITE_ACTION,
     ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
             raise PermissionDeniedError(
@@ -767,7 +796,29 @@ class MemoryService:
             )
 
         path = DrivePathBuilder.record_path(layer, record_id)
+        principal = self.authz.authorize_write(actor, action=action, resource=path)
         current = self.transport.read_json(path)
+        current_cls = self._validate_write_classification(current.get("classification"))
+        new_cls = self._validate_write_classification(updated_record.get("classification"))
+        if current_cls is not None:
+            self.authz.authorize_write(
+                principal, action=action, resource=path, classification=current_cls
+            )
+        if new_cls is not None:
+            self.authz.authorize_write(
+                principal, action=action, resource=path, classification=new_cls
+            )
+        if (
+            current_cls is not None
+            and (
+                new_cls is None
+                or self.authz.taxonomy.classification_rank(new_cls)
+                < self.authz.taxonomy.classification_rank(current_cls)
+            )
+            and principal.agent_id != "owner"
+        ):
+            raise PermissionDeniedError("Declassification requires the owner")
+
         if current.get("record_version") != expected_version:
             raise ConcurrencyConflictError(
                 f"Version conflict on {path}: expected v{expected_version}, "
@@ -781,7 +832,9 @@ class MemoryService:
         self._validator.validate_record(updated_record, schema_name)
 
         # Save recoverable checkpoint before overwrite; abort safely if checkpoint fails.
-        checkpoint_path = self.save_checkpoint(f"pre-update-{record_id}-v{expected_version}", current)
+        checkpoint_path = self._save_checkpoint(
+            f"pre-update-{record_id}-v{expected_version}", current
+        )
         self.transport.write_json(path, updated_record)
         verified = self.verify_write(
             path,
@@ -798,11 +851,31 @@ class MemoryService:
             checkpoint_path=checkpoint_path,
         )
 
-    def append_evidence(self, evidence_record: dict[str, Any]) -> WriteResult:
-        return self.create_record(RAW_RESEARCH_LAYER, "evidence", evidence_record)
+    def append_evidence(
+        self,
+        evidence_record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+    ) -> WriteResult:
+        principal = self.authz.authenticator.verify(actor)
+        action = (
+            WRITE_ACTION
+            if principal.agent_id in {"owner", "agent-chief-of-staff"}
+            else "append_provisional_evidence"
+        )
+        return self.create_record(
+            RAW_RESEARCH_LAYER, "evidence", evidence_record, actor=principal, action=action
+        )
 
-    def submit_change_proposal(self, proposal_record: dict[str, Any]) -> WriteResult:
-        return self.create_record(STAGING_LAYER, "change-proposal", proposal_record)
+    def submit_change_proposal(
+        self,
+        proposal_record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+    ) -> WriteResult:
+        return self.create_record(
+            STAGING_LAYER, "change-proposal", proposal_record, actor=actor, action=PROPOSE_ACTION
+        )
 
     def verify_approval(
         self,

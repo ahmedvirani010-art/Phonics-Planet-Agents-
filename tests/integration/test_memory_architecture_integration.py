@@ -137,7 +137,7 @@ def test_derived_snapshot_and_restore_refuses_protected_layers() -> None:
     svc.graph.create_entity(make_entity("ENT-2", "instructional_concept", "Skill 2"), actor=COS)
     assert transport.exists("02 - Shared Business Knowledge/Knowledge Graph/Entities/ENT-2/v1.json")
 
-    stats = restore_snapshot(transport, snap)
+    stats = restore_snapshot(transport, snap, actor=OWNER, authorizer=svc.authz)
     assert stats["deleted"] >= 1
     assert not transport.exists("02 - Shared Business Knowledge/Knowledge Graph/Entities/ENT-2/v1.json")
     assert transport.exists("02 - Shared Business Knowledge/Knowledge Graph/Entities/ENT-1/v1.json")

@@ -1224,9 +1224,10 @@ class GraphMemoryService(ListenerMixin):
         now: datetime | None = None,
     ) -> dict[str, Any]:
         """Record a conflict and mark the target entity/relationship disputed."""
-        self.authz.authorize_write(
+        principal = self.authz.authorize_write(
             actor, action=WRITE_ACTION, resource=self.conflicts_prefix, now=now
         )
+        reader = self._principal_reader(principal)
         if not conflict_id.startswith("CNF-"):
             raise MemoryConflictError(
                 f"Invalid conflict_id '{conflict_id}': must start with 'CNF-'"
@@ -1234,6 +1235,15 @@ class GraphMemoryService(ListenerMixin):
         unique_claims = sorted(set(competing_claim_ids))
         if len(unique_claims) < 2:
             raise MemoryConflictError("A conflict requires at least 2 distinct competing_claim_ids")
+
+        target_ent: dict[str, Any] | None = None
+        if target_id.startswith("ENT-"):
+            target_ent = self._get_entity(reader, target_id, follow_redirects=False)
+        elif target_id.startswith("REL-"):
+            rel_versions = self._load_rel_versions(target_id)
+            if not rel_versions or not self._edge_visible(reader, rel_versions[-1]):
+                raise FileNotFoundError(f"Relationship '{target_id}' not found or not accessible")
+
         now_iso = format_iso_utc(now or datetime.now(UTC))
         conflict = {
             "conflict_id": conflict_id,
@@ -1245,15 +1255,13 @@ class GraphMemoryService(ListenerMixin):
             "resolved_at": None,
         }
         self.transport.write_json(self._conflict_path(conflict_id), conflict)
-        if target_id.startswith("ENT-"):
-            ent = self._get_entity(self._sys, target_id, follow_redirects=False)
-            if ent.get("status") != "disputed":
-                self._update_entity(
-                    target_id,
-                    {"status": "disputed"},
-                    expected_version=int(ent["record_version"]),
-                    now=now,
-                )
+        if target_ent is not None and target_ent.get("status") != "disputed":
+            self._update_entity(
+                target_id,
+                {"status": "disputed"},
+                expected_version=int(target_ent["record_version"]),
+                now=now,
+            )
         elif target_id.startswith("REL-"):
             self._update_relationship_version(target_id, {"status": "disputed"}, now=now)
         return conflict

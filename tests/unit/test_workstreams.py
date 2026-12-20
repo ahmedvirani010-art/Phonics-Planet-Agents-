@@ -22,6 +22,7 @@ from scripts.governance.enforcer import (
 )
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
 from scripts.validation.validate_repo import validate_repository
+from tests.fixtures.memory import AUTH, CI, COS
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -60,7 +61,7 @@ def _make_drive() -> tuple[InMemoryTestDriveTransport, DriveMemoryClient]:
             },
         }
     )
-    return transport, DriveMemoryClient(transport)
+    return transport, DriveMemoryClient(transport, authenticator=AUTH)
 
 
 def test_1_successful_agent_handoff_and_schema_validation():
@@ -71,7 +72,7 @@ def test_1_successful_agent_handoff_and_schema_validation():
         "priority_score": 82,
         "acceptance_criteria": ["Verified buyer motivation"],
     }
-    res_init = drive.create_record("03 - Active Initiatives", "initiative", init)
+    res_init = drive.create_record("03 - Active Initiatives", "initiative", init, actor=COS)
     assert res_init.verified is True
 
     handoff = {
@@ -86,7 +87,7 @@ def test_1_successful_agent_handoff_and_schema_validation():
         "reversal_condition": "Free substitutes satisfy >80% of cases",
         "exit_test": "Product spec addresses blending transition",
     }
-    res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff)
+    res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff, actor=COS)
     assert res_hof.verified is True
     ctx = drive.get_context("agent-product-innovation", initiative_id="INIT-000001")
     assert ctx["initiative"]["id"] == "INIT-000001"
@@ -101,6 +102,7 @@ def test_2_missing_google_drive_permissions_on_protected_layer():
             "Business-Profile",
             {"id": "CONST-000001", "record_version": 2},
             expected_version=1,
+            actor=COS,
         )
 
 
@@ -178,12 +180,16 @@ def test_7_stale_and_expired_approvals_rejected():
         "approved_by": "owner",
         "expires_at": FUTURE_ISO,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", stale_apr)
+    drive.create_record(
+        "05 - Decisions and Approvals/Owner Approval Queue", "approval", stale_apr, actor=COS
+    )
     with pytest.raises(PermissionDeniedError, match="Stale or mismatched approval"):
         drive.verify_approval("APR-000003", "INIT-000001", target_version=2, required_scope="live_listing_publish", now=NOW)
 
     expired_apr = {**stale_apr, "id": "APR-000004", "expires_at": PAST_ISO}
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", expired_apr)
+    drive.create_record(
+        "05 - Decisions and Approvals/Owner Approval Queue", "approval", expired_apr, actor=COS
+    )
     with pytest.raises(PermissionDeniedError, match="expired"):
         drive.verify_approval("APR-000004", "INIT-000001", target_version=1, required_scope="live_listing_publish", now=NOW)
 
@@ -196,10 +202,12 @@ def test_8_concurrent_memory_updates_raise_conflict():
         "priority_score": 70,
         "acceptance_criteria": ["Scope defined"],
     }
-    drive.create_record("03 - Active Initiatives", "initiative", init_v1)
+    drive.create_record("03 - Active Initiatives", "initiative", init_v1, actor=COS)
 
     init_v2 = {**init_v1, "status": "researching", "record_version": 2}
-    drive.update_record("03 - Active Initiatives", "initiative", "INIT-000002", init_v2, expected_version=1)
+    drive.update_record(
+        "03 - Active Initiatives", "initiative", "INIT-000002", init_v2, expected_version=1, actor=COS
+    )
 
     # Second writer still holding version 1 must fail with ConcurrencyConflictError
     with pytest.raises(ConcurrencyConflictError):
@@ -209,6 +217,7 @@ def test_8_concurrent_memory_updates_raise_conflict():
             "INIT-000002",
             {**init_v1, "status": "deferred", "record_version": 2},
             expected_version=1,
+            actor=COS,
         )
 
 
@@ -222,9 +231,9 @@ def test_9_duplicate_research_prevented():
         "finding": "Parent reports child knows sounds but cannot blend CVC words.",
         "limitations": "Single thread, unverified identity.",
     }
-    drive.append_evidence(evd)
+    drive.append_evidence(evd, actor=CI)
     with pytest.raises(ConcurrencyConflictError, match="already exists"):
-        drive.append_evidence(evd)
+        drive.append_evidence(evd, actor=CI)
 
 
 def test_10_educational_qa_failure_blocks_progression():
@@ -252,7 +261,9 @@ def test_11_missing_specialist_agent_rejected():
 
 def test_12_interrupted_execution_and_checkpoint_recovery():
     transport, drive = _make_drive()
-    drive.save_checkpoint("TASK-000005", {"step": "research_partial", "completed_ids": ["EVD-000001"]})
+    drive.save_checkpoint(
+        "TASK-000005", {"step": "research_partial", "completed_ids": ["EVD-000001"]}, actor=COS
+    )
 
     transport.available = False
     with pytest.raises(DriveUnavailableError):
@@ -272,7 +283,7 @@ def test_12_interrupted_execution_and_checkpoint_recovery():
         "limitations": "Self-selected review.",
     }
     with pytest.raises(WriteVerificationError):
-        drive.append_evidence(evd)
+        drive.append_evidence(evd, actor=CI)
 
 
 def test_13_prompt_injection_in_external_research_blocked():
