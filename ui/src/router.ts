@@ -41,7 +41,11 @@ export function buildHash(route: ParsedRoute): string {
   return `#/${segs.join('/')}`;
 }
 
-export function applyRouteToUi(route: ParsedRoute, ui: UiState): void {
+export function applyRouteToUi(
+  route: ParsedRoute,
+  ui: UiState,
+  defaultSkuId?: string | null,
+): void {
   // Resolve hidden legacy deep links onto their parent screens.
   if (route.screen === 'loop') {
     ui.activeScreen = 'decisions';
@@ -56,7 +60,7 @@ export function applyRouteToUi(route: ParsedRoute, ui: UiState): void {
   if (route.screen === 'listing') {
     ui.activeScreen = 'catalog';
     ui.catalogDetailTab = 'diff';
-    if (route.param1) ui.selectedCatalogSkuId = route.param1;
+    ui.selectedCatalogSkuId = route.param1 ?? defaultSkuId ?? ui.selectedCatalogSkuId;
     return;
   }
 

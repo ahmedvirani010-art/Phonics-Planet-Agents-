@@ -89,6 +89,8 @@ const LEGACY_UI_KEYS = new Set<string>([
   'skuTelemetry',
   'experiments',
   'loopCycles',
+  'loopStage',
+  'skuTriageFilter',
 ]);
 
 export function validateImportedState(raw: unknown): ValidationResult | ValidationError {

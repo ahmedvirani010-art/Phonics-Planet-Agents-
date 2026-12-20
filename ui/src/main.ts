@@ -412,7 +412,8 @@ function handleAction(action: string, target: HTMLElement): void {
   switch (action) {
     case 'goto-screen': {
       const route = parseHash(`#/${value}`);
-      store.updateUi((ui) => applyRouteToUi(route, ui));
+      const flagshipId = store.getData().catalogProducts[0]?.id ?? null;
+      store.updateUi((ui) => applyRouteToUi(route, ui, flagshipId));
       return;
     }
     case 'set-touchpoint':
@@ -875,6 +876,18 @@ function bindGlobalListeners(): void {
     }
   });
 
+  // Keyboard activation for interactive non-button tiles (e.g. KpiTile)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const target = e.target as HTMLElement | null;
+    if (!target || target.tagName === 'BUTTON' || target.tagName === 'A') return;
+    const actionEl = target.closest<HTMLElement>('[role="button"][data-action]');
+    if (actionEl && actionEl.dataset.action) {
+      e.preventDefault();
+      handleAction(actionEl.dataset.action, actionEl);
+    }
+  });
+
   document.getElementById('mobileOverlay')?.addEventListener('click', closeMobileDrawer);
 
   // Delegated text/range inputs inside #appContent
@@ -935,14 +948,16 @@ function bindGlobalListeners(): void {
   window.addEventListener('hashchange', () => {
     if (window.location.hash === lastSyncedHash) return;
     const route = parseHash(window.location.hash);
-    store.updateUi((ui) => applyRouteToUi(route, ui));
+    const flagshipId = store.getData().catalogProducts[0]?.id ?? null;
+    store.updateUi((ui) => applyRouteToUi(route, ui, flagshipId));
   });
 }
 
 function bootstrap(): void {
   if (window.location.hash) {
     const route = parseHash(window.location.hash);
-    store.updateUi((ui) => applyRouteToUi(route, ui));
+    const flagshipId = store.getData().catalogProducts[0]?.id ?? null;
+    store.updateUi((ui) => applyRouteToUi(route, ui, flagshipId));
   }
   store.subscribe(render);
   bindGlobalListeners();

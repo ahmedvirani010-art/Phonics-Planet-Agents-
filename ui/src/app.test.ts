@@ -72,6 +72,12 @@ describe('router', () => {
     expect(ui.activeScreen).toBe('catalog');
     expect(ui.catalogDetailTab).toBe('diff');
     expect(ui.selectedCatalogSkuId).toBe('SKU-DEMO-001');
+
+    const ui2 = createInitialUiState();
+    applyRouteToUi(parseHash('#/listing'), ui2, 'SKU-DEMO-001');
+    expect(ui2.activeScreen).toBe('catalog');
+    expect(ui2.catalogDetailTab).toBe('diff');
+    expect(ui2.selectedCatalogSkuId).toBe('SKU-DEMO-001');
   });
 });
 
@@ -83,6 +89,22 @@ describe('persistence', () => {
     if (parsed.ok) {
       expect(parsed.state.agents.length).toBe(SYNTHETIC_STATE.agents.length);
       expect(parsed.state.meta.synthetic).toBe(true);
+    }
+  });
+
+  it('accepts legacy v13 snapshots including loopStage and skuTriageFilter', () => {
+    const legacy = {
+      activeScreen: 'workforce',
+      loopStage: 'measure',
+      skuTriageFilter: 'ALL',
+      monthlyRevenue: 310,
+      agents: SYNTHETIC_STATE.agents,
+    };
+    const parsed = parseImportedJson(JSON.stringify(legacy));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.state.monthlyRevenue).toBe(310);
+      expect(parsed.state.meta.synthetic).toBe(false);
     }
   });
 

@@ -180,6 +180,7 @@ function renderCatalogDetail(p: CatalogProduct, data: OsState, ui: UiState): Saf
             'set-catalog-detail-tab',
             'dark',
           )}
+          <button type="button" data-action="goto-screen" data-value="memory" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold pill-green hover:opacity-90">✓ Compliance Passed →</button>
         </div>
       </div>
 
@@ -194,11 +195,20 @@ function renderCatalogDetail(p: CatalogProduct, data: OsState, ui: UiState): Saf
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div class="p-3.5 rounded-xl border border-crimson-border bg-crimson-bg/40 space-y-2">
-                    <div class="text-[10px] font-bold uppercase text-crimson-ink">Current Thumbnail</div>
+                    <div class="text-[10px] font-bold uppercase text-crimson-ink">Current Thumbnail / Mockup</div>
+                    <div class="h-24 rounded-lg bg-surface border border-dashed border-crimson-border flex flex-col items-center justify-center p-2 text-center">
+                      <div class="text-[10px] font-bold text-crimson-ink line-through">Clipped 4:3 Mobile Edge</div>
+                      <div class="text-[10px] text-ink-2 mt-1">No interior preview shown</div>
+                    </div>
                     <p class="text-[11px] text-crimson-ink leading-relaxed">${p.visualBefore}</p>
                   </div>
                   <div class="p-3.5 rounded-xl border border-sage-border bg-sage-bg/50 space-y-2">
                     <div class="text-[10px] font-bold uppercase text-sage">Proposed Refactored Mockup</div>
+                    <div class="h-24 rounded-lg bg-surface border border-sage/40 flex flex-col items-center justify-center p-2 text-center shadow-sm">
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-terra text-white">US LETTER + A4</span>
+                      <div class="text-[11px] font-bold text-ink mt-1">${p.title.slice(0, 26)}</div>
+                      <div class="text-[9px] text-sage font-semibold mt-0.5">✓ Real Interior Spread + 15s Video</div>
+                    </div>
                     <p class="text-[11px] text-ink leading-relaxed">${p.visualAfter}</p>
                   </div>
                 </div>
