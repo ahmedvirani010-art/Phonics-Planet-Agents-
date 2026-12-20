@@ -135,3 +135,15 @@ def test_wiki_page_enforces_provenance_and_derived_summary_marker():
         svc.validate_record(unmarked_summary, "wiki-page")
     assert exc_info.value.field_path == "$.derived_summary.is_derived"
 
+    missing_method = make_valid_records()["wiki-page"]
+    missing_method["facts"][0]["kind"] = "hypothesis"
+    with pytest.raises(SchemaValidationError) as exc_info:
+        svc.validate_record(missing_method, "wiki-page")
+    assert "derivation_methodology" in str(exc_info.value)
+
+    missing_source_type = make_valid_records()["wiki-page"]
+    del missing_source_type["sources"][0]["source_type"]
+    with pytest.raises(SchemaValidationError) as exc_info:
+        svc.validate_record(missing_source_type, "wiki-page")
+    assert "source_type" in str(exc_info.value)
+

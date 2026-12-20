@@ -113,11 +113,34 @@ class MemoryService:
     def get_record(self, layer: str, record_id: str) -> dict[str, Any]:
         return self.transport.read_json(DrivePathBuilder.record_path(layer, record_id))
 
+    @staticmethod
+    def _format_compiled_knowledge(page: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "id": page["id"],
+            "title": page["title"],
+            "page_type": page.get("page_type"),
+            "category": page.get("category"),
+            "status": page.get("status"),
+            "is_derived_layer": True,
+            "temporal": page.get("temporal"),
+            "sources": page.get("sources", []),
+            "facts": page.get("facts", []),
+            "derived_summary": page.get("derived_summary"),
+            "relationships": page.get("relationships", []),
+            "backlinks": page.get("backlinks", []),
+            "review_flags": page.get("review_flags", []),
+            "authority_notice": (
+                "Derived compiled knowledge; authoritative Drive sources always take precedence."
+            ),
+        }
+
     def get_context(
         self,
         agent_id: str,
         initiative_id: str | None = None,
         knowledge_ids: list[str] | None = None,
+        *,
+        include_compiled_wiki: bool = False,
     ) -> dict[str, Any]:
         """Retrieve a minimal task-specific context package (never full-Drive dumps)."""
         master_index = self.get_master_index()
@@ -127,6 +150,9 @@ class MemoryService:
             "initiative": None,
             "knowledge": [],
         }
+        if include_compiled_wiki:
+            context["compiled_wiki"] = []
+
         if initiative_id:
             init_path = DrivePathBuilder.initiative_path(initiative_id)
             if self.transport.exists(init_path):
@@ -135,10 +161,24 @@ class MemoryService:
         if knowledge_ids:
             kb_paths = self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX)
             for kid in knowledge_ids:
-                target_suffix = f"/{DrivePathBuilder.normalize(kid)}.json"
+                norm_kid = DrivePathBuilder.normalize(kid)
+                target_suffix = f"/{norm_kid}.json"
                 for path in kb_paths:
                     if path.endswith(target_suffix):
-                        context["knowledge"].append(self.transport.read_json(path))
+                        rec = self.transport.read_json(path)
+                        if norm_kid.startswith("WIKI-"):
+                            context.setdefault("compiled_wiki", []).append(
+                                self._format_compiled_knowledge(rec)
+                            )
+                        else:
+                            context["knowledge"].append(rec)
+        elif include_compiled_wiki:
+            wiki_prefix = f"{COMPILED_WIKI_LAYER}/"
+            for path in self.transport.list_paths(wiki_prefix):
+                if path.endswith(".json"):
+                    rec = self.transport.read_json(path)
+                    if rec.get("status") not in {"superseded", "archived"}:
+                        context["compiled_wiki"].append(self._format_compiled_knowledge(rec))
         return context
 
     def get_pending_approvals(self) -> list[dict[str, Any]]:

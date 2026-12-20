@@ -4,85 +4,63 @@
 | :--- | :--- |
 | **Issue** | [#16 — MEM-02 — Build compiled knowledge wiki from authoritative Drive memory](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/16) |
 | **Workstream** | Knowledge compilation (Phase 1 — Knowledge layer) |
-| **Schema** | [`schemas/wiki-page.schema.json`](../../schemas/wiki-page.schema.json) (`Draft 2020-12`) |
-| **Service** | [`services/wiki_service.py`](../../services/wiki_service.py) |
+| **Base Knowledge Schema** | [`schemas/knowledge.schema.json`](../../schemas/knowledge.schema.json) (`Draft 2020-12`, shared `$defs`) |
+| **Compiled Page Schema** | [`schemas/wiki-page.schema.json`](../../schemas/wiki-page.schema.json) (composes `knowledge.schema.json` `$defs`) |
+| **Services** | [`services/wiki_service.py`](../../services/wiki_service.py), [`services/memory_service.py`](../../services/memory_service.py) |
 | **Authoritative Storage (Business Data)** | Google Drive: `Phonics Planet OS/02 - Shared Business Knowledge/Compiled Wiki/` |
 | **Repository Scope** | Technical schemas, templates, compilation service, and synthetic tests **only** |
 
-## 1. Purpose & Non-Destructive Principle
+## 1. Unified Knowledge Layer (No Competing System)
 
-The Compiled Knowledge Wiki provides concise, navigable, reusable knowledge pages compiled from authoritative Google Drive records (`01`, `02`, `03`, `05`, `08`, `09`) without replacing or silently modifying source records.
+Rather than creating a parallel knowledge base alongside `KB-*` records, `MEM-02` **extends** [`schemas/knowledge.schema.json`](../../schemas/knowledge.schema.json) backward-compatibly with shared Draft 2020-12 `$defs` (`knowledge_category`, `confidence_level`, `assertion_type`, `source_provenance`, `relationship_edge`, `temporal_controls`) and enforces the existing [`knowledge-promotion`](../../skills/shared/knowledge-promotion/SKILL.md) governance model:
 
-- **Read-only source access:** Compilation reads source records only. Wiki creation, incremental updates, staleness flagging, and conflict flagging **never** mutate authoritative source documents.
-- **Source always wins:** When a wiki page conflicts with an authoritative source record, the authoritative source wins and the wiki page is flagged `stale` or `conflicted` for review.
+- **Authorized publication only:** Only `agent-chief-of-staff` and `owner` may publish, update, revalidate, or supersede active compiled wiki pages. Specialist agents attempting direct publication receive `PermissionDeniedError` and must stage proposals via `WikiService.propose_wiki_update()` into `11 - Staging and Review/` (`CHG-*`).
+- **Read-only source access:** Compilation, revalidation, staleness flagging, and conflict escalation **never** mutate authoritative source documents.
+- **Source always wins:** Authoritative Drive records always outrank compiled wiki summaries.
 - **No circular authority:** A wiki page **cannot** cite another file under `02 - Shared Business Knowledge/Compiled Wiki/` as an authoritative source.
 
-## 2. Naming, ID & Storage Conventions
+## 2. Five-Stage Compilation Pipeline
+
+```mermaid
+flowchart LR
+  S1["1. Extract (read-only Drive source snapshot + hash + extraction_date)"] --> S2["2. Classify (source_fact, derived_conclusion, hypothesis, recommendation)"]
+  S2 --> S3["3. Synthesize (derived_summary + relationships + backlinks + temporal)"]
+  S3 --> S4["4. Validate (knowledge/wiki schema + provenance + no circular refs)"]
+  S4 --> S5["5. Publish (CoS/owner auth + checkpoint + verify_write) OR Stage CHG-*"]
+```
+
+## 3. Naming, ID & Storage Conventions
 
 | Convention | Pattern / Rule | Example |
 | :--- | :--- | :--- |
-| **Page ID** | `^WIKI-[0-9]{6}$` (6-digit zero-padded, registered in `Central-ID-Register.json`) | `WIKI-000001` |
+| **Page ID** | `^WIKI-[0-9]{6}$` (registered in `Central-ID-Register.json`) | `WIKI-000001` |
 | **Slug** | Lowercase kebab-case (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) | `concept-cvc-successive-blending` |
-| **Topic Key** | `<page_type>:<canonical-subject>` used for duplicate and conflict detection | `concept:cvc-successive-blending` |
+| **Topic Key** | `<page_type>:<canonical-subject>` for duplicate/conflict detection | `concept:cvc-successive-blending` |
 | **Drive JSON Path** | `02 - Shared Business Knowledge/Compiled Wiki/<WIKI-ID>.json` | `02 - Shared Business Knowledge/Compiled Wiki/WIKI-000001.json` |
 | **Rendered View** | Deterministic Markdown via `WikiService.render_markdown(page)` | Optional Drive sidecar `<WIKI-ID>.md` |
 
-## 3. Page Taxonomy & Templates
+## 4. Page Taxonomy & 4-Way Assertion Classification
 
-All six page types share the required [`wiki-page.schema.json`](../../schemas/wiki-page.schema.json) contract and separate **Source Facts** (`kind: "source_fact"`) from **Derived Summaries** (`kind: "derived_summary"`, `is_derived: true`).
+All 6 page types (`entity`, `concept`, `initiative`, `decision`, `process`, `lesson`) share the unified `knowledge.schema.json` category enum and classify every assertion explicitly:
 
-| Page Type (`page_type`) | Purpose | Typical Authoritative Sources | Required Content Focus |
-| :--- | :--- | :--- | :--- |
-| `entity` | Canonical profile of a product, persona, channel, competitor, or agent | `PROD-*`, `OPP-*`, `KB-*`, `EVD-*` | Identity, scope, active constraints, linked records |
-| `concept` | Phonics / Science of Reading principle, instructional pattern, or domain rule | `KB-*`, `QA-*`, `EVD-*` | Verified definition, scope/grade band, limitations |
-| `initiative` | Concise current-state brief of an active or historical `INIT-*` | `INIT-*`, `TASK-*`, `HOF-*`, `DEC-*` | Objective, status, dependencies, open gaps |
-| `decision` | Compiled view of an owner-approved or delegated `DEC-*` and its rationale | `DEC-*`, `APR-*`, `EVD-*` | Decision statement, alternatives, reversal condition |
-| `process` | Reusable operational SOP, QA gate, or workflow summary | `KB-*`, `QA-*`, `DEC-*` | Entry criteria, steps, guardrails, exit test |
-| `lesson` | Validated learning from experiments, reviews, or post-mortems | `EVD-*`, `QA-*`, `KB-*` | Observation, replication status, confidence, caveats |
-
-### Standard Page Template (Rendered Markdown)
-
-```markdown
-# <Title> (`WIKI-NNNNNN`)
-
-- **Type:** `<page_type>` | **Slug:** `<slug>` | **Topic Key:** `<topic_key>`
-- **Status:** `<status>` | **Version:** `v<record_version>`
-- **Last Verified:** `<last_verified_at>` | **Next Review:** `<next_review_date>`
-- **Scope:** domains=`[...]`, agents=`[...]`
-
-## Review Flags
-<!-- Shown when stale or conflicted -->
-
-## Source Facts (Authoritative — Cited)
-- `[FACT-001]` (<confidence_level>) <statement> — **Sources:** `KB-000001`, `EVD-000002`
-
-## Derived Summary (Non-Authoritative)
-> **Notice:** Derived summary compiled from cited source facts. Always verify against authoritative Drive sources before acting.
-
-<summary>
-
-*Derived from:* `FACT-001`
-*Limitations:* <limitations>
-
-## Authoritative Source Provenance
-| Source ID | Layer | Drive Path | Version | Updated At | SHA-256 (prefix) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-```
-
-## 4. Provenance & Fact-vs-Summary Rules
-
-1. **Every compiled fact must be traced:** Each entry in `facts[]` requires `kind: "source_fact"` and a non-empty `source_refs[]` array whose IDs exist in `sources[]`.
-2. **Source snapshot integrity:** Each entry in `sources[]` records `source_id`, `source_layer`, `drive_path`, `source_record_version`, `source_updated_at`, and `content_sha256`.
-3. **Explicitly marked derived summaries:** `derived_summary` requires `kind: "derived_summary"`, `is_derived: true`, and `derived_from_fact_ids[]` pointing strictly to declared `facts[].fact_id` entries.
-
-## 5. Lifecycle, Staleness & Conflict Detection
-
-| Status | Trigger | Required Action |
+| Assertion Type (`kind`) | Meaning | `derivation_methodology` Required? |
 | :--- | :--- | :--- |
-| `active` | All cited sources match version/hash and are current | Normal retrieval allowed |
-| `stale` | Cited source is missing, version bumped, content hash changed, source status is `superseded`/`archived`/`expired`/`rejected`, or `next_review_date` has passed | Re-compile from authoritative sources (`WikiService.update_page`) |
-| `conflicted` | A cited source is `disputed`, or multiple active wiki pages share the same `topic_key` with divergent facts/sources | Flag for `agent-chief-of-staff` review before relying on page |
-| `review_due` | Scheduled review requested without source drift | Verify and bump `last_verified_at` / `next_review_date` |
-| `superseded` / `archived` | Replaced by a newer page or retired | Retain for provenance; exclude from default current retrieval |
+| `source_fact` | Direct factual claim traced to cited authoritative source record(s) | Optional |
+| `derived_conclusion` | Synthesis derived across one or more cited source facts | **Required** |
+| `hypothesis` | Unverified testable proposition awaiting replication/evidence | **Required** |
+| `recommendation` | Actionable proposal grounded in cited facts/evidence | **Required** |
 
-Incremental updates are **idempotent**: if source snapshots, facts, and derived summary are unchanged, `WikiService.update_page()` returns `changed=False` without incrementing `record_version`.
+## 5. Structured Provenance, Relationships & Temporal Controls
+
+- **Structured provenance (`sources[]`):** Every entry records `source_id`, `source_type`, `source_layer`, `drive_path`, `source_record_version`, `source_updated_at`, `extraction_date`, and `content_sha256` (optional `drive_file_id`).
+- **Relationships & backlinks:** `relationships[]` stores typed edges (`related_concept`, `related_product`, `related_initiative`, `supports`, `addresses`, `depends_on`, `supersedes`, `derived_from`, `contradicts`); `backlinks[]` records referencing IDs; `WikiService.get_backlinks(record_id)` resolves inbound links across active pages.
+- **Temporal validity (`temporal`):** Tracks `valid_from`, `valid_until`, `reviewed_at`, and `superseded_by`. `WikiService.supersede_page()` retires the prior page non-destructively while preserving full history.
+
+## 6. Revalidation, Conflict Resolution & Agent Retrieval
+
+- **Staleness & Revalidation:** `check_staleness()` / `flag_if_stale()` detects `source_missing`, `source_version_drift`, `source_hash_drift`, `source_inactive`, and `review_overdue`. `revalidate_page()` refreshes `reviewed_at`, `last_verified_at`, and `next_review_date` only when sources remain unchanged and conflict-free.
+- **Conflict Resolution Workflow:**
+  1. `detect_conflicts()` / `flag_conflicts()` marks `status = "conflicted"` and merges structured `review_flags`.
+  2. `compare_conflicting_evidence(wiki_id)` produces a structured comparison across conflicting sources and divergent pages sharing the same `topic_key`.
+  3. `escalate_conflict(wiki_id, ...)` stages a `CHG-*` proposal in `11 - Staging and Review/` for Chief of Staff or Owner resolution without overwriting source records.
+- **Unified Agent Retrieval:** Agents retrieve compiled knowledge through existing [`MemoryService.get_context()`](../../services/memory_service.py) (pass `WIKI-*` IDs in `knowledge_ids` or `include_compiled_wiki=True`), receiving a standardized envelope containing `{id, title, page_type, category, status, is_derived_layer, temporal, sources, facts, derived_summary, relationships, backlinks, review_flags, authority_notice}`.

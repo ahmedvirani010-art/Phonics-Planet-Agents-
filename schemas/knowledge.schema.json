@@ -2,6 +2,126 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://phonicsplanet.local/schemas/knowledge.schema.json",
   "title": "Shared Business Knowledge Record",
+  "$defs": {
+    "knowledge_category": {
+      "type": "string",
+      "enum": [
+        "customer_intelligence",
+        "product_intelligence",
+        "competitor_intelligence",
+        "educational_knowledge",
+        "commercial_intelligence",
+        "seo_intelligence",
+        "aeo_intelligence",
+        "marketing_intelligence"
+      ]
+    },
+    "confidence_level": {
+      "type": "string",
+      "enum": ["low", "medium", "high"]
+    },
+    "assertion_type": {
+      "type": "string",
+      "enum": [
+        "source_fact",
+        "derived_conclusion",
+        "hypothesis",
+        "recommendation"
+      ]
+    },
+    "source_provenance": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "source_type",
+        "source_layer",
+        "drive_path",
+        "source_record_version",
+        "source_updated_at",
+        "extraction_date",
+        "content_sha256"
+      ],
+      "properties": {
+        "source_id": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" },
+        "source_type": { "type": "string", "minLength": 1 },
+        "source_layer": { "type": "string", "minLength": 1 },
+        "drive_path": { "type": "string", "minLength": 1 },
+        "source_record_version": { "type": "integer", "minimum": 1 },
+        "source_updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        "extraction_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
+        "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "drive_file_id": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "relationship_edge": {
+      "type": "object",
+      "required": ["relation_type", "target_id", "target_type"],
+      "properties": {
+        "relation_type": {
+          "type": "string",
+          "enum": [
+            "related_concept",
+            "related_product",
+            "related_initiative",
+            "supports",
+            "addresses",
+            "depends_on",
+            "supersedes",
+            "derived_from",
+            "contradicts"
+          ]
+        },
+        "target_id": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" },
+        "target_type": {
+          "type": "string",
+          "enum": [
+            "entity",
+            "concept",
+            "initiative",
+            "decision",
+            "process",
+            "lesson",
+            "product",
+            "evidence",
+            "knowledge"
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["outbound", "inbound"],
+          "default": "outbound"
+        }
+      },
+      "additionalProperties": false
+    },
+    "temporal_controls": {
+      "type": "object",
+      "required": ["valid_from"],
+      "properties": {
+        "valid_from": { "$ref": "_base.schema.json#/$defs/iso_date" },
+        "valid_until": {
+          "anyOf": [
+            { "$ref": "_base.schema.json#/$defs/iso_date" },
+            { "type": "null" }
+          ]
+        },
+        "reviewed_at": {
+          "anyOf": [
+            { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+            { "type": "null" }
+          ]
+        },
+        "superseded_by": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
   "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
   "required": [
     "category",
@@ -16,23 +136,26 @@
       "type": "string",
       "enum": ["active", "review_due", "disputed", "superseded", "archived"]
     },
-    "category": {
-      "type": "string",
-      "enum": [
-        "customer_intelligence",
-        "product_intelligence",
-        "competitor_intelligence",
-        "educational_knowledge",
-        "commercial_intelligence",
-        "seo_intelligence",
-        "aeo_intelligence",
-        "marketing_intelligence"
-      ]
-    },
+    "category": { "$ref": "#/$defs/knowledge_category" },
     "statement": { "type": "string", "minLength": 1 },
-    "confidence_level": { "type": "string", "enum": ["low", "medium", "high"] },
+    "confidence_level": { "$ref": "#/$defs/confidence_level" },
     "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
     "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
-    "limitations": { "type": "string" }
+    "limitations": { "type": "string" },
+    "assertion_type": { "$ref": "#/$defs/assertion_type" },
+    "derivation_methodology": { "type": "string" },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source_provenance" }
+    },
+    "relationships": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/relationship_edge" }
+    },
+    "backlinks": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" }
+    },
+    "temporal": { "$ref": "#/$defs/temporal_controls" }
   }
 }

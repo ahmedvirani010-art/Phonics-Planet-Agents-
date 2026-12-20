@@ -7,11 +7,18 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from core.exceptions import PermissionDeniedError
 from integrations.google_drive.transport import InMemoryTestDriveTransport
-from services.memory_service import COMPILED_WIKI_LAYER, MemoryService
+from services.memory_service import (
+    COMPILED_WIKI_LAYER,
+    MASTER_INDEX_PATH,
+    STAGING_LAYER,
+    MemoryService,
+)
 from services.wiki_service import (
     CompiledFactInput,
     DerivedSummaryInput,
+    RelationshipEdgeInput,
     WikiService,
 )
 from tests.fixtures.records import NOW, make_valid_records
@@ -362,4 +369,155 @@ def test_topic_key_must_match_page_type_prefix():
             next_review_date="2027-06-01",
             now=NOW,
         )
+
+
+def test_publication_auth_and_specialist_staging():
+    transport, _, wiki = _setup_services()
+    with pytest.raises(PermissionDeniedError, match="not authorized to publish"):
+        wiki.compile_page(
+            wiki_id="WIKI-000070",
+            title="Unauthorized publish",
+            page_type="concept",
+            slug="unauthorized-publish",
+            topic_key="concept:auth-test",
+            applicable_scope={"domains": ["customer_intelligence"], "agents": ["agent-chief-of-staff"]},
+            source_paths=[KB_PATH],
+            facts=[CompiledFactInput("FACT-001", "Fact.", ("KB-000001",))],
+            derived_summary=DerivedSummaryInput("Summary.", ("FACT-001",)),
+            next_review_date="2027-06-01",
+            author_id="agent-customer-intelligence",
+            now=NOW,
+        )
+
+    staged = wiki.propose_wiki_update(
+        proposal_id="CHG-000101",
+        target_wiki_id="WIKI-000070",
+        proposing_agent="agent-customer-intelligence",
+        reason="Propose compiled concept page from verified evidence.",
+        existing_information="None",
+        proposed_replacement="Draft concept page content",
+        now=NOW,
+    )
+    assert staged.verified is True
+    assert staged.path == f"{STAGING_LAYER}/CHG-000101.json"
+    assert transport.exists(staged.path)
+
+
+def test_four_way_assertions_relationships_backlinks_and_supersede():
+    _, _, wiki = _setup_services()
+    with pytest.raises(ValueError, match="requires derivation_methodology"):
+        CompiledFactInput(
+            "FACT-002",
+            "Hypothesis missing methodology.",
+            ("KB-000001",),
+            kind="hypothesis",
+        ).to_dict()
+
+    wiki.compile_page(
+        wiki_id="WIKI-000080",
+        title="Blending Assertions v1",
+        page_type="concept",
+        slug="blending-assertions-v1",
+        topic_key="concept:blending-assertions",
+        applicable_scope={"domains": ["educational_knowledge"], "agents": ["agent-chief-of-staff"]},
+        source_paths=[KB_PATH, EVD_PATH],
+        facts=[
+            CompiledFactInput("FACT-001", "Observed fact.", ("KB-000001",), kind="source_fact"),
+            CompiledFactInput(
+                "FACT-002",
+                "Explicit blending aids decoding.",
+                ("KB-000001", "EVD-000001"),
+                kind="derived_conclusion",
+                derivation_methodology="Cross-referenced KB and EVD statements.",
+            ),
+            CompiledFactInput(
+                "FACT-003",
+                "Visual arrows may reduce cognitive load.",
+                ("EVD-000001",),
+                kind="hypothesis",
+                derivation_methodology="Single-source exploratory hypothesis.",
+            ),
+            CompiledFactInput(
+                "FACT-004",
+                "Include blending cues in pilot deck.",
+                ("KB-000001", "EVD-000001"),
+                kind="recommendation",
+                derivation_methodology="Derived from pilot objective alignment.",
+            ),
+        ],
+        derived_summary=DerivedSummaryInput(
+            "All 4 assertion types represented cleanly.",
+            ("FACT-001", "FACT-002", "FACT-003", "FACT-004"),
+        ),
+        relationships=[
+            RelationshipEdgeInput("related_initiative", "INIT-000001", "initiative"),
+            RelationshipEdgeInput("related_product", "PROD-000001", "product"),
+        ],
+        backlinks=["TASK-000001"],
+        next_review_date="2027-06-01",
+        now=NOW,
+    )
+
+    assert wiki.get_backlinks("INIT-000001") == ["WIKI-000080"]
+    assert wiki.get_backlinks("PROD-000001") == ["WIKI-000080"]
+    assert wiki.get_backlinks("TASK-000001") == ["WIKI-000080"]
+
+    superseded = wiki.supersede_page("WIKI-000080", "WIKI-000081", now=NOW + timedelta(days=5))
+    assert superseded.verified is True
+    old_page = wiki.get_page("WIKI-000080")
+    assert old_page["status"] == "superseded"
+    assert old_page["temporal"]["superseded_by"] == "WIKI-000081"
+    assert old_page["temporal"]["valid_until"] is not None
+    assert wiki.get_backlinks("INIT-000001") == []
+
+
+def test_revalidation_conflict_escalation_and_get_context_retrieval():
+    transport, memory, wiki = _setup_services()
+    transport.write_json(MASTER_INDEX_PATH, {"schema_version": "1.0.0"})
+
+    wiki.compile_page(
+        wiki_id="WIKI-000090",
+        title="Retrieval & Escalation",
+        page_type="concept",
+        slug="retrieval-and-escalation",
+        topic_key="concept:retrieval-escalation",
+        applicable_scope={"domains": ["customer_intelligence"], "agents": ["agent-chief-of-staff"]},
+        source_paths=[KB_PATH],
+        facts=[CompiledFactInput("FACT-001", "Fact A.", ("KB-000001",))],
+        derived_summary=DerivedSummaryInput("Summary A.", ("FACT-001",)),
+        next_review_date="2027-06-01",
+        now=NOW,
+    )
+
+    # Clean revalidation succeeds
+    reval = wiki.revalidate_page("WIKI-000090", next_review_date="2027-09-01", now=NOW)
+    assert reval["revalidated"] is True
+    assert wiki.get_page("WIKI-000090")["next_review_date"] == "2027-09-01"
+
+    # Retrieve via existing MemoryService.get_context()
+    ctx = memory.get_context(
+        "agent-product-innovation",
+        knowledge_ids=["KB-000001", "WIKI-000090"],
+    )
+    assert len(ctx["knowledge"]) == 1
+    assert len(ctx["compiled_wiki"]) == 1
+    assert ctx["compiled_wiki"][0]["is_derived_layer"] is True
+    assert "authority_notice" in ctx["compiled_wiki"][0]
+
+    ctx_all = memory.get_context("agent-product-innovation", include_compiled_wiki=True)
+    assert any(p["id"] == "WIKI-000090" for p in ctx_all["compiled_wiki"])
+
+    # Disputed source blocks revalidation and enables conflict escalation CHG-*
+    kb = transport.read_json(KB_PATH)
+    kb["validation_status"] = "disputed"
+    transport.write_json(KB_PATH, kb)
+
+    blocked = wiki.revalidate_page("WIKI-000090", next_review_date="2027-12-01", now=NOW)
+    assert blocked["revalidated"] is False
+    assert wiki.get_page("WIKI-000090")["status"] == "conflicted"
+
+    escalated = wiki.escalate_conflict("WIKI-000090", proposal_id="CHG-000102", now=NOW)
+    assert escalated.verified is True
+    assert escalated.path == f"{STAGING_LAYER}/CHG-000102.json"
+
 

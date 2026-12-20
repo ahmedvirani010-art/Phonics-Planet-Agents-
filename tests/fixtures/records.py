@@ -127,6 +127,8 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
             **base_envelope("WIKI-000001", "active", "agent-chief-of-staff"),
             "related_records": ["KB-000001"],
             "evidence_refs": ["KB-000001"],
+            "category": "educational_knowledge",
+            "validation_status": "validated",
             "page_type": "concept",
             "slug": "concept-cvc-blending",
             "topic_key": "concept:cvc-blending",
@@ -137,13 +139,21 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
             },
             "last_verified_at": NOW_ISO,
             "next_review_date": "2027-06-01",
+            "temporal": {
+                "valid_from": "2026-12-13",
+                "valid_until": None,
+                "reviewed_at": NOW_ISO,
+                "superseded_by": None,
+            },
             "sources": [
                 {
                     "source_id": "KB-000001",
+                    "source_type": "shared_knowledge",
                     "source_layer": "02 - Shared Business Knowledge",
                     "drive_path": "02 - Shared Business Knowledge/KB-000001.json",
                     "source_record_version": 1,
                     "source_updated_at": NOW_ISO,
+                    "extraction_date": "2026-12-13",
                     "content_sha256": "a" * 64,
                 }
             ],
@@ -163,6 +173,15 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
                 "derived_from_fact_ids": ["FACT-001"],
                 "limitations": "Derived from synthetic fixture data.",
             },
+            "relationships": [
+                {
+                    "relation_type": "related_initiative",
+                    "target_id": "INIT-000001",
+                    "target_type": "initiative",
+                    "direction": "outbound",
+                }
+            ],
+            "backlinks": ["INIT-000001"],
             "review_flags": [],
         },
     }

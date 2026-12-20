@@ -10,9 +10,11 @@ from services.validation_service import (
     validate_record,
 )
 from services.wiki_service import (
+    AUTHORIZED_PUBLISHERS,
     CompiledFactInput,
     ConflictReport,
     DerivedSummaryInput,
+    RelationshipEdgeInput,
     ReviewFlag,
     StalenessReport,
     WikiCompileResult,
@@ -20,10 +22,12 @@ from services.wiki_service import (
 )
 
 __all__ = [
+    "AUTHORIZED_PUBLISHERS",
     "INITIATIVE_TRANSITIONS",
     "CompiledFactInput",
     "ConflictReport",
     "DerivedSummaryInput",
+    "RelationshipEdgeInput",
     "ReviewFlag",
     "StalenessReport",
     "ValidationIssue",

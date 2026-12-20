@@ -1,18 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://phonicsplanet.local/schemas/wiki-page.schema.json",
-  "title": "Compiled Knowledge Wiki Page",
+  "title": "Compiled Knowledge Wiki Page (extends knowledge.schema.json $defs)",
   "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
   "required": [
+    "category",
+    "validation_status",
     "page_type",
     "slug",
     "topic_key",
     "applicable_scope",
     "last_verified_at",
     "next_review_date",
+    "temporal",
     "sources",
     "facts",
     "derived_summary",
+    "relationships",
+    "backlinks",
     "review_flags"
   ],
   "properties": {
@@ -21,6 +26,8 @@
       "type": "string",
       "enum": ["active", "stale", "conflicted", "review_due", "superseded", "archived"]
     },
+    "category": { "$ref": "knowledge.schema.json#/$defs/knowledge_category" },
+    "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
     "page_type": {
       "type": "string",
       "enum": ["entity", "concept", "initiative", "decision", "process", "lesson"]
@@ -62,30 +69,11 @@
     },
     "last_verified_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
     "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
+    "temporal": { "$ref": "knowledge.schema.json#/$defs/temporal_controls" },
     "sources": {
       "type": "array",
       "minItems": 1,
-      "items": {
-        "type": "object",
-        "required": [
-          "source_id",
-          "source_layer",
-          "drive_path",
-          "source_record_version",
-          "source_updated_at",
-          "content_sha256"
-        ],
-        "properties": {
-          "source_id": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" },
-          "source_layer": { "type": "string", "minLength": 1 },
-          "drive_path": { "type": "string", "minLength": 1 },
-          "source_record_version": { "type": "integer", "minimum": 1 },
-          "source_updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
-          "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-          "drive_file_id": { "type": "string", "minLength": 1 }
-        },
-        "additionalProperties": false
-      }
+      "items": { "$ref": "knowledge.schema.json#/$defs/source_provenance" }
     },
     "facts": {
       "type": "array",
@@ -101,15 +89,28 @@
         ],
         "properties": {
           "fact_id": { "type": "string", "pattern": "^FACT-[0-9]{3,}$" },
-          "kind": { "const": "source_fact" },
+          "kind": { "$ref": "knowledge.schema.json#/$defs/assertion_type" },
           "statement": { "type": "string", "minLength": 1 },
           "source_refs": {
             "type": "array",
             "minItems": 1,
             "items": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" }
           },
-          "confidence_level": { "type": "string", "enum": ["low", "medium", "high"] }
+          "confidence_level": { "$ref": "knowledge.schema.json#/$defs/confidence_level" },
+          "derivation_methodology": { "type": "string", "minLength": 1 }
         },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": ["derived_conclusion", "hypothesis", "recommendation"]
+                }
+              }
+            },
+            "then": { "required": ["derivation_methodology"] }
+          }
+        ],
         "additionalProperties": false
       }
     },
@@ -117,7 +118,7 @@
       "type": "object",
       "required": ["kind", "is_derived", "summary", "derived_from_fact_ids"],
       "properties": {
-        "kind": { "const": "derived_summary" },
+        "kind": { "enum": ["derived_summary", "derived_conclusion"] },
         "is_derived": { "const": true },
         "summary": { "type": "string", "minLength": 1 },
         "derived_from_fact_ids": {
@@ -125,9 +126,18 @@
           "minItems": 1,
           "items": { "type": "string", "pattern": "^FACT-[0-9]{3,}$" }
         },
+        "derivation_methodology": { "type": "string" },
         "limitations": { "type": "string" }
       },
       "additionalProperties": false
+    },
+    "relationships": {
+      "type": "array",
+      "items": { "$ref": "knowledge.schema.json#/$defs/relationship_edge" }
+    },
+    "backlinks": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" }
     },
     "review_flags": {
       "type": "array",
