@@ -66,7 +66,9 @@ export function applyRouteToUi(
 
   ui.activeScreen = route.screen;
 
-  if (route.screen === 'workforce') {
+  if (route.screen === 'command') {
+    ui.selectedPillarId = route.param1 === 'pillar' ? (route.param2 ?? null) : null;
+  } else if (route.screen === 'workforce') {
     ui.selectedAgentId = route.param1 ?? null;
     ui.selectedRespId = route.param2 ?? null;
   } else if (route.screen === 'catalog') {
@@ -101,6 +103,13 @@ export function applyRouteToUi(
 }
 
 export function routeFromUi(ui: UiState): ParsedRoute {
+  if (ui.activeScreen === 'command' && ui.selectedPillarId) {
+    return {
+      screen: 'command',
+      param1: 'pillar',
+      param2: ui.selectedPillarId,
+    };
+  }
   if (ui.activeScreen === 'workforce' && ui.selectedAgentId) {
     return {
       screen: 'workforce',

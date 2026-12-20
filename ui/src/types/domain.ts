@@ -113,6 +113,12 @@ export interface StrategyPillar {
   target: string;
   pct: number;
   status: string;
+  priority?: string;
+  owner?: string;
+  rationale?: string;
+  exitGate?: string;
+  milestones?: string[];
+  linkedScreen?: ScreenId;
 }
 
 export interface EngineHealth {
@@ -364,6 +370,7 @@ export interface UiState {
   selectedAgentId: string | null;
   selectedRespId: string | null;
   selectedCatalogSkuId: string | null;
+  selectedPillarId: string | null;
   selectedPipelineStage: number | null;
   selectedPipelineItemId: string | null;
   selectedDecisionId: string | null;

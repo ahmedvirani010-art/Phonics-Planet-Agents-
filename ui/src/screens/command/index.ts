@@ -1,7 +1,7 @@
 import { html, type SafeHtml } from '../../components/ui/html';
 import { Pill, SmallPill } from '../../components/ui/pill';
 import { EmptyState, FilterChips, KpiTile, ProgressBar } from '../../components/ui/primitives';
-import type { OsState, UiState } from '../../types/domain';
+import type { OsState, StrategyPillar, UiState } from '../../types/domain';
 
 const TOUCHPOINT_NOTES: Record<UiState['touchpoint'], string> = {
   'Daily Digest': '2–3 min optional pulse: review urgent escalations; $0 unauthorized spend.',
@@ -17,7 +17,174 @@ const TOUCHPOINTS: readonly UiState['touchpoint'][] = [
   'Monthly',
 ];
 
+const SCREEN_LABELS: Record<string, string> = {
+  catalog: 'Product Catalog & Triage',
+  pipeline: 'Product Pipeline & Studio',
+  financials: 'Financials & Unit Economics',
+  storefront: 'Storefront & AEO Studio',
+  decisions: 'Decisions Room',
+  workforce: 'Agent Workforce',
+};
+
+function renderPillarDetail(data: OsState, pillar: StrategyPillar): SafeHtml {
+  const priority = pillar.priority ?? (pillar.phase === 'Phase 1' ? 'P1 — High' : pillar.phase === 'Phase 2' ? 'P2 — Growth' : 'P3 — Horizon');
+  const owner = pillar.owner ?? 'Chief of Staff';
+  const rationale =
+    pillar.rationale ??
+    `Advances ${pillar.name} in ${pillar.phase} to reach the target: ${pillar.target}.`;
+  const exitGate = pillar.exitGate ?? pillar.target;
+  const milestones = pillar.milestones ?? [
+    `Align active initiatives with: ${pillar.target}`,
+    'Verify progress against owner-approved exit gate',
+    'Log measured outcome in Decision Log',
+  ];
+  const linkedScreen = pillar.linkedScreen ?? 'pipeline';
+
+  const matchingAgent = data.agents.find(
+    (a) =>
+      a.name.toLowerCase().includes(owner.toLowerCase()) ||
+      owner.toLowerCase().includes(a.name.toLowerCase()),
+  );
+  const relatedQueues = data.queues.filter(
+    (q) =>
+      q.agent.toLowerCase().includes(owner.toLowerCase()) ||
+      owner.toLowerCase().includes(q.agent.toLowerCase()),
+  );
+  const relatedGates = data.decisions.filter(
+    (d) =>
+      d.status === 'Pending' &&
+      (d.workstream.toLowerCase().includes(owner.toLowerCase()) ||
+        owner.toLowerCase().includes(d.workstream.toLowerCase())),
+  );
+
+  return html`
+    <div class="space-y-6">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <button type="button" data-action="back-command" class="text-xs font-semibold text-terra hover:underline mb-1">← Back to CEO Command Center</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold">${pillar.name}</h1>
+            ${Pill(priority, priority.startsWith('P1') ? 'red' : priority.startsWith('P2') ? 'amber' : 'stone')}
+            ${Pill(pillar.phase, 'terra')}
+            ${Pill(pillar.status)}
+          </div>
+          <p class="text-xs text-ink-2 mt-1">Owner: <b>${owner}</b> • Target: <b>${pillar.target}</b></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-stone shrink-0">
+          ${data.strategyPillars.map(
+            (sp) => html`
+              <button type="button" data-action="open-pillar" data-id="${sp.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${sp.id === pillar.id ? 'bg-ink text-white' : 'text-ink-2 hover:bg-paper'}">${sp.id}</button>
+            `,
+          )}
+        </div>
+      </div>
+
+      <div class="card p-5 space-y-3 border-t-4 border-t-terra">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-ink-2">Priority Progress</div>
+            <div class="font-editorial text-2xl font-bold text-ink mt-0.5">${pillar.pct}% <span class="text-xs font-sans font-normal text-ink-2">complete • ${pillar.status}</span></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="adjust-pillar" data-id="${pillar.id}" data-value="-10" class="px-3 py-1.5 rounded-lg text-xs font-semibold btn-outline">−10%</button>
+            <button type="button" data-action="adjust-pillar" data-id="${pillar.id}" data-value="10" class="px-3 py-1.5 rounded-lg text-xs font-semibold btn-primary">+10%</button>
+          </div>
+        </div>
+        ${ProgressBar(pillar.pct, 'bg-sage', 'h-2.5')}
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-7 space-y-5">
+          <div class="card p-5 space-y-3">
+            <h2 class="font-editorial text-lg font-bold">Why This Priority Matters</h2>
+            <p class="text-xs text-ink-muted leading-relaxed">${rationale}</p>
+            <div class="p-3.5 rounded-xl bg-sage-bg/50 border border-sage-border text-xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-sage mb-1">Phase Exit Gate</div>
+              <div class="font-semibold text-ink">${exitGate}</div>
+            </div>
+          </div>
+
+          <div class="card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-editorial text-lg font-bold">Key Milestones</h2>
+              ${SmallPill(`${milestones.length} Steps`, 'stone')}
+            </div>
+            <div class="space-y-2 text-xs">
+              ${milestones.map(
+                (m, idx) => html`
+                  <div class="p-3 rounded-xl border border-stone bg-cream flex items-start gap-2.5">
+                    <span class="px-1.5 py-0.5 rounded bg-ink text-white font-mono text-[10px] shrink-0">${idx + 1}</span>
+                    <span class="font-medium text-ink">${m}</span>
+                  </div>
+                `,
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div class="xl:col-span-5 space-y-5">
+          <div class="card p-5 space-y-3 text-xs">
+            <h2 class="font-editorial text-lg font-bold">Related Work &amp; Controls</h2>
+            <div class="flex flex-col gap-2">
+              <button type="button" data-action="goto-screen" data-value="${linkedScreen}" class="w-full py-2.5 rounded-lg font-semibold btn-primary">Open ${SCREEN_LABELS[linkedScreen] ?? linkedScreen} →</button>
+              ${matchingAgent
+                ? html`<button type="button" data-action="open-agent-link" data-id="${matchingAgent.id}" class="w-full py-2 rounded-lg font-semibold btn-outline">Open ${matchingAgent.name} Playbook →</button>`
+                : ''}
+            </div>
+          </div>
+
+          <div class="card p-5 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="font-editorial text-base font-bold">Related Queue Items</h3>
+              ${SmallPill(String(relatedQueues.length), 'stone')}
+            </div>
+            ${relatedQueues.length > 0
+              ? html`<div class="space-y-2">
+                  ${relatedQueues.map(
+                    (q) => html`
+                      <div class="p-3 rounded-xl border border-stone bg-cream flex items-center justify-between gap-2">
+                        <div>
+                          <div class="font-semibold text-ink">${q.title}</div>
+                          <div class="text-[11px] text-ink-2">${q.id} • Queue ${q.queue} • ${q.stage}</div>
+                        </div>
+                        ${SmallPill(`${q.progress}%`, 'green')}
+                      </div>
+                    `,
+                  )}
+                </div>`
+              : EmptyState('No active queue items linked to this owner.')}
+          </div>
+
+          <div class="card p-5 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="font-editorial text-base font-bold">Pending HITL Gates</h3>
+              ${SmallPill(String(relatedGates.length), relatedGates.length > 0 ? 'red' : 'green')}
+            </div>
+            ${relatedGates.length > 0
+              ? html`<div class="space-y-2">
+                  ${relatedGates.map(
+                    (g) => html`
+                      <button type="button" data-action="jump-decision" data-id="${g.id}" class="w-full text-left p-3 rounded-xl border border-stone bg-cream hover:border-terra transition flex items-center justify-between gap-2">
+                        <span class="font-semibold text-ink truncate">${g.id} • ${g.title}</span>
+                        ${SmallPill(g.severity)}
+                      </button>
+                    `,
+                  )}
+                </div>`
+              : EmptyState('No pending owner gates blocking this priority.')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
+  if (ui.selectedPillarId) {
+    const pillar = data.strategyPillars.find((sp) => sp.id === ui.selectedPillarId);
+    if (pillar) return renderPillarDetail(data, pillar);
+  }
+
   const pending = data.decisions.filter((d) => d.status === 'Pending');
   const criticalCount = pending.filter((d) => d.severity === 'Critical').length;
   const activeProjects = data.queues.filter((q) => q.queue === 1).length;
@@ -182,14 +349,17 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           ${data.strategyPillars.map(
             (sp) => html`
-              <div class="p-3.5 rounded-xl border border-stone bg-cream space-y-2">
-                <div class="flex items-start justify-between gap-2">
+              <div class="p-3.5 rounded-xl border border-stone bg-cream hover:border-terra transition space-y-2">
+                <button type="button" data-action="open-pillar" data-id="${sp.id}" class="w-full text-left flex items-start justify-between gap-2 group">
                   <div>
-                    <div class="font-semibold text-ink">${sp.name}</div>
+                    <div class="font-semibold text-ink group-hover:text-terra transition">${sp.name}</div>
                     <div class="text-[11px] text-ink-2 mt-0.5">${sp.target}</div>
                   </div>
-                  ${SmallPill(`${sp.phase} • ${sp.pct}%`)}
-                </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${SmallPill(`${sp.phase} • ${sp.pct}%`)}
+                    <span class="text-[11px] font-semibold text-terra">Open →</span>
+                  </div>
+                </button>
                 <div class="flex items-center gap-3">
                   <div class="flex-1">${ProgressBar(sp.pct, 'bg-sage')}</div>
                   <button type="button" data-action="advance-pillar" data-id="${sp.id}" class="px-2 py-0.5 rounded-md text-[10px] font-semibold btn-outline">+10%</button>

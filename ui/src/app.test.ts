@@ -164,6 +164,7 @@ describe('screen render smoke tests', () => {
     const cmdHtml = renderCommandCenter(data, ui).value;
     expect(cmdHtml).toContain('CEO Command Center');
     expect(cmdHtml).toContain('Overall Conversion Performance');
+    expect(renderCommandCenter(data, { ...ui, selectedPillarId: 'P1' }).value).toContain('Why This Priority Matters');
     expect(renderDecisions(data, ui).value).toContain('Pending Approvals');
     expect(renderDecisions(data, { ...ui, decisionsSubTab: 'log' }).value).toContain('Decision Log');
     expect(renderProductCatalog(data, ui).value).toContain('Product Catalog');

@@ -431,6 +431,23 @@ function handleAction(action: string, target: HTMLElement): void {
       if (pct !== null) showToast(`Pillar updated to ${pct}%`);
       return;
     }
+    case 'adjust-pillar': {
+      const delta = parseInt(value, 10) || 0;
+      const pct = actions.advancePillar(id, delta);
+      if (pct !== null) showToast(`Priority updated to ${pct}%`);
+      return;
+    }
+    case 'open-pillar':
+      store.updateUi((ui) => {
+        ui.activeScreen = 'command';
+        ui.selectedPillarId = id || null;
+      });
+      return;
+    case 'back-command':
+      store.updateUi((ui) => {
+        ui.selectedPillarId = null;
+      });
+      return;
     case 'advance-sprint':
       actions.advanceSprint(id);
       return;
@@ -892,6 +909,7 @@ function bindGlobalListeners(): void {
       const screen = navBtn.dataset.nav as ScreenId;
       store.updateUi((ui) => {
         ui.activeScreen = screen;
+        if (screen === 'command') ui.selectedPillarId = null;
         if (screen === 'catalog') ui.selectedCatalogSkuId = null;
         if (screen === 'pipeline') {
           ui.selectedPipelineStage = null;

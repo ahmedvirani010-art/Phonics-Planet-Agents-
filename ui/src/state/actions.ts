@@ -304,12 +304,16 @@ export function createActions(store: Store) {
     },
 
     // --- Strategy & Financials ---
-    advancePillar(id: string): number | null {
+    advancePillar(id: string, delta = 10): number | null {
       let pct: number | null = null;
       store.updateData((d) => {
         const sp = d.strategyPillars.find((x) => x.id === id);
         if (!sp) return;
-        sp.pct = sp.pct >= 100 ? 10 : Math.min(100, sp.pct + 10);
+        if (delta > 0 && sp.pct >= 100) {
+          sp.pct = 10;
+        } else {
+          sp.pct = Math.max(0, Math.min(100, sp.pct + delta));
+        }
         sp.status = sp.pct >= 80 ? 'On Track' : sp.pct >= 40 ? 'Active' : 'In Progress';
         pct = sp.pct;
       });

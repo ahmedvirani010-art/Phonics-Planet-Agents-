@@ -840,6 +840,7 @@ export function createInitialUiState(): UiState {
     selectedAgentId: null,
     selectedRespId: null,
     selectedCatalogSkuId: null,
+    selectedPillarId: null,
     selectedPipelineStage: null,
     selectedPipelineItemId: null,
     selectedDecisionId: SYNTHETIC_STATE.decisions[0]?.id ?? null,
