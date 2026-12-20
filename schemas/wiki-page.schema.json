@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/wiki-page.schema.json",
+  "title": "Compiled Knowledge Wiki Page",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "page_type",
+    "slug",
+    "topic_key",
+    "applicable_scope",
+    "last_verified_at",
+    "next_review_date",
+    "sources",
+    "facts",
+    "derived_summary",
+    "review_flags"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^WIKI-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["active", "stale", "conflicted", "review_due", "superseded", "archived"]
+    },
+    "page_type": {
+      "type": "string",
+      "enum": ["entity", "concept", "initiative", "decision", "process", "lesson"]
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 120
+    },
+    "topic_key": {
+      "type": "string",
+      "pattern": "^(entity|concept|initiative|decision|process|lesson):[a-z0-9][a-z0-9-]*$",
+      "maxLength": 160
+    },
+    "applicable_scope": {
+      "type": "object",
+      "required": ["domains", "agents"],
+      "properties": {
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "agents": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "_base.schema.json#/$defs/agent_id" }
+        },
+        "initiatives": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^INIT-[0-9]{6}$" }
+        },
+        "products": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "last_verified_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_layer",
+          "drive_path",
+          "source_record_version",
+          "source_updated_at",
+          "content_sha256"
+        ],
+        "properties": {
+          "source_id": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" },
+          "source_layer": { "type": "string", "minLength": 1 },
+          "drive_path": { "type": "string", "minLength": 1 },
+          "source_record_version": { "type": "integer", "minimum": 1 },
+          "source_updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+          "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "drive_file_id": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "fact_id",
+          "kind",
+          "statement",
+          "source_refs",
+          "confidence_level"
+        ],
+        "properties": {
+          "fact_id": { "type": "string", "pattern": "^FACT-[0-9]{3,}$" },
+          "kind": { "const": "source_fact" },
+          "statement": { "type": "string", "minLength": 1 },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" }
+          },
+          "confidence_level": { "type": "string", "enum": ["low", "medium", "high"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "derived_summary": {
+      "type": "object",
+      "required": ["kind", "is_derived", "summary", "derived_from_fact_ids"],
+      "properties": {
+        "kind": { "const": "derived_summary" },
+        "is_derived": { "const": true },
+        "summary": { "type": "string", "minLength": 1 },
+        "derived_from_fact_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^FACT-[0-9]{3,}$" }
+        },
+        "limitations": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "review_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["flag_type", "reason", "detected_at", "affected_source_ids"],
+        "properties": {
+          "flag_type": {
+            "type": "string",
+            "enum": [
+              "source_missing",
+              "source_version_drift",
+              "source_hash_drift",
+              "source_inactive",
+              "review_overdue",
+              "source_disputed",
+              "topic_conflict"
+            ]
+          },
+          "reason": { "type": "string", "minLength": 1 },
+          "detected_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+          "affected_source_ids": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Z]+-[A-Z0-9-]+$" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

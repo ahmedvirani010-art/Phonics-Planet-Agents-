@@ -21,7 +21,7 @@ def test_all_schemas_valid_draft_2020_12_and_refs_resolve():
     svc = ValidationService()
     errors = svc.validate_all_schemas()
     assert errors == []
-    assert len(svc.available_schemas()) == 11
+    assert len(svc.available_schemas()) == 12
 
 
 @pytest.mark.parametrize("schema_name,record", sorted(make_valid_records().items()))
@@ -112,3 +112,26 @@ def test_lifecycle_transitions_regression():
         validate_lifecycle_transition("identified", "completed")
     with pytest.raises(ValueError, match="Unknown current status"):
         validate_lifecycle_transition("nonexistent_state", "researching")
+
+
+def test_wiki_page_enforces_provenance_and_derived_summary_marker():
+    svc = ValidationService()
+
+    empty_sources = make_valid_records()["wiki-page"]
+    empty_sources["sources"] = []
+    with pytest.raises(SchemaValidationError) as exc_info:
+        svc.validate_record(empty_sources, "wiki-page")
+    assert exc_info.value.field_path == "$.sources"
+
+    uncited_fact = make_valid_records()["wiki-page"]
+    uncited_fact["facts"][0]["source_refs"] = []
+    with pytest.raises(SchemaValidationError) as exc_info:
+        svc.validate_record(uncited_fact, "wiki-page")
+    assert exc_info.value.field_path == "$.facts[0].source_refs"
+
+    unmarked_summary = make_valid_records()["wiki-page"]
+    unmarked_summary["derived_summary"]["is_derived"] = False
+    with pytest.raises(SchemaValidationError) as exc_info:
+        svc.validate_record(unmarked_summary, "wiki-page")
+    assert exc_info.value.field_path == "$.derived_summary.is_derived"
+

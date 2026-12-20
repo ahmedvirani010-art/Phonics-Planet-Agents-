@@ -123,4 +123,46 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
             "objective": "Gather verified parent pain points on CVC blending.",
             "acceptance_criteria": ["At least 5 evidence-tagged findings"],
         },
+        "wiki-page": {
+            **base_envelope("WIKI-000001", "active", "agent-chief-of-staff"),
+            "related_records": ["KB-000001"],
+            "evidence_refs": ["KB-000001"],
+            "page_type": "concept",
+            "slug": "concept-cvc-blending",
+            "topic_key": "concept:cvc-blending",
+            "applicable_scope": {
+                "domains": ["educational_knowledge"],
+                "agents": ["agent-chief-of-staff", "agent-product-innovation"],
+                "initiatives": ["INIT-000001"],
+            },
+            "last_verified_at": NOW_ISO,
+            "next_review_date": "2027-06-01",
+            "sources": [
+                {
+                    "source_id": "KB-000001",
+                    "source_layer": "02 - Shared Business Knowledge",
+                    "drive_path": "02 - Shared Business Knowledge/KB-000001.json",
+                    "source_record_version": 1,
+                    "source_updated_at": NOW_ISO,
+                    "content_sha256": "a" * 64,
+                }
+            ],
+            "facts": [
+                {
+                    "fact_id": "FACT-001",
+                    "kind": "source_fact",
+                    "statement": "Parents of 4-6yo learners report stalling at CVC blending.",
+                    "source_refs": ["KB-000001"],
+                    "confidence_level": "medium",
+                }
+            ],
+            "derived_summary": {
+                "kind": "derived_summary",
+                "is_derived": True,
+                "summary": "CVC blending support is a high-signal early-reader focus area.",
+                "derived_from_fact_ids": ["FACT-001"],
+                "limitations": "Derived from synthetic fixture data.",
+            },
+            "review_flags": [],
+        },
     }

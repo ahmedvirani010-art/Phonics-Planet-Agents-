@@ -20,6 +20,7 @@ from services.validation_service import ValidationService
 
 MASTER_INDEX_PATH = "00 - Master Index and Context/Master-Memory-Index.json"
 SHARED_KNOWLEDGE_PREFIX = "02 - Shared Business Knowledge/"
+COMPILED_WIKI_LAYER = "02 - Shared Business Knowledge/Compiled Wiki"
 ACTIVE_INITIATIVES_LAYER = "03 - Active Initiatives"
 APPROVAL_QUEUE_LAYER = "05 - Decisions and Approvals/Owner Approval Queue"
 CHECKPOINTS_LAYER = "07 - Agent Working Memory/Checkpoints"
@@ -71,6 +72,10 @@ class DrivePathBuilder:
     @classmethod
     def initiative_path(cls, initiative_id: str) -> str:
         return cls.record_path(ACTIVE_INITIATIVES_LAYER, initiative_id)
+
+    @classmethod
+    def wiki_page_path(cls, wiki_id: str) -> str:
+        return cls.record_path(COMPILED_WIKI_LAYER, wiki_id)
 
 
 @dataclass(frozen=True)
