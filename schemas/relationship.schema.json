@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/relationship.schema.json",
+  "title": "MEM-03 Typed Relationship Edge Record",
+  "type": "object",
+  "required": [
+    "relationship_id",
+    "source_entity_id",
+    "relationship_type",
+    "target_entity_id",
+    "directionality",
+    "status",
+    "source_refs",
+    "confidence",
+    "validation_status",
+    "recorded_from",
+    "schema_version",
+    "record_version",
+    "created_by",
+    "updated_at",
+    "classification"
+  ],
+  "properties": {
+    "relationship_id": { "type": "string", "pattern": "^REL-[A-Z0-9-]+$" },
+    "source_entity_id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+    "relationship_type": {
+      "type": "string",
+      "enum": [
+        "supports",
+        "addresses",
+        "depends_on",
+        "supersedes",
+        "derived_from",
+        "assigned_to",
+        "approved_by",
+        "owned_by",
+        "part_of",
+        "targets",
+        "evidenced_by",
+        "competes_with",
+        "used_in",
+        "teaches",
+        "prerequisite_for",
+        "related_to"
+      ]
+    },
+    "target_entity_id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+    "directionality": {
+      "type": "string",
+      "enum": ["directed", "symmetric"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "active", "disputed", "superseded", "archived"]
+    },
+    "source_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "provenance": {
+      "type": "array",
+      "items": { "$ref": "provenance.schema.json#/$defs/claim_provenance" }
+    },
+    "confidence": { "$ref": "provenance.schema.json#/$defs/confidence_score" },
+    "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
+    "valid_from": { "type": ["string", "null"] },
+    "valid_to": { "type": ["string", "null"] },
+    "recorded_from": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "recorded_to": { "type": ["string", "null"] },
+    "schema_version": { "$ref": "_base.schema.json#/$defs/semver" },
+    "record_version": { "type": "integer", "minimum": 1 },
+    "created_by": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "classification": { "$ref": "provenance.schema.json#/$defs/classification" }
+  }
+}

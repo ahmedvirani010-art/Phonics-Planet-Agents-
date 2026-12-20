@@ -2,29 +2,43 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, ClassVar
 
 from core.exceptions import (
     ApprovalError,
     CheckpointError,
+    ClassificationError,
     ConcurrencyConflictError,
     DriveMemoryError,
     PermissionDeniedError,
     WriteVerificationError,
 )
+from core.identity import ActorAuthenticator, ActorPrincipal
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
+from services.graph_memory_service import GraphMemoryService, GraphTraversalResult, ResolutionResult
+from services.knowledge_wiki_service import KnowledgeWikiService
+from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, MemoryAuthorizer
+from services.memory_cache import MemoryCache
+from services.memory_taxonomy import format_iso_utc
 from services.validation_service import ValidationService
 
 MASTER_INDEX_PATH = "00 - Master Index and Context/Master-Memory-Index.json"
 SHARED_KNOWLEDGE_PREFIX = "02 - Shared Business Knowledge/"
 ACTIVE_INITIATIVES_LAYER = "03 - Active Initiatives"
+EPISODIC_MEMORY_PREFIX = "04 - Episodic Memory/"
 APPROVAL_QUEUE_LAYER = "05 - Decisions and Approvals/Owner Approval Queue"
 CHECKPOINTS_LAYER = "07 - Agent Working Memory/Checkpoints"
 RAW_RESEARCH_LAYER = "08 - Research and Evidence/Raw Research"
 STAGING_LAYER = "11 - Staging and Review"
+
+DERIVED_SUBPREFIXES: tuple[str, ...] = (
+    "02 - Shared Business Knowledge/Compiled Wiki/",
+    "02 - Shared Business Knowledge/Compiled Wiki History/",
+    "02 - Shared Business Knowledge/Knowledge Graph/",
+)
 
 
 class DrivePathBuilder:
@@ -84,6 +98,51 @@ class WriteResult:
     checkpoint_path: str | None = None
 
 
+@dataclass(frozen=True)
+class RetrievalRequest:
+    """Unified retrieval orchestration request across all authorized memory layers."""
+
+    query: str = ""
+    initiative_id: str | None = None
+    task_id: str | None = None
+    knowledge_ids: list[str] = field(default_factory=list)
+    entity_ids: list[str] = field(default_factory=list)
+    include_wiki: bool = True
+    include_graph: bool = True
+    include_episodic: bool = True
+    include_tasks: bool = True
+    include_legacy_kb: bool = True
+    include_review_items: bool = False
+    depth: int = 1
+    as_of: str | datetime | None = None
+    valid_at: str | datetime | None = None
+    limit: int = 50
+
+
+@dataclass(frozen=True)
+class RetrievalItem:
+    """Normalized item returned by unified retrieval."""
+
+    record_id: str
+    layer: str
+    classification: str
+    validation_status: str
+    temporal_status: str
+    provenance: list[dict[str, Any]]
+    payload: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class RetrievalResponse:
+    """Normalized, classification-filtered response from unified retrieval."""
+
+    reader_id: str | None
+    authenticated: bool
+    items: tuple[RetrievalItem, ...]
+    cache_hit: bool = False
+    truncated: bool = False
+
+
 class MemoryService:
     """Governed memory client enforcing schema, version, checkpoint, protection, and write-verify rules."""
 
@@ -95,10 +154,39 @@ class MemoryService:
         *,
         validator: ValidationService | None = None,
         approval_service: ApprovalService | None = None,
+        authenticator: ActorAuthenticator | None = None,
+        authorizer: MemoryAuthorizer | None = None,
+        cache: MemoryCache | None = None,
+        agent_clearances: dict[str, str] | None = None,
+        wiki_service: KnowledgeWikiService | None = None,
+        graph_service: GraphMemoryService | None = None,
     ) -> None:
         self.transport = transport
         self._validator = validator or ValidationService()
         self._approvals = approval_service or ApprovalService(validator=self._validator)
+        self.authenticator = authenticator or (
+            authorizer.authenticator if authorizer is not None else ActorAuthenticator()
+        )
+        self.authz = authorizer or MemoryAuthorizer(
+            authenticator=self.authenticator, clearances=agent_clearances
+        )
+        self.cache = cache
+        self.wiki = wiki_service or KnowledgeWikiService(
+            transport, validator=self._validator, authorizer=self.authz
+        )
+        self.graph = graph_service or GraphMemoryService(
+            transport,
+            validator=self._validator,
+            authorizer=self.authz,
+            approvals=self._approvals,
+        )
+        if self.cache is not None:
+            self.wiki.add_listener(self.cache.invalidate)
+            self.graph.add_listener(self.cache.invalidate)
+
+    def _invalidate_cache(self, reason: str) -> None:
+        if self.cache is not None:
+            self.cache.invalidate(reason)
 
     # --- Retrieval operations (read-only, strictly scoped) ---
 
@@ -108,32 +196,497 @@ class MemoryService:
     def get_record(self, layer: str, record_id: str) -> dict[str, Any]:
         return self.transport.read_json(DrivePathBuilder.record_path(layer, record_id))
 
+    def get_entity(
+        self,
+        entity_id: str,
+        *,
+        caller: Any = None,
+        agent_id: str | None = None,
+        valid_at: str | datetime | None = None,
+        known_at: str | datetime | None = None,
+    ) -> dict[str, Any]:
+        effective = caller if caller is not None else agent_id
+        return self.graph.get_entity(
+            entity_id, caller=effective, valid_at=valid_at, known_at=known_at
+        )
+
+    def resolve_entity(
+        self,
+        name_or_alias: str,
+        *,
+        entity_type: str | None = None,
+        scope: str | None = None,
+        attributes: dict[str, Any] | None = None,
+        caller: Any = None,
+        agent_id: str | None = None,
+    ) -> ResolutionResult:
+        effective = caller if caller is not None else agent_id
+        return self.graph.resolve_entity(
+            name_or_alias,
+            entity_type=entity_type,
+            scope=scope,
+            attributes=attributes,
+            caller=effective,
+        )
+
+    def get_relationships(
+        self,
+        entity_id: str,
+        *,
+        relationship_types: list[str] | None = None,
+        direction: str = "both",
+        depth: int = 1,
+        as_of: str | datetime | None = None,
+        valid_at: str | datetime | None = None,
+        caller: Any = None,
+        agent_id: str | None = None,
+        include_review_items: bool = False,
+    ) -> GraphTraversalResult:
+        effective = caller if caller is not None else agent_id
+        return self.graph.get_relationships(
+            entity_id,
+            relationship_types=relationship_types,
+            direction=direction,
+            depth=depth,
+            as_of=as_of,
+            valid_at=valid_at,
+            caller=effective,
+            include_review_items=include_review_items,
+        )
+
+    def get_knowledge_page(
+        self,
+        page_id: str,
+        *,
+        caller: Any = None,
+        agent_id: str | None = None,
+    ) -> dict[str, Any]:
+        effective = caller if caller is not None else agent_id
+        return self.wiki.get_knowledge_page(page_id, caller=effective)
+
+    def search_knowledge(
+        self,
+        query: str = "",
+        *,
+        filters: dict[str, Any] | None = None,
+        as_of: str | datetime | None = None,
+        caller: Any = None,
+        agent_id: str | None = None,
+        include_review_items: bool = False,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        effective = caller if caller is not None else agent_id
+        return self.wiki.search_knowledge(
+            query,
+            filters=filters,
+            as_of=as_of,
+            caller=effective,
+            include_review_items=include_review_items,
+            limit=limit,
+        )
+
+    def get_history(
+        self,
+        record_id: str,
+        *,
+        valid_at: str | datetime | None = None,
+        known_at: str | datetime | None = None,
+        caller: Any = None,
+        agent_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        effective = caller if caller is not None else agent_id
+        return self.graph.get_history(
+            record_id, valid_at=valid_at, known_at=known_at, caller=effective
+        )
+
+    def _effective_classification(self, record: dict[str, Any], layer: str) -> str | None:
+        raw = record.get("classification")
+        if raw is None:
+            return self.authz.taxonomy.layer_default_classification(layer)
+        try:
+            return self.authz.taxonomy.normalize_classification(raw)
+        except ClassificationError:
+            return None
+
+    def _read_legacy_kb(
+        self,
+        reader: Any,
+        kid: str,
+        *,
+        include_review_items: bool = False,
+    ) -> list[dict[str, Any]]:
+        if kid.startswith("PAGE-"):
+            try:
+                page = self.wiki.get_knowledge_page(
+                    kid,
+                    caller=self.authz.system_reader
+                    if reader is self.authz.system_reader
+                    else reader.agent_id,
+                )
+            except FileNotFoundError:
+                return []
+            if not self.authz.can_read(reader, self.wiki._live_classification(page)):
+                return []
+            if not include_review_items and page.get("status") in {
+                "proposed",
+                "disputed",
+                "superseded",
+                "archived",
+            }:
+                return []
+            return [page]
+
+        results: list[dict[str, Any]] = []
+        target_suffix = f"/{DrivePathBuilder.normalize(kid)}.json"
+        for path in self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX):
+            if any(path.startswith(prefix) for prefix in DERIVED_SUBPREFIXES):
+                continue
+            if not path.endswith(target_suffix):
+                continue
+            rec = self.transport.read_json(path)
+            # Fail closed: legacy knowledge records without valid classification are denied.
+            cls = self._effective_classification(rec, "knowledge")
+            if cls is None or not self.authz.can_read(reader, cls):
+                continue
+            if not include_review_items and (
+                rec.get("status") in {"disputed", "superseded", "archived"}
+                or rec.get("validation_status") in {"expired", "disputed", "unverified", "rejected"}
+            ):
+                continue
+            results.append(rec)
+        return results
+
+    def retrieve_context(
+        self,
+        request: RetrievalRequest,
+        caller: Any = None,
+    ) -> RetrievalResponse:
+        """Unified retrieval across wiki, graph, episodic memory, tasks/initiatives, and legacy KB."""
+        reader = self.authz.reader(caller)
+        clearance = self.authz.taxonomy.reader_clearance(reader, self.authz.clearances)
+        as_of_iso = (
+            format_iso_utc(request.as_of)
+            if isinstance(request.as_of, datetime)
+            else (str(request.as_of) if request.as_of is not None else None)
+        )
+        valid_at_iso = (
+            format_iso_utc(request.valid_at)
+            if isinstance(request.valid_at, datetime)
+            else (str(request.valid_at) if request.valid_at is not None else None)
+        )
+        cache_key: str | None = None
+        if self.cache is not None:
+            cache_key = self.cache.make_key(
+                reader,
+                "retrieve_context",
+                {
+                    "query": request.query,
+                    "initiative_id": request.initiative_id,
+                    "task_id": request.task_id,
+                    "knowledge_ids": sorted(request.knowledge_ids),
+                    "entity_ids": sorted(request.entity_ids),
+                    "include_wiki": request.include_wiki,
+                    "include_graph": request.include_graph,
+                    "include_episodic": request.include_episodic,
+                    "include_tasks": request.include_tasks,
+                    "include_legacy_kb": request.include_legacy_kb,
+                    "include_review_items": request.include_review_items,
+                    "depth": request.depth,
+                    "limit": request.limit,
+                },
+                clearance=clearance,
+                as_of=as_of_iso,
+                valid_at=valid_at_iso,
+            )
+            hit, cached = self.cache.get(cache_key)
+            if hit:
+                return RetrievalResponse(
+                    reader_id=cached.reader_id,
+                    authenticated=cached.authenticated,
+                    items=cached.items,
+                    cache_hit=True,
+                    truncated=cached.truncated,
+                )
+
+        items: list[RetrievalItem] = []
+        seen: set[tuple[str, str]] = set()
+        classes_seen: list[str] = []
+
+        def add_item(item: RetrievalItem) -> None:
+            key = (item.layer, item.record_id)
+            if key in seen:
+                return
+            seen.add(key)
+            classes_seen.append(item.classification)
+            items.append(item)
+
+        effective_caller = caller
+
+        # 1. Task / initiative state
+        if request.include_tasks and request.initiative_id:
+            init_path = DrivePathBuilder.initiative_path(request.initiative_id)
+            if self.transport.exists(init_path):
+                rec = self.transport.read_json(init_path)
+                cls = self._effective_classification(rec, "initiative")
+                if cls is not None and self.authz.can_read(reader, cls):
+                    add_item(
+                        RetrievalItem(
+                            record_id=str(rec.get("id", request.initiative_id)),
+                            layer="initiative",
+                            classification=cls,
+                            validation_status=str(rec.get("validation_status", "unverified")),
+                            temporal_status=str(rec.get("status", "active")),
+                            provenance=list(rec.get("provenance", [])),
+                            payload=rec,
+                        )
+                    )
+            if request.task_id:
+                task_path = DrivePathBuilder.record_path(ACTIVE_INITIATIVES_LAYER, request.task_id)
+                if self.transport.exists(task_path):
+                    rec = self.transport.read_json(task_path)
+                    cls = self._effective_classification(rec, "task")
+                    if cls is not None and self.authz.can_read(reader, cls):
+                        add_item(
+                            RetrievalItem(
+                                record_id=str(rec.get("id", request.task_id)),
+                                layer="task",
+                                classification=cls,
+                                validation_status=str(rec.get("validation_status", "unverified")),
+                                temporal_status=str(rec.get("status", "active")),
+                                provenance=list(rec.get("provenance", [])),
+                                payload=rec,
+                            )
+                        )
+
+        # 2. Episodic memory
+        if request.include_episodic and (request.initiative_id or request.task_id):
+            for path in self.transport.list_paths(EPISODIC_MEMORY_PREFIX):
+                rec = self.transport.read_json(path)
+                if request.initiative_id and rec.get("initiative_id") != request.initiative_id:
+                    continue
+                if request.task_id and rec.get("task_id") != request.task_id:
+                    continue
+                cls = self._effective_classification(rec, "episodic")
+                if cls is None or not self.authz.can_read(reader, cls):
+                    continue
+                add_item(
+                    RetrievalItem(
+                        record_id=str(rec.get("id", path)),
+                        layer="episodic",
+                        classification=cls,
+                        validation_status=str(rec.get("validation_status", "unverified")),
+                        temporal_status=str(rec.get("status", "active")),
+                        provenance=list(rec.get("provenance", [])),
+                        payload=rec,
+                    )
+                )
+
+        # 3. Legacy KB (and explicit PAGE-* ids)
+        if request.include_legacy_kb and request.knowledge_ids:
+            for kid in request.knowledge_ids:
+                if kid.startswith("PAGE-"):
+                    if not request.include_wiki:
+                        continue
+                    try:
+                        page = self.wiki.get_knowledge_page(kid, caller=effective_caller)
+                    except FileNotFoundError:
+                        continue
+                    live_cls = self.wiki._live_classification(page)
+                    if live_cls is None:
+                        continue
+                    if not request.include_review_items and page.get("status") in {
+                        "proposed",
+                        "disputed",
+                        "superseded",
+                        "archived",
+                    }:
+                        continue
+                    add_item(
+                        RetrievalItem(
+                            record_id=page["id"],
+                            layer="wiki",
+                            classification=live_cls,
+                            validation_status=str(page.get("validation_status", "unverified")),
+                            temporal_status=str(page.get("status", "active")),
+                            provenance=list(page.get("claims", [])),
+                            payload=page,
+                        )
+                    )
+                    continue
+                for rec in self._read_legacy_kb(
+                    reader, kid, include_review_items=request.include_review_items
+                ):
+                    cls = self._effective_classification(rec, "knowledge")
+                    if cls is None:
+                        continue
+                    add_item(
+                        RetrievalItem(
+                            record_id=str(rec.get("id", kid)),
+                            layer="knowledge",
+                            classification=cls,
+                            validation_status=str(rec.get("validation_status", "unverified")),
+                            temporal_status=str(rec.get("status", "active")),
+                            provenance=list(rec.get("provenance", [])),
+                            payload=rec,
+                        )
+                    )
+
+        # 4. Compiled wiki search
+        if request.include_wiki and request.query:
+            for page in self.wiki.search_knowledge(
+                request.query,
+                as_of=request.as_of,
+                caller=effective_caller,
+                include_review_items=request.include_review_items,
+                limit=request.limit,
+            ):
+                live_cls = self.wiki._live_classification(page)
+                if live_cls is None:
+                    continue
+                add_item(
+                    RetrievalItem(
+                        record_id=page["id"],
+                        layer="wiki",
+                        classification=live_cls,
+                        validation_status=str(page.get("validation_status", "unverified")),
+                        temporal_status=str(page.get("status", "active")),
+                        provenance=list(page.get("claims", [])),
+                        payload=page,
+                    )
+                )
+
+        # 5. Knowledge graph entities and relationships
+        if request.include_graph and request.entity_ids:
+            for eid in request.entity_ids:
+                try:
+                    traversal = self.graph.get_relationships(
+                        eid,
+                        depth=request.depth,
+                        as_of=request.as_of,
+                        valid_at=request.valid_at,
+                        caller=effective_caller,
+                        include_review_items=request.include_review_items,
+                    )
+                except (PermissionDeniedError, FileNotFoundError):
+                    continue
+                for node in traversal.nodes:
+                    add_item(
+                        RetrievalItem(
+                            record_id=node["entity_id"],
+                            layer="graph_entity",
+                            classification=node["classification"],
+                            validation_status=str(node.get("validation_status", "unverified")),
+                            temporal_status=str(node.get("status", "active")),
+                            provenance=list(node.get("provenance", [])),
+                            payload=node,
+                        )
+                    )
+                for edge in traversal.edges:
+                    add_item(
+                        RetrievalItem(
+                            record_id=edge["relationship_id"],
+                            layer="graph_relationship",
+                            classification=edge["classification"],
+                            validation_status=str(edge.get("validation_status", "unverified")),
+                            temporal_status=str(edge.get("status", "active")),
+                            provenance=list(edge.get("provenance", [])),
+                            payload=edge,
+                        )
+                    )
+
+        truncated = len(items) > request.limit
+        limited = tuple(items[: request.limit])
+        response = RetrievalResponse(
+            reader_id=reader.agent_id,
+            authenticated=reader.authenticated,
+            items=limited,
+            cache_hit=False,
+            truncated=truncated,
+        )
+        if self.cache is not None and cache_key is not None:
+            self.cache.set(cache_key, response, classifications=classes_seen)
+        return response
+
     def get_context(
         self,
-        agent_id: str,
+        agent_id: Any,
         initiative_id: str | None = None,
         knowledge_ids: list[str] | None = None,
+        *,
+        task_id: str | None = None,
+        entity_ids: list[str] | None = None,
+        depth: int = 1,
+        as_of: str | datetime | None = None,
+        valid_at: str | datetime | None = None,
+        include_review_items: bool = False,
     ) -> dict[str, Any]:
-        """Retrieve a minimal task-specific context package (never full-Drive dumps)."""
+        """Retrieve a minimal task-specific context package (never full-Drive dumps).
+
+        Backward-compatible with existing (agent_id, initiative_id, knowledge_ids) callers.
+        Fails closed when a legacy knowledge record has a missing or invalid classification.
+        """
+        reader = self.authz.reader(agent_id)
         master_index = self.get_master_index()
         context: dict[str, Any] = {
             "master_index_version": master_index.get("schema_version"),
-            "agent_id": agent_id,
+            "agent_id": reader.agent_id,
             "initiative": None,
             "knowledge": [],
         }
+        if task_id is not None:
+            context["task_id"] = task_id
+
         if initiative_id:
             init_path = DrivePathBuilder.initiative_path(initiative_id)
             if self.transport.exists(init_path):
-                context["initiative"] = self.transport.read_json(init_path)
+                rec = self.transport.read_json(init_path)
+                cls = self._effective_classification(rec, "initiative")
+                if cls is not None and self.authz.can_read(reader, cls):
+                    context["initiative"] = rec
 
         if knowledge_ids:
-            kb_paths = self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX)
             for kid in knowledge_ids:
-                target_suffix = f"/{DrivePathBuilder.normalize(kid)}.json"
-                for path in kb_paths:
-                    if path.endswith(target_suffix):
-                        context["knowledge"].append(self.transport.read_json(path))
+                if kid.startswith("PAGE-"):
+                    try:
+                        page = self.wiki.get_knowledge_page(kid, caller=agent_id)
+                    except FileNotFoundError:
+                        continue
+                    if not include_review_items and page.get("status") in {
+                        "proposed",
+                        "disputed",
+                        "superseded",
+                        "archived",
+                    }:
+                        continue
+                    context["knowledge"].append(page)
+                else:
+                    context["knowledge"].extend(
+                        self._read_legacy_kb(
+                            reader, kid, include_review_items=include_review_items
+                        )
+                    )
+
+        if entity_ids:
+            nodes_by_id: dict[str, dict[str, Any]] = {}
+            edges_by_id: dict[str, dict[str, Any]] = {}
+            for eid in entity_ids:
+                try:
+                    traversal = self.graph.get_relationships(
+                        eid,
+                        depth=depth,
+                        as_of=as_of,
+                        valid_at=valid_at,
+                        caller=agent_id,
+                        include_review_items=include_review_items,
+                    )
+                except (PermissionDeniedError, FileNotFoundError):
+                    continue
+                for node in traversal.nodes:
+                    nodes_by_id[node["entity_id"]] = node
+                for edge in traversal.edges:
+                    edges_by_id[edge["relationship_id"]] = edge
+            context["entities"] = list(nodes_by_id.values())
+            context["relationships"] = list(edges_by_id.values())
         return context
 
     def get_pending_approvals(self) -> list[dict[str, Any]]:
@@ -147,13 +700,24 @@ class MemoryService:
 
     # --- Checkpoint & verification helpers ---
 
-    def save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
+    def _save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
         try:
             self.transport.write_json(path, state)
         except DriveMemoryError as exc:
             raise CheckpointError(f"Failed to save checkpoint '{checkpoint_id}': {exc}") from exc
         return path
+
+    def save_checkpoint(
+        self,
+        checkpoint_id: str,
+        state: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+    ) -> str:
+        path = DrivePathBuilder.checkpoint_path(checkpoint_id)
+        self.authz.authorize_write(actor, action=WRITE_ACTION, resource=path)
+        return self._save_checkpoint(checkpoint_id, state)
 
     def load_checkpoint(self, checkpoint_id: str) -> dict[str, Any]:
         return self.transport.read_json(DrivePathBuilder.checkpoint_path(checkpoint_id))
@@ -178,15 +742,31 @@ class MemoryService:
 
     # --- Governed write operations ---
 
-    def create_record(self, layer: str, schema_name: str, record: dict[str, Any]) -> WriteResult:
+    def _validate_write_classification(self, value: Any) -> str | None:
+        if value is None:
+            return None
+        return self.authz.taxonomy.normalize_classification(value)
+
+    def create_record(
+        self,
+        layer: str,
+        schema_name: str,
+        record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+        action: str = WRITE_ACTION,
+    ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
             raise PermissionDeniedError(f"Direct create prohibited in protected layer: {layer}")
-        self._validator.validate_record(record, schema_name)
         path = DrivePathBuilder.record_path(layer, record["id"])
+        cls = self._validate_write_classification(record.get("classification"))
+        self.authz.authorize_write(actor, action=action, resource=path, classification=cls)
+        self._validator.validate_record(record, schema_name)
         if self.transport.exists(path):
             raise ConcurrencyConflictError(f"Record already exists: {path}")
         self.transport.write_json(path, record)
         verified = self.verify_write(path, record["id"], record["record_version"], record)
+        self._invalidate_cache(f"record_created:{record['id']}")
         return WriteResult(
             path=path,
             record_id=record["id"],
@@ -201,6 +781,9 @@ class MemoryService:
         record_id: str,
         updated_record: dict[str, Any],
         expected_version: int,
+        *,
+        actor: ActorPrincipal,
+        action: str = WRITE_ACTION,
     ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
             raise PermissionDeniedError(
@@ -213,7 +796,29 @@ class MemoryService:
             )
 
         path = DrivePathBuilder.record_path(layer, record_id)
+        principal = self.authz.authorize_write(actor, action=action, resource=path)
         current = self.transport.read_json(path)
+        current_cls = self._validate_write_classification(current.get("classification"))
+        new_cls = self._validate_write_classification(updated_record.get("classification"))
+        if current_cls is not None:
+            self.authz.authorize_write(
+                principal, action=action, resource=path, classification=current_cls
+            )
+        if new_cls is not None:
+            self.authz.authorize_write(
+                principal, action=action, resource=path, classification=new_cls
+            )
+        if (
+            current_cls is not None
+            and (
+                new_cls is None
+                or self.authz.taxonomy.classification_rank(new_cls)
+                < self.authz.taxonomy.classification_rank(current_cls)
+            )
+            and principal.agent_id != "owner"
+        ):
+            raise PermissionDeniedError("Declassification requires the owner")
+
         if current.get("record_version") != expected_version:
             raise ConcurrencyConflictError(
                 f"Version conflict on {path}: expected v{expected_version}, "
@@ -227,7 +832,9 @@ class MemoryService:
         self._validator.validate_record(updated_record, schema_name)
 
         # Save recoverable checkpoint before overwrite; abort safely if checkpoint fails.
-        checkpoint_path = self.save_checkpoint(f"pre-update-{record_id}-v{expected_version}", current)
+        checkpoint_path = self._save_checkpoint(
+            f"pre-update-{record_id}-v{expected_version}", current
+        )
         self.transport.write_json(path, updated_record)
         verified = self.verify_write(
             path,
@@ -235,6 +842,7 @@ class MemoryService:
             updated_record["record_version"],
             updated_record,
         )
+        self._invalidate_cache(f"record_updated:{record_id}")
         return WriteResult(
             path=path,
             record_id=record_id,
@@ -243,11 +851,31 @@ class MemoryService:
             checkpoint_path=checkpoint_path,
         )
 
-    def append_evidence(self, evidence_record: dict[str, Any]) -> WriteResult:
-        return self.create_record(RAW_RESEARCH_LAYER, "evidence", evidence_record)
+    def append_evidence(
+        self,
+        evidence_record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+    ) -> WriteResult:
+        principal = self.authz.authenticator.verify(actor)
+        action = (
+            WRITE_ACTION
+            if principal.agent_id in {"owner", "agent-chief-of-staff"}
+            else "append_provisional_evidence"
+        )
+        return self.create_record(
+            RAW_RESEARCH_LAYER, "evidence", evidence_record, actor=principal, action=action
+        )
 
-    def submit_change_proposal(self, proposal_record: dict[str, Any]) -> WriteResult:
-        return self.create_record(STAGING_LAYER, "change-proposal", proposal_record)
+    def submit_change_proposal(
+        self,
+        proposal_record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+    ) -> WriteResult:
+        return self.create_record(
+            STAGING_LAYER, "change-proposal", proposal_record, actor=actor, action=PROPOSE_ACTION
+        )
 
     def verify_approval(
         self,

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/entity.schema.json",
+  "title": "MEM-03 Canonical Entity Record",
+  "type": "object",
+  "required": [
+    "entity_id",
+    "entity_type",
+    "canonical_name",
+    "aliases",
+    "description",
+    "status",
+    "owner",
+    "created_by",
+    "schema_version",
+    "record_version",
+    "source_refs",
+    "created_at",
+    "updated_at",
+    "recorded_from",
+    "confidence",
+    "validation_status",
+    "classification"
+  ],
+  "properties": {
+    "entity_id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "product",
+        "product_component",
+        "persona",
+        "customer_pain",
+        "customer_question",
+        "instructional_concept",
+        "evidence_source",
+        "knowledge_claim",
+        "initiative",
+        "task",
+        "decision",
+        "process",
+        "deliverable",
+        "competitor",
+        "channel"
+      ]
+    },
+    "canonical_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "description": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "active", "disputed", "merged", "superseded", "archived"]
+    },
+    "owner": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "created_by": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "schema_version": { "$ref": "_base.schema.json#/$defs/semver" },
+    "record_version": { "type": "integer", "minimum": 1 },
+    "source_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "provenance": {
+      "type": "array",
+      "items": { "$ref": "provenance.schema.json#/$defs/claim_provenance" }
+    },
+    "attributes": { "type": "object" },
+    "created_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "valid_from": { "type": ["string", "null"] },
+    "valid_to": { "type": ["string", "null"] },
+    "recorded_from": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "recorded_to": { "type": ["string", "null"] },
+    "confidence": { "$ref": "provenance.schema.json#/$defs/confidence_score" },
+    "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
+    "classification": { "$ref": "provenance.schema.json#/$defs/classification" },
+    "merged_into": { "type": ["string", "null"] },
+    "redirect_from": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" }
+    }
+  }
+}
