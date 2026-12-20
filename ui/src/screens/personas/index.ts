@@ -73,6 +73,38 @@ export function renderPersonas(data: OsState, ui: UiState): SafeHtml {
                   </div>
                 </div>
 
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+                  <div class="p-3 rounded-xl border border-stone bg-cream">
+                    <div class="text-[10px] uppercase font-semibold text-ink-2">Age / Grade</div>
+                    <div class="font-semibold text-ink mt-0.5">${selected.ageRange ?? 'Ages 4–6'}</div>
+                  </div>
+                  <div class="p-3 rounded-xl border border-stone bg-cream">
+                    <div class="text-[10px] uppercase font-semibold text-ink-2">Setting</div>
+                    <div class="font-semibold text-ink mt-0.5">${selected.setting ?? selected.path}</div>
+                  </div>
+                  <div class="p-3 rounded-xl border border-stone bg-cream">
+                    <div class="text-[10px] uppercase font-semibold text-ink-2">Budget Band</div>
+                    <div class="font-semibold text-ink mt-0.5">${selected.budget ?? '$5–$17'}</div>
+                  </div>
+                  <div class="p-3 rounded-xl border border-stone bg-cream">
+                    <div class="text-[10px] uppercase font-semibold text-ink-2">Time Available</div>
+                    <div class="font-semibold text-ink mt-0.5">${selected.timeAvailable ?? '5–15 min/day'}</div>
+                  </div>
+                  <div class="p-3 rounded-xl border border-stone bg-cream col-span-2 sm:col-span-1">
+                    <div class="text-[10px] uppercase font-semibold text-ink-2">Print Spec</div>
+                    <div class="font-semibold text-ink mt-0.5">${selected.printPreference ?? 'US Letter + A4'}</div>
+                  </div>
+                </div>
+
+                ${selected.coreMessage
+                  ? html`
+                      <div class="p-4 rounded-xl border border-terra-border bg-terra-bg/60 text-xs space-y-1">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-terra-ink">Core Value Message (AEO &amp; Listing Hook)</div>
+                        <p class="font-editorial text-sm font-bold text-ink leading-snug">“${selected.coreMessage}”</p>
+                      </div>
+                    `
+                  : ''}
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div class="p-4 rounded-xl border border-stone bg-cream">
                     <div class="font-bold text-ink mb-1.5">Trigger &amp; Adult Job</div>
@@ -100,6 +132,69 @@ export function renderPersonas(data: OsState, ui: UiState): SafeHtml {
                     <button type="button" data-action="goto-screen" data-value="listing" class="text-xs font-semibold text-terra hover:underline">Open in Listing Review →</button>
                   </div>
                 </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <div class="p-4 rounded-xl border border-stone bg-cream space-y-2">
+                    <div class="font-bold text-ink">Buying Triggers</div>
+                    <ul class="space-y-1.5 text-ink-2">
+                      ${(selected.buyingTriggers ?? [selected.trigger]).map(
+                        (b) => html`<li class="flex items-start gap-1.5"><span class="text-terra font-bold">•</span><span>${b}</span></li>`,
+                      )}
+                    </ul>
+                  </div>
+                  <div class="p-4 rounded-xl border border-stone bg-cream space-y-2">
+                    <div class="font-bold text-ink">Must-Have Features</div>
+                    <ul class="space-y-1.5 text-ink-2">
+                      ${(selected.mustHaves ?? ['Dual-format US Letter + A4']).map(
+                        (m) => html`<li class="flex items-start gap-1.5"><span class="text-sage font-bold">✓</span><span>${m}</span></li>`,
+                      )}
+                    </ul>
+                  </div>
+                  <div class="p-4 rounded-xl border border-stone bg-cream space-y-2">
+                    <div class="font-bold text-ink">Common Objections</div>
+                    <ul class="space-y-1.5 text-ink-2">
+                      ${(selected.objections ?? ['Skill-level fit & print cost']).map(
+                        (o) => html`<li class="flex items-start gap-1.5"><span class="text-amber-ink font-bold">?</span><span>${o}</span></li>`,
+                      )}
+                    </ul>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div class="p-4 rounded-xl border border-stone bg-cream space-y-2">
+                    <div class="font-bold text-ink">Discovery Channels</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${(selected.channels ?? ['Etsy Search', 'Pinterest']).map((ch) => SmallPill(ch, 'stone'))}
+                    </div>
+                  </div>
+                  <div class="p-4 rounded-xl border border-stone bg-cream space-y-2">
+                    <div class="font-bold text-ink">High-Intent Search Terms</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${(selected.searchTerms ?? ['phonics printable']).map(
+                        (st) => html`<span class="px-2 py-0.5 rounded-md bg-surface border border-stone font-mono text-[11px] text-ink">"${st}"</span>`,
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                ${selected.evidenceNotes && selected.evidenceNotes.length > 0
+                  ? html`
+                      <div class="space-y-2 text-xs">
+                        <div class="font-bold text-ink">Sample Evidence Notes (Synthetic)</div>
+                        ${selected.evidenceNotes.map(
+                          (en) => html`
+                            <div class="p-3 rounded-xl border border-stone bg-cream flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div>
+                                <div class="text-[10px] font-bold uppercase text-ink-2">${en.source}</div>
+                                <div class="text-ink mt-0.5">${en.summary}</div>
+                              </div>
+                              ${SmallPill(en.confidence, en.confidence === 'Verified' ? 'green' : en.confidence === 'Observed' ? 'amber' : 'stone')}
+                            </div>
+                          `,
+                        )}
+                      </div>
+                    `
+                  : ''}
 
                 <div class="p-3 rounded-xl bg-paper border border-stone flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span class="text-ink-2">Evidence ledger lives in Drive Layer 04 (synthetic entries shown here).</span>

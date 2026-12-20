@@ -236,6 +236,12 @@ export interface PersonaPain {
   status: string;
 }
 
+export interface PersonaEvidenceNote {
+  source: string;
+  summary: string;
+  confidence: 'Verified' | 'Observed' | 'Hypothesis';
+}
+
 export interface Persona {
   id: string;
   name: string;
@@ -249,6 +255,18 @@ export interface Persona {
   switchRoute: string;
   pains: PersonaPain[];
   skus: string[];
+  ageRange?: string;
+  setting?: string;
+  budget?: string;
+  printPreference?: string;
+  timeAvailable?: string;
+  coreMessage?: string;
+  buyingTriggers?: string[];
+  mustHaves?: string[];
+  objections?: string[];
+  channels?: string[];
+  searchTerms?: string[];
+  evidenceNotes?: PersonaEvidenceNote[];
 }
 
 export interface CurriculumUnit {
