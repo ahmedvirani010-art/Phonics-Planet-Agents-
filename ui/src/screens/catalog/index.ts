@@ -16,13 +16,31 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
     .filter((r) => r.status === 'Accepted')
     .reduce((s, r) => s + r.points, 0);
   const currentScore = Math.min(100, 76 + earned);
+  const isDeep = ui.listingReviewMode === 'Deep Research';
+  const acceptedCount = data.listingDiffs.filter((r) => r.status === 'Accepted').length;
+  const totalCount = data.listingDiffs.length;
+
+  const rationaleFor = (r: ListingDiff): string => {
+    if (r.tab === 'Title') {
+      return 'Etsy mobile search truncates titles near 40 characters; front-loading the core phonics keyword and format parity improves tap-through rate.';
+    }
+    if (r.tab === '13 Tags') {
+      return 'Misspelled or low-intent tag slots waste indexing capacity. Replacing them with exact buyer queries captures higher-intent searches.';
+    }
+    if (r.tab === 'Description') {
+      return 'Both human skimmers and AI answer engines (AEO) extract the opening 150 characters for age range, prerequisites, and included formats.';
+    }
+    return 'Descriptive alt text aligned to the 4:3 mobile crop supports accessibility, image search indexing, and clear product expectations.';
+  };
 
   return html`
     <div class="space-y-6">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h2 class="font-editorial text-lg font-bold">Granular Listing Diff &amp; 10-Slot Crop Editor</h2>
-          <p class="text-xs text-ink-2">Accept or reject individual title, 13-tag, description, and mobile crop edits.</p>
+          <p class="text-xs text-ink-2">${isDeep
+            ? 'Deep Research mode: showing search/AEO rationale, character-length checks, and slot-level audit notes.'
+            : 'Quick Review mode: streamlined before/after diffs for fast Owner HITL approval.'}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           ${Tabs(
@@ -63,6 +81,29 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
         </div>
       </div>
 
+      ${isDeep
+        ? html`
+            <div class="card p-4 border-l-4 border-l-ink bg-cream grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <div class="text-[10px] font-bold uppercase text-ink-2">Accepted Progress</div>
+                <div class="font-bold text-ink mt-0.5">${acceptedCount} / ${totalCount} edits accepted (+${earned} pts)</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-ink-2">Active Tab Scope</div>
+                <div class="font-bold text-ink mt-0.5">${ui.listingReviewTab} (${rows.length} diff${rows.length === 1 ? '' : 's'})</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-ink-2">Target Query Alignment</div>
+                <div class="font-bold text-sage mt-0.5">Phonics / SoR / US Letter + A4</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-ink-2">Evidence Basis</div>
+                <div class="font-bold text-amber-ink mt-0.5">Audit &amp; AEO Checklist (Synthetic)</div>
+              </div>
+            </div>
+          `
+        : ''}
+
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div class="xl:col-span-8 card p-5 space-y-4">
           <div class="flex flex-wrap gap-2 border-b border-stone pb-3">
@@ -93,6 +134,17 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
                       ${r.proposed}
                     </div>
                   </div>
+                  ${isDeep
+                    ? html`
+                        <div class="p-3 rounded-lg bg-surface border border-stone space-y-1.5 text-[11px]">
+                          <div class="flex flex-wrap justify-between gap-2 text-ink-2">
+                            <span><b class="text-ink">Evidence &amp; Rationale:</b> ${r.source} recommendation</span>
+                            <span class="font-mono">Length: ${r.original.length} → ${r.proposed.length} chars • Impact: +${r.points} pts</span>
+                          </div>
+                          <p class="text-ink-2 leading-relaxed">${rationaleFor(r)}</p>
+                        </div>
+                      `
+                    : ''}
                   <div class="flex items-center justify-between pt-1">
                     <span class="font-semibold ${r.status === 'Accepted' ? 'text-sage' : r.status === 'Rejected' ? 'text-crimson-ink' : 'text-ink-2'}">${r.status}</span>
                     <div class="flex gap-1.5">
@@ -122,6 +174,16 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
               <div class="p-2 rounded-lg pill-terra">Slot 9<br/>Upsell</div>
               <div class="p-2 rounded-lg bg-ink text-white">Slot 10<br/>15s Vid</div>
             </div>
+            ${isDeep
+              ? html`
+                  <div class="pt-2 border-t border-stone space-y-1.5 text-[11px] text-ink-2">
+                    <div><b class="text-amber-ink">Slot 1 (Crop!):</b> Keep headline inside 4:3 mobile safe zone.</div>
+                    <div><b class="text-sage">Slots 2–8 (OK):</b> Interior spread, dot-and-arrow cue, US Letter/A4 parity.</div>
+                    <div><b class="text-terra-ink">Slot 9 (Upsell):</b> Cross-sell unit bundle ladder.</div>
+                    <div><b class="text-ink">Slot 10 (15s Vid):</b> Silent faceless demo preview.</div>
+                  </div>
+                `
+              : ''}
           </div>
 
           <div class="card p-5 space-y-2.5 text-xs">
