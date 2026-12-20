@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/knowledge-page.schema.json",
+  "title": "MEM-02 Compiled Knowledge Wiki Page",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "page_type",
+    "summary",
+    "scope",
+    "claims",
+    "source_fingerprints",
+    "classification",
+    "next_review_date"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^PAGE-[A-Z]+-[A-Z0-9-]+$" },
+    "page_type": {
+      "type": "string",
+      "enum": [
+        "entity",
+        "concept",
+        "initiative",
+        "decision",
+        "process",
+        "lesson",
+        "evidence_source"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "active",
+        "provisional",
+        "stale",
+        "disputed",
+        "superseded",
+        "archived"
+      ]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "scope": { "type": "string", "minLength": 1 },
+    "classification": { "$ref": "provenance.schema.json#/$defs/classification" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "claims": {
+      "type": "array",
+      "items": { "$ref": "provenance.schema.json#/$defs/claim_provenance" }
+    },
+    "source_fingerprints": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" }
+    },
+    "forward_links": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "backlinks": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "entity_refs": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" }
+    },
+    "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
+    "compilation_run_id": { "type": "string" },
+    "supersedes_page_id": { "type": ["string", "null"] }
+  }
+}

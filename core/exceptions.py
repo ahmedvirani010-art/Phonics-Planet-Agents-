@@ -78,3 +78,20 @@ class WorkflowError(PhonicsPlanetError):
 
 class PluginError(PhonicsPlanetError):
     """Raised when an external integration or MCP plugin fails."""
+
+
+class MemoryConflictError(DriveMemoryError):
+    """Raised when competing authoritative claims or entities conflict."""
+
+
+class TemporalValidationError(DriveMemoryError):
+    """Raised when valid-time or recorded-time intervals are malformed or inconsistent."""
+
+
+class EntityResolutionError(DriveMemoryError):
+    """Raised when entity resolution or merge invariants are violated."""
+
+
+class GraphIntegrityError(DriveMemoryError):
+    """Raised when relationship endpoint, cardinality, vocabulary, or cycle rules fail."""
+

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/merge-proposal.schema.json",
+  "title": "MEM-03 Entity Merge Proposal Record",
+  "type": "object",
+  "required": [
+    "proposal_id",
+    "surviving_entity_id",
+    "candidate_entity_ids",
+    "rationale",
+    "evidence_refs",
+    "confidence",
+    "impact_analysis",
+    "status",
+    "proposed_by",
+    "created_at",
+    "updated_at",
+    "schema_version",
+    "record_version"
+  ],
+  "properties": {
+    "proposal_id": { "type": "string", "pattern": "^MRG-[A-Z0-9-]+$" },
+    "surviving_entity_id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+    "candidate_entity_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+      "minItems": 1
+    },
+    "rationale": { "type": "string", "minLength": 1 },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "confidence": { "$ref": "provenance.schema.json#/$defs/confidence_score" },
+    "impact_analysis": {
+      "type": "object",
+      "required": ["affected_relationship_count"],
+      "properties": {
+        "affected_relationship_count": { "type": "integer", "minimum": 0 },
+        "affected_relationship_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "under_review", "approved", "rejected", "applied"]
+    },
+    "proposed_by": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "created_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "applied_at": { "type": ["string", "null"] },
+    "schema_version": { "$ref": "_base.schema.json#/$defs/semver" },
+    "record_version": { "type": "integer", "minimum": 1 }
+  }
+}

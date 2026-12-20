@@ -16,6 +16,8 @@ from core.exceptions import (
 )
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
+from services.graph_memory_service import GraphMemoryService, GraphTraversalResult, ResolutionResult
+from services.knowledge_wiki_service import KnowledgeWikiService
 from services.validation_service import ValidationService
 
 MASTER_INDEX_PATH = "00 - Master Index and Context/Master-Memory-Index.json"
@@ -95,10 +97,14 @@ class MemoryService:
         *,
         validator: ValidationService | None = None,
         approval_service: ApprovalService | None = None,
+        wiki_service: KnowledgeWikiService | None = None,
+        graph_service: GraphMemoryService | None = None,
     ) -> None:
         self.transport = transport
         self._validator = validator or ValidationService()
         self._approvals = approval_service or ApprovalService(validator=self._validator)
+        self.wiki = wiki_service or KnowledgeWikiService(transport, validator=self._validator)
+        self.graph = graph_service or GraphMemoryService(transport, validator=self._validator)
 
     # --- Retrieval operations (read-only, strictly scoped) ---
 
@@ -108,13 +114,114 @@ class MemoryService:
     def get_record(self, layer: str, record_id: str) -> dict[str, Any]:
         return self.transport.read_json(DrivePathBuilder.record_path(layer, record_id))
 
+    def get_entity(
+        self,
+        entity_id: str,
+        *,
+        agent_id: str | None = None,
+        valid_at: str | datetime | None = None,
+        known_at: str | datetime | None = None,
+    ) -> dict[str, Any]:
+        return self.graph.get_entity(
+            entity_id, agent_id=agent_id, valid_at=valid_at, known_at=known_at
+        )
+
+    def resolve_entity(
+        self,
+        name_or_alias: str,
+        *,
+        entity_type: str | None = None,
+        scope: str | None = None,
+        attributes: dict[str, Any] | None = None,
+        agent_id: str | None = None,
+    ) -> ResolutionResult:
+        return self.graph.resolve_entity(
+            name_or_alias,
+            entity_type=entity_type,
+            scope=scope,
+            attributes=attributes,
+            agent_id=agent_id,
+        )
+
+    def get_relationships(
+        self,
+        entity_id: str,
+        *,
+        relationship_types: list[str] | None = None,
+        direction: str = "both",
+        depth: int = 1,
+        as_of: str | datetime | None = None,
+        valid_at: str | datetime | None = None,
+        agent_id: str | None = None,
+        include_review_items: bool = False,
+    ) -> GraphTraversalResult:
+        return self.graph.get_relationships(
+            entity_id,
+            relationship_types=relationship_types,
+            direction=direction,
+            depth=depth,
+            as_of=as_of,
+            valid_at=valid_at,
+            agent_id=agent_id,
+            include_review_items=include_review_items,
+        )
+
+    def get_knowledge_page(
+        self,
+        page_id: str,
+        *,
+        agent_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self.wiki.get_knowledge_page(page_id, agent_id=agent_id)
+
+    def search_knowledge(
+        self,
+        query: str = "",
+        *,
+        filters: dict[str, Any] | None = None,
+        as_of: str | datetime | None = None,
+        agent_id: str | None = None,
+        include_review_items: bool = False,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        return self.wiki.search_knowledge(
+            query,
+            filters=filters,
+            as_of=as_of,
+            agent_id=agent_id,
+            include_review_items=include_review_items,
+            limit=limit,
+        )
+
+    def get_history(
+        self,
+        record_id: str,
+        *,
+        valid_at: str | datetime | None = None,
+        known_at: str | datetime | None = None,
+        agent_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        return self.graph.get_history(
+            record_id, valid_at=valid_at, known_at=known_at, agent_id=agent_id
+        )
+
     def get_context(
         self,
         agent_id: str,
         initiative_id: str | None = None,
         knowledge_ids: list[str] | None = None,
+        *,
+        task_id: str | None = None,
+        entity_ids: list[str] | None = None,
+        depth: int = 1,
+        as_of: str | datetime | None = None,
+        include_review_items: bool = False,
     ) -> dict[str, Any]:
-        """Retrieve a minimal task-specific context package (never full-Drive dumps)."""
+        """Retrieve a minimal task-specific context package (never full-Drive dumps).
+
+        Backward-compatible with existing (agent_id, initiative_id, knowledge_ids) callers.
+        When entity_ids or task_id are provided, includes permission-filtered graph context.
+        """
         master_index = self.get_master_index()
         context: dict[str, Any] = {
             "master_index_version": master_index.get("schema_version"),
@@ -122,6 +229,9 @@ class MemoryService:
             "initiative": None,
             "knowledge": [],
         }
+        if task_id is not None:
+            context["task_id"] = task_id
+
         if initiative_id:
             init_path = DrivePathBuilder.initiative_path(initiative_id)
             if self.transport.exists(init_path):
@@ -133,7 +243,38 @@ class MemoryService:
                 target_suffix = f"/{DrivePathBuilder.normalize(kid)}.json"
                 for path in kb_paths:
                     if path.endswith(target_suffix):
-                        context["knowledge"].append(self.transport.read_json(path))
+                        rec = self.transport.read_json(path)
+                        cls = rec.get("classification")
+                        if cls and not self.wiki.taxonomy.can_agent_read(agent_id, cls):
+                            continue
+                        if not include_review_items and (
+                            rec.get("status") in {"disputed", "superseded", "archived"}
+                            or rec.get("validation_status")
+                            in {"expired", "disputed", "unverified", "rejected"}
+                        ):
+                            continue
+                        context["knowledge"].append(rec)
+
+        if entity_ids:
+            nodes_by_id: dict[str, dict[str, Any]] = {}
+            edges_by_id: dict[str, dict[str, Any]] = {}
+            for eid in entity_ids:
+                try:
+                    traversal = self.graph.get_relationships(
+                        eid,
+                        depth=depth,
+                        as_of=as_of,
+                        agent_id=agent_id,
+                        include_review_items=include_review_items,
+                    )
+                except (PermissionDeniedError, FileNotFoundError):
+                    continue
+                for node in traversal.nodes:
+                    nodes_by_id[node["entity_id"]] = node
+                for edge in traversal.edges:
+                    edges_by_id[edge["relationship_id"]] = edge
+            context["entities"] = list(nodes_by_id.values())
+            context["relationships"] = list(edges_by_id.values())
         return context
 
     def get_pending_approvals(self) -> list[dict[str, Any]]:
