@@ -39,9 +39,21 @@ flowchart LR
 | **Drive JSON Path** | `02 - Shared Business Knowledge/Compiled Wiki/<WIKI-ID>.json` | `02 - Shared Business Knowledge/Compiled Wiki/WIKI-000001.json` |
 | **Rendered View** | Deterministic Markdown via `WikiService.render_markdown(page)` | Optional Drive sidecar `<WIKI-ID>.md` |
 
-## 4. Page Taxonomy & 4-Way Assertion Classification
+## 4. Page Taxonomy (7 Types) & 4-Way Assertion Classification
 
-All 6 page types (`entity`, `concept`, `initiative`, `decision`, `process`, `lesson`) share the unified `knowledge.schema.json` category enum and classify every assertion explicitly:
+All 7 page types share the unified `knowledge.schema.json` category enum and optionally validate structured `page_details` per type via Draft 2020-12 `if/then` rules:
+
+| Page Type (`page_type`) | Required `page_details` (when supplied) | Example |
+| :--- | :--- | :--- |
+| `entity` | `entity_kind` | Customer persona |
+| `concept` | `grade_band` | Systematic phonics instruction |
+| `initiative` | `initiative_id`, `stage` | UFLI-aligned product development |
+| `decision` | `decision_id`, `reversal_condition` | Approved pricing strategy |
+| `process` | `entry_criteria`, `exit_test` | Product QA workflow |
+| `evidence` | `origin`, `evidence_status` | Competitor research finding |
+| `lesson` | `replicated`, `outcome` | Failed product experiment |
+
+Every assertion is classified explicitly:
 
 | Assertion Type (`kind`) | Meaning | `derivation_methodology` Required? |
 | :--- | :--- | :--- |
@@ -50,17 +62,19 @@ All 6 page types (`entity`, `concept`, `initiative`, `decision`, `process`, `les
 | `hypothesis` | Unverified testable proposition awaiting replication/evidence | **Required** |
 | `recommendation` | Actionable proposal grounded in cited facts/evidence | **Required** |
 
-## 5. Structured Provenance, Relationships & Temporal Controls
+## 5. Structured Provenance, Bidirectional Relationships & Temporal Controls
 
-- **Structured provenance (`sources[]`):** Every entry records `source_id`, `source_type`, `source_layer`, `drive_path`, `source_record_version`, `source_updated_at`, `extraction_date`, and `content_sha256` (optional `drive_file_id`).
-- **Relationships & backlinks:** `relationships[]` stores typed edges (`related_concept`, `related_product`, `related_initiative`, `supports`, `addresses`, `depends_on`, `supersedes`, `derived_from`, `contradicts`); `backlinks[]` records referencing IDs; `WikiService.get_backlinks(record_id)` resolves inbound links across active pages.
+- **Structured provenance (`sources[]`):** Every entry records `source_id`, `source_type`, `source_layer`, `drive_path`, `source_record_version`, `source_updated_at`, `extraction_date`, `content_sha256`, plus optional `source_section` and `drive_file_id`. Assertions may include `original_statement` to preserve verbatim source text separately from derived interpretation.
+- **Bidirectional relationships & backlinks (`MEM-02B`):** `relationships[]` stores typed edges (`related_concept`, `related_product`, `related_initiative`, `supports`, `addresses`, `depends_on`, `supersedes`, `derived_from`, `contradicts`) targeting node types including `persona`, `search_intent`, and `customer_pain`. `WikiService.link_pages()` writes the outbound edge and mirrors the inbound `backlinks[]` entry on linked `WIKI-*` pages.
 - **Temporal validity (`temporal`):** Tracks `valid_from`, `valid_until`, `reviewed_at`, and `superseded_by`. `WikiService.supersede_page()` retires the prior page non-destructively while preserving full history.
 
-## 6. Revalidation, Conflict Resolution & Agent Retrieval
+## 6. Revalidation, Conflict Resolution & Hybrid Retrieval (`MEM-02C`)
 
 - **Staleness & Revalidation:** `check_staleness()` / `flag_if_stale()` detects `source_missing`, `source_version_drift`, `source_hash_drift`, `source_inactive`, and `review_overdue`. `revalidate_page()` refreshes `reviewed_at`, `last_verified_at`, and `next_review_date` only when sources remain unchanged and conflict-free.
 - **Conflict Resolution Workflow:**
   1. `detect_conflicts()` / `flag_conflicts()` marks `status = "conflicted"` and merges structured `review_flags`.
   2. `compare_conflicting_evidence(wiki_id)` produces a structured comparison across conflicting sources and divergent pages sharing the same `topic_key`.
-  3. `escalate_conflict(wiki_id, ...)` stages a `CHG-*` proposal in `11 - Staging and Review/` for Chief of Staff or Owner resolution without overwriting source records.
-- **Unified Agent Retrieval:** Agents retrieve compiled knowledge through existing [`MemoryService.get_context()`](../../services/memory_service.py) (pass `WIKI-*` IDs in `knowledge_ids` or `include_compiled_wiki=True`), receiving a standardized envelope containing `{id, title, page_type, category, status, is_derived_layer, temporal, sources, facts, derived_summary, relationships, backlinks, review_flags, authority_notice}`.
+  3. `escalate_conflict(wiki_id, ...)` auto-flags conflicts and stages a `CHG-*` proposal in `11 - Staging and Review/` for Chief of Staff or Owner resolution without overwriting source records.
+- **Unified Agent Retrieval:**
+  - `MemoryService.get_context()` supports `WIKI-*` IDs in `knowledge_ids` and `include_compiled_wiki=True`.
+  - `WikiService.query_knowledge()` supports exact ID, `topic_key`/`entity_id`, graph traversal (`related_to` + `max_hops`), `keyword`, optional pluggable `semantic_scorer` (zero paid deps), `as_of_date` temporal filtering, and source-authority/stale/conflict filters.

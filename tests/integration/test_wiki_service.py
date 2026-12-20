@@ -523,3 +523,90 @@ def test_revalidation_conflict_escalation_and_get_context_retrieval():
     assert blocked["revalidated"] is False
 
 
+def test_bidirectional_link_pages_and_query_knowledge():
+    transport, _, wiki = _setup_services()
+    kb_snap = transport.read_json(KB_PATH)
+    evd_snap = transport.read_json(EVD_PATH)
+
+    wiki.compile_page(
+        wiki_id="WIKI-000101",
+        title="Parent Persona",
+        page_type="entity",
+        slug="parent-persona",
+        topic_key="entity:parent-persona",
+        applicable_scope={"domains": ["customer_intelligence"], "agents": ["agent-chief-of-staff"]},
+        source_paths=[KB_PATH],
+        source_sections={"KB-000001": "Section 2: Buyer Persona"},
+        page_details={"entity_kind": "persona"},
+        facts=[
+            CompiledFactInput(
+                "FACT-001",
+                "Parents of ages 4-6 prioritize decodable blending practice.",
+                ("KB-000001",),
+                original_statement="Parents of 4-6yo learners struggle most with CVC blending.",
+            )
+        ],
+        derived_summary=DerivedSummaryInput("Primary buyer persona.", ("FACT-001",)),
+        validation_status="authoritative",
+        valid_from="2026-12-01",
+        next_review_date="2027-06-01",
+        now=NOW,
+    )
+    wiki.compile_page(
+        wiki_id="WIKI-000102",
+        title="Reddit Blending Evidence",
+        page_type="evidence",
+        slug="reddit-blending-evidence",
+        topic_key="evidence:reddit-blending",
+        applicable_scope={"domains": ["customer_intelligence"], "agents": ["agent-chief-of-staff"]},
+        source_paths=[EVD_PATH],
+        page_details={"origin": "Reddit", "evidence_status": "captured"},
+        facts=[CompiledFactInput("FACT-001", "Child stalls on CVC blending.", ("EVD-000001",))],
+        derived_summary=DerivedSummaryInput("Supporting community signal.", ("FACT-001",)),
+        validation_status="provisional",
+        valid_from="2026-12-10",
+        next_review_date="2027-06-01",
+        now=NOW,
+    )
+
+    assert wiki.get_page("WIKI-000101")["sources"][0]["source_section"] == "Section 2: Buyer Persona"
+    assert "original_statement" in wiki.get_page("WIKI-000101")["facts"][0]
+
+    # Bidirectional link updates source relationships and target backlinks
+    link_res = wiki.link_pages(
+        "WIKI-000101",
+        "supports",
+        "WIKI-000102",
+        "evidence",
+        now=NOW,
+    )
+    assert link_res["backlink_updated"] is True
+    assert "WIKI-000101" in wiki.get_page("WIKI-000102")["backlinks"]
+
+    # MEM-02C query_knowledge: exact, entity, graph, keyword, semantic hook, temporal, authority
+    assert len(wiki.query_knowledge(wiki_id="WIKI-000101")) == 1
+    assert len(wiki.query_knowledge(topic_key="evidence:reddit-blending")) == 1
+    graph_hits = wiki.query_knowledge(related_to="WIKI-000101", max_hops=1)
+    assert {p["id"] for p in graph_hits} == {"WIKI-000101", "WIKI-000102"}
+
+    kw_hits = wiki.query_knowledge(keyword="blending")
+    assert kw_hits[0]["id"] == "WIKI-000101"  # authoritative ranks above provisional
+
+    sem_hits = wiki.query_knowledge(
+        keyword="early literacy",
+        semantic_scorer=lambda page, _q: 0.9 if page["id"] == "WIKI-000102" else 0.1,
+    )
+    assert sem_hits[0]["id"] == "WIKI-000102"
+
+    assert [p["id"] for p in wiki.query_knowledge(as_of_date="2026-12-05")] == ["WIKI-000101"]
+    assert [p["id"] for p in wiki.query_knowledge(min_validation_status="authoritative")] == [
+        "WIKI-000101"
+    ]
+    assert [p["id"] for p in wiki.query_knowledge(page_types={"evidence"})] == ["WIKI-000102"]
+
+    # Authoritative sources remain untouched
+    assert transport.read_json(KB_PATH) == kb_snap
+    assert transport.read_json(EVD_PATH) == evd_snap
+
+
+

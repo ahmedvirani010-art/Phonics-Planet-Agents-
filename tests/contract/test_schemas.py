@@ -147,3 +147,17 @@ def test_wiki_page_enforces_provenance_and_derived_summary_marker():
         svc.validate_record(missing_source_type, "wiki-page")
     assert "source_type" in str(exc_info.value)
 
+    valid_evidence = make_valid_records()["wiki-page"]
+    valid_evidence["page_type"] = "evidence"
+    valid_evidence["topic_key"] = "evidence:competitor-audit"
+    valid_evidence["page_details"] = {"origin": "Reddit", "evidence_status": "verified"}
+    svc.validate_record(valid_evidence, "wiki-page")
+
+    invalid_evidence = make_valid_records()["wiki-page"]
+    invalid_evidence["page_type"] = "evidence"
+    invalid_evidence["topic_key"] = "evidence:competitor-audit"
+    invalid_evidence["page_details"] = {"origin": "Reddit"}
+    with pytest.raises(SchemaValidationError) as exc_info:
+        svc.validate_record(invalid_evidence, "wiki-page")
+    assert "evidence_status" in str(exc_info.value)
+

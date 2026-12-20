@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
@@ -17,8 +20,15 @@ from services.memory_service import (
 )
 
 VALID_PAGE_TYPES: frozenset[str] = frozenset(
-    {"entity", "concept", "initiative", "decision", "process", "lesson"}
+    {"entity", "concept", "initiative", "decision", "process", "evidence", "lesson"}
 )
+_AUTHORITY_RANK: dict[str, int] = {
+    "authoritative": 4,
+    "validated": 3,
+    "provisional": 2,
+    "captured": 1,
+}
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
 VALID_ASSERTION_TYPES: frozenset[str] = frozenset(
     {"source_fact", "derived_conclusion", "hypothesis", "recommendation"}
 )
@@ -99,6 +109,7 @@ class CompiledFactInput:
     confidence_level: str = "medium"
     kind: str = "source_fact"
     derivation_methodology: str | None = None
+    original_statement: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         if self.kind not in VALID_ASSERTION_TYPES:
@@ -118,6 +129,8 @@ class CompiledFactInput:
             "source_refs": list(self.source_refs),
             "confidence_level": self.confidence_level,
         }
+        if self.original_statement:
+            payload["original_statement"] = self.original_statement
         if self.derivation_methodology:
             payload["derivation_methodology"] = self.derivation_methodology
         return payload
@@ -224,12 +237,14 @@ class WikiService:
         source_paths: list[str],
         *,
         extraction_date: str,
+        source_sections: dict[str, str] | None = None,
     ) -> list[dict[str, Any]]:
         if not source_paths:
             raise ValueError("A compiled wiki page must cite at least one authoritative source.")
 
         snapshots: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
+        sections = source_sections or {}
         for raw_path in source_paths:
             norm_path = DrivePathBuilder.normalize(raw_path)
             if _is_wiki_path(norm_path):
@@ -248,18 +263,20 @@ class WikiService:
             if source_id in seen_ids:
                 continue
             seen_ids.add(source_id)
-            snapshots.append(
-                {
-                    "source_id": source_id,
-                    "source_type": _infer_source_type(source, source_id),
-                    "source_layer": _source_layer_from_path(norm_path),
-                    "drive_path": norm_path,
-                    "source_record_version": int(source["record_version"]),
-                    "source_updated_at": str(source["updated_at"]),
-                    "extraction_date": extraction_date,
-                    "content_sha256": compute_source_hash(source),
-                }
-            )
+            snap: dict[str, Any] = {
+                "source_id": source_id,
+                "source_type": _infer_source_type(source, source_id),
+                "source_layer": _source_layer_from_path(norm_path),
+                "drive_path": norm_path,
+                "source_record_version": int(source["record_version"]),
+                "source_updated_at": str(source["updated_at"]),
+                "extraction_date": extraction_date,
+                "content_sha256": compute_source_hash(source),
+            }
+            section = sections.get(source_id) or sections.get(norm_path)
+            if section:
+                snap["source_section"] = section
+            snapshots.append(snap)
         return sorted(snapshots, key=lambda s: s["source_id"])
 
     @staticmethod
@@ -319,6 +336,8 @@ class WikiService:
         superseded_by: str | None = None,
         relationships: list[RelationshipEdgeInput] | None = None,
         backlinks: list[str] | None = None,
+        source_sections: dict[str, str] | None = None,
+        page_details: dict[str, Any] | None = None,
         status: str = "active",
         validation_status: str = "provisional",
         review_flags: list[dict[str, Any]] | None = None,
@@ -332,7 +351,11 @@ class WikiService:
             raise ValueError(
                 f"topic_key {topic_key!r} must start with page_type prefix '{page_type}:'"
             )
-        sources = self._build_source_snapshots(source_paths, extraction_date=extraction_date)
+        sources = self._build_source_snapshots(
+            source_paths,
+            extraction_date=extraction_date,
+            source_sections=source_sections,
+        )
         fact_dicts = [f.to_dict() for f in facts]
         summary_dict = derived_summary.to_dict()
         self._validate_provenance_links(sources, fact_dicts, summary_dict)
@@ -342,7 +365,7 @@ class WikiService:
         rel_dicts = [r.to_dict() for r in (relationships or [])]
         backlink_ids = sorted(set(backlinks or []))
 
-        return {
+        payload: dict[str, Any] = {
             "id": wiki_id,
             "schema_version": "1.0.0",
             "title": title,
@@ -376,6 +399,9 @@ class WikiService:
             "backlinks": backlink_ids,
             "review_flags": review_flags if review_flags is not None else [],
         }
+        if page_details is not None:
+            payload["page_details"] = page_details
+        return payload
 
     # --- 5-stage pipeline: create, update, stage proposal, supersede ---
 
@@ -395,6 +421,8 @@ class WikiService:
         category: str | None = None,
         relationships: list[RelationshipEdgeInput] | None = None,
         backlinks: list[str] | None = None,
+        source_sections: dict[str, str] | None = None,
+        page_details: dict[str, Any] | None = None,
         valid_from: str | None = None,
         valid_until: str | None = None,
         validation_status: str = "validated",
@@ -430,6 +458,8 @@ class WikiService:
             reviewed_at=ts,
             relationships=relationships,
             backlinks=backlinks,
+            source_sections=source_sections,
+            page_details=page_details,
             validation_status=validation_status,
         )
         result = self._memory.create_record(COMPILED_WIKI_LAYER, "wiki-page", payload)
@@ -694,6 +724,223 @@ class WikiService:
             if record_id in source_ids or record_id in rel_targets or record_id in explicit_backlinks:
                 referrers.append(page["id"])
         return sorted(referrers)
+
+    def link_pages(
+        self,
+        source_wiki_id: str,
+        relation_type: str,
+        target_id: str,
+        target_type: str,
+        *,
+        actor_id: str = "agent-chief-of-staff",
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Add a typed outbound edge on source_wiki_id and mirror inbound backlink if target is WIKI-*."""
+        _require_publisher(actor_id, "link")
+        if source_wiki_id == target_id:
+            raise ValueError(f"Wiki page '{source_wiki_id}' cannot link to itself.")
+
+        ts = _utc_now_iso(now)
+        src_page = self.get_page(source_wiki_id)
+        src_ver = int(src_page["record_version"])
+        new_edge = RelationshipEdgeInput(
+            relation_type=relation_type,
+            target_id=target_id,
+            target_type=target_type,
+            direction="outbound",
+        ).to_dict()
+        rels = list(src_page.get("relationships", []))
+        if new_edge not in rels:
+            rels.append(new_edge)
+            updated_src = dict(src_page)
+            updated_src["relationships"] = rels
+            updated_src["updated_at"] = ts
+            updated_src["record_version"] = src_ver + 1
+            self._memory.update_record(
+                COMPILED_WIKI_LAYER,
+                "wiki-page",
+                source_wiki_id,
+                updated_src,
+                expected_version=src_ver,
+            )
+
+        backlink_updated = False
+        if target_id.startswith("WIKI-"):
+            target_path = DrivePathBuilder.wiki_page_path(target_id)
+            if self._memory.transport.exists(target_path):
+                tgt_page = self._memory.transport.read_json(target_path)
+                backlinks = sorted(set(tgt_page.get("backlinks", [])) | {source_wiki_id})
+                if backlinks != tgt_page.get("backlinks", []):
+                    tgt_ver = int(tgt_page["record_version"])
+                    updated_tgt = dict(tgt_page)
+                    updated_tgt["backlinks"] = backlinks
+                    updated_tgt["updated_at"] = ts
+                    updated_tgt["record_version"] = tgt_ver + 1
+                    self._memory.update_record(
+                        COMPILED_WIKI_LAYER,
+                        "wiki-page",
+                        target_id,
+                        updated_tgt,
+                        expected_version=tgt_ver,
+                    )
+                    backlink_updated = True
+
+        return {
+            "source_wiki_id": source_wiki_id,
+            "target_id": target_id,
+            "relation_type": relation_type,
+            "backlink_updated": backlink_updated,
+        }
+
+    def query_knowledge(
+        self,
+        *,
+        wiki_id: str | None = None,
+        topic_key: str | None = None,
+        entity_id: str | None = None,
+        related_to: str | None = None,
+        max_hops: int = 1,
+        keyword: str | None = None,
+        semantic_scorer: Callable[[dict[str, Any], str], float] | None = None,
+        as_of_date: str | None = None,
+        include_historical: bool = False,
+        page_types: set[str] | None = None,
+        source_layers: set[str] | None = None,
+        min_validation_status: str | None = None,
+        exclude_stale: bool = False,
+        exclude_conflicted: bool = False,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        """Graph-aware, temporal, keyword, semantic-hook, and authority-filtered retrieval (MEM-02C)."""
+        all_pages = self.list_pages()
+        by_id: dict[str, dict[str, Any]] = {p["id"]: p for p in all_pages}
+
+        # Graph BFS neighborhood when related_to is provided
+        allowed_graph_ids: set[str] | None = None
+        if related_to is not None:
+            adj: dict[str, set[str]] = {}
+            for page in all_pages:
+                pid = page["id"]
+                neighbors: set[str] = set()
+                for rel in page.get("relationships", []):
+                    neighbors.add(rel["target_id"])
+                for bl in page.get("backlinks", []):
+                    neighbors.add(bl)
+                for src in page.get("sources", []):
+                    neighbors.add(src["source_id"])
+                for nb in neighbors:
+                    adj.setdefault(pid, set()).add(nb)
+                    adj.setdefault(nb, set()).add(pid)
+            visited: set[str] = {related_to}
+            queue: deque[tuple[str, int]] = deque([(related_to, 0)])
+            while queue:
+                node, depth = queue.popleft()
+                if depth >= max_hops:
+                    continue
+                for nb in adj.get(node, ()):
+                    if nb not in visited:
+                        visited.add(nb)
+                        queue.append((nb, depth + 1))
+            allowed_graph_ids = visited
+
+        min_rank = _AUTHORITY_RANK.get(min_validation_status or "", 0)
+        query_tokens = set(_TOKEN_RE.findall(keyword.lower())) if keyword else set()
+        results: list[tuple[float, dict[str, Any]]] = []
+
+        for page in all_pages:
+            pid = page["id"]
+            if wiki_id is not None and pid != wiki_id:
+                continue
+            if topic_key is not None and page.get("topic_key") != topic_key:
+                continue
+            if entity_id is not None:
+                refs = (
+                    {s["source_id"] for s in page.get("sources", [])}
+                    | {r["target_id"] for r in page.get("relationships", [])}
+                    | set(page.get("backlinks", []))
+                    | {pid}
+                )
+                if entity_id not in refs:
+                    continue
+            if allowed_graph_ids is not None and pid not in allowed_graph_ids:
+                continue
+            if page_types is not None and page.get("page_type") not in page_types:
+                continue
+            if source_layers is not None:
+                page_layers = {s.get("source_layer") for s in page.get("sources", [])}
+                if not (page_layers & source_layers):
+                    continue
+            status = page.get("status")
+            if not include_historical and status in {"superseded", "archived"}:
+                continue
+            if exclude_stale and status == "stale":
+                continue
+            if exclude_conflicted and status == "conflicted":
+                continue
+
+            val_rank = _AUTHORITY_RANK.get(str(page.get("validation_status", "")), 0)
+            if min_validation_status is not None and val_rank < min_rank:
+                continue
+
+            if as_of_date is not None:
+                temporal = page.get("temporal") or {}
+                v_from = temporal.get("valid_from")
+                v_until = temporal.get("valid_until")
+                if v_from and v_from > as_of_date:
+                    continue
+                if v_until and v_until < as_of_date:
+                    continue
+
+            score = float(val_rank) * 0.25
+            if query_tokens:
+                blob_parts = [
+                    str(page.get("title", "")),
+                    str(page.get("topic_key", "")),
+                    str(page.get("derived_summary", {}).get("summary", "")),
+                ]
+                for fact in page.get("facts", []):
+                    blob_parts.append(str(fact.get("statement", "")))
+                    blob_parts.append(str(fact.get("original_statement", "")))
+                page_tokens = set(_TOKEN_RE.findall(" ".join(blob_parts).lower()))
+                overlap = len(query_tokens & page_tokens)
+                if overlap == 0 and semantic_scorer is None:
+                    continue
+                score += overlap / len(query_tokens)
+
+            if semantic_scorer is not None and keyword:
+                sem_score = float(semantic_scorer(page, keyword))
+                if query_tokens and sem_score <= 0 and score <= float(val_rank) * 0.25:
+                    continue
+                score += sem_score
+
+            results.append(
+                (
+                    score,
+                    {
+                        "id": pid,
+                        "title": page["title"],
+                        "page_type": page.get("page_type"),
+                        "category": page.get("category"),
+                        "topic_key": page.get("topic_key"),
+                        "status": status,
+                        "validation_status": page.get("validation_status"),
+                        "score": round(score, 4),
+                        "is_derived_layer": True,
+                        "temporal": page.get("temporal"),
+                        "sources": page.get("sources", []),
+                        "relationships": page.get("relationships", []),
+                        "backlinks": page.get("backlinks", []),
+                        "review_flags": page.get("review_flags", []),
+                        "authority_notice": (
+                            "Derived compiled knowledge; authoritative Drive sources take precedence."
+                        ),
+                    },
+                )
+            )
+
+        _ = by_id  # explicit clarity; ranked output stays bounded
+        results.sort(key=lambda item: (-item[0], item[1]["id"]))
+        return [item[1] for item in results[: max(0, limit)]]
 
     # --- Staleness & conflict workflows ---
 
