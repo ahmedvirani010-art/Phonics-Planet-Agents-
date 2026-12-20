@@ -119,3 +119,136 @@ class AppendOnlyMemoryAuditLogger:
             and (resource_id is None or e.resource_id == resource_id)
             and (operation is None or e.operation == operation)
         )
+
+
+DEFAULT_AUDIT_LOG_PREFIX = "10 - Governance/Audit Log"
+
+
+def _event_to_dict(event: MemoryAuditEvent) -> dict[str, object]:
+    return {
+        "event_id": event.event_id,
+        "timestamp": event.timestamp,
+        "actor_id": event.actor_id,
+        "operation": event.operation,
+        "resource_type": event.resource_type,
+        "resource_id": event.resource_id,
+        "classification": event.classification,
+        "result": event.result,
+        "reason_code": event.reason_code,
+        "source_reference": event.source_reference,
+        "correlation_id": event.correlation_id,
+        "record_version": event.record_version,
+    }
+
+
+def _event_from_dict(raw: dict[str, object]) -> MemoryAuditEvent:
+    raw_ver = raw.get("record_version")
+    return MemoryAuditEvent(
+        event_id=str(raw["event_id"]),
+        timestamp=str(raw["timestamp"]),
+        actor_id=str(raw["actor_id"]),
+        operation=str(raw["operation"]),
+        resource_type=str(raw["resource_type"]),
+        resource_id=str(raw["resource_id"]),
+        classification=str(raw["classification"]),
+        result=str(raw["result"]),
+        reason_code=str(raw["reason_code"]),
+        source_reference=str(raw.get("source_reference") or ""),
+        correlation_id=str(raw.get("correlation_id") or ""),
+        record_version=int(raw_ver) if isinstance(raw_ver, int) else None,
+    )
+
+
+class DriveAuditLogger(AppendOnlyMemoryAuditLogger):
+    """Durable, append-only audit logger persisted to Google Drive via DriveTransport.
+
+    Each event is written as an immutable JSON record (`<prefix>/<timestamp>-<event_id>.json`)
+    after secret redaction. If Drive persistence fails, `DriveMemoryError` is raised when
+    `fail_closed=True` so audit loss is never silently hidden.
+    """
+
+    def __init__(
+        self,
+        transport: object,
+        *,
+        audit_prefix: str = DEFAULT_AUDIT_LOG_PREFIX,
+        fail_closed: bool = True,
+        extra_secrets: Iterable[str] = (),
+        logger_name: str = "phonics_planet.memory_audit",
+    ) -> None:
+        super().__init__(extra_secrets=extra_secrets, logger_name=logger_name)
+        self._transport = transport
+        self._prefix = audit_prefix.strip().strip("/")
+        self._fail_closed = fail_closed
+        self.write_failures: list[tuple[str, str]] = []
+
+    def _event_path(self, event: MemoryAuditEvent) -> str:
+        ts_slug = event.timestamp.replace(":", "").replace("-", "").replace(".", "")
+        return f"{self._prefix}/{ts_slug}-{event.event_id}.json"
+
+    def log_event(
+        self,
+        *,
+        actor_id: str,
+        operation: str,
+        resource_type: str,
+        resource_id: str,
+        classification: str,
+        result: str,
+        reason_code: str,
+        source_reference: str = "",
+        correlation_id: str = "",
+        record_version: int | None = None,
+    ) -> MemoryAuditEvent:
+        from core.exceptions import ConcurrencyConflictError, DriveMemoryError
+
+        event = super().log_event(
+            actor_id=actor_id,
+            operation=operation,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            classification=classification,
+            result=result,
+            reason_code=reason_code,
+            source_reference=source_reference,
+            correlation_id=correlation_id,
+            record_version=record_version,
+        )
+        path = self._event_path(event)
+        try:
+            if self._transport.exists(path):  # type: ignore[attr-defined]
+                raise ConcurrencyConflictError(
+                    f"Append-only audit violation: event path already exists: {path}"
+                )
+            self._transport.write_json(path, _event_to_dict(event))  # type: ignore[attr-defined]
+            persisted = self._transport.read_json(path)  # type: ignore[attr-defined]
+            if persisted.get("event_id") != event.event_id:
+                raise DriveMemoryError(f"Audit write verification failed for {path}")
+        except Exception as exc:
+            self.write_failures.append((event.event_id, self._scrub(str(exc))))
+            if self._fail_closed:
+                raise DriveMemoryError(
+                    f"Durable audit persistence failed for '{event.event_id}': {self._scrub(str(exc))}"
+                ) from exc
+        return event
+
+    def list_events(
+        self,
+        *,
+        actor_id: str | None = None,
+        resource_id: str | None = None,
+        operation: str | None = None,
+    ) -> tuple[MemoryAuditEvent, ...]:
+        """Reload immutable audit events from DriveTransport so history survives restarts."""
+        paths = self._transport.list_paths(f"{self._prefix}/")  # type: ignore[attr-defined]
+        events: list[MemoryAuditEvent] = []
+        for path in paths:
+            raw = self._transport.read_json(path)  # type: ignore[attr-defined]
+            ev = _event_from_dict(raw)
+            if (
+                (actor_id is None or ev.actor_id == actor_id)
+                and (resource_id is None or ev.resource_id == resource_id)
+                and (operation is None or ev.operation == operation)
+            ):
+                events.append(ev)
+        return tuple(events)

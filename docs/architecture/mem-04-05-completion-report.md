@@ -25,6 +25,11 @@
 | Non-leaking explainability & count protection | None | `build_inclusion_reasons()` + restricted/inaccessible records never increment `excluded_count` or appear in reasons | `services/retrieval_explainability.py`, `tests/security/test_retrieval_authorization.py` |
 | Benchmark evaluation & recorded baseline | None | `evaluate_benchmarks()` + 10-category synthetic benchmark suite | `services/retrieval_evaluation.py`, `tests/evaluation/test_retrieval_benchmark.py` |
 
+| Durable append-only audit logging | In-process only | `DriveAuditLogger` persists immutable `AUD-*` JSON records under `10 - Governance/Audit Log/` with secret redaction, read-back verify, and `write_failures` / `fail_closed=True` visibility | `services/memory_audit.py` | `tests/unit/test_final_remediation.py` |
+| Production Google Drive write executor | Callback placeholder only | `GDriveCliWriteExecutor` (`gdrive mutate update/upload`, argv-safe, timeout, temp-file cleanup) + approval-before-checkpoint ordering + atomic version re-check | `integrations/google_drive/transport.py` | `tests/unit/test_final_remediation.py`, `tests/contract/test_storage_adapter_conformance.py` |
+| Ephemeral vs persistent session/working memory | Undocumented, in-memory only | Explicitly documented; session memory strictly ephemeral, working memory optionally persisted via `persistent_transport` under `07 - Agent Working Memory/Task State/` with restart & multi-worker isolation | `services/session_memory.py` | `tests/unit/test_final_remediation.py`, `tests/unit/test_mem04_remediation.py` |
+| Strict benchmark metrics & conflict-pair checks | `len(results) <= 1` loophole, vague `conflict_count > 0` | Strict `context_budget_used <= max_budget`, `excluded_leak_count`, exact `expected_conflict_ids` / `expected_conflict_pairs` validation | `services/retrieval_evaluation.py` | `tests/evaluation/test_retrieval_benchmark.py`, `tests/unit/test_final_remediation.py` |
+
 ---
 
 ## 2. Recorded Benchmark Baseline (MEM-05)
@@ -39,11 +44,12 @@ Executed on `2026-12-20` against the 10-category synthetic dataset (`tests/evalu
 | MRR | `0.9000` | — |
 | nDCG@10 | `0.9324` | — |
 | Unauthorized retrieval count | `0` | **Must be `0` (release blocker)** |
+| Excluded leak count | `0` | **Must be `0` (release blocker)** |
 | Provenance completeness | `1.0000` | `1.0000` |
-| Conflict detection accuracy | `1.0000` | `1.0000` |
-| Median latency | `0.776 ms` | Bounded in-process |
-| P95 latency | `1.602 ms` | Bounded in-process |
-| Context-size compliance | `1.0000` | `1.0000` |
+| Conflict detection accuracy (exact IDs & pairs) | `1.0000` | `1.0000` |
+| Median latency | `0.607 ms` | Bounded in-process |
+| P95 latency | `2.383 ms` | Bounded in-process |
+| Context-size compliance (strict) | `1.0000` | `1.0000` |
 
 > **Note:** Default ranking weights (`task_relevance=0.30`, `source_authority=0.25`, `exactness_or_relationship=0.15`, `temporal_relevance=0.15`, `validation_and_provenance=0.10`, `confidence=0.05`) are documented starting parameters validated via `validate_weights()` and should be recalibrated once live Drive corpora are approved for offline shadow evaluation.
 
@@ -58,25 +64,34 @@ Executed on `2026-12-20` against the 10-category synthetic dataset (`tests/evalu
 
 ---
 
-## 4. Acceptance Criteria Evidence
+## 4. Remaining Limitations (Explicit Disclosure)
+
+1. **Live Google Drive CLI execution:** Automated tests verify `GDriveCliWriteExecutor` using a controlled subprocess runner fake (update, upload, exit errors, timeouts, temp-file cleanup) and `InMemoryTestDriveTransport`. Live production Drive mutation tests require owner-authorized OAuth credentials against a staging Drive folder outside CI.
+2. **Drive concurrency atomicity:** `GovernedGDriveWriter` performs an optimistic pre-write version check, checkpoint, immediate pre-write version re-check, and post-write read-back verification. Because Google Drive does not provide multi-file atomic transactions or native server-side compare-and-swap via the `gdrive` CLI wrapper, true distributed write serialization requires a single-writer orchestrator or lock coordinator in production.
+3. **Ranking weight calibration:** Synthetic benchmark scores validate mechanics and security invariants; production ranking weights must be calibrated on an owner-approved corpus during shadow evaluation before broad rollout.
+4. **No live Drive data migration performed:** All changes are code, schemas, policies, documentation, and synthetic tests only.
+
+---
+
+## 5. Acceptance Criteria Evidence
 
 ### Issue #18 — MEM-04
 - [x] Versioned service contract and JSON Schemas added (`services/memory_interfaces.py`, 20 schemas in `schemas/`).
 - [x] Existing agent memory workflows remain compatible through `MemoryService` facades and protocols.
-- [x] Invalid writes fail safely with actionable errors (`GovernedGDriveWriter`, `tests/contract/test_storage_adapter_conformance.py`).
-- [x] Repeated / stale writes blocked safely via expected-version checks and checkpoints.
-- [x] Access and write operations logged with provenance and secret redaction (`services/memory_audit.py`).
-- [x] Unit, contract, and integration tests pass using synthetic data (`pytest -q`: **133 passed**).
+- [x] Invalid writes fail safely with actionable errors (`GovernedGDriveWriter`, `GDriveCliWriteExecutor`, `tests/contract/test_storage_adapter_conformance.py`).
+- [x] Repeated / stale / concurrent writes blocked safely via expected-version checks, approval-before-checkpoint ordering, and immediate pre-write re-check.
+- [x] Access and write operations durably logged with provenance and secret redaction (`DriveAuditLogger`, `tests/unit/test_final_remediation.py`).
+- [x] Unit, contract, security, and integration tests pass using synthetic data (`pytest -q`: **138 passed**).
 
 ### Issue #19 — MEM-05
 - [x] Retrieval contract accepts task and scope metadata (`RetrievalRequest`, `schemas/retrieval-request.schema.json`).
 - [x] Results include source provenance and temporal status (`RetrievalResult`, `schemas/retrieval-result.schema.json`).
 - [x] Authoritative records outrank unsupported derived summaries when conflicting (`DEFAULT_SOURCE_AUTHORITY`, `detect_conflicts()`).
 - [x] Retrieval respects agent permissions, initiative boundaries, and zero count disclosure (`tests/security/test_retrieval_authorization.py`).
-- [x] Benchmark queries cover exact lookup, related-entity discovery, recent decisions, historical state, conflicting sources, and 5 additional categories (`tests/evaluation/test_retrieval_benchmark.py`).
+- [x] Benchmark queries cover exact lookup, related-entity discovery, recent decisions, historical state, conflicting sources (exact IDs & pairs), and 5 additional categories (`tests/evaluation/test_retrieval_benchmark.py`).
 - [x] Quality and latency baselines recorded above before rollout.
 
-## 5. Verification Summary
+## 6. Verification Summary
 - `ruff check .`: **All checks passed!**
-- `pytest -q`: **133 passed in 6.18s**
+- `pytest -q`: **138 passed in 6.84s**
 - `python3 scripts/validation/validate_repo.py`: **Repository validation passed.** (20 schemas)

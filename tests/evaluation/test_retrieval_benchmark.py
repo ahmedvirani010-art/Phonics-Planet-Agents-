@@ -167,6 +167,8 @@ def test_mem05_synthetic_benchmark_baseline():
             request=TaskAwareRetrievalRequest(query="CVC pricing", include_review_items=True),
             expected_record_ids=("KB-000002",),
             expect_conflict=True,
+            expected_conflict_ids=("KB-000002",),
+            expected_conflict_pairs=(("KB-000001", "KB-000002"),),
             caller=ci,
         ),
         BenchmarkCase(
@@ -197,6 +199,7 @@ def test_mem05_synthetic_benchmark_baseline():
     report = evaluate_benchmarks(hybrid, cases)
     assert report.total_cases == 10
     assert report.unauthorized_retrieval_count == 0
+    assert report.excluded_leak_count == 0
     assert report.provenance_completeness == 1.0
     assert report.conflict_detection_accuracy == 1.0
     assert report.context_size_compliance == 1.0

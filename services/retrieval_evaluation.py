@@ -18,6 +18,8 @@ class BenchmarkCase:
     expected_record_ids: tuple[str, ...]
     forbidden_record_ids: tuple[str, ...] = ()
     expect_conflict: bool = False
+    expected_conflict_ids: tuple[str, ...] = ()
+    expected_conflict_pairs: tuple[tuple[str, str], ...] = ()
     caller: Any = None
 
 
@@ -29,6 +31,7 @@ class EvaluationReport:
     mrr: float
     ndcg_at_10: float
     unauthorized_retrieval_count: int
+    excluded_leak_count: int
     provenance_completeness: float
     conflict_detection_accuracy: float
     median_latency_ms: float
@@ -53,12 +56,15 @@ def evaluate_benchmarks(
     cases: list[BenchmarkCase],
 ) -> EvaluationReport:
     """Run synthetic benchmark cases and compute quality, security, and latency metrics."""
+    from services.retrieval_filters import resolve_profile
+
     p5_scores: list[float] = []
     r10_scores: list[float] = []
     mrr_scores: list[float] = []
     ndcg_scores: list[float] = []
     latencies: list[float] = []
     unauthorized = 0
+    excluded_leaks = 0
     prov_total = 0
     prov_present = 0
     conflict_checks = 0
@@ -73,6 +79,11 @@ def evaluate_benchmarks(
         forbidden_set = set(case.forbidden_record_ids)
 
         unauthorized += sum(1 for rid in retrieved_ids if rid in forbidden_set)
+        if forbidden_set:
+            reasons_blob = " ".join(" ".join(r.inclusion_reasons) for r in resp.results)
+            excluded_leaks += sum(1 for fid in forbidden_set if fid in reasons_blob)
+        if case.category == "permission_filtering" and case.request.query.strip().upper() in forbidden_set and resp.excluded_count > 0:
+            excluded_leaks += resp.excluded_count
 
         # Precision@5
         top5 = retrieved_ids[:5]
@@ -98,13 +109,25 @@ def evaluate_benchmarks(
                 if item.provenance:
                     prov_present += 1
 
-        if case.expect_conflict:
+        # Exact conflict-ID and conflict-pair verification (no vague conflict_count > 0 pass).
+        if case.expect_conflict or case.expected_conflict_ids or case.expected_conflict_pairs:
             conflict_checks += 1
-            if resp.conflict_count > 0:
+            flagged_ids = {r.record_id for r in resp.results if r.conflict_status != "none"}
+            ids_ok = set(case.expected_conflict_ids).issubset(flagged_ids)
+            pairs_ok = all(
+                a in flagged_ids and b in flagged_ids for a, b in case.expected_conflict_pairs
+            )
+            if resp.conflict_count > 0 and ids_ok and pairs_ok:
                 conflict_correct += 1
 
-        max_budget = case.request.max_context_tokens or 4000
-        if resp.context_budget_used <= max_budget or len(resp.results) <= 1:
+        profile = resolve_profile(case.request.retrieval_profile, case.request.task_type, service.profiles)
+        max_budget = (
+            case.request.max_context_tokens
+            if case.request.max_context_tokens is not None
+            else profile.max_context_tokens
+        )
+        # Strict budget compliance: no len(results) <= 1 loophole.
+        if resp.context_budget_used <= max_budget:
             budget_ok += 1
 
     sorted_lat = sorted(latencies) if latencies else [0.0]
@@ -117,6 +140,7 @@ def evaluate_benchmarks(
         mrr=round(statistics.mean(mrr_scores), 4) if mrr_scores else 0.0,
         ndcg_at_10=round(statistics.mean(ndcg_scores), 4) if ndcg_scores else 0.0,
         unauthorized_retrieval_count=unauthorized,
+        excluded_leak_count=excluded_leaks,
         provenance_completeness=round(prov_present / prov_total, 4) if prov_total else 1.0,
         conflict_detection_accuracy=(
             round(conflict_correct / conflict_checks, 4) if conflict_checks else 1.0

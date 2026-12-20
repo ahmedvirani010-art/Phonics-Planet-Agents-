@@ -1,8 +1,13 @@
 """Lifecycle-managed session and working memory store (MEM-04).
 
-Separates:
-- Session memory (session-scoped execution context)
-- Working memory (task-scoped structured intermediate artefacts)
+Explicitly separates ephemeral vs persistent state:
+- **Session memory (`put_session` / `get_session`):** Strictly ephemeral, session-scoped
+  execution context. Expires by TTL or process restart; never written to Google Drive.
+- **Working memory (`put_working` / `get_working`):** Task-scoped structured intermediate
+  artefacts. Ephemeral by default; when `persistent_transport` (a `DriveTransport`) is
+  supplied, entries are persisted under `07 - Agent Working Memory/Task State/` so they
+  survive process restarts and can be shared across worker processes with owner isolation
+  and TTL enforcement.
 
 Explicitly forbids persisting hidden chain-of-thought or unrestricted internal reasoning.
 """
@@ -62,8 +67,11 @@ class _ScopedEntry:
     expires_at: datetime
 
 
+DEFAULT_WORKING_PREFIX = "07 - Agent Working Memory/Task State"
+
+
 class InMemorySessionStore:
-    """Session-scoped and task-scoped ephemeral memory with explicit expiry and cleanup."""
+    """Session-scoped (ephemeral) and task-scoped working memory with TTL expiry and cleanup."""
 
     def __init__(
         self,
@@ -71,12 +79,73 @@ class InMemorySessionStore:
         authorizer: MemoryAuthorizer | None = None,
         default_session_ttl_seconds: float = 3600.0,
         default_working_ttl_seconds: float = 86400.0,
+        persistent_transport: Any = None,
+        working_prefix: str = DEFAULT_WORKING_PREFIX,
     ) -> None:
         self._authz = authorizer or MemoryAuthorizer()
         self.default_session_ttl_seconds = default_session_ttl_seconds
         self.default_working_ttl_seconds = default_working_ttl_seconds
+        self._persistent_transport = persistent_transport
+        self._working_prefix = working_prefix.strip().strip("/")
         self._session_entries: dict[tuple[str, str], _ScopedEntry] = {}
         self._working_entries: dict[tuple[str, str], _ScopedEntry] = {}
+
+    def _working_path(self, task_id: str, key: str) -> str:
+        safe_task = task_id.strip().replace("/", "_")
+        safe_key = key.strip().replace("/", "_")
+        return f"{self._working_prefix}/{safe_task}__{safe_key}.json"
+
+    def _persist_working(self, entry: _ScopedEntry) -> None:
+        if self._persistent_transport is None:
+            return
+        self._persistent_transport.write_json(
+            self._working_path(entry.scope_id, entry.key),
+            {
+                "scope_type": entry.scope_type,
+                "scope_id": entry.scope_id,
+                "key": entry.key,
+                "owner_id": entry.owner_id,
+                "value": copy.deepcopy(entry.value),
+                "created_at": entry.created_at.isoformat().replace("+00:00", "Z"),
+                "expires_at": entry.expires_at.isoformat().replace("+00:00", "Z"),
+            },
+        )
+
+    def _load_persisted_working(self, task_id: str, key: str | None) -> list[_ScopedEntry]:
+        if self._persistent_transport is None:
+            return []
+        loaded: list[_ScopedEntry] = []
+        if key is not None:
+            path = self._working_path(task_id, key)
+            if self._persistent_transport.exists(path):
+                raw = self._persistent_transport.read_json(path)
+                loaded.append(
+                    _ScopedEntry(
+                        scope_type=str(raw["scope_type"]),
+                        scope_id=str(raw["scope_id"]),
+                        key=str(raw["key"]),
+                        owner_id=str(raw["owner_id"]),
+                        value=copy.deepcopy(raw["value"]),
+                        created_at=datetime.fromisoformat(str(raw["created_at"])),
+                        expires_at=datetime.fromisoformat(str(raw["expires_at"])),
+                    )
+                )
+            return loaded
+        prefix = f"{self._working_prefix}/{task_id.strip().replace('/', '_')}__"
+        for path in self._persistent_transport.list_paths(prefix):
+            raw = self._persistent_transport.read_json(path)
+            loaded.append(
+                _ScopedEntry(
+                    scope_type=str(raw["scope_type"]),
+                    scope_id=str(raw["scope_id"]),
+                    key=str(raw["key"]),
+                    owner_id=str(raw["owner_id"]),
+                    value=copy.deepcopy(raw["value"]),
+                    created_at=datetime.fromisoformat(str(raw["created_at"])),
+                    expires_at=datetime.fromisoformat(str(raw["expires_at"])),
+                )
+            )
+        return loaded
 
     def _put(
         self,
@@ -105,7 +174,14 @@ class InMemorySessionStore:
         ts = _utc_now(now)
         slot = (scope_id.strip(), key.strip())
         existing = store.get(slot)
-        if existing is not None and existing.owner_id != principal.agent_id and principal.agent_id not in {"owner", "agent-chief-of-staff"}:
+        if existing is None and scope_type == "working":
+            persisted = self._load_persisted_working(slot[0], slot[1])
+            existing = persisted[0] if persisted else None
+        if (
+            existing is not None
+            and existing.owner_id != principal.agent_id
+            and principal.agent_id not in {"owner", "agent-chief-of-staff"}
+        ):
             raise PermissionDeniedError(
                 f"Agent '{principal.agent_id}' cannot overwrite {scope_type} entry owned by "
                 f"'{existing.owner_id}'"
@@ -121,6 +197,8 @@ class InMemorySessionStore:
             expires_at=ts + timedelta(seconds=ttl),
         )
         store[slot] = entry
+        if scope_type == "working":
+            self._persist_working(entry)
         return copy.deepcopy(entry.value)
 
     def _get(
@@ -144,6 +222,11 @@ class InMemorySessionStore:
         if key is not None:
             slot = (norm_scope, key.strip())
             entry = store.get(slot)
+            if entry is None and store is self._working_entries:
+                persisted = self._load_persisted_working(slot[0], slot[1])
+                if persisted:
+                    entry = persisted[0]
+                    store[slot] = entry
             if entry is None:
                 return None
             if ts >= entry.expires_at:
@@ -155,6 +238,11 @@ class InMemorySessionStore:
                     f"'{norm_scope}:{key.strip()}'"
                 )
             return copy.deepcopy(entry.value)
+
+        if store is self._working_entries:
+            for persisted_entry in self._load_persisted_working(norm_scope, None):
+                slot = (persisted_entry.scope_id, persisted_entry.key)
+                store.setdefault(slot, persisted_entry)
 
         result: dict[str, Any] = {}
         expired_slots: list[tuple[str, str]] = []

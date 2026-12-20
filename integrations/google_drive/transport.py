@@ -272,7 +272,33 @@ class GovernedGDriveWriter:
                 f"Direct write to protected layer path '{path}' requires an approved scope."
             )
 
-        # 3. Verify expected version for updates and capture checkpoint.
+        # 3. Verify required owner/governance approval BEFORE any Drive write or checkpoint creation.
+        if required_approval_scope is not None:
+            if self._approvals is None:
+                raise PermissionDeniedError("ApprovalService required to verify approval scope")
+            try:
+                self._approvals.verify_approval(
+                    approval_record,
+                    required_scope=required_approval_scope,
+                    target_record_id=rec_id,
+                    target_version=payload.get("record_version", 1),
+                )
+            except Exception as exc:
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="denied",
+                    reason_code="approval_verification_failed",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=payload.get("record_version"),
+                )
+                raise PermissionDeniedError(str(exc)) from exc
+
+        # 4. Verify expected version for updates and capture checkpoint (after approval passes).
         checkpoint_path: str | None = None
         if expected_version is not None:
             if not self.read_transport.exists(path):
@@ -328,34 +354,17 @@ class GovernedGDriveWriter:
             checkpoint_path = f"{self._checkpoint_prefix}/pre-update-{rec_id}-v{expected_version}.json"
             self._write_executor(checkpoint_path, copy.deepcopy(current))
 
-        # 4. Verify required owner/governance approval.
-        if required_approval_scope is not None:
-            if self._approvals is None:
-                raise PermissionDeniedError("ApprovalService required to verify approval scope")
-            try:
-                self._approvals.verify_approval(
-                    approval_record,
-                    required_scope=required_approval_scope,
-                    target_record_id=rec_id,
-                    target_version=payload.get("record_version", 1),
-                )
-            except Exception as exc:
-                self._audit_event(
-                    actor_id=str(actor_id),
-                    operation="governed_write",
-                    resource_type=schema_name,
-                    resource_id=rec_id,
-                    classification=classification,
-                    result="denied",
-                    reason_code="approval_verification_failed",
-                    source_reference=path,
-                    correlation_id=correlation_id,
-                    record_version=payload.get("record_version"),
-                )
-                raise PermissionDeniedError(str(exc)) from exc
-
-        # 5. Execute governed write and read-back verify.
+        # 5. Atomic version re-check immediately before target write, then read-back verify.
         try:
+            if expected_version is not None:
+                latest = self.read_transport.read_json(path)
+                if latest.get("record_version") != expected_version:
+                    from core.exceptions import ConcurrencyConflictError
+
+                    raise ConcurrencyConflictError(
+                        f"Concurrent modification detected on {path}: expected v{expected_version}, "
+                        f"found v{latest.get('record_version')}"
+                    )
             self._write_executor(path, copy.deepcopy(payload))
             persisted = self.read_transport.read_json(path)
             if (
@@ -367,18 +376,24 @@ class GovernedGDriveWriter:
                     f"Post-write verification failed for {path}: persisted content differs"
                 )
         except Exception as exc:
-            reason = (
-                "write_verification_failed"
-                if isinstance(exc, WriteVerificationError)
-                else "write_execution_failed"
-            )
+            from core.exceptions import ConcurrencyConflictError
+
+            if isinstance(exc, ConcurrencyConflictError):
+                reason = "version_conflict"
+                res_status = "denied"
+            elif isinstance(exc, WriteVerificationError):
+                reason = "write_verification_failed"
+                res_status = "error"
+            else:
+                reason = "write_execution_failed"
+                res_status = "error"
             self._audit_event(
                 actor_id=str(actor_id),
                 operation="governed_write",
                 resource_type=schema_name,
                 resource_id=rec_id,
                 classification=classification,
-                result="error",
+                result=res_status,
                 reason_code=reason,
                 source_reference=path,
                 correlation_id=correlation_id,
@@ -405,3 +420,89 @@ class GovernedGDriveWriter:
             "verified": True,
             "checkpoint_path": checkpoint_path,
         }
+
+
+class GDriveCliWriteExecutor:
+    """Governed CLI write executor invoked ONLY by GovernedGDriveWriter (never directly by agents).
+
+    Uses subprocess argv lists (no shell interpolation), explicit timeouts, and temporary
+    files cleaned up in `finally`. Updates existing mapped Drive file IDs in place or
+    uploads new files into an explicitly configured parent folder ID.
+    """
+
+    def __init__(
+        self,
+        file_id_map: dict[str, str],
+        *,
+        folder_id_map: dict[str, str] | None = None,
+        timeout_seconds: int = 30,
+        runner: Any = None,
+    ) -> None:
+        self.file_id_map = file_id_map
+        self.folder_id_map = folder_id_map or {}
+        self.timeout_seconds = timeout_seconds
+        self._runner = runner or subprocess.run
+
+    def __call__(self, path: str, payload: dict[str, Any]) -> None:
+        import os
+        import tempfile
+
+        norm_path = path.strip().strip("/")
+        file_id = self.file_id_map.get(norm_path)
+        filename = norm_path.rsplit("/", 1)[-1]
+        parent_layer = norm_path.rsplit("/", 1)[0] if "/" in norm_path else ""
+        parent_id = self.folder_id_map.get(parent_layer)
+
+        if not file_id and not parent_id:
+            raise DriveUnavailableError(
+                f"No Drive file ID or parent folder ID configured for governed write: {norm_path}"
+            )
+
+        tmp_path: str | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".json", encoding="utf-8", delete=False
+            ) as tmp:
+                json.dump(payload, tmp, sort_keys=True, indent=2)
+                tmp_path = tmp.name
+
+            if file_id:
+                cmd = ["gdrive", "mutate", "update", file_id, "--file", tmp_path]
+            else:
+                cmd = [
+                    "gdrive",
+                    "mutate",
+                    "upload",
+                    tmp_path,
+                    "--name",
+                    filename,
+                    "--parent",
+                    str(parent_id),
+                ]
+            proc = self._runner(
+                cmd,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout_seconds,
+            )
+            if proc.returncode != 0:
+                stderr = (getattr(proc, "stderr", "") or "").strip()
+                raise DriveUnavailableError(
+                    f"gdrive governed write failed for {norm_path} (exit {proc.returncode}): {stderr}"
+                )
+            if not file_id:
+                stdout = (getattr(proc, "stdout", "") or "").strip()
+                if stdout:
+                    try:
+                        parsed = json.loads(stdout)
+                        new_id = parsed.get("id") or parsed.get("file_id")
+                        if new_id:
+                            self.file_id_map[norm_path] = str(new_id)
+                    except json.JSONDecodeError:
+                        pass
+        except (subprocess.SubprocessError, OSError) as exc:
+            raise DriveUnavailableError(f"gdrive write invocation failed for {norm_path}: {exc}") from exc
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                os.unlink(tmp_path)
