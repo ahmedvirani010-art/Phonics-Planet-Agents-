@@ -371,6 +371,7 @@ export interface UiState {
   selectedRespId: string | null;
   selectedCatalogSkuId: string | null;
   selectedPillarId: string | null;
+  selectedDiscoveryId: string | null;
   selectedPipelineStage: number | null;
   selectedPipelineItemId: string | null;
   selectedDecisionId: string | null;

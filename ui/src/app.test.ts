@@ -171,6 +171,7 @@ describe('screen render smoke tests', () => {
     expect(renderProductCatalog(data, { ...ui, selectedCatalogSkuId: 'SKU-DEMO-001' }).value).toContain('Visual &amp; Mockup Improvements');
     expect(renderProductCatalog(data, { ...ui, selectedCatalogSkuId: 'SKU-DEMO-001', catalogDetailTab: 'diff' }).value).toContain('10-Slot Crop');
     expect(renderProductPipeline(data, ui).value).toContain('Product Pipeline');
+    expect(renderProductPipeline(data, { ...ui, selectedDiscoveryId: 'DISC-01' }).value).toContain('4. Keyword &amp; Hard-Filter Check');
     expect(renderProductPipeline(data, { ...ui, selectedPipelineStage: 2, selectedPipelineItemId: 'PIP-02' }).value).toContain('Launch Readiness Gate Checklist');
     expect(renderProductPipeline(data, { ...ui, pipelineSubTab: 'studio' }).value).toContain('100-Point Opportunity Rubric');
     expect(renderAgentWorkforce(data, ui).value).toContain('Agent Workforce');

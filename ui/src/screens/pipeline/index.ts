@@ -1,7 +1,13 @@
 import { html, type SafeHtml } from '../../components/ui/html';
 import { Pill, SmallPill } from '../../components/ui/pill';
 import { EmptyState, FilterChips, KpiTile, ProgressBar, Tabs } from '../../components/ui/primitives';
-import type { OsState, PipelineChecks, PipelineItem, UiState } from '../../types/domain';
+import type {
+  DiscoveryCandidate,
+  OsState,
+  PipelineChecks,
+  PipelineItem,
+  UiState,
+} from '../../types/domain';
 
 interface StageSpec {
   num: number;
@@ -379,7 +385,130 @@ export function renderCurriculumStudio(data: OsState, ui: UiState): SafeHtml {
   `;
 }
 
+function renderDiscoveryDetail(data: OsState, c: DiscoveryCandidate): SafeHtml {
+  const passComp = c.competition <= 12000;
+  const passVol = c.searches >= 40 || c.clicks >= 35;
+  const passFilter = passComp && passVol;
+  const ctr = c.searches > 0 ? ((c.clicks / c.searches) * 100).toFixed(1) : '0.0';
+  const linkedPipelineItem = data.pipelineItems.find((p) => p.title === c.title);
+
+  return html`
+    <div class="space-y-6">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <button type="button" data-action="back-pipeline" class="text-xs font-semibold text-terra hover:underline mb-1">← Back to Product Pipeline</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold">${c.title}</h1>
+            ${Pill(`${c.score}/100 Rubric`, passFilter ? 'green' : 'red')}
+            ${Pill(passFilter ? 'Passed Hard Filters' : 'Excluded by Filter', passFilter ? 'green' : 'red')}
+            ${c.zeroOverlap ? Pill('0 Catalog Overlap', 'terra') : Pill('Overlap Check Needed', 'amber')}
+          </div>
+          <p class="text-xs text-ink-2 mt-1">Prospective Product (${c.id}) • ${c.tier} • Target Price: <b>$${c.price.toFixed(2)}</b> • Modeled Lift: <b>${c.lift}</b></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-stone shrink-0">
+          ${data.discoveryCandidates.map(
+            (d) => html`
+              <button type="button" data-action="open-discovery" data-id="${d.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${d.id === c.id ? 'bg-ink text-white' : 'text-ink-2 hover:bg-paper'}">${d.id}</button>
+            `,
+          )}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        ${KpiTile({
+          label: 'Target Price & Tier',
+          value: `$${c.price.toFixed(2)}`,
+          sub: c.tier,
+        })}
+        ${KpiTile({
+          label: '4-Signal Score',
+          value: html`<span class="${passFilter ? 'text-sage' : 'text-crimson-ink'}">${c.score} / 100</span>`,
+          progress: c.score,
+          progressColor: passFilter ? 'bg-sage' : 'bg-crimson',
+          sub: c.lift,
+        })}
+        ${KpiTile({
+          label: 'Monthly Searches / Clicks',
+          value: `${c.searches.toLocaleString()} / ${c.clicks.toLocaleString()}`,
+          sub: `Click-to-search ratio: ${ctr}%`,
+        })}
+        ${KpiTile({
+          label: 'Marketplace Competition',
+          value: html`<span class="${passComp ? 'text-sage' : 'text-crimson-ink'}">${c.competition.toLocaleString()}</span>`,
+          sub: passComp ? 'Passes <= 12,000 hard limit ✓' : 'Exceeds 12,000 hard limit ✗',
+        })}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+        <div class="card p-5 space-y-2 border-t-4 border-t-terra">
+          <div class="flex items-center justify-between">
+            <h2 class="font-editorial text-base font-bold">1. Verified Customer Pain</h2>
+            ${SmallPill('Signal 1', 'terra')}
+          </div>
+          <p class="text-ink-muted leading-relaxed">${c.customerPain}</p>
+          <button type="button" data-action="goto-screen" data-value="personas" class="text-[11px] font-semibold text-terra hover:underline">Inspect Customer Personas →</button>
+        </div>
+
+        <div class="card p-5 space-y-2 border-t-4 border-t-sage">
+          <div class="flex items-center justify-between">
+            <h2 class="font-editorial text-base font-bold">2. Past Success Proof</h2>
+            ${SmallPill('Signal 2', 'green')}
+          </div>
+          <p class="text-ink-muted leading-relaxed">${c.pastSuccess}</p>
+          <button type="button" data-action="goto-screen" data-value="catalog" class="text-[11px] font-semibold text-terra hover:underline">Compare Against Live Catalog →</button>
+        </div>
+
+        <div class="card p-5 space-y-2 border-t-4 border-t-amber">
+          <div class="flex items-center justify-between">
+            <h2 class="font-editorial text-base font-bold">3. Competitor Gap Intel</h2>
+            ${SmallPill('Signal 3', 'amber')}
+          </div>
+          <p class="text-ink-muted leading-relaxed">${c.competitorIntel}</p>
+        </div>
+
+        <div class="card p-5 space-y-3 border-t-4 border-t-ink">
+          <div class="flex items-center justify-between">
+            <h2 class="font-editorial text-base font-bold">4. Keyword &amp; Hard-Filter Check</h2>
+            ${SmallPill(passFilter ? 'PASS' : 'EXCLUDED', passFilter ? 'green' : 'red')}
+          </div>
+          <div class="p-3 rounded-xl bg-cream border border-stone font-mono text-xs font-semibold text-ink">"${c.keyword}"</div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-ink-2">Competition &le; 12,000</span>
+              <span class="font-semibold ${passComp ? 'text-sage' : 'text-crimson-ink'}">${c.competition.toLocaleString()} ${passComp ? '✓' : '✗'}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-ink-2">Searches &ge; 40 or Clicks &ge; 35</span>
+              <span class="font-semibold ${passVol ? 'text-sage' : 'text-crimson-ink'}">${c.searches} / ${c.clicks} ${passVol ? '✓' : '✗'}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-action="set-pip-subtab" data-value="studio" class="px-3.5 py-2 rounded-lg text-xs font-semibold btn-outline">Open Curriculum Studio</button>
+          <button type="button" data-action="goto-screen" data-value="personas" class="px-3.5 py-2 rounded-lg text-xs font-semibold btn-outline">Open Personas</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${c.promoted
+            ? linkedPipelineItem
+              ? html`<button type="button" data-action="open-stage-task" data-id="${linkedPipelineItem.stage}|${linkedPipelineItem.id}" class="px-4 py-2 rounded-lg text-xs font-semibold bg-sage text-white hover:bg-sage-hover">Open in Stage ${linkedPipelineItem.stage} →</button>`
+              : Pill('In Stage 1 Pipeline ✓', 'green')
+            : passFilter
+              ? html`<button type="button" data-action="promote-discovery" data-id="${c.id}" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Promote to Stage 1 Pipeline →</button>`
+              : Pill('Auto-Excluded by Filter', 'red')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export function renderProductPipeline(data: OsState, ui: UiState): SafeHtml {
+  if (ui.pipelineSubTab !== 'studio' && ui.selectedDiscoveryId) {
+    const candidate = data.discoveryCandidates.find((c) => c.id === ui.selectedDiscoveryId);
+    if (candidate) return renderDiscoveryDetail(data, candidate);
+  }
   if (ui.pipelineSubTab !== 'studio' && ui.selectedPipelineStage !== null) {
     return renderStageDetail(data, ui, ui.selectedPipelineStage);
   }
@@ -409,7 +538,7 @@ export function renderProductPipeline(data: OsState, ui: UiState): SafeHtml {
             <h1 class="font-editorial text-2xl sm:text-3xl font-bold">Product Pipeline &amp; Curriculum Studio</h1>
             ${Pill(`${data.pipelineItems.length} In Flight`, 'terra')}
           </div>
-          <p class="text-sm text-ink-2 mt-1">Click any stage or task card to open its full task details, gate checklist, and handoff controls.</p>
+          <p class="text-sm text-ink-2 mt-1">Click any prospective product, stage, or task card to open its full details, rubric evidence, and gate checklist.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           ${Tabs(
@@ -472,7 +601,10 @@ export function renderProductPipeline(data: OsState, ui: UiState): SafeHtml {
                       return html`
                         <tr class="hover:bg-cream align-top">
                           <td class="py-3 pr-2 w-[20%]">
-                            <div class="font-semibold text-ink leading-snug">${c.title}</div>
+                            <button type="button" data-action="open-discovery" data-id="${c.id}" class="text-left group">
+                              <div class="font-semibold text-ink group-hover:text-terra transition leading-snug">${c.title}</div>
+                              <div class="text-[10px] font-semibold text-terra mt-0.5 group-hover:underline">View Product Details →</div>
+                            </button>
                             <div class="mt-1.5 flex flex-wrap gap-1">
                               ${SmallPill(`${c.score}/100`, passFilter ? 'green' : 'red')}
                               ${SmallPill(`$${c.price.toFixed(2)} • ${c.lift}`, 'stone')}

@@ -547,6 +547,16 @@ function handleAction(action: string, target: HTMLElement): void {
     case 'set-pip-subtab':
       store.updateUi((ui) => {
         ui.pipelineSubTab = value === 'studio' ? 'studio' : 'board';
+        ui.selectedDiscoveryId = null;
+        ui.selectedPipelineStage = null;
+        ui.selectedPipelineItemId = null;
+      });
+      return;
+    case 'open-discovery':
+      store.updateUi((ui) => {
+        ui.activeScreen = 'pipeline';
+        ui.pipelineSubTab = 'board';
+        ui.selectedDiscoveryId = id || null;
         ui.selectedPipelineStage = null;
         ui.selectedPipelineItemId = null;
       });
@@ -557,6 +567,7 @@ function handleAction(action: string, target: HTMLElement): void {
         store.updateUi((ui) => {
           ui.activeScreen = 'pipeline';
           ui.pipelineSubTab = 'board';
+          ui.selectedDiscoveryId = null;
           ui.selectedPipelineStage = stageNum;
           ui.selectedPipelineItemId = null;
         });
@@ -570,6 +581,7 @@ function handleAction(action: string, target: HTMLElement): void {
         store.updateUi((ui) => {
           ui.activeScreen = 'pipeline';
           ui.pipelineSubTab = 'board';
+          ui.selectedDiscoveryId = null;
           ui.selectedPipelineStage = stageNum;
           ui.selectedPipelineItemId = itemId || null;
         });
@@ -578,6 +590,7 @@ function handleAction(action: string, target: HTMLElement): void {
     }
     case 'back-pipeline':
       store.updateUi((ui) => {
+        ui.selectedDiscoveryId = null;
         ui.selectedPipelineStage = null;
         ui.selectedPipelineItemId = null;
       });
@@ -912,6 +925,7 @@ function bindGlobalListeners(): void {
         if (screen === 'command') ui.selectedPillarId = null;
         if (screen === 'catalog') ui.selectedCatalogSkuId = null;
         if (screen === 'pipeline') {
+          ui.selectedDiscoveryId = null;
           ui.selectedPipelineStage = null;
           ui.selectedPipelineItemId = null;
         }
