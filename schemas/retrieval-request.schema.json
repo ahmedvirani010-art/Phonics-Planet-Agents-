@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/retrieval-request.schema.json",
+  "title": "Task-Aware Hybrid Retrieval Request (MEM-05)",
+  "type": "object",
+  "required": ["query", "max_results", "max_context_tokens", "time_horizon"],
+  "properties": {
+    "task_id": { "type": ["string", "null"] },
+    "task_type": { "type": ["string", "null"] },
+    "initiative_id": { "type": ["string", "null"] },
+    "query": { "type": "string" },
+    "product_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "persona_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "entity_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "knowledge_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "relationship_types": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "time_horizon": {
+      "type": "string",
+      "enum": ["current", "recent", "historical", "unrestricted"]
+    },
+    "valid_at": { "type": ["string", "null"] },
+    "as_of": { "type": ["string", "null"] },
+    "include_review_items": { "type": "boolean" },
+    "max_results": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "max_context_tokens": { "type": "integer", "minimum": 64, "maximum": 32000 },
+    "retrieval_profile": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

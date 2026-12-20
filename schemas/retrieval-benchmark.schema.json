@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/retrieval-benchmark.schema.json",
+  "title": "Retrieval Evaluation Benchmark Case (MEM-05)",
+  "type": "object",
+  "required": ["case_id", "category", "request", "expected_record_ids", "forbidden_record_ids"],
+  "properties": {
+    "case_id": { "type": "string", "minLength": 1 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "exact_lookup",
+        "product_knowledge",
+        "persona_knowledge",
+        "related_entity_discovery",
+        "recent_decision",
+        "historical_state",
+        "conflicting_source",
+        "superseded_exclusion",
+        "permission_filtering",
+        "cross_agent_consistency"
+      ]
+    },
+    "description": { "type": "string" },
+    "request": { "$ref": "retrieval-request.schema.json" },
+    "expected_record_ids": { "type": "array", "items": { "type": "string" } },
+    "forbidden_record_ids": { "type": "array", "items": { "type": "string" } },
+    "expect_conflict": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}

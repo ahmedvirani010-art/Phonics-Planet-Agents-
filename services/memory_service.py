@@ -20,9 +20,12 @@ from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.graph_memory_service import GraphMemoryService, GraphTraversalResult, ResolutionResult
 from services.knowledge_wiki_service import KnowledgeWikiService
+from services.memory_audit import AppendOnlyMemoryAuditLogger
 from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, MemoryAuthorizer
 from services.memory_cache import MemoryCache
+from services.memory_interfaces import MemoryAuditLogger, SessionMemoryStore
 from services.memory_taxonomy import format_iso_utc
+from services.session_memory import InMemorySessionStore
 from services.validation_service import ValidationService
 
 MASTER_INDEX_PATH = "00 - Master Index and Context/Master-Memory-Index.json"
@@ -100,13 +103,19 @@ class WriteResult:
 
 @dataclass(frozen=True)
 class RetrievalRequest:
-    """Unified retrieval orchestration request across all authorized memory layers."""
+    """Unified retrieval orchestration request across all authorized memory layers (MEM-01..05)."""
 
     query: str = ""
+    agent_id: str | None = None  # informational only; permissions derive from authenticated caller
     initiative_id: str | None = None
     task_id: str | None = None
-    knowledge_ids: list[str] = field(default_factory=list)
-    entity_ids: list[str] = field(default_factory=list)
+    task_type: str | None = None
+    product_ids: list[str] | tuple[str, ...] = field(default_factory=list)
+    persona_ids: list[str] | tuple[str, ...] = field(default_factory=list)
+    knowledge_ids: list[str] | tuple[str, ...] = field(default_factory=list)
+    entity_ids: list[str] | tuple[str, ...] = field(default_factory=list)
+    relationship_types: list[str] | tuple[str, ...] = field(default_factory=list)
+    time_horizon: str = "current"  # current | recent | historical | unrestricted
     include_wiki: bool = True
     include_graph: bool = True
     include_episodic: bool = True
@@ -117,6 +126,9 @@ class RetrievalRequest:
     as_of: str | datetime | None = None
     valid_at: str | datetime | None = None
     limit: int = 50
+    max_results: int | None = None
+    max_context_tokens: int | None = None
+    retrieval_profile: str | None = None
 
 
 @dataclass(frozen=True)
@@ -160,6 +172,8 @@ class MemoryService:
         agent_clearances: dict[str, str] | None = None,
         wiki_service: KnowledgeWikiService | None = None,
         graph_service: GraphMemoryService | None = None,
+        audit_logger: MemoryAuditLogger | None = None,
+        session_store: SessionMemoryStore | None = None,
     ) -> None:
         self.transport = transport
         self._validator = validator or ValidationService()
@@ -171,6 +185,10 @@ class MemoryService:
             authenticator=self.authenticator, clearances=agent_clearances
         )
         self.cache = cache
+        self.audit: MemoryAuditLogger = audit_logger or AppendOnlyMemoryAuditLogger()
+        self.sessions: SessionMemoryStore = session_store or InMemorySessionStore(
+            authorizer=self.authz
+        )
         self.wiki = wiki_service or KnowledgeWikiService(
             transport, validator=self._validator, authorizer=self.authz
         )
@@ -188,13 +206,145 @@ class MemoryService:
         if self.cache is not None:
             self.cache.invalidate(reason)
 
+    def _audit(
+        self,
+        *,
+        actor_id: str | None,
+        operation: str,
+        resource_type: str,
+        resource_id: str,
+        classification: str,
+        result: str,
+        reason_code: str,
+        source_reference: str = "",
+        record_version: int | None = None,
+    ) -> None:
+        self.audit.log_event(
+            actor_id=actor_id or "anonymous",
+            operation=operation,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            classification=classification,
+            result=result,
+            reason_code=reason_code,
+            source_reference=source_reference,
+            record_version=record_version,
+        )
+
     # --- Retrieval operations (read-only, strictly scoped) ---
 
-    def get_master_index(self) -> dict[str, Any]:
-        return self.transport.read_json(MASTER_INDEX_PATH)
+    def _can_read_direct(self, reader: Any, cls: str, *, omitted_caller: bool) -> bool:
+        if omitted_caller and cls in {"public", "internal"}:
+            return True
+        return self.authz.can_read(reader, cls)
 
-    def get_record(self, layer: str, record_id: str) -> dict[str, Any]:
-        return self.transport.read_json(DrivePathBuilder.record_path(layer, record_id))
+    def get_master_index(self, *, caller: Any = None) -> dict[str, Any]:
+        omitted = caller is None
+        reader = self.authz.reader(caller)
+        rec = self.transport.read_json(MASTER_INDEX_PATH)
+        cls = self._effective_classification(rec, "internal") or "internal"
+        if not self._can_read_direct(reader, cls, omitted_caller=omitted):
+            self._audit(
+                actor_id=reader.agent_id,
+                operation="get_master_index",
+                resource_type="master_index",
+                resource_id="Master-Memory-Index",
+                classification=cls,
+                result="denied",
+                reason_code="insufficient_clearance",
+                source_reference=MASTER_INDEX_PATH,
+            )
+            raise PermissionDeniedError(
+                f"Caller '{reader.agent_id}' lacks clearance for '{cls}' master index"
+            )
+        self._audit(
+            actor_id=reader.agent_id,
+            operation="get_master_index",
+            resource_type="master_index",
+            resource_id="Master-Memory-Index",
+            classification=cls,
+            result="allowed",
+            reason_code="authorized",
+            source_reference=MASTER_INDEX_PATH,
+        )
+        return rec
+
+    def get_record(
+        self,
+        layer: str,
+        record_id: str,
+        *,
+        caller: Any = None,
+    ) -> dict[str, Any]:
+        omitted = caller is None
+        reader = self.authz.reader(caller)
+        path = DrivePathBuilder.record_path(layer, record_id)
+        rec = self.transport.read_json(path)
+        raw_cls = rec.get("classification")
+        if raw_cls is None:
+            norm_layer = DrivePathBuilder.normalize(layer)
+            if DrivePathBuilder.is_protected_layer(norm_layer):
+                cls = "owner_only"
+            elif norm_layer == "knowledge" or norm_layer.startswith("02 - Shared Business Knowledge"):
+                cls = self.authz.taxonomy.layer_default_classification("knowledge")
+            else:
+                cls = self.authz.taxonomy.layer_default_classification(norm_layer) or "internal"
+            if cls is None:
+                self._audit(
+                    actor_id=reader.agent_id,
+                    operation="get_record",
+                    resource_type=layer,
+                    resource_id=record_id,
+                    classification="missing",
+                    result="denied",
+                    reason_code="missing_classification",
+                    source_reference=path,
+                )
+                raise PermissionDeniedError(
+                    f"Record '{record_id}' in '{layer}' is missing classification; read denied (fail-closed)"
+                )
+        else:
+            cls = self._effective_classification(rec, layer)
+            if cls is None:
+                self._audit(
+                    actor_id=reader.agent_id,
+                    operation="get_record",
+                    resource_type=layer,
+                    resource_id=record_id,
+                    classification="invalid",
+                    result="denied",
+                    reason_code="invalid_classification",
+                    source_reference=path,
+                )
+                raise PermissionDeniedError(
+                    f"Record '{record_id}' has invalid classification; read denied (fail-closed)"
+                )
+        if not self._can_read_direct(reader, cls, omitted_caller=omitted):
+            self._audit(
+                actor_id=reader.agent_id,
+                operation="get_record",
+                resource_type=layer,
+                resource_id=record_id,
+                classification=cls,
+                result="denied",
+                reason_code="insufficient_clearance",
+                source_reference=path,
+            )
+            raise PermissionDeniedError(
+                f"Caller '{reader.agent_id}' lacks clearance for '{cls}' record '{record_id}'"
+            )
+        self._audit(
+            actor_id=reader.agent_id,
+            operation="get_record",
+            resource_type=layer,
+            resource_id=record_id,
+            classification=cls,
+            result="allowed",
+            reason_code="authorized",
+            source_reference=path,
+            record_version=rec.get("record_version"),
+        )
+        return rec
 
     def get_entity(
         self,
@@ -626,7 +776,7 @@ class MemoryService:
         Fails closed when a legacy knowledge record has a missing or invalid classification.
         """
         reader = self.authz.reader(agent_id)
-        master_index = self.get_master_index()
+        master_index = self.get_master_index(caller=agent_id)
         context: dict[str, Any] = {
             "master_index_version": master_index.get("schema_version"),
             "agent_id": reader.agent_id,
@@ -689,13 +839,28 @@ class MemoryService:
             context["relationships"] = list(edges_by_id.values())
         return context
 
-    def get_pending_approvals(self) -> list[dict[str, Any]]:
+    def get_pending_approvals(self, *, caller: Any = None) -> list[dict[str, Any]]:
+        reader = self.authz.reader(caller)
         paths = self.transport.list_paths(f"{APPROVAL_QUEUE_LAYER}/")
         pending: list[dict[str, Any]] = []
         for path in paths:
             rec = self.transport.read_json(path)
-            if rec.get("status") == "pending":
-                pending.append(rec)
+            if rec.get("status") != "pending":
+                continue
+            cls = self._effective_classification(rec, "approval") or "restricted"
+            if not self.authz.can_read(reader, cls):
+                continue
+            pending.append(rec)
+        self._audit(
+            actor_id=reader.agent_id,
+            operation="get_pending_approvals",
+            resource_type="approval_queue",
+            resource_id="pending",
+            classification="restricted",
+            result="allowed",
+            reason_code=f"returned_{len(pending)}",
+            source_reference=APPROVAL_QUEUE_LAYER,
+        )
         return pending
 
     # --- Checkpoint & verification helpers ---
@@ -716,11 +881,57 @@ class MemoryService:
         actor: ActorPrincipal,
     ) -> str:
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
-        self.authz.authorize_write(actor, action=WRITE_ACTION, resource=path)
-        return self._save_checkpoint(checkpoint_id, state)
+        principal = self.authz.authorize_write(actor, action=WRITE_ACTION, resource=path)
+        saved = self._save_checkpoint(checkpoint_id, state)
+        self._audit(
+            actor_id=principal.agent_id,
+            operation="save_checkpoint",
+            resource_type="checkpoint",
+            resource_id=checkpoint_id,
+            classification=str(state.get("classification") or "internal"),
+            result="allowed",
+            reason_code="saved",
+            source_reference=saved,
+        )
+        return saved
 
-    def load_checkpoint(self, checkpoint_id: str) -> dict[str, Any]:
-        return self.transport.read_json(DrivePathBuilder.checkpoint_path(checkpoint_id))
+    def load_checkpoint(self, checkpoint_id: str, *, caller: Any = None) -> dict[str, Any]:
+        omitted = caller is None
+        reader = self.authz.reader(caller)
+        path = DrivePathBuilder.checkpoint_path(checkpoint_id)
+        rec = self.transport.read_json(path)
+        raw_cls = rec.get("classification")
+        cls = (
+            self._effective_classification(rec, CHECKPOINTS_LAYER)
+            if raw_cls is not None
+            else "internal"
+        )
+        if cls is None or not self._can_read_direct(reader, cls, omitted_caller=omitted):
+            self._audit(
+                actor_id=reader.agent_id,
+                operation="load_checkpoint",
+                resource_type="checkpoint",
+                resource_id=checkpoint_id,
+                classification=cls or "invalid",
+                result="denied",
+                reason_code="insufficient_clearance",
+                source_reference=path,
+            )
+            raise PermissionDeniedError(
+                f"Caller '{reader.agent_id}' lacks clearance for checkpoint '{checkpoint_id}'"
+            )
+        self._audit(
+            actor_id=reader.agent_id,
+            operation="load_checkpoint",
+            resource_type="checkpoint",
+            resource_id=checkpoint_id,
+            classification=cls,
+            result="allowed",
+            reason_code="authorized",
+            source_reference=path,
+            record_version=rec.get("record_version"),
+        )
+        return rec
 
     def verify_write(
         self,
@@ -767,6 +978,17 @@ class MemoryService:
         self.transport.write_json(path, record)
         verified = self.verify_write(path, record["id"], record["record_version"], record)
         self._invalidate_cache(f"record_created:{record['id']}")
+        self._audit(
+            actor_id=actor.agent_id,
+            operation="create_record",
+            resource_type=schema_name,
+            resource_id=str(record["id"]),
+            classification=cls or "internal",
+            result="allowed",
+            reason_code="verified",
+            source_reference=path,
+            record_version=record.get("record_version"),
+        )
         return WriteResult(
             path=path,
             record_id=record["id"],

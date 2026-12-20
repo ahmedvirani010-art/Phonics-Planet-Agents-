@@ -63,6 +63,22 @@ schemas:
     version: "1.0.0"
     compatibility: backward_compatible
     notes: REL-* typed bitemporal relationship edge contract.
+  retrieval-benchmark:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-05 synthetic retrieval evaluation benchmark case contract.
+  retrieval-profile:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-05 task-specific retrieval ranking profile contract.
+  retrieval-request:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-05 task-aware hybrid retrieval request contract.
+  retrieval-result:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-05 explainable retrieval response contract.
   task:
     version: "1.0.0"
     compatibility: backward_compatible

@@ -109,3 +109,260 @@ class GDriveCliTransport:
 
     def list_paths(self, prefix: str) -> list[str]:
         return sorted(p for p in self.file_id_map if p.startswith(prefix))
+
+
+class GovernedGDriveWriter:
+    """Production-safe governed write pathway layered over a read-only Drive transport.
+
+    Separates:
+    1. Read-only Drive transport (for reads, version checks, and post-write read-back).
+    2. Governed write executor callback (no unrestricted direct CLI mutation).
+    3. Approval verification (for owner-gated / protected updates).
+    4. Schema validation & expected-version checking.
+    5. Pre-update checkpointing & read-back verification.
+    6. Structured audit-event capture (both successes and denials).
+    """
+
+    def __init__(
+        self,
+        read_transport: DriveTransport,
+        *,
+        write_executor: Any = None,
+        authorizer: Any = None,
+        validator: Any = None,
+        approvals: Any = None,
+        audit_logger: Any = None,
+        checkpoint_prefix: str = "07 - Agent Working Memory/Checkpoints",
+    ) -> None:
+        self.read_transport = read_transport
+        self._write_executor = write_executor
+        self._authorizer = authorizer
+        self._validator = validator
+        self._approvals = approvals
+        self._audit = audit_logger
+        self._checkpoint_prefix = checkpoint_prefix.strip().strip("/")
+
+    def _audit_event(
+        self,
+        *,
+        actor_id: str,
+        operation: str,
+        resource_type: str,
+        resource_id: str,
+        classification: str,
+        result: str,
+        reason_code: str,
+        source_reference: str = "",
+        correlation_id: str = "",
+        record_version: int | None = None,
+    ) -> None:
+        if self._audit is not None:
+            self._audit.log_event(
+                actor_id=actor_id,
+                operation=operation,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                classification=classification,
+                result=result,
+                reason_code=reason_code,
+                source_reference=source_reference,
+                correlation_id=correlation_id,
+                record_version=record_version,
+            )
+
+    def write_governed(
+        self,
+        *,
+        path: str,
+        schema_name: str,
+        payload: dict[str, Any],
+        actor: Any,
+        expected_version: int | None = None,
+        approval_record: dict[str, Any] | None = None,
+        required_approval_scope: str | None = None,
+        action: str = "write_drive_governed",
+        correlation_id: str = "",
+    ) -> dict[str, Any]:
+        """Execute a fully governed, verified, and audited write."""
+        rec_id = str(payload.get("id", "<missing>"))
+        classification = str(payload.get("classification") or "internal")
+        actor_id = getattr(actor, "agent_id", None) or "unauthenticated"
+
+        if self._write_executor is None:
+            self._audit_event(
+                actor_id=str(actor_id),
+                operation="governed_write",
+                resource_type=schema_name,
+                resource_id=rec_id,
+                classification=classification,
+                result="denied",
+                reason_code="write_executor_unavailable",
+                source_reference=path,
+                correlation_id=correlation_id,
+                record_version=payload.get("record_version"),
+            )
+            raise PermissionDeniedError(
+                "Governed write executor not configured; read-only Drive transport cannot mutate."
+            )
+
+        # 1. Authenticate actor, authorize action, and verify data classification clearance.
+        if self._authorizer is not None:
+            try:
+                principal = self._authorizer.authorize_write(
+                    actor,
+                    action=action,
+                    resource=path,
+                    classification=payload.get("classification"),
+                )
+                actor_id = principal.agent_id
+            except Exception as exc:
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="denied",
+                    reason_code="authorization_denied",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=payload.get("record_version"),
+                )
+                raise PermissionDeniedError(str(exc)) from exc
+
+        # 2. Validate payload against Draft 2020-12 JSON Schema.
+        if self._validator is not None:
+            try:
+                self._validator.validate_record(payload, schema_name)
+            except Exception:
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="denied",
+                    reason_code="schema_validation_failed",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=payload.get("record_version"),
+                )
+                raise
+
+        # 3. Verify expected version for updates and capture checkpoint.
+        checkpoint_path: str | None = None
+        if expected_version is not None:
+            if not self.read_transport.exists(path):
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="error",
+                    reason_code="target_not_found",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=expected_version,
+                )
+                raise FileNotFoundError(f"Target record not found for update: {path}")
+            current = self.read_transport.read_json(path)
+            if current.get("record_version") != expected_version:
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="denied",
+                    reason_code="version_conflict",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=current.get("record_version"),
+                )
+                from core.exceptions import ConcurrencyConflictError
+
+                raise ConcurrencyConflictError(
+                    f"Version conflict on {path}: expected v{expected_version}, "
+                    f"found v{current.get('record_version')}"
+                )
+            checkpoint_path = f"{self._checkpoint_prefix}/pre-update-{rec_id}-v{expected_version}.json"
+            self._write_executor(checkpoint_path, copy.deepcopy(current))
+
+        # 4. Verify required owner/governance approval.
+        if required_approval_scope is not None:
+            if self._approvals is None:
+                raise PermissionDeniedError("ApprovalService required to verify approval scope")
+            try:
+                self._approvals.verify_approval(
+                    approval_record,
+                    required_scope=required_approval_scope,
+                    target_record_id=rec_id,
+                    target_version=payload.get("record_version", 1),
+                )
+            except Exception as exc:
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result="denied",
+                    reason_code="approval_verification_failed",
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=payload.get("record_version"),
+                )
+                raise PermissionDeniedError(str(exc)) from exc
+
+        # 5. Execute governed write and read-back verify.
+        try:
+            self._write_executor(path, copy.deepcopy(payload))
+            persisted = self.read_transport.read_json(path)
+            if (
+                persisted.get("id") != rec_id
+                or persisted.get("record_version") != payload.get("record_version")
+                or persisted != payload
+            ):
+                raise WriteVerificationError(
+                    f"Post-write verification failed for {path}: persisted content differs"
+                )
+        except Exception as exc:
+            reason = (
+                "write_verification_failed"
+                if isinstance(exc, WriteVerificationError)
+                else "write_execution_failed"
+            )
+            self._audit_event(
+                actor_id=str(actor_id),
+                operation="governed_write",
+                resource_type=schema_name,
+                resource_id=rec_id,
+                classification=classification,
+                result="error",
+                reason_code=reason,
+                source_reference=path,
+                correlation_id=correlation_id,
+                record_version=payload.get("record_version"),
+            )
+            raise
+
+        self._audit_event(
+            actor_id=str(actor_id),
+            operation="governed_write",
+            resource_type=schema_name,
+            resource_id=rec_id,
+            classification=classification,
+            result="allowed",
+            reason_code="verified",
+            source_reference=path,
+            correlation_id=correlation_id,
+            record_version=payload.get("record_version"),
+        )
+        return {
+            "path": path,
+            "record_id": rec_id,
+            "record_version": payload.get("record_version"),
+            "verified": True,
+            "checkpoint_path": checkpoint_path,
+        }
