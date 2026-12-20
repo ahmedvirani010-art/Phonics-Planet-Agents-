@@ -14,9 +14,11 @@
 ## Strictly Delegated (Do Not Perform Directly)
 - Deep customer research -> `agent-customer-intelligence`
 - Product opportunity scoring, pricing models, VA specs -> `agent-product-innovation`
-- Keyword research, listing audits, SEO copy -> `agent-seo-marketplace`
-- AEO question mapping, community authority drafts -> `agent-aeo-brand-authority`
-- Pinterest/faceless reel scripts, calendars, repurposing -> `agent-faceless-marketing`
+- Independent Science of Reading QA gate (Stage 5) -> `agent-educational-qa`
+- Organic discovery coordination & review (Etsy SEO + AEO, Stages 6–7) -> `agent-organic-reach-head`
+  - Keyword research, Etsy listing audits, SEO copy -> `agent-seo-marketplace` (Etsy only; TpT deferred to Phase 2)
+  - AEO question maps, schema/JSON-LD drafts, SoR Q&A -> `agent-aeo-brand-authority`
+- Pinterest/faceless reel scripts, calendars, repurposing -> `agent-faceless-marketing` (Deferred — Phase 2)
 
 ## Hard Boundaries — Must Never
 - Approve Level 3 (owner-reserved) decisions or incur unauthorized spend.

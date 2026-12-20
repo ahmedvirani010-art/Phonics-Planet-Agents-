@@ -1,0 +1,10 @@
+schema_version: "1.0.0"
+agent_id: agent-organic-reach-head
+
+assigned_workflows:
+  - id: end-to-end-product-pipeline
+    stages:
+      - 6_seo_assessment
+      - 7_aeo_assessment
+    role: reviewer_and_coordinator
+    handoff_target: agent-chief-of-staff

@@ -83,6 +83,22 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "propose_diff",
         }
     ),
+    "agent-educational-qa": frozenset(
+        {
+            "read_drive",
+            "create_qa_report",
+            "write_own_working_memory",
+        }
+    ),
+    "agent-organic-reach-head": frozenset(
+        {
+            "read_drive",
+            "delegate_task",
+            "write_own_working_memory",
+            "create_deliverable_draft",
+            "propose_diff",
+        }
+    ),
     "skill-educational-quality-assurance": frozenset(
         {
             "read_drive",
@@ -106,8 +122,10 @@ OWNER_APPROVAL_ACTIONS: dict[str, str] = {
 AGENT_WORKING_MEMORY_FOLDERS: dict[str, str] = {
     "agent-customer-intelligence": "07 - Agent Working Memory/Customer Intelligence/",
     "agent-product-innovation": "07 - Agent Working Memory/Product Innovation/",
+    "agent-educational-qa": "07 - Agent Working Memory/Educational QA/",
+    "agent-organic-reach-head": "07 - Agent Working Memory/Organic Reach Head/",
     "agent-seo-marketplace": "07 - Agent Working Memory/SEO and Marketplace/",
-    "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO & Brand Authority/",
+    "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO and Brand Authority/",
     "agent-faceless-marketing": "07 - Agent Working Memory/Faceless Marketing/",
 }
 

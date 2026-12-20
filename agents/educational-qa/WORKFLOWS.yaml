@@ -1,0 +1,9 @@
+schema_version: "1.0.0"
+agent_id: agent-educational-qa
+
+assigned_workflows:
+  - id: end-to-end-product-pipeline
+    stages:
+      - 5_independent_educational_qa
+    role: independent_gatekeeper
+    on_fail: return_to_4_product_specification_and_block_progression

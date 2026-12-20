@@ -40,7 +40,7 @@ class HandoffService:
         # Product authoring agent cannot bypass Chief of Staff to self-commission Educational QA
         if (
             from_agent == "agent-product-innovation"
-            and to_agent == "skill-educational-quality-assurance"
+            and to_agent in {"agent-educational-qa", "skill-educational-quality-assurance"}
         ):
             raise GovernanceViolationError(
                 "Unauthorized handoff: 'agent-product-innovation' must route Educational QA "

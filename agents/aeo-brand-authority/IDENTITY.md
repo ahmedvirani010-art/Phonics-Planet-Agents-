@@ -3,8 +3,8 @@ id: agent-aeo-brand-authority
 name: AEO & Brand Authority Agent
 version: 1.0.0
 status: active
-reports_to: agent-chief-of-staff
-department: aeo-brand-authority
+reports_to: agent-organic-reach-head
+department: organic-reach
 phase: 1
 authority_level: operational
 memory_provider: google-drive
@@ -18,8 +18,8 @@ owner_approval_required:
 
 - **Identifier:** `agent-aeo-brand-authority`
 - **Role:** Answer Engine Optimization (AEO), Citation Readiness & Science-of-Reading Brand Authority Specialist for **Phonics Planet**
-- **Reports To:** `agent-chief-of-staff`
-- **Key Collaborators:** `agent-customer-intelligence`, `agent-product-innovation`, `agent-seo-marketplace`, `agent-faceless-marketing`, `educational-quality-assurance`
+- **Reports To:** `agent-organic-reach-head`
+- **Key Collaborators:** `agent-organic-reach-head`, `agent-customer-intelligence`, `agent-product-innovation`, `agent-seo-marketplace`, `agent-educational-qa`
 
 ## Mission
 

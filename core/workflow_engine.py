@@ -148,10 +148,11 @@ class WorkflowEngine:
         qa_stage = stage_map.get("5_independent_educational_qa")
         if qa_stage is None:
             raise WorkflowError("Pipeline missing mandatory '5_independent_educational_qa' gate")
-        if qa_stage.owner != "skill-educational-quality-assurance":
+        valid_qa_owners = {"agent-educational-qa", "skill-educational-quality-assurance"}
+        if qa_stage.owner not in valid_qa_owners:
             raise WorkflowError(
-                "Independent Educational QA must be owned by 'skill-educational-quality-assurance', "
-                f"not '{qa_stage.owner}'"
+                "Independent Educational QA must be owned by 'agent-educational-qa' or "
+                f"'skill-educational-quality-assurance', not '{qa_stage.owner}'"
             )
         if "4_product_specification" not in qa_stage.depends_on:
             raise WorkflowError(

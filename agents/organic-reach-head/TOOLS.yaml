@@ -1,0 +1,21 @@
+schema_version: "1.0.0"
+agent_id: agent-organic-reach-head
+
+authorized_tools:
+  google_drive:
+    permissions: [read, write_working_memory, create_draft_reviews]
+    scope: "Phonics Planet OS/"
+    restrictions:
+      - never_overwrite_constitution
+      - never_delete_material_files_without_owner_approval
+  subagent_orchestration:
+    permissions: [delegate_task, review_output]
+    targets:
+      - agent-seo-marketplace
+      - agent-aeo-brand-authority
+
+prohibited_tools_or_actions:
+  - live_etsy_publishing_or_editing
+  - paid_api_or_tool_expenditure
+  - external_social_or_community_posting
+  - pricing_or_discount_changes

@@ -1,0 +1,16 @@
+schema_version: "1.0.0"
+agent_id: agent-educational-qa
+
+authorized_tools:
+  google_drive:
+    permissions: [read, create_qa_report, write_working_memory]
+    scope: "Phonics Planet OS/"
+    restrictions:
+      - never_overwrite_constitution
+      - never_edit_authored_deliverables_under_review
+
+prohibited_tools_or_actions:
+  - author_product_under_review
+  - live_etsy_publishing_or_editing
+  - paid_api_or_tool_expenditure
+  - external_social_or_community_posting

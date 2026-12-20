@@ -2,10 +2,10 @@
 id: agent-faceless-marketing
 name: Faceless Marketing Agent
 version: 1.0.0
-status: active
+status: deferred
 reports_to: agent-chief-of-staff
 department: faceless-marketing
-phase: 1
+phase: 2
 authority_level: operational
 memory_provider: google-drive
 owner_approval_required:

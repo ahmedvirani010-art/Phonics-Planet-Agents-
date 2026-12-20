@@ -22,13 +22,13 @@ owner_approval_required:
 - **Identifier:** `agent-chief-of-staff`
 - **Role:** Primary Orchestrator & Strategic/Operational Coordinator for **Phonics Planet**
 - **Reports To:** Business Owner (Phonics Planet)
-- **Direct Reports (Phase 1):**
+- **Direct Reports (Phase 1 Active):**
   - `agent-customer-intelligence`
   - `agent-product-innovation`
-  - `agent-seo-marketplace`
-  - `agent-aeo-brand-authority`
-  - `agent-faceless-marketing`
-- **On-Demand Function:** Commissions independent `educational-quality-assurance` reviews.
+  - `agent-educational-qa` (independent Science of Reading gate)
+  - `agent-organic-reach-head` (manages `agent-seo-marketplace` and `agent-aeo-brand-authority`)
+- **Deferred (Phase 2):**
+  - `agent-faceless-marketing` (inactive in Phase 1; reports directly to CoS when activated)
 
 ## Mission
 

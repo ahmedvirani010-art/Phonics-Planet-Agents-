@@ -22,12 +22,14 @@ from tests.fixtures.records import make_valid_records
 
 def test_all_six_agents_load_and_preserve_responsibilities():
     registry = AgentRegistry.from_directory()
-    assert len(registry) == 6
+    assert len(registry) == 8
     ids = {a.agent_id for a in registry.list_agents()}
     assert ids == {
         "agent-chief-of-staff",
         "agent-customer-intelligence",
         "agent-product-innovation",
+        "agent-educational-qa",
+        "agent-organic-reach-head",
         "agent-seo-marketplace",
         "agent-aeo-brand-authority",
         "agent-faceless-marketing",
@@ -36,6 +38,15 @@ def test_all_six_agents_load_and_preserve_responsibilities():
     assert cos.reports_to == "owner"
     assert len(cos.orchestration_targets) == 5
     assert cos.instructions_path.is_file()
+
+    orh = registry.get("agent-organic-reach-head")
+    assert orh.reports_to == "agent-chief-of-staff"
+    assert set(orh.orchestration_targets) == {"agent-seo-marketplace", "agent-aeo-brand-authority"}
+    assert registry.get("agent-seo-marketplace").reports_to == "agent-organic-reach-head"
+    assert registry.get("agent-aeo-brand-authority").reports_to == "agent-organic-reach-head"
+    assert registry.get("agent-educational-qa").reports_to == "agent-chief-of-staff"
+    assert registry.get("agent-faceless-marketing").status == "deferred"
+    assert registry.get("agent-faceless-marketing").phase == 2
 
 
 def test_duplicate_agent_id_rejected(tmp_path: Path):

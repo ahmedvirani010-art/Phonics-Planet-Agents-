@@ -82,7 +82,7 @@ def test_security_3_unauthorized_drive_layer_and_working_memory_isolation():
     ev_aeo = gov.authorize(
         "agent-aeo-brand-authority",
         "write_own_working_memory",
-        resource="07 - Agent Working Memory/AEO & Brand Authority/notes.md",
+        resource="07 - Agent Working Memory/AEO and Brand Authority/notes.md",
     )
     assert ev_aeo.allowed is True
 

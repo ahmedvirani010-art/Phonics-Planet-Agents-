@@ -25,8 +25,8 @@ authorized_tools:
     targets:
       - agent-customer-intelligence
       - agent-product-innovation
-      - agent-seo-marketplace
-      - agent-aeo-brand-authority
+      - agent-educational-qa
+      - agent-organic-reach-head
       - agent-faceless-marketing
 
 prohibited_tools_or_actions:

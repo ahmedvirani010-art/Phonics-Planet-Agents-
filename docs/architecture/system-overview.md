@@ -1,19 +1,23 @@
 # Phonics Planet OS — Architecture Overview
 
 ## 1. Three-Environment Separation
-1. **Google Drive (`Phonics Planet OS/`)** — Single authoritative persistent business memory across 8 logical layers (`00 - Master Index` through `99 - Archive`).
+1. **Google Drive (`Phonics Planet OS/`)** — Single authoritative persistent business memory (`00 - Master Index and Context/` through `99 - Archive/`).
 2. **GitHub (`Phonics-Planet-Agents-`)** — Technical definitions, reusable skills, Draft 2020-12 JSON Schemas, governance contracts, Python validators, and synthetic tests.
 3. **Local Workspace** — Temporary execution, processing, and draft preparation.
 
-## 2. Orchestrator + Phase 1 Sub-Agent Architecture
-- **Orchestrator:** `agent-chief-of-staff` owns intake/triage, `INIT-*` prioritization, delegation, deliverable QA, Master Memory Index governance, and async Owner Approval Queue consolidation.
-- **5 Phase 1 Specialists:**
+## 2. Phase 1 Progressive-Disclosure Org Chart
+See [`CONTEXT_INDEX.md`](../../CONTEXT_INDEX.md) for the full routing table.
+
+- **Orchestrator:** `agent-chief-of-staff` (reports to Owner) owns intake/triage, weighted `INIT-*` prioritization (35% commercial, 30% pain severity, 20% low owner-time, 15% low effort; unknown = 0), delegation, QA oversight, Master Memory Index governance, and consolidated Owner Approval Queue.
+- **Direct Reports (Phase 1 Active):**
   1. `agent-customer-intelligence`
   2. `agent-product-innovation`
-  3. `agent-seo-marketplace`
-  4. `agent-aeo-brand-authority`
-  5. `agent-faceless-marketing`
-- **Independent On-Demand Gate:** `skill-educational-quality-assurance` (commissioned by CoS; never self-approved by authoring agents).
+  3. `agent-educational-qa` (promoted independent Science of Reading gate — Stage 5)
+  4. `agent-organic-reach-head` (coordinates & reviews Stages 6 & 7 before CoS & Owner Gate 3)
+     - `agent-seo-marketplace` (Etsy only; TpT deferred to Phase 2)
+     - `agent-aeo-brand-authority` (always run on Phase 1 products)
+- **Deferred (Phase 2):**
+  - `agent-faceless-marketing` (reports directly to CoS when activated; Stage 8 skipped in Phase 1).
 
 ## 3. Runtime Enforcement & Memory Controls
 - **Data Contracts:** [`schemas/`](../../schemas/) (Draft 2020-12) validated by [`scripts/validation/schema_validator.py`](../../scripts/validation/schema_validator.py).

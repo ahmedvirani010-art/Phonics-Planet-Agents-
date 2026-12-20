@@ -43,6 +43,13 @@ drive_layers:
     specialists: [read]
     owner: [authorize_permanent_delete]
 
+# Phase 1 role mapping (enforced by services/governance_service.py):
+# - chief_of_staff: agent-chief-of-staff
+# - organic_reach_head: agent-organic-reach-head (reviews Etsy SEO + AEO drafts; read + working memory + draft review)
+# - educational_qa: agent-educational-qa (independent Stage 5 gate; read + create_qa_report + own working memory)
+# - specialists: agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace (Etsy only), agent-aeo-brand-authority
+# - deferred (Phase 2): agent-faceless-marketing (inactive in Phase 1; reports directly to CoS when activated)
+
 prohibited_without_owner_approval:
   - financial_expenditure
   - pricing_or_discount_changes
