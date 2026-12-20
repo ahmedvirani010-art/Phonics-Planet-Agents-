@@ -595,6 +595,8 @@ class WikiService:
     ) -> WriteResult:
         """Non-destructively mark a wiki page superseded with valid_until and superseded_by."""
         _require_publisher(actor_id, "supersede")
+        if old_wiki_id == new_wiki_id:
+            raise ValueError(f"Wiki page '{old_wiki_id}' cannot supersede itself.")
         current = self.get_page(old_wiki_id)
         current_version = int(current["record_version"])
         ts = _utc_now_iso(now)
@@ -893,6 +895,8 @@ class WikiService:
         now: datetime | None = None,
     ) -> WriteResult:
         """Flag conflicts and stage a CHG-* resolution packet in 11 - Staging and Review."""
+        if self.get_page(wiki_id).get("status") != "conflicted":
+            self.flag_conflicts(wiki_id, now=now)
         comparison = self.compare_conflicting_evidence(wiki_id)
         page = self.get_page(wiki_id)
         ts = _utc_now_iso(now)

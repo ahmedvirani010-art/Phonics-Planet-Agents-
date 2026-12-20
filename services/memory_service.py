@@ -158,6 +158,7 @@ class MemoryService:
             if self.transport.exists(init_path):
                 context["initiative"] = self.transport.read_json(init_path)
 
+        loaded_wiki_ids: set[str] = set()
         if knowledge_ids:
             kb_paths = self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX)
             for kid in knowledge_ids:
@@ -167,17 +168,24 @@ class MemoryService:
                     if path.endswith(target_suffix):
                         rec = self.transport.read_json(path)
                         if norm_kid.startswith("WIKI-"):
-                            context.setdefault("compiled_wiki", []).append(
-                                self._format_compiled_knowledge(rec)
-                            )
+                            if rec["id"] not in loaded_wiki_ids:
+                                loaded_wiki_ids.add(rec["id"])
+                                context.setdefault("compiled_wiki", []).append(
+                                    self._format_compiled_knowledge(rec)
+                                )
                         else:
                             context["knowledge"].append(rec)
-        elif include_compiled_wiki:
+
+        if include_compiled_wiki:
             wiki_prefix = f"{COMPILED_WIKI_LAYER}/"
             for path in self.transport.list_paths(wiki_prefix):
                 if path.endswith(".json"):
                     rec = self.transport.read_json(path)
-                    if rec.get("status") not in {"superseded", "archived"}:
+                    if (
+                        rec.get("status") not in {"superseded", "archived"}
+                        and rec["id"] not in loaded_wiki_ids
+                    ):
+                        loaded_wiki_ids.add(rec["id"])
                         context["compiled_wiki"].append(self._format_compiled_knowledge(rec))
         return context
 

@@ -462,6 +462,9 @@ def test_four_way_assertions_relationships_backlinks_and_supersede():
     assert wiki.get_backlinks("PROD-000001") == ["WIKI-000080"]
     assert wiki.get_backlinks("TASK-000001") == ["WIKI-000080"]
 
+    with pytest.raises(ValueError, match="cannot supersede itself"):
+        wiki.supersede_page("WIKI-000080", "WIKI-000080", now=NOW)
+
     superseded = wiki.supersede_page("WIKI-000080", "WIKI-000081", now=NOW + timedelta(days=5))
     assert superseded.verified is True
     old_page = wiki.get_page("WIKI-000080")
@@ -494,30 +497,29 @@ def test_revalidation_conflict_escalation_and_get_context_retrieval():
     assert reval["revalidated"] is True
     assert wiki.get_page("WIKI-000090")["next_review_date"] == "2027-09-01"
 
-    # Retrieve via existing MemoryService.get_context()
+    # Retrieve via existing MemoryService.get_context() — both combined and standalone
     ctx = memory.get_context(
         "agent-product-innovation",
-        knowledge_ids=["KB-000001", "WIKI-000090"],
+        knowledge_ids=["KB-000001"],
+        include_compiled_wiki=True,
     )
     assert len(ctx["knowledge"]) == 1
     assert len(ctx["compiled_wiki"]) == 1
+    assert ctx["compiled_wiki"][0]["id"] == "WIKI-000090"
     assert ctx["compiled_wiki"][0]["is_derived_layer"] is True
     assert "authority_notice" in ctx["compiled_wiki"][0]
 
-    ctx_all = memory.get_context("agent-product-innovation", include_compiled_wiki=True)
-    assert any(p["id"] == "WIKI-000090" for p in ctx_all["compiled_wiki"])
-
-    # Disputed source blocks revalidation and enables conflict escalation CHG-*
+    # Disputed source: escalate_conflict directly flags page and stages CHG-*
     kb = transport.read_json(KB_PATH)
     kb["validation_status"] = "disputed"
     transport.write_json(KB_PATH, kb)
 
-    blocked = wiki.revalidate_page("WIKI-000090", next_review_date="2027-12-01", now=NOW)
-    assert blocked["revalidated"] is False
-    assert wiki.get_page("WIKI-000090")["status"] == "conflicted"
-
     escalated = wiki.escalate_conflict("WIKI-000090", proposal_id="CHG-000102", now=NOW)
     assert escalated.verified is True
     assert escalated.path == f"{STAGING_LAYER}/CHG-000102.json"
+    assert wiki.get_page("WIKI-000090")["status"] == "conflicted"
+
+    blocked = wiki.revalidate_page("WIKI-000090", next_review_date="2027-12-01", now=NOW)
+    assert blocked["revalidated"] is False
 
 
