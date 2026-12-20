@@ -7,6 +7,8 @@ from typing import Any, Protocol, runtime_checkable
 
 from core.identity import ActorPrincipal
 
+MEMORY_SERVICE_CONTRACT_VERSION = "1.0.0"
+
 
 @runtime_checkable
 class MemoryReader(Protocol):

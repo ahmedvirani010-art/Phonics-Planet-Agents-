@@ -174,6 +174,7 @@ class MemoryService:
         graph_service: GraphMemoryService | None = None,
         audit_logger: MemoryAuditLogger | None = None,
         session_store: SessionMemoryStore | None = None,
+        strict_auth: bool = False,
     ) -> None:
         self.transport = transport
         self._validator = validator or ValidationService()
@@ -185,6 +186,7 @@ class MemoryService:
             authenticator=self.authenticator, clearances=agent_clearances
         )
         self.cache = cache
+        self.strict_auth = strict_auth
         self.audit: MemoryAuditLogger = audit_logger or AppendOnlyMemoryAuditLogger()
         self.sessions: SessionMemoryStore = session_store or InMemorySessionStore(
             authorizer=self.authz
@@ -234,7 +236,7 @@ class MemoryService:
     # --- Retrieval operations (read-only, strictly scoped) ---
 
     def _can_read_direct(self, reader: Any, cls: str, *, omitted_caller: bool) -> bool:
-        if omitted_caller and cls in {"public", "internal"}:
+        if not self.strict_auth and omitted_caller and cls in {"public", "internal"}:
             return True
         return self.authz.can_read(reader, cls)
 
@@ -1065,6 +1067,17 @@ class MemoryService:
             updated_record,
         )
         self._invalidate_cache(f"record_updated:{record_id}")
+        self._audit(
+            actor_id=principal.agent_id,
+            operation="update_record",
+            resource_type=schema_name,
+            resource_id=record_id,
+            classification=new_cls or current_cls or "internal",
+            result="allowed",
+            reason_code="verified",
+            source_reference=path,
+            record_version=updated_record.get("record_version"),
+        )
         return WriteResult(
             path=path,
             record_id=record_id,
@@ -1072,6 +1085,20 @@ class MemoryService:
             verified=verified,
             checkpoint_path=checkpoint_path,
         )
+
+    def retrieve_hybrid(
+        self,
+        request: RetrievalRequest,
+        *,
+        caller: Any = None,
+        semantic_retriever: Any = None,
+    ) -> Any:
+        """Delegate task-aware 9-stage hybrid retrieval (MEM-05) to HybridRetrievalService."""
+        from services.retrieval_service import HybridRetrievalService
+
+        return HybridRetrievalService(
+            self, semantic_retriever=semantic_retriever, cache=self.cache
+        ).retrieve(request, caller=caller)
 
     def append_evidence(
         self,
@@ -1111,7 +1138,7 @@ class MemoryService:
         path = DrivePathBuilder.approval_path(approval_id)
         rec = self.transport.read_json(path)
         try:
-            return self._approvals.verify_approval(
+            verified = self._approvals.verify_approval(
                 rec,
                 required_scope=required_scope,
                 target_record_id=target_record_id,
@@ -1119,4 +1146,27 @@ class MemoryService:
                 now=now,
             )
         except ApprovalError as exc:
+            self._audit(
+                actor_id=str(rec.get("approved_by") or "unknown"),
+                operation="verify_approval",
+                resource_type="approval",
+                resource_id=approval_id,
+                classification=str(rec.get("classification") or "restricted"),
+                result="denied",
+                reason_code="approval_verification_failed",
+                source_reference=path,
+                record_version=target_version,
+            )
             raise PermissionDeniedError(str(exc)) from exc
+        self._audit(
+            actor_id=str(verified.get("approved_by") or "owner"),
+            operation="verify_approval",
+            resource_type="approval",
+            resource_id=approval_id,
+            classification=str(verified.get("classification") or "restricted"),
+            result="allowed",
+            reason_code="approval_verified",
+            source_reference=path,
+            record_version=target_version,
+        )
+        return verified

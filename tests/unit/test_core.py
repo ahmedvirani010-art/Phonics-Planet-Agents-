@@ -39,6 +39,7 @@ def test_config_requires_drive_ids_in_production():
             "PP_ENV": "production",
             "PP_DRIVE_ROOT_FOLDER_ID": "folder-123",
             "PP_DRIVE_MASTER_INDEX_FILE_ID": "file-456",
+            "PP_IDENTITY_SIGNING_SECRET": "x" * 32,
         }
     )
     assert cfg.environment == "production"

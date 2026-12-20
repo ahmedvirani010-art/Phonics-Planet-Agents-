@@ -14,7 +14,8 @@ VALID_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 DEFAULT_LC_MCP_URL = "https://kg.mcp.learningcommons.org/mcp"
 DEFAULT_MCP_TIMEOUT_SECONDS = 30
-SECRET_FIELD_NAMES = frozenset({"lcommon_api_key"})
+SECRET_FIELD_NAMES = frozenset({"lcommon_api_key", "identity_signing_secret"})
+MIN_SIGNING_SECRET_LENGTH = 32
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,6 +32,7 @@ class AppConfig:
     lc_mcp_url: str = DEFAULT_LC_MCP_URL
     mcp_timeout_seconds: int = DEFAULT_MCP_TIMEOUT_SECONDS
     lcommon_api_key: str | None = None
+    identity_signing_secret: str | None = None
 
     @property
     def schemas_dir(self) -> Path:
@@ -58,7 +60,7 @@ class AppConfig:
 
     def secret_values(self) -> tuple[str, ...]:
         """Return non-empty secret values for log redaction."""
-        values = [self.lcommon_api_key]
+        values = [self.lcommon_api_key, self.identity_signing_secret]
         return tuple(v for v in values if v)
 
     def to_safe_dict(self) -> dict[str, Any]:
@@ -72,6 +74,7 @@ class AppConfig:
             "lc_mcp_url": self.lc_mcp_url,
             "mcp_timeout_seconds": self.mcp_timeout_seconds,
             "lcommon_api_key": "***REDACTED***" if self.lcommon_api_key else None,
+            "identity_signing_secret": "***REDACTED***" if self.identity_signing_secret else None,
         }
 
     def __repr__(self) -> str:
@@ -118,6 +121,7 @@ def load_config(
 
     drive_root = source.get("PP_DRIVE_ROOT_FOLDER_ID", "").strip() or None
     drive_index = source.get("PP_DRIVE_MASTER_INDEX_FILE_ID", "").strip() or None
+    signing_secret = source.get("PP_IDENTITY_SIGNING_SECRET", "").strip() or None
 
     if environment == "production":
         missing = []
@@ -125,10 +129,16 @@ def load_config(
             missing.append("PP_DRIVE_ROOT_FOLDER_ID")
         if not drive_index:
             missing.append("PP_DRIVE_MASTER_INDEX_FILE_ID")
+        if not signing_secret:
+            missing.append("PP_IDENTITY_SIGNING_SECRET")
         if missing:
             raise ConfigurationError(
                 f"Missing required production configuration: {', '.join(missing)}"
             )
+    if signing_secret is not None and len(signing_secret) < MIN_SIGNING_SECRET_LENGTH:
+        raise ConfigurationError(
+            f"Invalid PP_IDENTITY_SIGNING_SECRET: must be at least {MIN_SIGNING_SECRET_LENGTH} characters"
+        )
 
     lc_mcp_url = source.get("LC_MCP_URL", DEFAULT_LC_MCP_URL).strip() or DEFAULT_LC_MCP_URL
     if not lc_mcp_url.startswith(("https://", "http://")):
@@ -148,4 +158,5 @@ def load_config(
         lc_mcp_url=lc_mcp_url,
         mcp_timeout_seconds=mcp_timeout,
         lcommon_api_key=lcommon_api_key,
+        identity_signing_secret=signing_secret,
     )
