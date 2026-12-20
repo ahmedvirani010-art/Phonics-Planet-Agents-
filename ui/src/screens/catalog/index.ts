@@ -34,7 +34,7 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
             'set-review-mode',
             'dark',
           )}
-          ${Pill(`Optimizer Score: ${currentScore}/100`, 'green')}
+          ${Pill(`Optimizer v4.0: ${currentScore}/100`, 'green')}
           <button type="button" data-action="preview-draft" class="px-3.5 py-2 rounded-lg text-xs font-semibold btn-outline">Preview Combined Draft</button>
         </div>
       </div>
@@ -45,21 +45,21 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
             <span class="font-bold">1. Fix Mobile Crop on Slot 1</span>
             ${SmallPill('High Impact', 'amber')}
           </div>
-          <p class="text-ink-2">Check 4:3 mobile search safe zone on flagship listing cover.</p>
+          <p class="text-ink-2">4:3 mobile search crop clips card headline on flagship listing.</p>
         </div>
         <div class="card p-4 space-y-1">
           <div class="flex justify-between items-center">
-            <span class="font-bold">2. Audit All 13 Tags</span>
+            <span class="font-bold">2. Replace Misspelled Tags</span>
             ${SmallPill('Critical', 'red')}
           </div>
-          <p class="text-ink-2">Catch misspellings, zero-search terms, and prohibited trademarks.</p>
+          <p class="text-ink-2">Audit all 13 tags for typos, zero-search terms, and banned trademarks.</p>
         </div>
         <div class="card p-4 space-y-1">
           <div class="flex justify-between items-center">
             <span class="font-bold">3. Add Prerequisite Hook</span>
             ${SmallPill('AEO Verified', 'green')}
           </div>
-          <p class="text-ink-2">State age range and prerequisite skill in the opening 150 chars.</p>
+          <p class="text-ink-2">State ages 4–6 &amp; single-letter-sound prerequisite in opening 150 chars.</p>
         </div>
       </div>
 
@@ -127,12 +127,12 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
           <div class="card p-5 space-y-2.5 text-xs">
             <h3 class="font-editorial text-base font-bold">Compliance &amp; Evidence Gate</h3>
             <div class="text-sage space-y-1.5 font-medium">
-              <div>✓ Non-Affiliation Disclaimer Embedded</div>
-              <div>✓ Human-Authored Guide Verified</div>
+              <div>✓ UFLI Non-Affiliation Disclaimer Embedded</div>
+              <div>✓ Oct 22 Human-Authored Guide Verified</div>
               <div>✓ Transparent AI Disclosure Checked</div>
             </div>
             <div class="mt-3 p-3 rounded-xl pill-terra font-semibold text-center">
-              Manual HITL Publish Only — No Auto-Push
+              Manual HITL Publish Only — No Auto-Push to Etsy
             </div>
           </div>
         </div>
