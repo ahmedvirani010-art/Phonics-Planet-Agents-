@@ -391,17 +391,29 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
                 </tr>
               </thead>
               <tbody class="divide-y divide-subtle">
-                ${filteredEngines.map(
-                  (e) => html`
-                    <tr class="hover:bg-cream">
-                      <td class="py-3 pr-3 font-medium text-ink">${e.name}</td>
+                ${filteredEngines.map((e) => {
+                  const agent =
+                    data.agents.find(
+                      (a) =>
+                        a.name.toLowerCase() === e.owner.toLowerCase() ||
+                        a.name.toLowerCase().includes(e.owner.toLowerCase()) ||
+                        e.owner.toLowerCase().includes(a.name.toLowerCase()),
+                    ) ?? data.agents.find((a) => a.role === 'Orchestrator');
+                  return html`
+                    <tr class="hover:bg-cream transition ${agent ? 'cursor-pointer group' : ''}"${agent ? html` data-action="open-agent-link" data-id="${agent.id}" role="button" tabindex="0"` : ''}>
+                      <td class="py-3 pr-3 font-medium text-ink ${agent ? 'group-hover:text-terra transition' : ''}">${e.name}</td>
                       <td class="py-3 px-2 text-ink-2">${e.owner}</td>
                       <td class="py-3 px-2 ${e.slip > 0 ? 'text-crimson-ink font-semibold' : 'text-ink-2'}">${e.slip > 0 ? `+${e.slip}d` : '0d'}</td>
                       <td class="py-3 px-2">${e.open}</td>
-                      <td class="py-3 px-2">${Pill(e.health)}</td>
+                      <td class="py-3 px-2">
+                        <div class="flex items-center justify-between gap-2">
+                          ${Pill(e.health)}
+                          ${agent ? html`<span class="text-[11px] font-semibold text-terra opacity-80 group-hover:opacity-100">→</span>` : ''}
+                        </div>
+                      </td>
                     </tr>
-                  `,
-                )}
+                  `;
+                })}
               </tbody>
             </table>
           </div>
