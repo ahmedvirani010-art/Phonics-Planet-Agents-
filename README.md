@@ -31,4 +31,8 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 .venv/bin/pytest
 ```
 
+## Owner Dashboard UI (`ui/`)
+
+A modular Vite + TypeScript + Tailwind refactor of the Phonics Planet OS HTML prototype lives in [`ui/`](./ui/). It loads **synthetic demo data by default** (no real business data is committed to GitHub), supports importing/exporting a local JSON snapshot kept in Google Drive, and performs **no live Etsy, Drive, or GitHub writes**. See [`ui/README.md`](./ui/README.md) for commands and structure.
+
 See [`AGENTS.md`](./AGENTS.md) for the canonical 8-level instruction precedence hierarchy and [`governance/technical-guardrails.md`](./governance/technical-guardrails.md) for non-negotiable guardrails.

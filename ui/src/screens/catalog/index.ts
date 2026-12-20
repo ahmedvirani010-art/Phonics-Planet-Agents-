@@ -1,0 +1,412 @@
+import { html, type SafeHtml } from '../../components/ui/html';
+import { Pill, SmallPill } from '../../components/ui/pill';
+import { FilterChips, KpiTile, Tabs } from '../../components/ui/primitives';
+import type { CatalogProduct, ListingDiff, OsState, UiState } from '../../types/domain';
+
+const LISTING_TABS: readonly ListingDiff['tab'][] = [
+  'Title',
+  '13 Tags',
+  'Description',
+  'Gallery & Alt Text',
+];
+
+export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
+  const rows = data.listingDiffs.filter((r) => r.tab === ui.listingReviewTab);
+  const earned = data.listingDiffs
+    .filter((r) => r.status === 'Accepted')
+    .reduce((s, r) => s + r.points, 0);
+  const currentScore = Math.min(100, 76 + earned);
+
+  return html`
+    <div class="space-y-6">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-editorial text-lg font-bold">Granular Listing Diff &amp; 10-Slot Crop Editor</h2>
+          <p class="text-xs text-ink-2">Accept or reject individual title, 13-tag, description, and mobile crop edits.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${Tabs(
+            [
+              { id: 'Quick Review', label: 'Quick Review' },
+              { id: 'Deep Research', label: 'Deep Research' },
+            ],
+            ui.listingReviewMode,
+            'set-review-mode',
+            'dark',
+          )}
+          ${Pill(`Optimizer Score: ${currentScore}/100`, 'green')}
+          <button type="button" data-action="preview-draft" class="px-3.5 py-2 rounded-lg text-xs font-semibold btn-outline">Preview Combined Draft</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="card p-4 space-y-1">
+          <div class="flex justify-between items-center">
+            <span class="font-bold">1. Fix Mobile Crop on Slot 1</span>
+            ${SmallPill('High Impact', 'amber')}
+          </div>
+          <p class="text-ink-2">Check 4:3 mobile search safe zone on flagship listing cover.</p>
+        </div>
+        <div class="card p-4 space-y-1">
+          <div class="flex justify-between items-center">
+            <span class="font-bold">2. Audit All 13 Tags</span>
+            ${SmallPill('Critical', 'red')}
+          </div>
+          <p class="text-ink-2">Catch misspellings, zero-search terms, and prohibited trademarks.</p>
+        </div>
+        <div class="card p-4 space-y-1">
+          <div class="flex justify-between items-center">
+            <span class="font-bold">3. Add Prerequisite Hook</span>
+            ${SmallPill('AEO Verified', 'green')}
+          </div>
+          <p class="text-ink-2">State age range and prerequisite skill in the opening 150 chars.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-8 card p-5 space-y-4">
+          <div class="flex flex-wrap gap-2 border-b border-stone pb-3">
+            ${LISTING_TABS.map(
+              (t) => html`
+                <button type="button" data-action="set-listing-tab" data-value="${t}" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${ui.listingReviewTab === t ? 'bg-terra-bg text-terra-ink' : 'text-ink-2 hover:bg-paper'}">${t}</button>
+              `,
+            )}
+          </div>
+          <div class="space-y-3">
+            ${rows.map(
+              (r) => html`
+                <div class="p-4 rounded-xl border border-stone bg-cream space-y-2.5 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold">${r.field}</span>
+                    <div class="flex gap-1.5">
+                      ${SmallPill(`${r.badge} (+${r.points} pts)`)}
+                      ${SmallPill(r.source, 'stone')}
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-lg bg-crimson-bg/50 border border-crimson-border text-crimson-ink">
+                      <div class="text-[10px] font-semibold uppercase mb-1">− Original</div>
+                      ${r.original}
+                    </div>
+                    <div class="p-3 rounded-lg bg-sage-bg/60 border border-sage-border text-ink">
+                      <div class="text-[10px] font-semibold uppercase text-sage mb-1">+ Proposed</div>
+                      ${r.proposed}
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="font-semibold ${r.status === 'Accepted' ? 'text-sage' : r.status === 'Rejected' ? 'text-crimson-ink' : 'text-ink-2'}">${r.status}</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" data-action="ld-status" data-id="${r.id}" data-value="Accepted" class="px-3 py-1 rounded-lg font-medium btn-primary">Accept</button>
+                      <button type="button" data-action="ld-status" data-id="${r.id}" data-value="Rejected" class="px-3 py-1 rounded-lg font-medium btn-outline">Reject</button>
+                      <button type="button" data-action="copy-text" data-value="${r.proposed}" class="px-3 py-1 rounded-lg font-medium btn-outline">Copy</button>
+                    </div>
+                  </div>
+                </div>
+              `,
+            )}
+          </div>
+        </div>
+
+        <div class="xl:col-span-4 space-y-5">
+          <div class="card p-5 space-y-3">
+            <h3 class="font-editorial text-base font-bold">Gallery &amp; Mobile Crop Audit (10 Slots)</h3>
+            <div class="grid grid-cols-5 gap-2 text-center text-[10px] font-semibold">
+              <div class="p-2 rounded-lg pill-amber">Slot 1<br/>Crop!</div>
+              <div class="p-2 rounded-lg pill-green">Slot 2<br/>OK</div>
+              <div class="p-2 rounded-lg pill-green">Slot 3<br/>OK</div>
+              <div class="p-2 rounded-lg pill-green">Slot 4<br/>OK</div>
+              <div class="p-2 rounded-lg pill-green">Slot 5<br/>OK</div>
+              <div class="p-2 rounded-lg pill-green">Slot 6<br/>OK</div>
+              <div class="p-2 rounded-lg pill-green">Slot 7<br/>OK</div>
+              <div class="p-2 rounded-lg pill-green">Slot 8<br/>OK</div>
+              <div class="p-2 rounded-lg pill-terra">Slot 9<br/>Upsell</div>
+              <div class="p-2 rounded-lg bg-ink text-white">Slot 10<br/>15s Vid</div>
+            </div>
+          </div>
+
+          <div class="card p-5 space-y-2.5 text-xs">
+            <h3 class="font-editorial text-base font-bold">Compliance &amp; Evidence Gate</h3>
+            <div class="text-sage space-y-1.5 font-medium">
+              <div>✓ Non-Affiliation Disclaimer Embedded</div>
+              <div>✓ Human-Authored Guide Verified</div>
+              <div>✓ Transparent AI Disclosure Checked</div>
+            </div>
+            <div class="mt-3 p-3 rounded-xl pill-terra font-semibold text-center">
+              Manual HITL Publish Only — No Auto-Push
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCatalogDetail(p: CatalogProduct, data: OsState, ui: UiState): SafeHtml {
+  const baseOpv = p.views > 0 ? (p.orders / p.views) * 100 : 0;
+  const postOpv = p.postViews > 0 ? (p.postOrders / p.postViews) * 100 : 0;
+  const opvDelta = postOpv - baseOpv;
+  const relLift = baseOpv > 0 ? (opvDelta / baseOpv) * 100 : 0;
+  const postNetRev = p.postOrders * p.price * (1 - p.feeDrag / 100);
+  const revDelta = postNetRev - p.netRev;
+  const isDeployed = p.workflowStatus === 'Deployed';
+  const isApproved = p.workflowStatus === 'Approved' || isDeployed;
+
+  const verdict =
+    opvDelta >= 0.5
+      ? { label: 'Proven Lift — Scale & Promote', tone: 'green' as const }
+      : opvDelta > -0.2
+        ? { label: 'Flat Conversion — Iterate Hook', tone: 'amber' as const }
+        : { label: 'Conversion Drop — Consider Rollback', tone: 'red' as const };
+
+  return html`
+    <div class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <button type="button" data-action="back-catalog" class="text-xs font-semibold text-terra hover:underline mb-1">← Back to Product Catalog</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="font-editorial text-2xl font-bold">${p.title}</h1>
+            ${Pill(`${p.id} • $${p.price.toFixed(2)}`, 'stone')}
+            ${Pill(p.workflowStatus, isDeployed ? 'green' : isApproved ? 'terra' : 'amber')}
+          </div>
+          <p class="text-xs text-ink-2 mt-1">${p.format} • Baseline: <b>${baseOpv.toFixed(2)}% OPV</b> (${p.orders} orders / ${p.views} views) • Scope: <b>${p.changeType}</b></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${Tabs(
+            [
+              { id: 'triage', label: '1. Action Plan & Lift' },
+              { id: 'diff', label: '2. Listing Diff & 10-Slot Crop' },
+            ],
+            ui.catalogDetailTab,
+            'set-catalog-detail-tab',
+            'dark',
+          )}
+        </div>
+      </div>
+
+      ${ui.catalogDetailTab === 'diff'
+        ? renderListingDiffPanel(data, ui)
+        : html`
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="font-editorial text-lg font-bold">1A. Visual &amp; Mockup Improvements</h2>
+                  ${Pill('Visual Audit', 'terra')}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div class="p-3.5 rounded-xl border border-crimson-border bg-crimson-bg/40 space-y-2">
+                    <div class="text-[10px] font-bold uppercase text-crimson-ink">Current Thumbnail</div>
+                    <p class="text-[11px] text-crimson-ink leading-relaxed">${p.visualBefore}</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl border border-sage-border bg-sage-bg/50 space-y-2">
+                    <div class="text-[10px] font-bold uppercase text-sage">Proposed Refactored Mockup</div>
+                    <p class="text-[11px] text-ink leading-relaxed">${p.visualAfter}</p>
+                  </div>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <div class="font-semibold text-ink-2">Visual Action Checklist</div>
+                  ${p.visualChecklist.map(
+                    (v) => html`<div class="p-2.5 rounded-lg bg-cream border border-stone flex items-start gap-2"><span class="text-terra font-bold">•</span><span>${v}</span></div>`,
+                  )}
+                </div>
+              </div>
+
+              <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="font-editorial text-lg font-bold">1B. Text &amp; Listing Copy Improvements</h2>
+                  ${Pill('SEO + AEO Copy', 'green')}
+                </div>
+                <div class="space-y-3 text-xs">
+                  <div class="p-3.5 rounded-xl bg-crimson-bg/40 border border-crimson-border">
+                    <div class="text-[10px] font-bold uppercase text-crimson-ink mb-1">− Current Listing Text</div>
+                    <div class="text-crimson-ink font-medium">${p.textOriginal}</div>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-sage-bg/50 border border-sage-border">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[10px] font-bold uppercase text-sage">+ Proposed Optimized Copy</span>
+                      <button type="button" data-action="copy-text" data-value="${p.textProposed}" class="text-[10px] font-semibold text-sage hover:underline">Copy Text</button>
+                    </div>
+                    <div class="text-ink font-semibold">${p.textProposed}</div>
+                  </div>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <div class="font-semibold text-ink-2">Copy &amp; Compliance Directives</div>
+                  ${p.textNotes.map(
+                    (n) => html`<div class="p-2.5 rounded-lg bg-cream border border-stone flex items-start gap-2"><span class="text-sage font-bold">✓</span><span>${n}</span></div>`,
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-4 border-t-4 border-t-terra">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-editorial text-lg font-bold">2. Owner Approval &amp; Change Comments</h2>
+                  <p class="text-xs text-ink-2">Review changes, add directives, approve, and mark as deployed after manual publishing.</p>
+                </div>
+                ${p.approvedAt ? html`<span class="text-xs text-sage font-semibold">Approved ${p.approvedAt}${p.deployedAt ? ` • Deployed ${p.deployedAt}` : ''}</span>` : ''}
+              </div>
+              <div class="space-y-2">
+                <label for="ownerCommentBox" class="text-xs font-semibold text-ink">Owner Change Comments / Directives</label>
+                <textarea id="ownerCommentBox" rows="3" placeholder="Add approval notes or revision instructions..." class="w-full p-3.5 rounded-xl border border-stone bg-cream text-xs focus:outline-none focus:border-terra">${p.ownerComments}</textarea>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-action="save-sku-comments" data-id="${p.id}" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-outline">Save Comments</button>
+                  <button type="button" data-action="revise-sku" data-id="${p.id}" class="px-3.5 py-2 rounded-lg text-xs font-medium btn-outline text-crimson-ink">Request Revision</button>
+                  <button type="button" data-action="approve-sku" data-id="${p.id}" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">${isApproved ? '✓ Approved' : 'Approve Changes'}</button>
+                </div>
+                <button type="button" data-action="deploy-sku" data-id="${p.id}" ${!isApproved ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-semibold transition ${isDeployed ? 'bg-sage text-white' : isApproved ? 'bg-ink text-white hover:bg-ink-hover' : 'bg-stone-2 text-ink-2 cursor-not-allowed'}">
+                  ${isDeployed ? '✓ Deployed (Analyzing Lift)' : 'Mark as Deployed →'}
+                </button>
+              </div>
+            </div>
+
+            <div class="card p-5 space-y-4 ${isDeployed ? 'border-t-4 border-t-sage' : 'opacity-75'}">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-editorial text-lg font-bold">3. Post-Deployment Conversion Analysis</h2>
+                  <p class="text-xs text-ink-2">${isDeployed ? 'Compare baseline vs. post-change conversion performance.' : 'Approve and mark Deployed to unlock conversion lift analysis.'}</p>
+                </div>
+                ${isDeployed ? Pill(verdict.label, verdict.tone) : Pill('Locked Until Deployed', 'stone')}
+              </div>
+
+              ${isDeployed
+                ? html`
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                      <div class="lg:col-span-5 p-4 rounded-xl bg-paper border border-stone space-y-3 text-xs">
+                        <div class="font-bold text-ink">Log Post-Change Metrics (30-Day Window)</div>
+                        <div class="grid grid-cols-2 gap-3">
+                          <div>
+                            <label for="postViewsIn" class="block text-[11px] text-ink-2 mb-1">Post-Change Views</label>
+                            <input id="postViewsIn" type="number" value="${p.postViews}" class="w-full px-3 py-2 rounded-lg border border-stone bg-surface font-semibold" />
+                          </div>
+                          <div>
+                            <label for="postOrdersIn" class="block text-[11px] text-ink-2 mb-1">Post-Change Orders</label>
+                            <input id="postOrdersIn" type="number" value="${p.postOrders}" class="w-full px-3 py-2 rounded-lg border border-stone bg-surface font-semibold" />
+                          </div>
+                        </div>
+                        <button type="button" data-action="analyze-post-deploy" data-id="${p.id}" class="w-full py-2 rounded-lg text-xs font-semibold btn-primary">Recalculate Conversion Lift</button>
+                      </div>
+                      <div class="lg:col-span-7 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+                            <div class="text-[11px] text-ink-2">Before → After OPV %</div>
+                            <div class="font-editorial text-xl font-bold mt-1">${baseOpv.toFixed(2)}% → <span class="${opvDelta >= 0 ? 'text-sage' : 'text-crimson-ink'}">${postOpv.toFixed(2)}%</span></div>
+                            <div class="text-[11px] font-semibold mt-1 ${opvDelta >= 0 ? 'text-sage' : 'text-crimson-ink'}">${opvDelta >= 0 ? '+' : ''}${opvDelta.toFixed(2)} pts (${relLift >= 0 ? '+' : ''}${relLift.toFixed(0)}%)</div>
+                          </div>
+                          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+                            <div class="text-[11px] text-ink-2">Before → After Orders</div>
+                            <div class="font-editorial text-xl font-bold mt-1">${p.orders} → ${p.postOrders}</div>
+                            <div class="text-[11px] text-ink-2 mt-1">${p.views} → ${p.postViews} views</div>
+                          </div>
+                          <div class="p-3.5 rounded-xl border border-stone bg-cream">
+                            <div class="text-[11px] text-ink-2">Monthly Net Lift</div>
+                            <div class="font-editorial text-xl font-bold mt-1 ${revDelta >= 0 ? 'text-sage' : 'text-crimson-ink'}">${revDelta >= 0 ? '+' : ''}$${revDelta.toFixed(2)}</div>
+                            <div class="text-[11px] text-ink-2 mt-1">After ${p.feeDrag}% fee drag</div>
+                          </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-sage-bg/50 border border-sage-border text-xs">
+                          <span class="font-medium text-ink">Close the loop: record this result in the Decision Log.</span>
+                          <button type="button" data-action="promote-to-loop" data-id="${p.id}" class="px-3.5 py-1.5 rounded-lg font-semibold bg-sage text-white hover:bg-sage-hover whitespace-nowrap">Log Outcome to Decision Log →</button>
+                        </div>
+                      </div>
+                    </div>
+                  `
+                : ''}
+            </div>
+          `}
+    </div>
+  `;
+}
+
+export function renderProductCatalog(data: OsState, ui: UiState): SafeHtml {
+  if (ui.selectedCatalogSkuId) {
+    const p = data.catalogProducts.find((x) => x.id === ui.selectedCatalogSkuId);
+    if (p) return renderCatalogDetail(p, data, ui);
+  }
+
+  const items =
+    ui.catalogFilter === 'ALL'
+      ? data.catalogProducts
+      : data.catalogProducts.filter((p) => p.workflowStatus === ui.catalogFilter);
+
+  const totalViews = data.catalogProducts.reduce((a, p) => a + p.views, 0);
+  const totalOrders = data.catalogProducts.reduce((a, p) => a + p.orders, 0);
+  const avgOpv = totalViews > 0 ? ((totalOrders / totalViews) * 100).toFixed(2) : '0.00';
+  const deployedCount = data.catalogProducts.filter((p) => p.workflowStatus === 'Deployed').length;
+
+  return html`
+    <div class="space-y-6">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold">Product Catalog &amp; Conversion Triage</h1>
+            ${Pill(`${data.catalogProducts.length} Active SKUs`, 'terra')}
+          </div>
+          <p class="text-sm text-ink-2 mt-1">Inspect visual &amp; text fixes, add owner approval comments, mark deployed, and analyze conversion lift.</p>
+        </div>
+        ${FilterChips(['ALL', 'Pending Approval', 'Approved', 'Deployed'], ui.catalogFilter, 'filter-catalog')}
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        ${KpiTile({ label: 'Catalog Views (30d)', value: totalViews.toLocaleString() })}
+        ${KpiTile({ label: 'Total Orders (30d)', value: String(totalOrders) })}
+        ${KpiTile({ label: 'Blended OPV %', value: html`<span class="text-sage">${avgOpv}%</span>` })}
+        ${KpiTile({ label: 'Deployed & Tracking', value: html`<span class="text-terra">${deployedCount} / ${data.catalogProducts.length}</span>` })}
+      </div>
+
+      <div class="card p-5">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-stone text-ink-2 text-[11px] uppercase tracking-wider">
+                <th class="py-3 pr-4">Product Details</th>
+                <th class="py-3 px-3">Conversion Data (Baseline)</th>
+                <th class="py-3 px-3">Suggested Action</th>
+                <th class="py-3 pl-3 text-right">Stage</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-subtle">
+              ${items.map((p) => {
+                const opv = p.views > 0 ? ((p.orders / p.views) * 100).toFixed(2) : '0.00';
+                const postOpv = p.postViews > 0 ? ((p.postOrders / p.postViews) * 100).toFixed(2) : '0.00';
+                return html`
+                  <tr class="hover:bg-cream align-top">
+                    <td class="py-4 pr-4 min-w-[230px]">
+                      <div class="font-semibold text-sm text-ink">${p.title}</div>
+                      <div class="text-[11px] text-ink-2 mt-0.5">${p.id} • ${p.format}</div>
+                      <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        ${SmallPill(`$${p.price.toFixed(2)}`, 'stone')}
+                        ${SmallPill(p.tier, p.feeDrag > 25 ? 'red' : 'stone')}
+                      </div>
+                    </td>
+                    <td class="py-4 px-3 min-w-[190px]">
+                      <div class="flex items-baseline gap-2">
+                        <span class="text-base font-bold ${parseFloat(opv) < 2 ? 'text-amber-ink' : 'text-sage'}">${opv}% OPV</span>
+                        <span class="text-[11px] text-ink-2">(${p.orders} / ${p.views} views)</span>
+                      </div>
+                      <div class="text-[11px] text-ink-2 mt-1">Net Rev: <b class="text-ink">$${p.netRev.toFixed(2)}</b> • Fee: ${p.feeDrag}%</div>
+                      ${p.workflowStatus === 'Deployed' && p.postLogged
+                        ? html`<div class="mt-1.5 inline-block">${SmallPill(`Post-Deploy: ${postOpv}% OPV (+${(parseFloat(postOpv) - parseFloat(opv)).toFixed(2)} pts)`, 'green')}</div>`
+                        : ''}
+                    </td>
+                    <td class="py-4 px-3 min-w-[260px]">
+                      <button type="button" data-action="open-sku" data-id="${p.id}" class="w-full text-left p-3 rounded-xl border border-stone bg-surface hover:border-terra transition group">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                          ${SmallPill(p.changeType, 'terra')}
+                          <span class="text-[11px] font-semibold text-terra group-hover:underline">Inspect &amp; Approve →</span>
+                        </div>
+                        <div class="font-medium text-xs text-ink leading-snug">${p.suggestedAction}</div>
+                      </button>
+                    </td>
+                    <td class="py-4 pl-3 text-right whitespace-nowrap">${Pill(p.workflowStatus)}</td>
+                  </tr>
+                `;
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}

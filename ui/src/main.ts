@@ -1,0 +1,952 @@
+import './styles/tokens.css';
+import './styles/components.css';
+
+import {
+  createIcons,
+  Database,
+  Download,
+  Kanban,
+  LayoutDashboard,
+  Menu,
+  Network,
+  Package,
+  ShieldCheck,
+  Store,
+  TrendingUp,
+  Upload,
+  Users,
+  X,
+} from 'lucide';
+
+import {
+  closeMobileDrawer,
+  openMobileDrawer,
+  renderMobileTopBar,
+  renderSidebar,
+  renderSyntheticBanner,
+} from './components/shell/Sidebar';
+import { html } from './components/ui/html';
+import { closeModal, copyText, openModal, showToast } from './components/ui/overlays';
+import { Pill } from './components/ui/pill';
+import { applyRouteToUi, buildHash, parseHash, routeFromUi } from './router';
+import { renderProductCatalog } from './screens/catalog';
+import { renderCommandCenter } from './screens/command';
+import { renderDecisions } from './screens/decisions';
+import { renderFinancials } from './screens/financials';
+import { renderMemory } from './screens/memory';
+import { renderPersonas } from './screens/personas';
+import { renderProductPipeline } from './screens/pipeline';
+import { renderStorefrontAeo } from './screens/storefront';
+import { renderAgentWorkforce } from './screens/workforce';
+import { createActions } from './state/actions';
+import { parseImportedJson, serializeOsState } from './state/persistence';
+import { createStore } from './state/store';
+import type { AutonomyTier, DecisionLogEntry, ListingDiff, PendingDecision, PipelineChecks, ScreenId, UiState } from './types/domain';
+
+const LUCIDE_ICONS = {
+  LayoutDashboard,
+  ShieldCheck,
+  Package,
+  Kanban,
+  Network,
+  Users,
+  Store,
+  TrendingUp,
+  Database,
+  Menu,
+  X,
+  Download,
+  Upload,
+};
+
+const store = createStore();
+const actions = createActions(store);
+
+let lastSyncedHash = '';
+
+function syncHashFromUi(ui: UiState): void {
+  const next = buildHash(routeFromUi(ui));
+  if (window.location.hash !== next) {
+    lastSyncedHash = next;
+    window.history.replaceState(null, '', next);
+  }
+}
+
+function renderActiveScreen(): string {
+  const { data, ui } = store.getSnapshot();
+  switch (ui.activeScreen) {
+    case 'command':
+      return renderCommandCenter(data, ui).value;
+    case 'decisions':
+      return renderDecisions(data, ui).value;
+    case 'catalog':
+      return renderProductCatalog(data, ui).value;
+    case 'pipeline':
+      return renderProductPipeline(data, ui).value;
+    case 'workforce':
+      return renderAgentWorkforce(data, ui).value;
+    case 'personas':
+      return renderPersonas(data, ui).value;
+    case 'storefront':
+      return renderStorefrontAeo(data, ui).value;
+    case 'financials':
+      return renderFinancials(data).value;
+    case 'memory':
+      return renderMemory(data, ui).value;
+    default:
+      return renderCommandCenter(data, ui).value;
+  }
+}
+
+function render(): void {
+  const { data, ui } = store.getSnapshot();
+  const topBar = document.getElementById('mobileTopBar');
+  const sidebar = document.getElementById('sidebar');
+  const banner = document.getElementById('syntheticBanner');
+  const app = document.getElementById('appContent');
+
+  // Preserve active text input focus & caret across full re-renders.
+  const activeEl = document.activeElement as HTMLInputElement | null;
+  const activeInputKey = activeEl?.dataset?.input ?? null;
+  const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+
+  if (topBar) topBar.innerHTML = renderMobileTopBar().value;
+  if (sidebar) sidebar.innerHTML = renderSidebar(data, ui).value;
+  if (banner) banner.innerHTML = renderSyntheticBanner(data).value;
+  if (app) app.innerHTML = renderActiveScreen();
+
+  createIcons({ icons: LUCIDE_ICONS });
+  syncHashFromUi(ui);
+
+  if (activeInputKey && app) {
+    const restored = app.querySelector<HTMLInputElement>(`[data-input="${activeInputKey}"]`);
+    if (restored) {
+      restored.focus();
+      if (selStart !== null && restored.type === 'text') {
+        restored.setSelectionRange(selStart, selStart);
+      }
+    }
+  }
+}
+
+function openExportModal(): void {
+  const json = serializeOsState(store.getData());
+  openModal({
+    title: 'Export Phonics Planet OS State (JSON)',
+    body: html`
+      <p class="text-xs text-ink-2">Download or copy this JSON snapshot. Store real business datasets in Google Drive, never in GitHub.</p>
+      <pre class="p-3 rounded-xl bg-paper border border-stone text-[11px] overflow-x-auto max-h-72">${json}</pre>
+    `,
+    footer: html`
+      <button type="button" data-modal-action="download-json" class="px-3.5 py-2 rounded-lg text-xs font-semibold btn-outline">Download .json</button>
+      <button type="button" data-modal-action="copy-json" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Copy JSON</button>
+    `,
+    onMount(root) {
+      root.querySelector('[data-modal-action="copy-json"]')?.addEventListener('click', () => {
+        copyText(json);
+        closeModal();
+      });
+      root.querySelector('[data-modal-action="download-json"]')?.addEventListener('click', () => {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'phonics_planet_os_state.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported phonics_planet_os_state.json');
+        closeModal();
+      });
+    },
+  });
+}
+
+function triggerImportPicker(): void {
+  const input = document.getElementById('importStateFileInput') as HTMLInputElement | null;
+  if (input) {
+    input.value = '';
+    input.click();
+  }
+}
+
+function openAddDiscoveryModal(): void {
+  openModal({
+    title: 'Score New Product Discovery Opportunity',
+    body: html`
+      <div class="space-y-2.5 text-xs">
+        <input id="discTitleIn" type="text" placeholder="Product Idea (e.g. Vowel Teams Blending Pack)" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <input id="discPainIn" type="text" placeholder="1. Customer Pain (Persona + code)" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <input id="discPastIn" type="text" placeholder="2. Past Success Proof" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <input id="discCompIntelIn" type="text" placeholder="3. Competitor Gap" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <input id="discKwIn" type="text" placeholder="Keyword" class="px-2.5 py-2 rounded-lg border border-stone" />
+          <input id="discSearchIn" type="number" value="320" placeholder="Searches/mo" class="px-2.5 py-2 rounded-lg border border-stone" />
+          <input id="discClicksIn" type="number" value="240" placeholder="Clicks/mo" class="px-2.5 py-2 rounded-lg border border-stone" />
+          <input id="discCompNumIn" type="number" value="3500" placeholder="Competition" class="px-2.5 py-2 rounded-lg border border-stone" />
+        </div>
+        <p class="text-[11px] text-ink-2">Hard-exclusion rule flags Competition &gt; 12,000 or Searches &lt; 40 &amp; Clicks &lt; 35.</p>
+      </div>
+    `,
+    footer: html`<button type="button" id="saveDiscBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Validate &amp; Add Opportunity</button>`,
+    onMount(root) {
+      root.querySelector('#saveDiscBtn')?.addEventListener('click', () => {
+        const val = (id: string) => (root.querySelector<HTMLInputElement>(`#${id}`)?.value ?? '').trim();
+        const title = val('discTitleIn');
+        if (!title) {
+          showToast('Enter a product idea title', 'error');
+          return;
+        }
+        const res = actions.addDiscovery({
+          title,
+          customerPain: val('discPainIn'),
+          pastSuccess: val('discPastIn'),
+          competitorIntel: val('discCompIntelIn'),
+          keyword: val('discKwIn'),
+          searches: parseInt(val('discSearchIn'), 10) || 0,
+          clicks: parseInt(val('discClicksIn'), 10) || 0,
+          competition: parseInt(val('discCompNumIn'), 10) || 0,
+        });
+        closeModal();
+        showToast(res.passed ? `Added (${res.score}/100 — Passed filters)` : 'Added but excluded by hard filter');
+      });
+    },
+  });
+}
+
+function openAddPipelineModal(): void {
+  openModal({
+    title: 'Add New Product to Pipeline',
+    body: html`
+      <div class="space-y-3 text-xs">
+        <input id="pipTitleIn" type="text" placeholder="Product title" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="pipTierIn" class="px-3 py-2 rounded-lg border border-stone bg-surface">
+            <option value="Tier 1 Entry">Tier 1 Entry</option>
+            <option value="Tier 2 Toolkit" selected>Tier 2 Toolkit</option>
+            <option value="Tier 3 Bundle">Tier 3 Bundle</option>
+          </select>
+          <input id="pipPriceIn" type="number" step="0.5" value="15" placeholder="Target Price ($)" class="px-3 py-2 rounded-lg border border-stone" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="pipRubricIn" type="number" max="100" value="85" placeholder="Rubric Score (/100)" class="px-3 py-2 rounded-lg border border-stone" />
+          <input id="pipLiftIn" type="text" value="+$800 Yr-1 (est.)" placeholder="Modeled Lift" class="px-3 py-2 rounded-lg border border-stone" />
+        </div>
+      </div>
+    `,
+    footer: html`<button type="button" id="savePipBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Add to Stage 1</button>`,
+    onMount(root) {
+      root.querySelector('#savePipBtn')?.addEventListener('click', () => {
+        const val = (id: string) => (root.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)?.value ?? '').trim();
+        const title = val('pipTitleIn');
+        if (!title) {
+          showToast('Enter a product title', 'error');
+          return;
+        }
+        actions.addPipelineItem({
+          title,
+          tier: val('pipTierIn'),
+          price: parseFloat(val('pipPriceIn')) || 15,
+          rubricScore: parseInt(val('pipRubricIn'), 10) || 80,
+          lift: val('pipLiftIn'),
+        });
+        closeModal();
+        showToast('New product added to Stage 1 Pipeline');
+      });
+    },
+  });
+}
+
+function openPipelineChecklistModal(itemId: string): void {
+  const item = store.getData().pipelineItems.find((x) => x.id === itemId);
+  if (!item) return;
+  const labels: Array<[keyof PipelineChecks, string]> = [
+    ['spec', 'Standards-Aligned Curriculum Spec + 0 Overlap'],
+    ['pdfs', 'US Letter (8.5×11) + A4 Dual Print PDFs'],
+    ['guide', 'Human-Authored Adult Quick-Start Guide'],
+    ['qa', 'Educational QA (>=95% Decodability + Preflight)'],
+    ['media', '10 Gallery Slots + Real Previews + 15s Video'],
+    ['legal', 'Non-Affiliation Disclaimer Embedded'],
+  ];
+  openModal({
+    title: `Launch Readiness Checklist — ${item.title}`,
+    body: html`
+      <div class="space-y-2 text-xs">
+        <p class="text-ink-2">Toggle gates as each deliverable is verified before manual publishing:</p>
+        ${labels.map(
+          ([key, label]) => html`
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-stone bg-cream cursor-pointer">
+              <input type="checkbox" data-pip-check="${key}" ${item.checks[key] ? 'checked' : ''} class="accent-sage w-4 h-4" />
+              <span class="font-medium">${label}</span>
+            </label>
+          `,
+        )}
+      </div>
+    `,
+    onMount(root) {
+      root.querySelectorAll<HTMLInputElement>('[data-pip-check]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const key = cb.dataset.pipCheck as keyof PipelineChecks;
+          actions.togglePipelineCheck(item.id, key, cb.checked);
+        });
+      });
+    },
+  });
+}
+
+function openLogDecisionModal(): void {
+  openModal({
+    title: 'Log New Decision',
+    body: html`
+      <div class="space-y-3 text-xs">
+        <input id="dlogTitleIn" type="text" placeholder="Decision title" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="dlogGateIn" class="px-3 py-2 rounded-lg border border-stone bg-surface">
+            <option value="Publishing">Publishing Gate</option>
+            <option value="Commercial">Commercial Gate</option>
+            <option value="Product">Product Gate</option>
+            <option value="Tech">Tech Gate</option>
+            <option value="Risk">Risk Gate</option>
+          </select>
+          <select id="dlogStatusIn" class="px-3 py-2 rounded-lg border border-stone bg-surface">
+            <option value="Approved">Approved</option>
+            <option value="Deployed">Deployed</option>
+            <option value="Pending">Pending</option>
+            <option value="Deferred">Deferred</option>
+          </select>
+        </div>
+        <textarea id="dlogRatIn" rows="2" placeholder="Owner rationale or change comments..." class="w-full px-3 py-2 rounded-lg border border-stone"></textarea>
+        <input id="dlogOutIn" type="text" placeholder="Expected or measured outcome" class="w-full px-3 py-2 rounded-lg border border-stone" />
+      </div>
+    `,
+    footer: html`<button type="button" id="saveDlogBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Save to Decision Log</button>`,
+    onMount(root) {
+      root.querySelector('#saveDlogBtn')?.addEventListener('click', () => {
+        const val = (id: string) =>
+          (root.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`#${id}`)?.value ?? '').trim();
+        const title = val('dlogTitleIn');
+        if (!title) {
+          showToast('Enter a decision title', 'error');
+          return;
+        }
+        actions.logDecision({
+          title,
+          gate: val('dlogGateIn'),
+          status: val('dlogStatusIn') as DecisionLogEntry['status'],
+          rationale: val('dlogRatIn'),
+          outcome: val('dlogOutIn'),
+        });
+        closeModal();
+        showToast('Decision added to Decision Log');
+      });
+    },
+  });
+}
+
+function openAddQueueModal(): void {
+  const specialists = store.getData().agents.filter((a) => a.role !== 'Orchestrator');
+  openModal({
+    title: 'Add Controlled Queue Task',
+    body: html`
+      <div class="space-y-2.5 text-xs">
+        <input id="qTitleIn" type="text" placeholder="Initiative title" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="qAgentIn" class="px-2.5 py-2 rounded-lg border border-stone bg-surface">
+            ${specialists.map((a) => html`<option value="${a.name}">${a.name}</option>`)}
+          </select>
+          <select id="qPrioIn" class="px-2.5 py-2 rounded-lg border border-stone bg-surface">
+            <option value="P1">P1 — Critical</option>
+            <option value="P2" selected>P2 — High</option>
+            <option value="P3">P3 — Normal</option>
+          </select>
+        </div>
+        <p class="text-[11px] text-ink-2">New tasks enter Queue 2 to protect the Queue 1 2/2 WIP cap.</p>
+      </div>
+    `,
+    footer: html`<button type="button" id="saveQueueBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Add to Queue 2</button>`,
+    onMount(root) {
+      root.querySelector('#saveQueueBtn')?.addEventListener('click', () => {
+        const val = (id: string) =>
+          (root.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)?.value ?? '').trim();
+        const title = val('qTitleIn');
+        if (!title) {
+          showToast('Enter a task title', 'error');
+          return;
+        }
+        actions.addQueueItem(title, val('qAgentIn'), val('qPrioIn'));
+        closeModal();
+        showToast('Task added to Queue 2');
+      });
+    },
+  });
+}
+
+function openLogEvidenceModal(): void {
+  const personaId = store.getUi().selectedPersonaId;
+  if (!personaId) return;
+  openModal({
+    title: 'Log Field Evidence',
+    body: html`
+      <div class="space-y-3 text-xs">
+        <p class="text-ink-2">Add an observation to persona <b>${personaId}</b>.</p>
+        <input id="evCodeInput" type="text" placeholder="Pain Code (e.g. CP-10)" class="w-full px-3 py-2 rounded-lg border border-stone" />
+        <input id="evLabelInput" type="text" placeholder="Observed pain or quote summary..." class="w-full px-3 py-2 rounded-lg border border-stone" />
+      </div>
+    `,
+    footer: html`<button type="button" id="saveEvBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Save Record</button>`,
+    onMount(root) {
+      root.querySelector('#saveEvBtn')?.addEventListener('click', () => {
+        const code = (root.querySelector<HTMLInputElement>('#evCodeInput')?.value ?? '').trim();
+        const label = (root.querySelector<HTMLInputElement>('#evLabelInput')?.value ?? '').trim();
+        actions.logEvidence(personaId, code, label);
+        closeModal();
+        showToast(`Logged ${code || 'CP-NEW'} to ${personaId}`);
+      });
+    },
+  });
+}
+
+function handleAction(action: string, target: HTMLElement): void {
+  const id = target.dataset.id ?? '';
+  const value = target.dataset.value ?? '';
+
+  switch (action) {
+    case 'goto-screen': {
+      const route = parseHash(`#/${value}`);
+      store.updateUi((ui) => applyRouteToUi(route, ui));
+      return;
+    }
+    case 'set-touchpoint':
+      store.updateUi((ui) => {
+        ui.touchpoint = value as UiState['touchpoint'];
+      });
+      return;
+    case 'filter-engine':
+      store.updateUi((ui) => {
+        ui.engineFilter = value;
+      });
+      return;
+    case 'advance-pillar': {
+      const pct = actions.advancePillar(id);
+      if (pct !== null) showToast(`Pillar updated to ${pct}%`);
+      return;
+    }
+    case 'advance-sprint':
+      actions.advanceSprint(id);
+      return;
+    case 'open-flagship':
+      store.updateUi((ui) => {
+        ui.activeScreen = 'catalog';
+        ui.selectedCatalogSkuId = value || null;
+        ui.catalogDetailTab = 'diff';
+      });
+      return;
+    case 'jump-decision':
+      store.updateUi((ui) => {
+        ui.selectedDecisionId = id;
+        ui.decisionsSubTab = 'pending';
+        ui.activeScreen = 'decisions';
+      });
+      return;
+    case 'reset-demo':
+      actions.resetAll();
+      showToast('Demo state reset to synthetic baseline');
+      return;
+
+    // Decisions
+    case 'set-dec-subtab':
+      store.updateUi((ui) => {
+        ui.decisionsSubTab = value === 'log' ? 'log' : 'pending';
+      });
+      return;
+    case 'filter-decision':
+      store.updateUi((ui) => {
+        ui.decisionFilter = value;
+      });
+      return;
+    case 'select-decision':
+      store.updateUi((ui) => {
+        ui.selectedDecisionId = id;
+      });
+      return;
+    case 'decide-gate':
+      if (actions.decideGate(id, value as PendingDecision['status'])) {
+        showToast(`${id} marked as ${value} & logged`);
+      }
+      return;
+    case 'filter-dlog':
+      store.updateUi((ui) => {
+        ui.decisionLogFilter = value;
+      });
+      return;
+    case 'cycle-dlog-status': {
+      const next = actions.cycleDecisionLogStatus(id);
+      if (next) showToast(`${id} status set to ${next}`);
+      return;
+    }
+    case 'view-dlog': {
+      const d = store.getData().decisionLog.find((x) => x.id === id);
+      if (!d) return;
+      openModal({
+        title: `${d.id} — ${d.title}`,
+        body: html`
+          <div class="space-y-3 text-xs">
+            <div class="flex flex-wrap gap-2">
+              ${Pill(`${d.gate} Gate`, 'terra')}
+              ${Pill(`${d.date} • ${d.owner}`, 'stone')}
+              ${Pill(d.status)}
+            </div>
+            <div class="p-3.5 rounded-xl bg-cream border border-stone">
+              <div class="font-bold mb-1">Owner Rationale</div>
+              <p class="text-ink-2 leading-relaxed">${d.rationale}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-sage-bg/50 border border-sage-border">
+              <div class="font-bold text-sage mb-1">Outcome</div>
+              <p class="font-semibold text-ink">${d.outcome}</p>
+            </div>
+          </div>
+        `,
+      });
+      return;
+    }
+    case 'export-decision-csv': {
+      const header = 'ID,Date,Decision,Gate,Owner,Status,Rationale,Outcome';
+      const rows = store
+        .getData()
+        .decisionLog.map((d) =>
+          [d.id, d.date, d.title, d.gate, d.owner, d.status, d.rationale, d.outcome]
+            .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+            .join(','),
+        );
+      copyText([header, ...rows].join('\n'));
+      showToast('Decision Log CSV copied to clipboard');
+      return;
+    }
+    case 'open-log-decision-modal':
+      openLogDecisionModal();
+      return;
+
+    // Pipeline & Curriculum
+    case 'set-pip-subtab':
+      store.updateUi((ui) => {
+        ui.pipelineSubTab = value === 'studio' ? 'studio' : 'board';
+      });
+      return;
+    case 'filter-pipeline':
+      store.updateUi((ui) => {
+        ui.pipelineTierFilter = value;
+      });
+      return;
+    case 'filter-discovery':
+      store.updateUi((ui) => {
+        ui.discoveryFilter = value;
+      });
+      return;
+    case 'promote-discovery': {
+      const title = actions.promoteDiscovery(id);
+      if (title) showToast(`${title} promoted to Stage 1 Pipeline`);
+      return;
+    }
+    case 'move-pipeline': {
+      const stage = actions.movePipelineStage(id, parseInt(value, 10) || 0);
+      if (stage !== null) showToast(`Moved to Stage ${stage}`);
+      return;
+    }
+    case 'inspect-pipeline':
+      openPipelineChecklistModal(id);
+      return;
+    case 'send-catalog': {
+      const title = actions.sendPipelineToCatalog(id);
+      if (title) {
+        store.updateUi((ui) => {
+          ui.activeScreen = 'catalog';
+          ui.selectedCatalogSkuId = null;
+        });
+        showToast(`${title} added to Product Catalog`);
+      }
+      return;
+    }
+    case 'open-add-discovery-modal':
+      openAddDiscoveryModal();
+      return;
+    case 'open-add-pipeline-modal':
+      openAddPipelineModal();
+      return;
+    case 'select-unit':
+      store.updateUi((ui) => {
+        ui.selectedUnitId = id;
+      });
+      return;
+    case 'open-va-brief-modal': {
+      const u =
+        store.getData().curriculumUnits.find((x) => x.id === store.getUi().selectedUnitId) ??
+        store.getData().curriculumUnits[0];
+      if (!u) return;
+      openModal({
+        title: `VA Production Brief — ${u.title} (${u.lessons})`,
+        body: html`
+          <div class="space-y-2 text-xs leading-relaxed">
+            <p><b>Formats Required:</b> US Letter (8.5×11") + A4 (210×297mm), Full Color + Ink-Saving B&amp;W.</p>
+            <p><b>QA Criteria:</b> &ge;95% decodability verified, print preflight passed, human-authored adult quick-start guide attached.</p>
+            <p><b>Compliance:</b> Original clean-room content only with clear non-affiliation disclaimer.</p>
+          </div>
+        `,
+      });
+      return;
+    }
+
+    // Catalog & Listing Review
+    case 'filter-catalog':
+      store.updateUi((ui) => {
+        ui.catalogFilter = value;
+      });
+      return;
+    case 'open-sku':
+      store.updateUi((ui) => {
+        ui.selectedCatalogSkuId = id;
+        ui.catalogDetailTab = 'triage';
+      });
+      return;
+    case 'back-catalog':
+      store.updateUi((ui) => {
+        ui.selectedCatalogSkuId = null;
+      });
+      return;
+    case 'set-catalog-detail-tab':
+      store.updateUi((ui) => {
+        ui.catalogDetailTab = value === 'diff' ? 'diff' : 'triage';
+      });
+      return;
+    case 'save-sku-comments': {
+      const text = document.querySelector<HTMLTextAreaElement>('#ownerCommentBox')?.value ?? '';
+      actions.saveCatalogComments(id, text);
+      showToast('Owner comments saved');
+      return;
+    }
+    case 'revise-sku': {
+      const text = document.querySelector<HTMLTextAreaElement>('#ownerCommentBox')?.value ?? '';
+      actions.requestCatalogRevision(id, text);
+      showToast('Revision requested');
+      return;
+    }
+    case 'approve-sku': {
+      const text = document.querySelector<HTMLTextAreaElement>('#ownerCommentBox')?.value ?? '';
+      actions.approveCatalogChange(id, text);
+      showToast(`Approved ${id}`);
+      return;
+    }
+    case 'deploy-sku': {
+      const text = document.querySelector<HTMLTextAreaElement>('#ownerCommentBox')?.value ?? '';
+      if (actions.markCatalogDeployed(id, text)) {
+        showToast(`${id} marked Deployed — analysis unlocked`);
+      }
+      return;
+    }
+    case 'analyze-post-deploy': {
+      const views = parseInt(document.querySelector<HTMLInputElement>('#postViewsIn')?.value ?? '1', 10) || 1;
+      const orders = parseInt(document.querySelector<HTMLInputElement>('#postOrdersIn')?.value ?? '0', 10) || 0;
+      actions.updatePostDeployMetrics(id, views, orders);
+      showToast('Conversion lift recalculated');
+      return;
+    }
+    case 'promote-to-loop':
+      if (actions.logPostDeployOutcome(id)) {
+        store.updateUi((ui) => {
+          ui.selectedCatalogSkuId = null;
+          ui.activeScreen = 'decisions';
+          ui.decisionsSubTab = 'log';
+        });
+        showToast('Outcome logged to Decision Log');
+      }
+      return;
+    case 'set-review-mode':
+      store.updateUi((ui) => {
+        ui.listingReviewMode = value === 'Deep Research' ? 'Deep Research' : 'Quick Review';
+      });
+      return;
+    case 'set-listing-tab':
+      store.updateUi((ui) => {
+        ui.listingReviewTab = value as ListingDiff['tab'];
+      });
+      return;
+    case 'ld-status':
+      actions.setListingDiffStatus(id, value === 'Accepted' ? 'Accepted' : 'Rejected');
+      showToast(`Diff marked ${value}`);
+      return;
+    case 'preview-draft': {
+      const accepted = store.getData().listingDiffs.filter((r) => r.status === 'Accepted');
+      openModal({
+        title: 'Combined Listing Draft Preview',
+        body: html`
+          <div class="space-y-3 text-xs">
+            <p class="text-ink-2">Accepted edits ready for manual copy-paste (${accepted.length} of ${store.getData().listingDiffs.length}):</p>
+            ${accepted.length > 0
+              ? accepted.map(
+                  (a) => html`<div class="p-3 rounded-lg bg-sage-bg/50 border border-sage-border"><b>${a.field}:</b> ${a.proposed}</div>`,
+                )
+              : html`<p class="text-amber-ink">No edits accepted yet.</p>`}
+          </div>
+        `,
+      });
+      return;
+    }
+
+    // Workforce
+    case 'set-wf-subtab':
+      store.updateUi((ui) => {
+        ui.workforceSubTab = value === 'queues' || value === 'automations' ? value : 'roster';
+      });
+      return;
+    case 'open-agent':
+      store.updateUi((ui) => {
+        ui.selectedAgentId = id;
+        ui.selectedRespId = null;
+      });
+      return;
+    case 'back-workforce':
+      store.updateUi((ui) => {
+        ui.selectedAgentId = null;
+        ui.selectedRespId = null;
+      });
+      return;
+    case 'back-agent':
+      store.updateUi((ui) => {
+        ui.selectedRespId = null;
+      });
+      return;
+    case 'open-resp':
+      store.updateUi((ui) => {
+        ui.selectedRespId = id;
+      });
+      return;
+    case 'save-resp-prompt': {
+      const [agentId, respId] = id.split('|');
+      const prompt = document.querySelector<HTMLTextAreaElement>('#respPromptEditor')?.value ?? '';
+      if (agentId && respId && actions.saveResponsibilityPrompt(agentId, respId, prompt)) {
+        showToast(`Saved prompt for ${respId}`);
+      }
+      return;
+    }
+    case 'advance-agent-task': {
+      const [agentId, taskId] = id.split('|');
+      if (agentId && taskId) {
+        const pct = actions.advanceAgentTask(agentId, taskId);
+        if (pct !== null) showToast(`${taskId} updated to ${pct}%`);
+      }
+      return;
+    }
+    case 'promote-future-task': {
+      const [agentId, taskId] = id.split('|');
+      if (agentId && taskId) {
+        const title = actions.promoteFutureTask(agentId, taskId);
+        if (title) showToast(`Promoted "${title}" to Current Tasks`);
+      }
+      return;
+    }
+    case 'toggle-agent-status': {
+      const next = actions.toggleAgentStatus(id);
+      if (next) showToast(`Agent status: ${next}`);
+      return;
+    }
+    case 'set-agent-tier':
+      actions.setAgentTier(id, value as AutonomyTier);
+      showToast(`Autonomy set to ${value}`);
+      return;
+    case 'run-agent-now': {
+      const name = actions.runAgentCheck(id);
+      if (name) showToast(`${name} demo check completed`);
+      return;
+    }
+    case 'filter-queue-agent':
+      store.updateUi((ui) => {
+        ui.queueAgentFilter = value;
+      });
+      return;
+    case 'open-add-queue-modal':
+      openAddQueueModal();
+      return;
+    case 'move-queue': {
+      const res = actions.moveQueueItem(id, parseInt(value, 10) || 0);
+      showToast(res.ok ? `Moved to Queue ${res.queue}` : res.reason, res.ok ? 'ok' : 'error');
+      return;
+    }
+    case 'toggle-auto': {
+      const status = actions.toggleAutomation(id);
+      if (status) showToast(`Automation ${status}`);
+      return;
+    }
+    case 'run-auto': {
+      const name = actions.runAutomation(id);
+      if (name) showToast(`Triggered ${name} (demo)`);
+      return;
+    }
+
+    // Personas
+    case 'filter-persona':
+      store.updateUi((ui) => {
+        ui.personaPathFilter = value;
+      });
+      return;
+    case 'select-persona':
+      store.updateUi((ui) => {
+        ui.selectedPersonaId = id;
+      });
+      return;
+    case 'open-log-evidence-modal':
+      openLogEvidenceModal();
+      return;
+
+    // Storefront & AEO
+    case 'toggle-step':
+      actions.toggleStorefrontStep(id);
+      return;
+    case 'filter-aeo':
+      store.updateUi((ui) => {
+        ui.aeoAudienceFilter = value;
+      });
+      return;
+    case 'aeo-status':
+      actions.setAeoDiffStatus(id, value === 'Accepted' ? 'Accepted' : 'Rejected');
+      showToast(`AEO answer ${value}`);
+      return;
+    case 'export-publish-pack':
+      showToast('Manual publish pack staged (demo — zero auto-push)');
+      return;
+
+    // Memory
+    case 'freshness-audit': {
+      const fixed = actions.runFreshnessAudit();
+      showToast(fixed > 0 ? `Freshness audit reconciled ${fixed} stale layer(s)` : 'All layers already fresh');
+      return;
+    }
+    case 'sync-drive':
+      showToast('Demo only — no live Google Drive sync in browser');
+      return;
+
+    // Utility
+    case 'copy-text':
+      copyText(value);
+      return;
+  }
+}
+
+function bindGlobalListeners(): void {
+  // Shell clicks (sidebar, mobile top bar, synthetic banner)
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    const navBtn = target.closest<HTMLElement>('[data-nav]');
+    if (navBtn) {
+      const screen = navBtn.dataset.nav as ScreenId;
+      store.updateUi((ui) => {
+        ui.activeScreen = screen;
+        if (screen === 'catalog') ui.selectedCatalogSkuId = null;
+        if (screen === 'workforce') {
+          ui.selectedAgentId = null;
+          ui.selectedRespId = null;
+        }
+      });
+      closeMobileDrawer();
+      return;
+    }
+
+    const shellBtn = target.closest<HTMLElement>('[data-shell]');
+    if (shellBtn) {
+      switch (shellBtn.dataset.shell) {
+        case 'open-drawer':
+          openMobileDrawer();
+          break;
+        case 'close-drawer':
+          closeMobileDrawer();
+          break;
+        case 'export-json':
+          openExportModal();
+          break;
+        case 'import-json':
+          triggerImportPicker();
+          break;
+      }
+      return;
+    }
+
+    const actionEl = target.closest<HTMLElement>('[data-action]');
+    if (actionEl && actionEl.dataset.action) {
+      handleAction(actionEl.dataset.action, actionEl);
+    }
+  });
+
+  document.getElementById('mobileOverlay')?.addEventListener('click', closeMobileDrawer);
+
+  // Delegated text/range inputs inside #appContent
+  const app = document.getElementById('appContent');
+  app?.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement | null;
+    if (!el?.dataset?.input) return;
+    switch (el.dataset.input) {
+      case 'dlog-search':
+        store.updateUi((ui) => {
+          ui.decisionLogSearch = el.value;
+        });
+        break;
+      case 'persona-search':
+        store.updateUi((ui) => {
+          ui.personaSearch = el.value;
+        });
+        break;
+      case 'memory-search':
+        store.updateUi((ui) => {
+          ui.memorySearch = el.value;
+        });
+        break;
+      case 'rubric-score':
+        actions.setRubricScore(el.dataset.id ?? '', parseInt(el.value, 10) || 0);
+        break;
+    }
+  });
+
+  app?.addEventListener('change', (e) => {
+    const el = e.target as HTMLInputElement | null;
+    if (!el?.dataset?.change) return;
+    if (el.dataset.change === 'toggle-ms') {
+      actions.toggleMicroSkill(el.dataset.id ?? '', el.checked);
+    }
+  });
+
+  // Import OS State JSON file input
+  const fileInput = document.getElementById('importStateFileInput') as HTMLInputElement | null;
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseImportedJson(text);
+      if (!parsed.ok) {
+        showToast(`Import failed: ${parsed.error}`, 'error');
+        return;
+      }
+      store.replaceData(parsed.state);
+      showToast(`Imported ${file.name}`);
+    } catch {
+      showToast('Could not read selected JSON file', 'error');
+    }
+  });
+
+  // Hash navigation (supports Back/Forward & deep links)
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash === lastSyncedHash) return;
+    const route = parseHash(window.location.hash);
+    store.updateUi((ui) => applyRouteToUi(route, ui));
+  });
+}
+
+function bootstrap(): void {
+  if (window.location.hash) {
+    const route = parseHash(window.location.hash);
+    store.updateUi((ui) => applyRouteToUi(route, ui));
+  }
+  store.subscribe(render);
+  bindGlobalListeners();
+  render();
+}
+
+bootstrap();

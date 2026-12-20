@@ -1,0 +1,30 @@
+:root {
+  --bg-paper: #FAF8F4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3EFE8;
+  --border-stone: #E8E2D9;
+  --ink-primary: #1C2A24;
+  --ink-secondary: #5A6660;
+  --accent-terracotta: #D96B43;
+  --accent-terracotta-hover: #C25A34;
+  --status-sage: #2E7D5B;
+  --status-amber: #D98A2B;
+  --status-crimson: #C83E3B;
+}
+
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D9D1C6;
+  border-radius: 99px;
+}

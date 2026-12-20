@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .font-editorial {
+    font-family: Georgia, 'Times New Roman', serif;
+    letter-spacing: -0.015em;
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-stone);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(28, 42, 36, 0.03);
+  }
+
+  .nav-btn {
+    transition: all 150ms ease;
+  }
+
+  .nav-btn.active {
+    background: #F4E9E2;
+    color: var(--accent-terracotta);
+    font-weight: 600;
+  }
+
+  .nav-btn:not(.active):hover {
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+  }
+
+  .pill-green {
+    background: #E9F5EF;
+    color: #1F6144;
+    border: 1px solid #C6E6D6;
+  }
+
+  .pill-amber {
+    background: #FDF3E5;
+    color: #9F5F11;
+    border: 1px solid #F2D7B1;
+  }
+
+  .pill-red {
+    background: #FCECEB;
+    color: #A62B28;
+    border: 1px solid #F3C4C2;
+  }
+
+  .pill-stone {
+    background: #F3EFE8;
+    color: #525E58;
+    border: 1px solid #E3DCD2;
+  }
+
+  .pill-terra {
+    background: #FBF0EB;
+    color: #B94E28;
+    border: 1px solid #F0CFC2;
+  }
+
+  .btn-primary {
+    background: var(--accent-terracotta);
+    color: #FFFFFF;
+    transition: background 150ms ease;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-terracotta-hover);
+  }
+
+  .btn-outline {
+    background: #FFFFFF;
+    border: 1px solid var(--border-stone);
+    color: var(--ink-primary);
+    transition: all 150ms ease;
+  }
+
+  .btn-outline:hover {
+    background: var(--bg-subtle);
+  }
+}
