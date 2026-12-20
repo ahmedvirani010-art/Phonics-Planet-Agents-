@@ -277,7 +277,7 @@ function openPipelineChecklistModal(itemId: string): void {
     ['pdfs', 'US Letter (8.5×11) + A4 Dual Print PDFs'],
     ['guide', 'Human-Authored Adult Quick-Start Guide'],
     ['qa', 'Educational QA (>=95% Decodability + Preflight)'],
-    ['media', '10 Gallery Slots + Real Previews + 15s Video'],
+    ['media', '10 Static Gallery Slots + Real Previews (Video Opt. / Shelved)'],
     ['legal', 'Non-Affiliation Disclaimer Embedded'],
   ];
   openModal({

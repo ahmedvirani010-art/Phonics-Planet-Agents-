@@ -304,6 +304,13 @@ export function createActions(store: Store) {
         const existing = d.decisionLog.find((x) => x.id === id);
         const mappedStatus: DecisionLogEntry['status'] =
           status === 'Revision Requested' ? 'Pending' : status;
+        if (status === 'Approved' && gate.targetType === 'sku' && gate.targetId) {
+          const sku = d.catalogProducts.find((p) => p.id === gate.targetId);
+          if (sku && sku.workflowStatus !== 'Deployed') {
+            sku.workflowStatus = 'Approved';
+            sku.approvedAt = today;
+          }
+        }
         if (existing) {
           existing.status = mappedStatus;
           existing.date = today;

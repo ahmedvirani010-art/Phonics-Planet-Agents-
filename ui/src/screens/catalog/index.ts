@@ -172,7 +172,7 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
               <div class="p-2 rounded-lg pill-green">Slot 7<br/>OK</div>
               <div class="p-2 rounded-lg pill-green">Slot 8<br/>OK</div>
               <div class="p-2 rounded-lg pill-terra">Slot 9<br/>Upsell</div>
-              <div class="p-2 rounded-lg bg-ink text-white">Slot 10<br/>15s Vid</div>
+              <div class="p-2 rounded-lg pill-stone">Slot 10<br/>Opt. / Shelved</div>
             </div>
             ${isDeep
               ? html`
@@ -180,7 +180,7 @@ export function renderListingDiffPanel(data: OsState, ui: UiState): SafeHtml {
                     <div><b class="text-amber-ink">Slot 1 (Crop!):</b> Keep headline inside 4:3 mobile safe zone.</div>
                     <div><b class="text-sage">Slots 2–8 (OK):</b> Interior spread, dot-and-arrow cue, US Letter/A4 parity.</div>
                     <div><b class="text-terra-ink">Slot 9 (Upsell):</b> Cross-sell unit bundle ladder.</div>
-                    <div><b class="text-ink">Slot 10 (15s Vid):</b> Silent faceless demo preview.</div>
+                    <div><b class="text-ink-2">Slot 10 (Opt. / Shelved):</b> Faceless video deferred — static 10-slot pack active.</div>
                   </div>
                 `
               : ''}
@@ -269,7 +269,7 @@ function renderCatalogDetail(p: CatalogProduct, data: OsState, ui: UiState): Saf
                     <div class="h-24 rounded-lg bg-surface border border-sage/40 flex flex-col items-center justify-center p-2 text-center shadow-sm">
                       <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-terra text-white">US LETTER + A4</span>
                       <div class="text-[11px] font-bold text-ink mt-1">${p.title.slice(0, 26)}</div>
-                      <div class="text-[9px] text-sage font-semibold mt-0.5">✓ Real Interior Spread + 15s Video</div>
+                      <div class="text-[9px] text-sage font-semibold mt-0.5">✓ Real Interior Spread • Static 10-Slot</div>
                     </div>
                     <p class="text-[11px] text-ink leading-relaxed">${p.visualAfter}</p>
                   </div>

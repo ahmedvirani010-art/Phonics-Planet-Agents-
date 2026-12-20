@@ -64,7 +64,7 @@ export const PIPELINE_STAGES: readonly StageSpec[] = [
   {
     num: 5,
     name: '5. Listing & Mockups',
-    sub: 'AEO Copy + 15s Video',
+    sub: 'AEO Copy + Static 10-Slot',
     accent: 'border-t-4 border-t-terra',
     ownerRole: 'SEO & Marketplace (Video Shelved)',
     objective: 'Stage static 10-slot gallery mockups (4:3 mobile safe zone + real interior spreads) and AEO/SEO listing copy. 15s video is optional/shelved.',
@@ -88,7 +88,7 @@ const CHECK_LABELS: ReadonlyArray<[keyof PipelineChecks, string]> = [
   ['pdfs', 'US Letter (8.5×11") + A4 Dual Print PDFs'],
   ['guide', 'Human-Authored Adult Quick-Start Guide'],
   ['qa', 'Educational QA (>=95% Decodability + Preflight)'],
-  ['media', '10 Gallery Slots + Real Previews + 15s Video'],
+  ['media', '10 Static Gallery Slots + Real Previews (Video Opt. / Shelved)'],
   ['legal', 'Non-Affiliation Disclaimer Embedded'],
 ];
 
