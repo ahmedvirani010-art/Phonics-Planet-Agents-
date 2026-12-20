@@ -62,6 +62,41 @@ class RankedCandidate:
     conflict_status: str = "none"
 
 
+REQUIRED_WEIGHT_KEYS: frozenset[str] = frozenset(
+    {
+        "task_relevance",
+        "source_authority",
+        "exactness_or_relationship",
+        "temporal_relevance",
+        "validation_and_provenance",
+        "confidence",
+    }
+)
+
+
+def validate_weights(weights: dict[str, float]) -> dict[str, float]:
+    """Validate ranking weights are non-negative, complete, and sum to ~1.0."""
+    missing = REQUIRED_WEIGHT_KEYS - set(weights.keys())
+    if missing:
+        raise ValueError(f"Missing ranking weight keys: {sorted(missing)}")
+    for key, val in weights.items():
+        if val < 0.0 or val > 1.0:
+            raise ValueError(f"Ranking weight '{key}' must be in [0, 1], got {val}")
+    total = sum(weights[k] for k in REQUIRED_WEIGHT_KEYS)
+    if not (0.99 <= total <= 1.01):
+        raise ValueError(f"Ranking weights must sum to 1.0 (+/- 0.01), got {total:.4f}")
+    return weights
+
+
+def compute_recency_score(age_days: float | None, *, half_life_days: float = 90.0) -> float:
+    """Exponential recency decay in [0, 1]; unknown age returns neutral 0.5."""
+    if age_days is None:
+        return 0.5
+    if age_days <= 0:
+        return 1.0
+    return round(0.5 ** (age_days / half_life_days), 4)
+
+
 def estimate_tokens(text: str) -> int:
     """Zero-dependency conservative token estimator (~4 chars per token)."""
     return max(1, (len(text) + 3) // 4)
@@ -73,7 +108,7 @@ def compute_score_breakdown(
     weights: dict[str, float] | None = None,
     authority_policy: dict[str, float] | None = None,
 ) -> tuple[float, dict[str, float]]:
-    w = weights or DEFAULT_WEIGHTS
+    w = validate_weights(weights) if weights is not None else DEFAULT_WEIGHTS
     authority = source_authority_score(
         candidate.source_layer,
         candidate.validation_status,
