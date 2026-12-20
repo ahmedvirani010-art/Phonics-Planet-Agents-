@@ -25,6 +25,7 @@ const REQUIRED_ARRAY_KEYS: ReadonlyArray<keyof OsState> = [
   'aeoClaimEvidence',
   'listingDiffs',
   'sprints',
+  'spendEntries',
   'memoryLayers',
 ];
 

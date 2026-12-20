@@ -228,4 +228,23 @@ describe('screen render smoke tests', () => {
     actions.setClaimStatus('CLM-04', 'Supported');
     expect(store.getState().aeoClaimEvidence.find((c) => c.id === 'CLM-04')?.status).toBe('Supported');
   });
+
+  it('tracks Financials spend freeze triggers, sprint hours, and Etsy unit economics', () => {
+    const { store, actions } = createTestSetup();
+    const ui = createInitialUiState();
+    expect(renderFinancials(store.getState(), { ...ui, financialsSubTab: 'sprints' }).value).toContain('90-Day Sprint Timeline');
+    expect(renderFinancials(store.getState(), { ...ui, financialsSubTab: 'economics' }).value).toContain('Etsy Fee Waterfall');
+    expect(renderFinancials(store.getState(), { ...ui, financialsSubTab: 'budget' }).value).toContain('Spend &amp; Tooling Ledger');
+
+    actions.adjustSprintHours('sp1', 2);
+    expect(store.getState().sprints.find((s) => s.id === 'sp1')?.hoursLogged).toBe(12);
+
+    actions.addSpendEntry({
+      category: 'VA',
+      description: 'Extra audit batch',
+      amount: 70,
+      status: 'Approved',
+    });
+    expect(store.getState().vaSpendActual).toBe(90);
+  });
 });

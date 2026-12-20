@@ -323,7 +323,88 @@ export function createActions(store: Store) {
     advanceSprint(id: string): void {
       store.updateData((d) => {
         const sp = d.sprints.find((x) => x.id === id);
-        if (sp) sp.pct = sp.pct >= 100 ? 0 : Math.min(100, sp.pct + 25);
+        if (!sp) return;
+        sp.pct = sp.pct >= 100 ? 0 : Math.min(100, sp.pct + 25);
+        sp.status = sp.pct >= 100 ? 'Complete' : sp.pct > 0 ? 'Active' : 'Queued';
+      });
+    },
+
+    adjustSprintHours(id: string, delta: number): void {
+      store.updateData((d) => {
+        const sp = d.sprints.find((x) => x.id === id);
+        if (!sp) return;
+        sp.hoursLogged = Math.max(0, (sp.hoursLogged ?? 0) + delta);
+      });
+    },
+
+    addSprint(input: {
+      name: string;
+      owner: string;
+      startDay: number;
+      endDay: number;
+      hoursBudget: number;
+      estimatedLift: number;
+    }): string {
+      const id = `sp-${Date.now().toString().slice(-4)}`;
+      store.updateData((d) => {
+        const start = Math.max(1, Math.min(90, input.startDay));
+        const end = Math.max(start, Math.min(90, input.endDay));
+        d.sprints.push({
+          id,
+          name: input.name || 'New Sprint',
+          window: `Days ${start}–${end}`,
+          hours: `${input.hoursBudget}h`,
+          lift: `+$${input.estimatedLift.toLocaleString()} (est.)`,
+          pct: 0,
+          status: 'Queued',
+          hoursBudget: input.hoursBudget,
+          hoursLogged: 0,
+          owner: input.owner || 'Chief of Staff',
+          startDay: start,
+          endDay: end,
+          estimatedLift: input.estimatedLift,
+          actualLift: 0,
+          deliverables: ['Define milestone checklist'],
+          linkedSkuIds: [],
+        });
+      });
+      return id;
+    },
+
+    addSpendEntry(input: {
+      category: 'VA' | 'Tooling' | 'Listing Fees' | 'Other';
+      description: string;
+      amount: number;
+      status: 'Approved' | 'Pending' | 'Recurring ($0)';
+      approvedBy?: string;
+    }): string {
+      const id = `SPN-${Date.now().toString().slice(-4)}`;
+      store.updateData((d) => {
+        d.spendEntries.unshift({
+          id,
+          date: todayIso(),
+          category: input.category,
+          description: input.description || 'Logged expense',
+          amount: Math.max(0, input.amount),
+          status: input.status,
+          approvedBy: input.approvedBy || 'Owner',
+        });
+        d.vaSpendActual = d.spendEntries
+          .filter((e) => e.status === 'Approved')
+          .reduce((sum, e) => sum + e.amount, 0);
+      });
+      return id;
+    },
+
+    updateBudgetCaps(input: {
+      vaBudgetCap: number;
+      monthlyRevenueTarget: number;
+      ownerHoursCap: number;
+    }): void {
+      store.updateData((d) => {
+        if (input.vaBudgetCap > 0) d.vaBudgetCap = input.vaBudgetCap;
+        if (input.monthlyRevenueTarget > 0) d.monthlyRevenueTarget = input.monthlyRevenueTarget;
+        if (input.ownerHoursCap > 0) d.ownerHoursCap = input.ownerHoursCap;
       });
     },
 

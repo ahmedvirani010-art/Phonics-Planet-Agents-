@@ -186,6 +186,29 @@ export function renderCommandCenter(data: OsState, ui: UiState): SafeHtml {
     if (pillar) return renderPillarDetail(data, pillar);
   }
 
+  if (ui.commandSubTab === 'financials') {
+    return html`
+      <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold">CEO Command Center</h1>
+            ${Pill('Phase 1: Lean Core', 'green')}
+          </div>
+          ${Tabs(
+            [
+              { id: 'overview', label: 'Executive Overview' },
+              { id: 'financials', label: 'Financials & Sprints' },
+            ],
+            ui.commandSubTab,
+            'set-command-tab',
+            'dark',
+          )}
+        </div>
+        ${renderFinancials(data, ui)}
+      </div>
+    `;
+  }
+
   const pending = data.decisions.filter((d) => d.status === 'Pending');
   const criticalCount = pending.filter((d) => d.severity === 'Critical').length;
   const activeProjects = data.queues.filter((q) => q.queue === 1).length;

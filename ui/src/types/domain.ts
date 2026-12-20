@@ -298,6 +298,64 @@ export interface StorefrontStep {
   done: boolean;
 }
 
+export interface AeoReadAloudChecks {
+  parentAction: boolean;
+  teacherFit: boolean;
+  formatPrepClear: boolean;
+  noHypeClaims: boolean;
+}
+
+export type AeoEngine =
+  | 'ChatGPT'
+  | 'ChatGPT (@Etsy)'
+  | 'Gemini Apps'
+  | 'Google AI Mode'
+  | 'Claude Web Search';
+
+export type AeoRunType = 'Independent Discovery' | 'URL-Supplied Accuracy';
+
+export type AeoOutcome =
+  | 'Target Item Link'
+  | 'Shopping Card'
+  | 'Shop Mention'
+  | 'Other Shop Item'
+  | 'Not Observed'
+  | 'Not Tested'
+  | 'Inaccessible';
+
+export interface AeoObservation {
+  id: string;
+  engine: AeoEngine;
+  surfaceMode: string;
+  runType: AeoRunType;
+  audience: 'Parent' | 'Teacher' | 'Homeschool';
+  market: string;
+  listingVersion: string;
+  date: string;
+  prompt: string;
+  outcome: AeoOutcome;
+  returnedUrlOrId: string;
+  factualErrors: string;
+  checkoutEligible: 'Verified' | 'Not Eligible' | 'Unknown';
+  skuId: string;
+}
+
+export type AeoClaimStatus =
+  | 'Supported'
+  | 'Confirmed Issue'
+  | 'Needs Confirmation'
+  | 'Could Not Assess';
+
+export interface AeoClaimEvidence {
+  id: string;
+  skuId: string;
+  componentOrFile: string;
+  supportedFact: string;
+  publicClaim: string;
+  status: AeoClaimStatus;
+  gapNote: string;
+}
+
 export interface AeoDiff {
   id: string;
   question: string;
@@ -308,6 +366,13 @@ export interface AeoDiff {
   original: string;
   proposed: string;
   status: 'Pending' | 'Accepted' | 'Rejected';
+  skuId?: string;
+  primaryIntent?: string;
+  evidenceSource?: string;
+  placement?: string;
+  evidenceLabel?: 'Verified' | 'Observed' | 'Inferred';
+  overlapNote?: string;
+  readAloudChecks?: AeoReadAloudChecks;
 }
 
 export interface ListingDiff {
@@ -330,6 +395,25 @@ export interface Sprint {
   lift: string;
   pct: number;
   status: string;
+  hoursBudget?: number;
+  hoursLogged?: number;
+  owner?: string;
+  startDay?: number;
+  endDay?: number;
+  estimatedLift?: number;
+  actualLift?: number;
+  deliverables?: string[];
+  linkedSkuIds?: string[];
+}
+
+export interface SpendEntry {
+  id: string;
+  date: string;
+  category: 'VA' | 'Tooling' | 'Listing Fees' | 'Other';
+  description: string;
+  amount: number;
+  status: 'Approved' | 'Pending' | 'Recurring ($0)';
+  approvedBy: string;
 }
 
 export interface MemoryLayer {
@@ -371,8 +455,11 @@ export interface OsState {
   rubric: RubricCriterion[];
   storefrontSteps: StorefrontStep[];
   aeoDiffs: AeoDiff[];
+  aeoObservations: AeoObservation[];
+  aeoClaimEvidence: AeoClaimEvidence[];
   listingDiffs: ListingDiff[];
   sprints: Sprint[];
+  spendEntries: SpendEntry[];
   memoryLayers: MemoryLayer[];
 }
 
@@ -381,10 +468,18 @@ export interface OsState {
  */
 export interface UiState {
   activeScreen: ScreenId;
+  commandSubTab: 'overview' | 'financials';
+  financialsSubTab: 'sprints' | 'economics' | 'budget';
+  aovSim: {
+    targetAov: number;
+    ordersPerMonth: number;
+    offsiteAdsPct: 0 | 12 | 15;
+  };
   decisionsSubTab: 'pending' | 'log';
   catalogDetailTab: 'triage' | 'diff';
-  workforceSubTab: 'roster' | 'queues' | 'automations';
+  workforceSubTab: 'roster' | 'queues' | 'automations' | 'memory';
   pipelineSubTab: 'board' | 'studio';
+  aeoSubTab: 'lab' | 'qa' | 'entity' | 'personas' | 'gate';
   selectedAgentId: string | null;
   selectedRespId: string | null;
   selectedCatalogSkuId: string | null;
@@ -405,6 +500,9 @@ export interface UiState {
   personaPathFilter: string;
   personaSearch: string;
   aeoAudienceFilter: string;
+  aeoEngineFilter: string;
+  aeoRunTypeFilter: string;
+  aeoSkuFilter: string;
   listingReviewMode: 'Quick Review' | 'Deep Research';
   listingReviewTab: ListingDiff['tab'];
   engineFilter: string;

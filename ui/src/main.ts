@@ -464,6 +464,104 @@ function handleAction(action: string, target: HTMLElement): void {
     case 'advance-sprint':
       actions.advanceSprint(id);
       return;
+    case 'set-fin-tab':
+      store.updateUi((ui) => {
+        const valid = ['sprints', 'economics', 'budget'] as const;
+        if ((valid as readonly string[]).includes(value)) {
+          ui.financialsSubTab = value as UiState['financialsSubTab'];
+        }
+      });
+      return;
+    case 'adj-sprint-hrs':
+      actions.adjustSprintHours(id, Number(value) || 0);
+      return;
+    case 'set-offsite-ads':
+      store.updateUi((ui) => {
+        const n = Number(value);
+        ui.aovSim.offsiteAdsPct = n === 12 || n === 15 ? n : 0;
+      });
+      return;
+    case 'open-add-sprint':
+      openModal({
+        title: 'Add 90-Day Sprint',
+        body: html`
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1 sm:col-span-2"><span class="font-semibold">Sprint Name</span><input id="spName" type="text" placeholder="Sprint 5: Vowel Teams Launch" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">Owner</span><input id="spOwner" type="text" value="Product Innovation" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">Hours Budget</span><input id="spHrs" type="number" value="15" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">Start Day (1–90)</span><input id="spStart" type="number" value="61" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">End Day (1–90)</span><input id="spEnd" type="number" value="80" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1 sm:col-span-2"><span class="font-semibold">Estimated Lift (USD)</span><input id="spLift" type="number" value="1800" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+          </div>
+        `,
+        footer: html`<button type="button" id="saveSprintBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Add Sprint</button>`,
+      });
+      document.getElementById('saveSprintBtn')?.addEventListener('click', () => {
+        const g = (s: string) => (document.getElementById(s) as HTMLInputElement | null)?.value ?? '';
+        actions.addSprint({
+          name: g('spName') || 'New Sprint',
+          owner: g('spOwner') || 'Chief of Staff',
+          hoursBudget: Number(g('spHrs')) || 15,
+          startDay: Number(g('spStart')) || 61,
+          endDay: Number(g('spEnd')) || 80,
+          estimatedLift: Number(g('spLift')) || 1000,
+        });
+        closeModal();
+        showToast('Sprint added to 90-day roadmap');
+      });
+      return;
+    case 'open-log-spend':
+      openModal({
+        title: 'Log Spend / Tooling Entry (USD)',
+        body: html`
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1"><span class="font-semibold">Category</span><select id="spnCat" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream"><option>VA</option><option>Tooling</option><option>Listing Fees</option><option>Other</option></select></label>
+            <label class="space-y-1"><span class="font-semibold">Amount (USD)</span><input id="spnAmt" type="number" step="1" value="10" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">Status</span><select id="spnStat" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream"><option>Approved</option><option>Pending</option><option>Recurring ($0)</option></select></label>
+            <label class="space-y-1"><span class="font-semibold">Approved By</span><input id="spnBy" type="text" value="Owner" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1 sm:col-span-2"><span class="font-semibold">Description</span><input id="spnDesc" type="text" placeholder="e.g. VA print-parity check batch" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+          </div>
+        `,
+        footer: html`<button type="button" id="saveSpendBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Save Entry</button>`,
+      });
+      document.getElementById('saveSpendBtn')?.addEventListener('click', () => {
+        const g = (s: string) => (document.getElementById(s) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
+        actions.addSpendEntry({
+          category: (g('spnCat') || 'VA') as 'VA' | 'Tooling' | 'Listing Fees' | 'Other',
+          amount: Number(g('spnAmt')) || 0,
+          status: (g('spnStat') || 'Approved') as 'Approved' | 'Pending' | 'Recurring ($0)',
+          approvedBy: g('spnBy') || 'Owner',
+          description: g('spnDesc') || 'Logged expense',
+        });
+        closeModal();
+        showToast('Spend entry logged & VA spend recalculated');
+      });
+      return;
+    case 'open-edit-caps': {
+      const s = store.getState();
+      openModal({
+        title: 'Edit Phase 1 Capital & Owner Caps',
+        body: html`
+          <div class="grid grid-cols-1 gap-3 text-xs">
+            <label class="space-y-1"><span class="font-semibold">VA &amp; Tooling Budget Cap (USD)</span><input id="capVa" type="number" value="${s.vaBudgetCap}" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">Monthly Revenue Target (USD)</span><input id="capRev" type="number" value="${s.monthlyRevenueTarget}" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+            <label class="space-y-1"><span class="font-semibold">Owner Weekly Hours Cap</span><input id="capHrs" type="number" value="${s.ownerHoursCap}" class="w-full px-3 py-2 rounded-lg border border-stone bg-cream" /></label>
+          </div>
+        `,
+        footer: html`<button type="button" id="saveCapsBtn" class="px-4 py-2 rounded-lg text-xs font-semibold btn-primary">Save Caps</button>`,
+      });
+      document.getElementById('saveCapsBtn')?.addEventListener('click', () => {
+        const g = (str: string) => Number((document.getElementById(str) as HTMLInputElement | null)?.value) || 0;
+        actions.updateBudgetCaps({
+          vaBudgetCap: g('capVa'),
+          monthlyRevenueTarget: g('capRev'),
+          ownerHoursCap: g('capHrs'),
+        });
+        closeModal();
+        showToast('Phase 1 caps updated');
+      });
+      return;
+    }
     case 'open-flagship':
       store.updateUi((ui) => {
         ui.activeScreen = 'catalog';
@@ -1159,6 +1257,16 @@ function bindGlobalListeners(): void {
         break;
       case 'rubric-score':
         actions.setRubricScore(el.dataset.id ?? '', parseInt(el.value, 10) || 0);
+        break;
+      case 'aov-sim-price':
+        store.updateUi((ui) => {
+          ui.aovSim.targetAov = Math.max(1, parseFloat(el.value) || 16.99);
+        });
+        break;
+      case 'aov-sim-orders':
+        store.updateUi((ui) => {
+          ui.aovSim.ordersPerMonth = Math.max(1, parseInt(el.value, 10) || 25);
+        });
         break;
     }
   });
