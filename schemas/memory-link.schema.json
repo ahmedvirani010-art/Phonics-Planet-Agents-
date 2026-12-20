@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/memory-link.schema.json",
+  "title": "Typed Memory Link Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "source_id",
+    "target_id",
+    "link_type",
+    "directionality",
+    "provenance"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^LNK-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["active", "disputed", "superseded", "archived"]
+    },
+    "source_id": { "type": "string", "minLength": 4 },
+    "target_id": { "type": "string", "minLength": 4 },
+    "link_type": {
+      "type": "string",
+      "enum": [
+        "supports",
+        "addresses",
+        "depends_on",
+        "supersedes",
+        "derived_from",
+        "assigned_to",
+        "approved_by",
+        "owned_by",
+        "part_of",
+        "targets",
+        "evidenced_by",
+        "competes_with",
+        "used_in",
+        "teaches",
+        "prerequisite_for",
+        "related_to"
+      ]
+    },
+    "directionality": { "type": "string", "enum": ["directed", "symmetric"] },
+    "provenance": { "$ref": "memory-provenance.schema.json#/$defs/provenance_entry" },
+    "valid_from": {
+      "anyOf": [
+        { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        { "type": "null" }
+      ]
+    },
+    "valid_to": {
+      "anyOf": [
+        { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        { "type": "null" }
+      ]
+    },
+    "recorded_from": {
+      "anyOf": [
+        { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        { "type": "null" }
+      ]
+    },
+    "recorded_to": {
+      "anyOf": [
+        { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        { "type": "null" }
+      ]
+    }
+  }
+}

@@ -68,6 +68,14 @@ class CheckpointError(DriveMemoryError):
     """Raised when saving or verifying a pre-update checkpoint fails."""
 
 
+class RecordNotFoundError(DriveMemoryError):
+    """Raised when a requested memory record does not exist in the target tier."""
+
+
+class IdempotencyConflictError(ConcurrencyConflictError):
+    """Raised when an idempotency key is reused with a different payload fingerprint."""
+
+
 class RegistryError(PhonicsPlanetError):
     """Raised when agent or skill registry definitions are invalid or inconsistent."""
 

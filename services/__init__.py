@@ -1,5 +1,12 @@
 """Shared backend services for Phonics Planet Agent OS."""
 
+from services.memory import (
+    LayeredMemoryService,
+    LegacyMemoryAdapter,
+    MemoryOperation,
+    MemoryResponse,
+    MemoryTier,
+)
 from services.validation_service import (
     INITIATIVE_TRANSITIONS,
     ValidationIssue,
@@ -12,6 +19,11 @@ from services.validation_service import (
 
 __all__ = [
     "INITIATIVE_TRANSITIONS",
+    "LayeredMemoryService",
+    "LegacyMemoryAdapter",
+    "MemoryOperation",
+    "MemoryResponse",
+    "MemoryTier",
     "ValidationIssue",
     "ValidationResult",
     "ValidationService",

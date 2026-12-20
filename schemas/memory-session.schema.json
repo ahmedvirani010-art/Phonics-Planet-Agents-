@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/memory-session.schema.json",
+  "title": "Ephemeral Session Memory Record",
+  "type": "object",
+  "required": [
+    "id",
+    "schema_version",
+    "agent_id",
+    "execution_id",
+    "correlation_id",
+    "status",
+    "created_at",
+    "updated_at",
+    "entries",
+    "provenance"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^SES-[A-Z0-9-]+$" },
+    "schema_version": { "$ref": "_base.schema.json#/$defs/semver" },
+    "agent_id": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "execution_id": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "initiative_id": { "type": ["string", "null"] },
+    "task_id": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["active", "closed", "expired"] },
+    "created_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "updated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "expires_at": {
+      "anyOf": [
+        { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        { "type": "null" }
+      ]
+    },
+    "entries": { "type": "object" },
+    "record_version": { "type": "integer", "minimum": 1 },
+    "provenance": { "$ref": "memory-provenance.schema.json#/$defs/provenance_entry" }
+  }
+}

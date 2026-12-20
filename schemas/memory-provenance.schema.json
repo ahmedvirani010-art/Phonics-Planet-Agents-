@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/memory-provenance.schema.json",
+  "title": "Memory Provenance Record",
+  "$defs": {
+    "derivation_type": {
+      "type": "string",
+      "enum": [
+        "verbatim",
+        "normalized",
+        "summarized",
+        "inferred",
+        "model_generated",
+        "direct_write"
+      ]
+    },
+    "provenance_entry": {
+      "type": "object",
+      "required": [
+        "source_record_id",
+        "source_locator",
+        "derivation_type",
+        "recorded_at",
+        "recorded_by",
+        "execution_id",
+        "correlation_id"
+      ],
+      "properties": {
+        "source_record_id": { "type": "string", "minLength": 1 },
+        "source_locator": { "type": "string", "minLength": 1 },
+        "source_version": { "type": ["integer", "null"], "minimum": 1 },
+        "content_hash": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "derivation_type": { "$ref": "#/$defs/derivation_type" },
+        "recorded_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        "recorded_by": { "$ref": "_base.schema.json#/$defs/agent_id" },
+        "execution_id": { "type": "string", "minLength": 1 },
+        "correlation_id": { "type": "string", "minLength": 1 },
+        "valid_from": {
+          "anyOf": [
+            { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+            { "type": "null" }
+          ]
+        },
+        "valid_to": {
+          "anyOf": [
+            { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [{ "$ref": "#/$defs/provenance_entry" }]
+}

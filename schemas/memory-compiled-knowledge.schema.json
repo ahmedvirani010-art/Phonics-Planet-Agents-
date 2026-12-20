@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/memory-compiled-knowledge.schema.json",
+  "title": "Compiled Knowledge Page Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "page_type",
+    "summary",
+    "claims",
+    "source_refs",
+    "next_review_date"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^CKB-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "active", "stale", "disputed", "superseded", "archived"]
+    },
+    "page_type": {
+      "type": "string",
+      "enum": [
+        "entity",
+        "concept",
+        "initiative",
+        "decision",
+        "process",
+        "lesson",
+        "evidence_index"
+      ]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "claim_id",
+          "text",
+          "derivation_type",
+          "confidence",
+          "validation_status",
+          "provenance"
+        ],
+        "properties": {
+          "claim_id": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "derivation_type": { "$ref": "memory-provenance.schema.json#/$defs/derivation_type" },
+          "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+          "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
+          "provenance": { "$ref": "memory-provenance.schema.json#/$defs/provenance_entry" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "source_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "superseded_by": { "type": ["string", "null"] },
+    "next_review_date": { "$ref": "_base.schema.json#/$defs/iso_date" }
+  }
+}
