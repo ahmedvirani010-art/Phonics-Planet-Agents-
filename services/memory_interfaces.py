@@ -7,7 +7,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from core.identity import ActorPrincipal
 
-MEMORY_SERVICE_CONTRACT_VERSION = "1.0.0"
+MEMORY_SERVICE_CONTRACT_VERSION = "1.1.0"
 
 
 @runtime_checkable
@@ -171,3 +171,45 @@ class MemoryAuditLogger(Protocol):
         resource_id: str | None = None,
         operation: str | None = None,
     ) -> tuple[Any, ...]: ...
+
+
+@runtime_checkable
+class ObservationLearner(Protocol):
+    """MEM-06 observation capture, evaluation, review, and promotion interface."""
+
+    def capture_observation(
+        self,
+        *,
+        actor: ActorPrincipal,
+        observation_type: str,
+        title: str,
+        summary: str,
+        source_task_id: str,
+        source_run_id: str,
+        confidence: float,
+        target_layer: str = "02 - Shared Business Knowledge",
+        classification: str = "internal",
+        evidence_refs: list[str] | None = None,
+        related_records: list[str] | None = None,
+        materiality: str = "routine",
+        observation_id: str | None = None,
+        provenance: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]: ...
+
+    def evaluate_candidate(
+        self,
+        observation_id: str,
+        *,
+        actor: ActorPrincipal,
+        target_record_type: str = "knowledge",
+        proposed_payload: dict[str, Any] | None = None,
+        retrieval_service: Any = None,
+    ) -> dict[str, Any]: ...
+
+    def promote_approved_proposal(
+        self,
+        proposal_id: str,
+        *,
+        actor: ActorPrincipal,
+    ) -> dict[str, Any]: ...
+

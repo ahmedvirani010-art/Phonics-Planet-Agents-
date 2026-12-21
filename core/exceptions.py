@@ -99,3 +99,19 @@ class EntityResolutionError(DriveMemoryError):
 class GraphIntegrityError(DriveMemoryError):
     """Raised when relationship endpoint, cardinality, vocabulary, or cycle rules fail."""
 
+
+class ObservationPromotionError(DriveMemoryError):
+    """Raised when an observation fails confidence, evidence, dedupe, conflict, or review gates."""
+
+
+class CanonicalReferenceError(DriveMemoryError):
+    """Raised when a canonical ID is invalid, dangling, or references a superseded instruction."""
+
+
+class StaleContextError(DriveMemoryError):
+    """Raised when a mutation or handoff relies on a stale consistency epoch or record version."""
+
+
+class RolloutGateError(GovernanceViolationError):
+    """Raised when a rollout phase transition violates evaluation, reconciliation, or approval gates."""
+

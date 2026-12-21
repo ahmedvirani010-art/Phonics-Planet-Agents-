@@ -29,6 +29,7 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "commission_educational_qa",
             "archive_controlled",
             "escalate_owner_action",
+            "record_observation",
         }
     ),
     "agent-customer-intelligence": frozenset(
@@ -39,6 +40,7 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "write_own_working_memory",
             "propose_diff",
             "read_only_web_research",
+            "record_observation",
         }
     ),
     "agent-product-innovation": frozenset(
@@ -49,6 +51,7 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "write_own_working_memory",
             "create_deliverable_draft",
             "propose_diff",
+            "record_observation",
         }
     ),
     "agent-seo-marketplace": frozenset(
@@ -60,6 +63,7 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "create_deliverable_draft",
             "propose_diff",
             "read_only_marketplace_research",
+            "record_observation",
         }
     ),
     "agent-aeo-brand-authority": frozenset(
@@ -71,6 +75,7 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "create_deliverable_draft",
             "propose_diff",
             "read_only_web_research",
+            "record_observation",
         }
     ),
     "agent-faceless-marketing": frozenset(
@@ -81,12 +86,14 @@ AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
             "write_own_working_memory",
             "create_deliverable_draft",
             "propose_diff",
+            "record_observation",
         }
     ),
     "skill-educational-quality-assurance": frozenset(
         {
             "read_drive",
             "create_qa_report",
+            "record_observation",
         }
     ),
 }
@@ -101,6 +108,8 @@ OWNER_APPROVAL_ACTIONS: dict[str, str] = {
     "modify_constitution": "protected_memory_change",
     "git_remote_push": "system_architecture_change",
     "permanent_delete": "protected_memory_change",
+    "approve_observation_promotion_l3": "observation_promotion",
+    "approve_memory_rollout": "memory_rollout",
 }
 
 AGENT_WORKING_MEMORY_FOLDERS: dict[str, str] = {

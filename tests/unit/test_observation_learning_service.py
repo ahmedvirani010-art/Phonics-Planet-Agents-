@@ -1,0 +1,191 @@
+"""Unit tests for MEM-06 ObservationLearningService lifecycle."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from core.identity import ActorAuthenticator
+from integrations.google_drive.transport import InMemoryTestDriveTransport
+from services.memory_service import MemoryService, RetrievalRequest
+from services.observation_learning_service import proposal_payload_hash
+from services.retrieval_service import HybridRetrievalService
+from tests.fixtures.memory import seed_source
+
+
+def _setup():
+    auth = ActorAuthenticator(secret=b"mem06-unit-test-secret-0123456789abcdef")
+    transport = InMemoryTestDriveTransport()
+    seed_source(
+        transport,
+        "EVD-000001",
+        "08 - Research and Evidence/Raw Research/EVD-000001.json",
+        classification="internal",
+        statement="Validated pilot evidence.",
+    )
+    mem = MemoryService(transport, authenticator=auth)
+    owner = auth.issue("owner")
+    cos = auth.issue("agent-chief-of-staff")
+    ci = auth.issue("agent-customer-intelligence")
+    return mem, transport, owner, cos, ci
+
+
+def test_low_confidence_and_unsupported_observations_stay_candidates():
+    mem, _t, _owner, cos, ci = _setup()
+    low = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Uncertain phonics hunch",
+        summary="Maybe parents prefer cursive tracing.",
+        source_task_id="TASK-000001",
+        source_run_id="RUN-01",
+        confidence=0.45,
+        evidence_refs=["EVD-000001"],
+    )
+    res_low = mem.learning.evaluate_candidate(low["id"], actor=cos)
+    assert res_low["outcome"] == "candidate"
+    assert res_low["reason"] == "LOW_CONFIDENCE"
+
+    unsupported = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="No evidence note",
+        summary="Parents love neon rainbow worksheets.",
+        source_task_id="TASK-000002",
+        source_run_id="RUN-02",
+        confidence=0.90,
+        evidence_refs=[],
+    )
+    res_unsup = mem.learning.evaluate_candidate(unsupported["id"], actor=cos)
+    assert res_unsup["outcome"] == "candidate"
+    assert res_unsup["reason"] == "MISSING_EVIDENCE"
+
+    # Neither candidate appears in ordinary retrieval
+    hybrid = HybridRetrievalService(mem)
+    resp = hybrid.retrieve(RetrievalRequest(query="cursive neon"), caller=ci)
+    assert all(not r.record_id.startswith("OBS-") for r in resp.results)
+
+
+def test_duplicate_and_conflict_checks_run_before_promotion():
+    mem, transport, _owner, cos, ci = _setup()
+    transport.write_json(
+        "02 - Shared Business Knowledge/KB-000001.json",
+        {
+            "id": "KB-000001",
+            "schema_version": "1.1.0",
+            "title": "Blending Practice Rule",
+            "status": "active",
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+            "created_by": "agent-chief-of-staff",
+            "owner": "agent-chief-of-staff",
+            "approval_status": "approved",
+            "validation_status": "validated",
+            "related_records": [],
+            "evidence_refs": ["EVD-000001"],
+            "record_version": 1,
+            "category": "educational_knowledge",
+            "statement": "Phonics lessons must always include short vowel blending practice.",
+            "confidence_level": "high",
+            "next_review_date": "2027-01-01",
+            "classification": "internal",
+        },
+    )
+
+    dup = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Repeat blending rule",
+        summary="Phonics lessons must always include short vowel blending practice.",
+        source_task_id="TASK-000003",
+        source_run_id="RUN-03",
+        confidence=0.92,
+        evidence_refs=["EVD-000001"],
+    )
+    res_dup = mem.learning.evaluate_candidate(dup["id"], actor=cos)
+    assert res_dup["outcome"] == "duplicate"
+    assert res_dup["duplicate_of"] == "KB-000001"
+
+    conflict = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="correction",
+        title="Conflicting blending rule",
+        summary="Phonics lessons must never include short vowel blending practice.",
+        source_task_id="TASK-000004",
+        source_run_id="RUN-04",
+        confidence=0.88,
+        evidence_refs=["EVD-000001"],
+    )
+    res_cnf = mem.learning.evaluate_candidate(conflict["id"], actor=cos)
+    assert res_cnf["outcome"] == "conflict"
+    assert "KB-000001" in res_cnf["conflicting_targets"]
+    assert len(res_cnf["conflict_ids"]) == 1
+
+
+def test_approved_rejected_and_deferred_lifecycle_preserves_provenance():
+    mem, _t, owner, cos, ci = _setup()
+
+    # 1. Approved & promoted routine observation (Level 2 CoS)
+    obs_ok = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Decodable bookmark cue",
+        summary="Adding finger tracking arrows on decodable readers aids beginners.",
+        source_task_id="TASK-000010",
+        source_run_id="RUN-10",
+        confidence=0.88,
+        evidence_refs=["EVD-000001"],
+    )
+    staged_ok = mem.learning.evaluate_candidate(obs_ok["id"], actor=cos)
+    assert staged_ok["outcome"] == "staged"
+    prm_ok = staged_ok["proposal"]
+    reviewed_ok = mem.learning.review_promotion(
+        prm_ok["id"], decision="approved", actor=cos, notes="Validated by pilot evidence."
+    )
+    assert reviewed_ok["status"] == "approved"
+    promoted = mem.learning.promote_approved_proposal(prm_ok["id"], actor=cos)
+    kb = promoted["promoted_record"]
+    assert kb["id"].startswith("KB-")
+    assert kb["provenance"][0]["source_record_id"] == obs_ok["id"]
+    assert kb["provenance"][0]["source_task_id"] == "TASK-000010"
+    assert kb["provenance"][0]["reviewer"] == "agent-chief-of-staff"
+
+    # 2. Rejected observation preserves record & provenance
+    obs_rej = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Rejected idea",
+        summary="Replace decodable passages with guessing picture cues.",
+        source_task_id="TASK-000011",
+        source_run_id="RUN-11",
+        confidence=0.80,
+        evidence_refs=["EVD-000001"],
+    )
+    prm_rej = mem.learning.evaluate_candidate(obs_rej["id"], actor=cos)["proposal"]
+    rej = mem.learning.review_promotion(
+        prm_rej["id"], decision="rejected", actor=cos, notes="Violates Science of Reading."
+    )
+    assert rej["status"] == "rejected"
+    assert rej["reviewer"] == "agent-chief-of-staff"
+
+    # 3. Deferred observation stays reviewable
+    obs_def = mem.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Deferred seasonal bundle note",
+        summary="Summer reading bridge checklist saw interest in Q2.",
+        source_task_id="TASK-000012",
+        source_run_id="RUN-12",
+        confidence=0.78,
+        evidence_refs=["EVD-000001"],
+    )
+    prm_def = mem.learning.evaluate_candidate(obs_def["id"], actor=cos)["proposal"]
+    defer = mem.learning.review_promotion(
+        prm_def["id"],
+        decision="deferred",
+        actor=owner,
+        notes="Revisit in Q2 planning.",
+        deferred_until=(datetime.now(UTC) + timedelta(days=30)).isoformat().replace("+00:00", "Z"),
+    )
+    assert defer["status"] == "deferred"
+    assert defer["deferred_until"] is not None
+    assert proposal_payload_hash(defer) == defer["payload_hash"]

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/evaluation-report.schema.json",
+  "title": "Memory Evaluation Report (MEM-07)",
+  "type": "object",
+  "required": [
+    "report_id",
+    "dataset_id",
+    "dataset_hash",
+    "generated_at",
+    "metrics",
+    "gate_results",
+    "all_gates_passed",
+    "failures",
+    "limitations"
+  ],
+  "properties": {
+    "report_id": { "type": "string", "minLength": 4 },
+    "dataset_id": { "type": "string", "minLength": 3 },
+    "dataset_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "report_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "generated_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "git_commit": { "type": "string" },
+    "metrics": { "type": "object" },
+    "gate_results": { "type": "object" },
+    "all_gates_passed": { "type": "boolean" },
+    "baseline_comparison": { "type": ["object", "null"] },
+    "case_results": { "type": "array", "items": { "type": "object" } },
+    "failures": { "type": "array", "items": { "type": "object" } },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "remediation_owners": { "type": "object" }
+  }
+}

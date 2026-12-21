@@ -21,8 +21,9 @@ Mandatory before marking any significant `TASK-*` complete.
 ## Methodology
 1. Save deliverables to the authorized Drive layer (`08 - Research and Evidence/` or `09 - Business Deliverables/`).
 2. Update `03 - Active Initiatives/` with `expected_version` concurrency check.
-3. Create and validate `HOF-*` record, explicitly listing `open_gaps` and `reversal_condition`.
+3. Create and validate `HOF-*` record (including canonical ID format checks and acknowledging any superseded instructions in `open_gaps` or `reversal_condition`).
 4. Run `verify_write` on all persisted records.
 
 ## Strict Boundaries & Escalation
 - Never mark a task complete if `verify_write` fails or Drive is unreachable; save a local checkpoint and mark `pending_sync`.
+- Never silently pass superseded decisions/instructions in `related_records` or `evidence_refs`.

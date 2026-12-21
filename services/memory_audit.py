@@ -30,6 +30,11 @@ class MemoryAuditEvent:
     source_reference: str = ""
     correlation_id: str = ""
     record_version: int | None = None
+    decision: str = ""
+    reviewer_id: str = ""
+    approval_id: str = ""
+    source_provenance: str = ""
+    consistency_epoch: int | None = None
 
 
 class AppendOnlyMemoryAuditLogger:
@@ -68,6 +73,11 @@ class AppendOnlyMemoryAuditLogger:
         source_reference: str = "",
         correlation_id: str = "",
         record_version: int | None = None,
+        decision: str = "",
+        reviewer_id: str = "",
+        approval_id: str = "",
+        source_provenance: str = "",
+        consistency_epoch: int | None = None,
     ) -> MemoryAuditEvent:
         """Append a secret-redacted MemoryAuditEvent and forward to sink/logger."""
         event = MemoryAuditEvent(
@@ -83,13 +93,18 @@ class AppendOnlyMemoryAuditLogger:
             source_reference=self._scrub(source_reference),
             correlation_id=self._scrub(correlation_id) or uuid.uuid4().hex[:12],
             record_version=record_version,
+            decision=self._scrub(decision),
+            reviewer_id=self._scrub(reviewer_id),
+            approval_id=self._scrub(approval_id),
+            source_provenance=self._scrub(source_provenance),
+            consistency_epoch=consistency_epoch,
         )
         self._events.append(event)
         if self._sink is not None:
             self._sink(event)
         self._logger.info(
             "event_id=%s actor=%s op=%s type=%s resource=%s cls=%s result=%s reason=%s "
-            "ref=%s corr=%s ver=%s",
+            "ref=%s corr=%s ver=%s decision=%s",
             event.event_id,
             event.actor_id,
             event.operation,
@@ -101,6 +116,7 @@ class AppendOnlyMemoryAuditLogger:
             event.source_reference or "-",
             event.correlation_id,
             event.record_version if event.record_version is not None else "-",
+            event.decision or "-",
         )
         return event
 
@@ -138,11 +154,17 @@ def _event_to_dict(event: MemoryAuditEvent) -> dict[str, object]:
         "source_reference": event.source_reference,
         "correlation_id": event.correlation_id,
         "record_version": event.record_version,
+        "decision": event.decision,
+        "reviewer_id": event.reviewer_id,
+        "approval_id": event.approval_id,
+        "source_provenance": event.source_provenance,
+        "consistency_epoch": event.consistency_epoch,
     }
 
 
 def _event_from_dict(raw: dict[str, object]) -> MemoryAuditEvent:
     raw_ver = raw.get("record_version")
+    raw_epoch = raw.get("consistency_epoch")
     return MemoryAuditEvent(
         event_id=str(raw["event_id"]),
         timestamp=str(raw["timestamp"]),
@@ -156,6 +178,11 @@ def _event_from_dict(raw: dict[str, object]) -> MemoryAuditEvent:
         source_reference=str(raw.get("source_reference") or ""),
         correlation_id=str(raw.get("correlation_id") or ""),
         record_version=int(raw_ver) if isinstance(raw_ver, int) else None,
+        decision=str(raw.get("decision") or ""),
+        reviewer_id=str(raw.get("reviewer_id") or ""),
+        approval_id=str(raw.get("approval_id") or ""),
+        source_provenance=str(raw.get("source_provenance") or ""),
+        consistency_epoch=int(raw_epoch) if isinstance(raw_epoch, int) else None,
     )
 
 
@@ -199,6 +226,11 @@ class DriveAuditLogger(AppendOnlyMemoryAuditLogger):
         source_reference: str = "",
         correlation_id: str = "",
         record_version: int | None = None,
+        decision: str = "",
+        reviewer_id: str = "",
+        approval_id: str = "",
+        source_provenance: str = "",
+        consistency_epoch: int | None = None,
     ) -> MemoryAuditEvent:
         from core.exceptions import ConcurrencyConflictError, DriveMemoryError
 
@@ -213,6 +245,11 @@ class DriveAuditLogger(AppendOnlyMemoryAuditLogger):
             source_reference=source_reference,
             correlation_id=correlation_id,
             record_version=record_version,
+            decision=decision,
+            reviewer_id=reviewer_id,
+            approval_id=approval_id,
+            source_provenance=source_provenance,
+            consistency_epoch=consistency_epoch,
         )
         path = self._event_path(event)
         try:

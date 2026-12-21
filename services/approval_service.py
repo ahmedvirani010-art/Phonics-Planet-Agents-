@@ -17,6 +17,7 @@ LEVEL_3_OWNER_ONLY_SCOPES: frozenset[str] = frozenset(
         "expenditure",
         "protected_memory_change",
         "system_architecture_change",
+        "memory_rollout",
     }
 )
 

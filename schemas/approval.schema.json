@@ -43,7 +43,9 @@
         "protected_memory_change",
         "system_architecture_change",
         "entity_merge",
-        "wiki_publish"
+        "wiki_publish",
+        "observation_promotion",
+        "memory_rollout"
       ]
     },
     "authority_tier": {

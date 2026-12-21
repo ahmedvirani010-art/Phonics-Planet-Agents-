@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 from typing import Any
 
 from core.exceptions import PermissionDeniedError
@@ -15,12 +17,21 @@ PROTECTED_PREFIXES: tuple[str, ...] = (
     "99 - Archive",
 )
 
+AUTHORITATIVE_PREFIXES: tuple[str, ...] = (
+    "01 - Business Constitution",
+    "05 - Decisions and Approvals",
+    "06 - Performance and Learning/Observations",
+    "08 - Research and Evidence",
+    "99 - Archive",
+)
+
 ALLOWED_DERIVED_PREFIXES: tuple[str, ...] = (
     "02 - Shared Business Knowledge/Compiled Wiki",
     "02 - Shared Business Knowledge/Compiled Wiki History",
     "02 - Shared Business Knowledge/Knowledge Graph",
     "07 - Agent Working Memory/Compilation Runs",
     "11 - Staging and Review/Wiki Proposals",
+    "11 - Staging and Review/Observation Promotions",
 )
 
 
@@ -90,3 +101,18 @@ def restore_snapshot(
         restored += 1
 
     return {"restored": restored, "deleted": deleted}
+
+
+def compute_authoritative_checksum(
+    transport: DriveTransport,
+    prefixes: tuple[str, ...] = AUTHORITATIVE_PREFIXES,
+) -> str:
+    """Compute a deterministic SHA-256 checksum over authoritative Drive prefixes."""
+    entries: dict[str, Any] = {}
+    for prefix in sorted(prefixes):
+        norm = _normalize(prefix)
+        for path in sorted(transport.list_paths(f"{norm}/")):
+            entries[path] = transport.read_json(path)
+    encoded = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+

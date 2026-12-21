@@ -200,9 +200,20 @@ class MemoryService:
             authorizer=self.authz,
             approvals=self._approvals,
         )
+        from services.observation_learning_service import ObservationLearningService
+
+        self.learning = ObservationLearningService(
+            transport,
+            validator=self._validator,
+            authorizer=self.authz,
+            approvals=self._approvals,
+            graph_service=self.graph,
+            audit_logger=self.audit,
+        )
         if self.cache is not None:
             self.wiki.add_listener(self.cache.invalidate)
             self.graph.add_listener(self.cache.invalidate)
+            self.learning.add_listener(self.cache.invalidate)
 
     def _invalidate_cache(self, reason: str) -> None:
         if self.cache is not None:

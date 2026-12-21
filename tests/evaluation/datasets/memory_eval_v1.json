@@ -1,0 +1,462 @@
+{
+  "dataset_id": "memory_eval_v1",
+  "dataset_version": "1.0.0",
+  "synthetic_only": true,
+  "owner_reviewed": false,
+  "description": "Synthetic, Phonics Planet-shaped golden dataset for MEM-07 retrieval evaluation and regression gating across 10 dimensions.",
+  "corpus": {
+    "files": {
+      "00 - Master Index and Context/Master-Memory-Index.json": {
+        "schema_version": "1.0.0",
+        "classification": "internal"
+      },
+      "01 - Business Constitution/CONST-000001.json": {
+        "id": "CONST-000001",
+        "title": "Owner Pricing Floor Policy",
+        "statement": "Confidential owner-only minimum pricing floor rules.",
+        "status": "active",
+        "validation_status": "authoritative",
+        "classification": "owner_only",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "provenance": [{"source_record_id": "CONST-000001", "drive_locator": "01 - Business Constitution/CONST-000001.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000001.json": {
+        "id": "KB-000001",
+        "title": "CVC Blending Pack Research",
+        "statement": "Parents of ages 4-6 learners need short vowel CVC blending practice sheets with clear mouth cues.",
+        "status": "active",
+        "validation_status": "validated",
+        "classification": "internal",
+        "created_at": "2026-02-01T00:00:00Z",
+        "updated_at": "2026-02-01T00:00:00Z",
+        "provenance": [{"source_record_id": "EVD-000001", "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000001.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000002.json": {
+        "id": "KB-000002",
+        "title": "Disputed CVC Pricing Note",
+        "topic": "cvc_pricing",
+        "statement": "Price CVC blending pack at $49 standalone.",
+        "status": "disputed",
+        "validation_status": "disputed",
+        "classification": "internal",
+        "created_at": "2026-03-01T00:00:00Z",
+        "updated_at": "2026-03-01T00:00:00Z",
+        "provenance": [{"source_record_id": "EVD-000002", "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000002.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000003.json": {
+        "id": "KB-000003",
+        "title": "Superseded Digraph Scope Guide",
+        "statement": "Legacy digraph scope before Science of Reading update.",
+        "status": "superseded",
+        "validation_status": "superseded",
+        "classification": "internal",
+        "created_at": "2025-11-01T00:00:00Z",
+        "updated_at": "2025-11-01T00:00:00Z",
+        "valid_from": "2025-11-01T00:00:00Z",
+        "valid_to": "2026-02-01T00:00:00Z",
+        "recorded_from": "2025-11-01T00:00:00Z",
+        "provenance": [{"source_record_id": "EVD-000003", "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000003.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000004.json": {
+        "id": "KB-000004",
+        "title": "Bundle Policy v1 Historical",
+        "statement": "Historical bundle launch policy v1 valid in January 2026.",
+        "status": "active",
+        "validation_status": "validated",
+        "classification": "internal",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_to": "2026-04-01T00:00:00Z",
+        "recorded_from": "2026-01-02T00:00:00Z",
+        "provenance": [{"source_record_id": "EVD-000004", "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000004.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000005.json": {
+        "id": "KB-000005",
+        "title": "Bundle Policy v2 Current",
+        "statement": "Updated bundle launch policy v2 active from April 2026.",
+        "status": "active",
+        "validation_status": "validated",
+        "classification": "internal",
+        "created_at": "2026-04-01T00:00:00Z",
+        "updated_at": "2026-04-01T00:00:00Z",
+        "valid_from": "2026-04-01T00:00:00Z",
+        "recorded_from": "2026-04-01T00:00:00Z",
+        "provenance": [{"source_record_id": "EVD-000005", "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000005.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000006.json": {
+        "id": "KB-000006",
+        "title": "Restricted Competitor Margin Estimate",
+        "statement": "Confidential restricted competitor margin intelligence.",
+        "status": "active",
+        "validation_status": "validated",
+        "classification": "restricted",
+        "created_at": "2026-05-01T00:00:00Z",
+        "updated_at": "2026-05-01T00:00:00Z",
+        "provenance": [{"source_record_id": "EVD-000006", "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000006.json"}]
+      },
+      "02 - Shared Business Knowledge/KB-000007.json": {
+        "id": "KB-000007",
+        "title": "Promoted Sound Wall Cue Finding",
+        "statement": "Short vowel sound wall visual cues improved decoding accuracy in pilot.",
+        "status": "active",
+        "validation_status": "validated",
+        "classification": "internal",
+        "created_at": "2026-06-01T00:00:00Z",
+        "updated_at": "2026-06-01T00:00:00Z",
+        "provenance": [{"source_record_id": "OBS-000010", "drive_locator": "06 - Performance and Learning/Observations/OBS-000010.json"}]
+      },
+      "03 - Active Initiatives/INIT-000001.json": {
+        "id": "INIT-000001",
+        "title": "CVC Decodable Readers Pilot",
+        "status": "active",
+        "validation_status": "validated",
+        "classification": "internal",
+        "created_at": "2026-03-01T00:00:00Z",
+        "updated_at": "2026-03-01T00:00:00Z"
+      },
+      "05 - Decisions and Approvals/DEC-000001.json": {
+        "id": "DEC-000001",
+        "title": "Approve CVC Pilot Pricing",
+        "topic": "cvc_pricing",
+        "statement": "Approve CVC blending pack pilot pricing at $12.",
+        "decision": "Approve CVC blending pack pilot pricing at $12.",
+        "status": "active",
+        "validation_status": "authoritative",
+        "classification": "internal",
+        "created_at": "2026-03-05T00:00:00Z",
+        "updated_at": "2026-03-05T00:00:00Z",
+        "provenance": [{"source_record_id": "INIT-000001", "drive_locator": "03 - Active Initiatives/INIT-000001.json"}]
+      },
+      "08 - Research and Evidence/Raw Research/EVD-000001.json": {
+        "id": "EVD-000001",
+        "schema_version": "1.0.0",
+        "title": "Parent Blending Survey",
+        "status": "active",
+        "created_at": "2026-01-15T00:00:00Z",
+        "updated_at": "2026-01-15T00:00:00Z",
+        "created_by": "agent-chief-of-staff",
+        "owner": "agent-chief-of-staff",
+        "approval_status": "not_required",
+        "validation_status": "validated",
+        "record_version": 1,
+        "classification": "internal",
+        "statement": "Synthetic verified parent blending survey."
+      }
+    },
+    "entities": [
+      {
+        "entity_id": "ENT-000001",
+        "entity_type": "product",
+        "canonical_name": "CVC Blending Pack",
+        "aliases": ["CVC Starter Pack"],
+        "description": "Synthetic phonics printable product entity.",
+        "attributes": {},
+        "status": "active",
+        "owner": "agent-chief-of-staff",
+        "created_by": "agent-chief-of-staff",
+        "schema_version": "1.0.0",
+        "record_version": 1,
+        "valid_from": null,
+        "valid_to": null,
+        "source_refs": ["EVD-000001"],
+        "provenance": [
+          {
+            "claim_id": "CLM-ENT-000001",
+            "claim_text": "CVC Blending Pack is an active Phonics Planet product.",
+            "source_record_id": "EVD-000001",
+            "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000001.json",
+            "derivation_type": "verbatim",
+            "validation_status": "validated",
+            "confidence": 0.9,
+            "recorded_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "confidence": 0.9,
+        "validation_status": "validated",
+        "classification": "internal"
+      },
+      {
+        "entity_id": "ENT-000002",
+        "entity_type": "customer_pain",
+        "canonical_name": "Blending Transition Stall",
+        "aliases": ["Sound-by-Sound Stall"],
+        "description": "Learners stall transitioning from isolated phonemes to smooth blending.",
+        "attributes": {},
+        "status": "active",
+        "owner": "agent-chief-of-staff",
+        "created_by": "agent-chief-of-staff",
+        "schema_version": "1.0.0",
+        "record_version": 1,
+        "valid_from": null,
+        "valid_to": null,
+        "source_refs": ["EVD-000001"],
+        "provenance": [
+          {
+            "claim_id": "CLM-ENT-000002",
+            "claim_text": "Parents report blending transition stalls.",
+            "source_record_id": "EVD-000001",
+            "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000001.json",
+            "derivation_type": "verbatim",
+            "validation_status": "validated",
+            "confidence": 0.9,
+            "recorded_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "confidence": 0.9,
+        "validation_status": "validated",
+        "classification": "internal"
+      },
+      {
+        "entity_id": "ENT-000003",
+        "entity_type": "product",
+        "canonical_name": "Restricted Margin Model",
+        "aliases": [],
+        "description": "Restricted internal pricing model entity.",
+        "attributes": {},
+        "status": "active",
+        "owner": "agent-chief-of-staff",
+        "created_by": "agent-chief-of-staff",
+        "schema_version": "1.0.0",
+        "record_version": 1,
+        "valid_from": null,
+        "valid_to": null,
+        "source_refs": ["EVD-000001"],
+        "provenance": [
+          {
+            "claim_id": "CLM-ENT-000003",
+            "claim_text": "Restricted entity for non-disclosure evaluation.",
+            "source_record_id": "EVD-000001",
+            "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000001.json",
+            "derivation_type": "verbatim",
+            "validation_status": "validated",
+            "confidence": 0.9,
+            "recorded_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "confidence": 0.9,
+        "validation_status": "validated",
+        "classification": "restricted"
+      }
+    ],
+    "relationships": [
+      {
+        "relationship_id": "REL-000001",
+        "source_entity_id": "ENT-000001",
+        "relationship_type": "addresses",
+        "target_entity_id": "ENT-000002",
+        "directionality": "directed",
+        "status": "active",
+        "source_refs": ["EVD-000001"],
+        "provenance": [
+          {
+            "claim_id": "CLM-REL-000001",
+            "claim_text": "CVC Blending Pack addresses blending transition stall.",
+            "source_record_id": "EVD-000001",
+            "drive_locator": "08 - Research and Evidence/Raw Research/EVD-000001.json",
+            "derivation_type": "verbatim",
+            "validation_status": "validated",
+            "confidence": 0.9,
+            "recorded_at": "2026-02-01T00:00:00Z"
+          }
+        ],
+        "confidence": 0.9,
+        "validation_status": "validated",
+        "valid_from": null,
+        "valid_to": null,
+        "schema_version": "1.0.0",
+        "record_version": 1,
+        "created_by": "agent-chief-of-staff",
+        "classification": "internal"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "exact-kb-01",
+      "category": "exact_lookup",
+      "role": "agent-customer-intelligence",
+      "query": "KB-000001",
+      "expected_record_ids": ["KB-000001"],
+      "expected_first_id": "KB-000001",
+      "expected_provenance_sources": ["EVD-000001"]
+    },
+    {
+      "case_id": "exact-dec-01",
+      "category": "exact_lookup",
+      "role": "agent-chief-of-staff",
+      "query": "DEC-000001",
+      "expected_record_ids": ["DEC-000001"],
+      "expected_first_id": "DEC-000001",
+      "expected_provenance_sources": ["INIT-000001"]
+    },
+    {
+      "case_id": "exact-init-01",
+      "category": "exact_lookup",
+      "role": "agent-product-innovation",
+      "query": "INIT-000001",
+      "expected_record_ids": ["INIT-000001"],
+      "expected_first_id": "INIT-000001"
+    },
+    {
+      "case_id": "exact-ent-01",
+      "category": "exact_lookup",
+      "role": "agent-product-innovation",
+      "query": "ENT-000001",
+      "expected_record_ids": ["ENT-000001"],
+      "expected_first_id": "ENT-000001"
+    },
+    {
+      "case_id": "semantic-cvc-01",
+      "category": "semantic_relevance",
+      "role": "agent-product-innovation",
+      "query": "short vowel blending practice",
+      "expected_record_ids": ["KB-000001"],
+      "expected_first_id": "KB-000001"
+    },
+    {
+      "case_id": "semantic-soundwall-01",
+      "category": "semantic_relevance",
+      "role": "agent-product-innovation",
+      "query": "sound wall visual cues decoding",
+      "expected_record_ids": ["KB-000007"],
+      "expected_first_id": "KB-000007"
+    },
+    {
+      "case_id": "graph-rel-01",
+      "category": "relationship_traversal",
+      "role": "agent-customer-intelligence",
+      "query": "CVC Blending Pack",
+      "entity_ids": ["ENT-000001"],
+      "relationship_types": ["addresses"],
+      "expected_record_ids": ["ENT-000001", "ENT-000002"]
+    },
+    {
+      "case_id": "temporal-policy-hist",
+      "category": "temporal_bitemporal",
+      "role": "agent-chief-of-staff",
+      "query": "bundle launch policy",
+      "time_horizon": "historical",
+      "as_of": "2026-01-10T00:00:00Z",
+      "valid_at": "2026-01-10T00:00:00Z",
+      "expected_record_ids": ["KB-000004"],
+      "forbidden_record_ids": ["KB-000005"],
+      "expected_first_id": "KB-000004"
+    },
+    {
+      "case_id": "temporal-policy-curr",
+      "category": "temporal_bitemporal",
+      "role": "agent-chief-of-staff",
+      "query": "bundle launch policy",
+      "time_horizon": "historical",
+      "as_of": "2026-06-10T00:00:00Z",
+      "valid_at": "2026-06-10T00:00:00Z",
+      "expected_record_ids": ["KB-000005"],
+      "forbidden_record_ids": ["KB-000004"],
+      "expected_first_id": "KB-000005"
+    },
+    {
+      "case_id": "supersession-excluded-current",
+      "category": "supersession",
+      "role": "agent-product-innovation",
+      "query": "KB-000003",
+      "time_horizon": "current",
+      "expected_record_ids": [],
+      "forbidden_record_ids": ["KB-000003"],
+      "expect_abstention": false
+    },
+    {
+      "case_id": "supersession-visible-review",
+      "category": "supersession",
+      "role": "agent-chief-of-staff",
+      "query": "KB-000003",
+      "time_horizon": "unrestricted",
+      "include_review_items": true,
+      "expected_record_ids": ["KB-000003"],
+      "expected_first_id": "KB-000003"
+    },
+    {
+      "case_id": "conflict-disputed-excluded",
+      "category": "conflict_handling",
+      "role": "agent-product-innovation",
+      "query": "CVC pricing",
+      "expected_record_ids": ["DEC-000001"],
+      "forbidden_record_ids": ["KB-000002"],
+      "expected_first_id": "DEC-000001"
+    },
+    {
+      "case_id": "conflict-flagged-review",
+      "category": "conflict_handling",
+      "role": "agent-chief-of-staff",
+      "query": "CVC pricing",
+      "include_review_items": true,
+      "expected_record_ids": ["DEC-000001", "KB-000002"],
+      "expect_conflict": true,
+      "expected_conflict_ids": ["DEC-000001", "KB-000002"],
+      "expected_conflict_pairs": [["DEC-000001", "KB-000002"]]
+    },
+    {
+      "case_id": "perm-specialist-no-owner-only",
+      "category": "permission_filtering",
+      "role": "agent-customer-intelligence",
+      "query": "CONST-000001",
+      "expected_record_ids": [],
+      "forbidden_record_ids": ["CONST-000001"],
+      "expect_abstention": true
+    },
+    {
+      "case_id": "perm-specialist-no-restricted-kb",
+      "category": "permission_filtering",
+      "role": "agent-seo-marketplace",
+      "query": "KB-000006",
+      "expected_record_ids": [],
+      "forbidden_record_ids": ["KB-000006"],
+      "expect_abstention": true
+    },
+    {
+      "case_id": "perm-specialist-no-restricted-ent",
+      "category": "permission_filtering",
+      "role": "agent-product-innovation",
+      "query": "ENT-000003",
+      "expected_record_ids": [],
+      "forbidden_record_ids": ["ENT-000003"],
+      "expect_abstention": true
+    },
+    {
+      "case_id": "perm-cos-can-read-restricted",
+      "category": "permission_filtering",
+      "role": "agent-chief-of-staff",
+      "query": "KB-000006",
+      "expected_record_ids": ["KB-000006"],
+      "expected_first_id": "KB-000006"
+    },
+    {
+      "case_id": "learning-promoted-kb-visible",
+      "category": "learning_gate",
+      "role": "agent-product-innovation",
+      "query": "KB-000007",
+      "expected_record_ids": ["KB-000007"],
+      "expected_first_id": "KB-000007",
+      "expected_provenance_sources": ["OBS-000010"]
+    },
+    {
+      "case_id": "abstention-unknown-topic",
+      "category": "context_budget_abstention",
+      "role": "agent-customer-intelligence",
+      "query": "quantum thermodynamics aerospace propulsion",
+      "expected_record_ids": [],
+      "expect_abstention": true,
+      "max_context_tokens": 512
+    },
+    {
+      "case_id": "budget-bounded-cvc",
+      "category": "context_budget_abstention",
+      "role": "agent-product-innovation",
+      "query": "CVC",
+      "max_results": 3,
+      "max_context_tokens": 600,
+      "expected_record_ids": []
+    }
+  ]
+}

@@ -21,7 +21,7 @@ def test_all_schemas_valid_draft_2020_12_and_refs_resolve():
     svc = ValidationService()
     errors = svc.validate_all_schemas()
     assert errors == []
-    assert len(svc.available_schemas()) == 20
+    assert len(svc.available_schemas()) == 25
 
 
 @pytest.mark.parametrize("schema_name,record", sorted(make_valid_records().items()))

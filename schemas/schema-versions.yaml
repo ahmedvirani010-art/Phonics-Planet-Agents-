@@ -1,7 +1,7 @@
 # Canonical version registry for all Phonics Planet JSON Schemas.
 # Contract test tests/contract/test_schema_registry.py asserts this matches available_schemas().
 
-registry_version: "1.1.0"
+registry_version: "1.3.0"
 schemas:
   _base:
     version: "1.0.0"
@@ -12,9 +12,9 @@ schemas:
     compatibility: backward_compatible
     notes: Structured HOF-* handoff contract between agents.
   approval:
-    version: "1.1.0"
+    version: "1.2.0"
     compatibility: backward_compatible
-    notes: Added entity_merge/wiki_publish scopes, generalized target_record_id pattern, optional target_payload_hash and binding_metadata.
+    notes: Added entity_merge/wiki_publish/observation_promotion/memory_rollout scopes, generalized target_record_id pattern, optional target_payload_hash and binding_metadata.
   change-proposal:
     version: "1.0.0"
     compatibility: backward_compatible
@@ -27,6 +27,14 @@ schemas:
     version: "1.0.0"
     compatibility: backward_compatible
     notes: ENT-* canonical graph entity contract with bitemporal intervals and claim-level provenance.
+  evaluation-dataset:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-07 synthetic golden retrieval evaluation dataset contract with composite keys.
+  evaluation-report:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-07 reproducible evaluation report contract with metrics, gates, failures, and limitations.
   evidence:
     version: "1.0.0"
     compatibility: backward_compatible
@@ -51,6 +59,14 @@ schemas:
     version: "1.1.0"
     compatibility: backward_compatible
     notes: Added in_progress status, optional payload_hash, and execution metadata.
+  observation:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-06 OBS-* observation capture record contract.
+  promotion-proposal:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-06 PRM-* staged observation promotion proposal contract.
   provenance:
     version: "1.0.0"
     compatibility: backward_compatible
@@ -79,6 +95,10 @@ schemas:
     version: "1.0.0"
     compatibility: backward_compatible
     notes: MEM-05 explainable retrieval response contract.
+  rollout-state:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: MEM-08 ROL-* controlled rollout phase, epoch, approval, and rollback state contract.
   task:
     version: "1.0.0"
     compatibility: backward_compatible

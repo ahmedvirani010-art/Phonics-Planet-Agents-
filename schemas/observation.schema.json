@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/observation.schema.json",
+  "title": "Observation Capture Record (MEM-06)",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "observation_type",
+    "summary",
+    "source_task_id",
+    "source_run_id",
+    "source_agent",
+    "observed_at",
+    "confidence",
+    "classification",
+    "promotion_state",
+    "target_layer"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^OBS-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["captured", "candidate", "under_review", "approved", "promoted", "rejected", "deferred", "duplicate"]
+    },
+    "observation_type": {
+      "type": "string",
+      "enum": [
+        "correction",
+        "recurring_preference",
+        "successful_approach",
+        "failed_approach",
+        "new_fact",
+        "unresolved_question",
+        "process_improvement"
+      ]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "source_task_id": { "type": "string", "minLength": 1 },
+    "source_run_id": { "type": "string", "minLength": 1 },
+    "source_agent": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "observed_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+    "confidence": { "$ref": "provenance.schema.json#/$defs/confidence_score" },
+    "classification": { "$ref": "provenance.schema.json#/$defs/classification" },
+    "promotion_state": {
+      "type": "string",
+      "enum": ["captured", "candidate", "under_review", "approved", "promoted", "rejected", "deferred", "duplicate"]
+    },
+    "target_layer": { "type": "string", "minLength": 1 },
+    "materiality": {
+      "type": "string",
+      "enum": ["routine", "material_business_rule", "strategy_or_governance"]
+    },
+    "replication_count": { "type": "integer", "minimum": 1 },
+    "provenance": {
+      "type": "array",
+      "items": { "$ref": "provenance.schema.json#/$defs/claim_provenance" }
+    },
+    "duplicate_of": { "type": ["string", "null"] },
+    "conflict_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^CNF-[A-Z0-9-]+$" }
+    },
+    "statement_fingerprint": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" },
+    "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "review_decision_notes": { "type": "string" },
+    "promoted_record_id": { "type": ["string", "null"] },
+    "deferred_until": { "type": ["string", "null"] }
+  }
+}

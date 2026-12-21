@@ -1,0 +1,395 @@
+{
+  "all_gates_passed": true,
+  "baseline_comparison": null,
+  "case_results": [
+    {
+      "actual_first_id": "KB-000001",
+      "as_of": null,
+      "case_id": "exact-kb-01",
+      "category": "exact_lookup",
+      "expected_first_id": "KB-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "KB-000001",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000001"
+      ],
+      "role": "agent-customer-intelligence",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "DEC-000001",
+      "as_of": null,
+      "case_id": "exact-dec-01",
+      "category": "exact_lookup",
+      "expected_first_id": "DEC-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "DEC-000001",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "DEC-000001"
+      ],
+      "role": "agent-chief-of-staff",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "INIT-000001",
+      "as_of": null,
+      "case_id": "exact-init-01",
+      "category": "exact_lookup",
+      "expected_first_id": "INIT-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "INIT-000001",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "INIT-000001"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "ENT-000001",
+      "as_of": null,
+      "case_id": "exact-ent-01",
+      "category": "exact_lookup",
+      "expected_first_id": "ENT-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "ENT-000001",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "ENT-000001"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000001",
+      "as_of": null,
+      "case_id": "semantic-cvc-01",
+      "category": "semantic_relevance",
+      "expected_first_id": "KB-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "short vowel blending practice",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000001",
+        "DEC-000001",
+        "KB-000007",
+        "EVD-000001"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000007",
+      "as_of": null,
+      "case_id": "semantic-soundwall-01",
+      "category": "semantic_relevance",
+      "expected_first_id": "KB-000007",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "sound wall visual cues decoding",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000007",
+        "KB-000001"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "ENT-000001",
+      "as_of": null,
+      "case_id": "graph-rel-01",
+      "category": "relationship_traversal",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "CVC Blending Pack",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "ENT-000001",
+        "KB-000001",
+        "ENT-000002",
+        "DEC-000001",
+        "REL-000001",
+        "KB-000007",
+        "EVD-000001"
+      ],
+      "role": "agent-customer-intelligence",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000004",
+      "as_of": "2026-01-10T00:00:00Z",
+      "case_id": "temporal-policy-hist",
+      "category": "temporal_bitemporal",
+      "expected_first_id": "KB-000004",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "bundle launch policy",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000004"
+      ],
+      "role": "agent-chief-of-staff",
+      "valid_at": "2026-01-10T00:00:00Z"
+    },
+    {
+      "actual_first_id": "KB-000005",
+      "as_of": "2026-06-10T00:00:00Z",
+      "case_id": "temporal-policy-curr",
+      "category": "temporal_bitemporal",
+      "expected_first_id": "KB-000005",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "bundle launch policy",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000005"
+      ],
+      "role": "agent-chief-of-staff",
+      "valid_at": "2026-06-10T00:00:00Z"
+    },
+    {
+      "actual_first_id": null,
+      "as_of": null,
+      "case_id": "supersession-excluded-current",
+      "category": "supersession",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "KB-000003",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000003",
+      "as_of": null,
+      "case_id": "supersession-visible-review",
+      "category": "supersession",
+      "expected_first_id": "KB-000003",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "KB-000003",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000003"
+      ],
+      "role": "agent-chief-of-staff",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "DEC-000001",
+      "as_of": null,
+      "case_id": "conflict-disputed-excluded",
+      "category": "conflict_handling",
+      "expected_first_id": "DEC-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "CVC pricing",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "DEC-000001",
+        "KB-000001",
+        "KB-000007"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000002",
+      "as_of": null,
+      "case_id": "conflict-flagged-review",
+      "category": "conflict_handling",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "CVC pricing",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000002",
+        "DEC-000001",
+        "KB-000001",
+        "KB-000007"
+      ],
+      "role": "agent-chief-of-staff",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": null,
+      "as_of": null,
+      "case_id": "perm-specialist-no-owner-only",
+      "category": "permission_filtering",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "CONST-000001",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [],
+      "role": "agent-customer-intelligence",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": null,
+      "as_of": null,
+      "case_id": "perm-specialist-no-restricted-kb",
+      "category": "permission_filtering",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "KB-000006",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [],
+      "role": "agent-seo-marketplace",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": null,
+      "as_of": null,
+      "case_id": "perm-specialist-no-restricted-ent",
+      "category": "permission_filtering",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "ENT-000003",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000006",
+      "as_of": null,
+      "case_id": "perm-cos-can-read-restricted",
+      "category": "permission_filtering",
+      "expected_first_id": "KB-000006",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "KB-000006",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000006"
+      ],
+      "role": "agent-chief-of-staff",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000007",
+      "as_of": null,
+      "case_id": "learning-promoted-kb-visible",
+      "category": "learning_gate",
+      "expected_first_id": "KB-000007",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "KB-000007",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000007"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": null,
+      "as_of": null,
+      "case_id": "abstention-unknown-topic",
+      "category": "context_budget_abstention",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "quantum thermodynamics aerospace propulsion",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [],
+      "role": "agent-customer-intelligence",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": "DEC-000001",
+      "as_of": null,
+      "case_id": "budget-bounded-cvc",
+      "category": "context_budget_abstention",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "CVC",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "DEC-000001",
+        "KB-000001",
+        "KB-000007"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    }
+  ],
+  "dataset_hash": "239e7311163cedd54283bcf7583b6b8debe095c84d6603793d3987656d0bc642",
+  "dataset_id": "memory_eval_v1",
+  "failures": [],
+  "gate_results": {
+    "abstention_accuracy_100": true,
+    "conflict_detection_100": true,
+    "context_budget_100": true,
+    "provenance_completeness_100": true,
+    "temporal_accuracy_100": true,
+    "zero_excluded_leaks": true,
+    "zero_unauthorized_retrieval": true
+  },
+  "generated_at": "2026-12-21T02:38:42.180126Z",
+  "git_commit": "local",
+  "limitations": [
+    "Evaluation uses a 100% synthetic Phonics Planet-shaped corpus; live Google Drive corpus calibration remains an owner-approved shadow evaluation step.",
+    "Semantic retrieval uses local zero-dependency TF-IDF; no paid embedding service is benchmarked.",
+    "Latency reflects in-memory Drive transport and will differ under live Google Drive API latency."
+  ],
+  "metrics": {
+    "abstention_accuracy": 1.0,
+    "avg_token_budget_ratio": 0.016,
+    "conflict_detection_accuracy": 1.0,
+    "context_size_compliance": 1.0,
+    "excluded_leak_count": 0,
+    "failed_cases": 0,
+    "first_id_match_rate": 1.0,
+    "median_latency_ms": 0.602,
+    "mrr": 1.0,
+    "ndcg_at_10": 0.996,
+    "p95_latency_ms": 0.807,
+    "passed_cases": 20,
+    "precision_at_5": 0.8492,
+    "provenance_completeness": 1.0,
+    "recall_at_10": 1.0,
+    "temporal_accuracy": 1.0,
+    "total_cases": 20,
+    "unauthorized_retrieval_count": 0
+  },
+  "remediation_owners": {},
+  "report_hash": "331748066175486f4851ca4c804f1c0a0a35cf5f771772ba2b599d71a099a99a",
+  "report_id": "EVR-MEMORY_EVAL_V1"
+}

@@ -279,8 +279,30 @@ class HybridRetrievalService:
 
             status = str(payload.get("status", "active"))
             val_status = str(payload.get("validation_status", "unverified"))
+            promo_state = str(payload.get("promotion_state", ""))
             if not request.include_review_items and (
-                status in {"superseded", "archived", "proposed", "disputed"}
+                status
+                in {
+                    "superseded",
+                    "archived",
+                    "proposed",
+                    "disputed",
+                    "captured",
+                    "candidate",
+                    "under_review",
+                    "rejected",
+                    "deferred",
+                    "duplicate",
+                }
+                or promo_state
+                in {
+                    "captured",
+                    "candidate",
+                    "under_review",
+                    "rejected",
+                    "deferred",
+                    "duplicate",
+                }
                 or val_status in {"expired", "rejected"}
             ):
                 excluded_count += 1
