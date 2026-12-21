@@ -396,19 +396,76 @@ def test_profittree_provenance_and_prompt_injection_block() -> None:
 
 
 def test_registry_rbac_and_audit_redaction() -> None:
+    secret = "super-secret-token-value"
     transport = FakeEtsyTransport(
-        [EtsyHttpResponse(200, {}, {"shop_id": 999, "shop_name": "Phonics Planet"})]
+        [
+            EtsyHttpResponse(200, {}, {"shop_id": 999, "shop_name": "Phonics Planet"}),
+            IntegrationUnavailableError(f"upstream failed with bearer={secret}"),
+            IntegrationUnavailableError(f"upstream failed with bearer={secret}"),
+            IntegrationUnavailableError(f"upstream failed with bearer={secret}"),
+        ]
     )
-    registry = ToolRegistry(extra_secrets=("super-secret-token",))
-    registry.register(EtsyReadOnlyAdapter(api_key="super-secret-token", shop_id="999", transport=transport))
+    registry = ToolRegistry(extra_secrets=(secret,))
+    registry.register(
+        EtsyReadOnlyAdapter(api_key=secret, shop_id="999", transport=transport, max_retries=1)
+    )
 
     # Unauthorized agent is denied
     with pytest.raises(IntegrationPermissionError):
-        registry.invoke(ToolRequest("etsy.get_shop", "agent-faceless-marketing"))
+        registry.invoke(ToolRequest("etsy.get_shop", "agent-faceless-marketing", task_id="TASK-1"))
 
-    # Authorized agent succeeds and emits audit record
-    registry.invoke(ToolRequest("etsy.get_shop", "agent-customer-intelligence"))
-    assert len(registry.audit_log) == 2
-    assert registry.audit_log[0].status == "error"
+    # Authorized agent succeeds and emits evidence-linked audit record
+    registry.invoke(ToolRequest("etsy.get_shop", "agent-customer-intelligence", task_id="TASK-2"))
+
+    # Secret inside an adapter error message must be redacted in audit_log
+    with pytest.raises(IntegrationUnavailableError):
+        registry.invoke(
+            ToolRequest("etsy.get_shop", "agent-customer-intelligence", task_id="TASK-3")
+        )
+
+    assert len(registry.audit_log) == 3
+    assert registry.audit_log[0].authorization_result == "denied"
+    assert registry.audit_log[0].task_id == "TASK-1"
     assert registry.audit_log[1].status == "ok"
+    assert registry.audit_log[1].authorization_result == "allowed"
+    assert registry.audit_log[1].evidence_ref is not None
+    assert registry.audit_log[2].status == "error"
+    assert registry.audit_log[2].error_message is not None
+    assert secret not in registry.audit_log[2].error_message
+    assert "***REDACTED***" in registry.audit_log[2].error_message
+    assert registry.verify_audit_chain() is True
     assert "agent-customer-intelligence" in DEFAULT_CAPABILITY_PERMISSIONS["etsy.get_shop"]
+
+
+def test_registry_plugin_bridge_and_audit_chain_tamper_detection() -> None:
+    registry = ToolRegistry()
+    discovered = registry.discover_all()
+    assert "plugins" in discovered
+    assert any(p["name"] == "learning-commons" for p in discovered["plugins"])
+
+    client = FakeMcpClient(
+        connected=True,
+        tools=("create_design",),
+        responses={"create_design": {"design_id": "DAG1", "version": 1}},
+    )
+    registry.register(CanvaAdapter(client=client))
+
+    with pytest.raises(IntegrationPermissionError):
+        registry.invoke(
+            ToolRequest("canva.create_design", "agent-product-innovation", {"title": "Draft"})
+        )
+    assert registry.audit_log[-1].authorization_result == "approval_required"
+    assert registry.verify_audit_chain() is True
+
+    # Tampering with a recorded audit entry must break chain verification.
+    from dataclasses import replace
+
+    tampered = replace(registry._audit_log[0], status="ok")
+    registry._audit_log[0] = tampered
+    assert registry.verify_audit_chain() is False
+
+
+def test_validator_external_integrations_passes() -> None:
+    from scripts.validation.validate_repo import validate_external_integrations
+
+    assert validate_external_integrations() == []

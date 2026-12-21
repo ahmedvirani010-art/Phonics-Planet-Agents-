@@ -28,6 +28,10 @@ authorized_tools:
       - agent-seo-marketplace
       - agent-aeo-brand-authority
       - agent-faceless-marketing
+  integration_oversight:
+    permissions: [inspect_health, coordinate_approvals]
+    restrictions:
+      - no_direct_provider_execution
 
 prohibited_tools_or_actions:
   - live_etsy_or_tpt_publishing

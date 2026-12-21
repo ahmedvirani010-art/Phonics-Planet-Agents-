@@ -22,6 +22,7 @@ RULES: dict[str, tuple[str, str]] = {
     "PP105": ("high", "Fix the input named in the message, then run again."),
     "PP201": ("high", "Fix the agent definition or the agent registry policy."),
     "PP202": ("high", "Fix the pipeline definition."),
+    "PP206": ("high", "Align the registry, permission contract and agent TOOLS.yaml."),
     "PP205": ("high", "Restore the limit, or change the governance policy with owner approval."),
     "PP203": ("high", "Fix the skill definition or reference."),
     "PP204": ("high", "Fix, renew or remove the exception."),

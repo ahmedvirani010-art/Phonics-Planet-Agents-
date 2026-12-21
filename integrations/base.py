@@ -94,6 +94,7 @@ class ToolRequest:
     agent_id: str
     arguments: dict[str, Any] = field(default_factory=dict)
     request_id: str = field(default_factory=lambda: f"req-{uuid.uuid4().hex[:12]}")
+    task_id: str | None = None
     idempotency_key: str | None = None
     timeout_seconds: float = 30.0
     approval_record_id: str | None = None
@@ -142,7 +143,7 @@ class HealthStatus:
 
 @dataclass(frozen=True)
 class AuditRecord:
-    """Immutable audit log entry emitted for every governed tool invocation."""
+    """Immutable, tamper-evident audit log entry emitted for every governed tool invocation."""
 
     request_id: str
     agent_id: str
@@ -151,9 +152,14 @@ class AuditRecord:
     status: str
     duration_ms: float
     timestamp: str
+    task_id: str | None = None
+    authorization_result: str = "allowed"
     approval_record_id: str | None = None
+    evidence_ref: str | None = None
     error_type: str | None = None
     error_message: str | None = None
+    previous_hash: str = ""
+    record_hash: str = ""
 
 
 class IntegrationAdapter(ABC):
