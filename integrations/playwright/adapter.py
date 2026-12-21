@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -32,16 +35,47 @@ from integrations.base import (
 PLAYWRIGHT_LIMITATIONS: tuple[str, ...] = (
     "Restricted to pre-approved public domains; authentication, CAPTCHAs, paywalls, and mutations are prohibited.",
     "Prefer official APIs (e.g., Etsy Open API) whenever an official API supports the operation.",
+    "Internal/private/loopback/link-local/reserved IPs and local files are blocked.",
 )
 
+BLOCKED_HOSTNAMES: frozenset[str] = frozenset({"localhost", "localhost.localdomain", "ip6-localhost"})
+
 BLOCKED_PATH_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"/(login|signin|sign-in|signup|sign-up|oauth|auth|account|checkout|cart|settings|admin)\b", re.IGNORECASE),
+    re.compile(
+        r"/(login|signin|sign-in|signup|sign-up|oauth|auth|account|checkout|cart|settings|admin)\b",
+        re.IGNORECASE,
+    ),
 )
 
 BLOCKED_CONTENT_SIGNALS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"(verify you are human|captcha|cloudflare turnstile|recaptcha|hcaptcha)", re.IGNORECASE),
+    re.compile(
+        r"(verify you are human|captcha|cloudflare turnstile|recaptcha|hcaptcha)",
+        re.IGNORECASE,
+    ),
     re.compile(r"(sign in to continue|subscribe to unlock|paywall)", re.IGNORECASE),
 )
+
+_ALT_IP_PATTERN = re.compile(r"^(0x[0-9a-f]+|0[0-7]+|\d+)$", re.IGNORECASE)
+
+
+def _default_dns_resolver(hostname: str) -> list[str]:
+    infos = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
+    return sorted({str(info[4][0]) for info in infos if info[4]})
+
+
+def _is_forbidden_ip(ip_str: str) -> bool:
+    addr = ipaddress.ip_address(ip_str)
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return (
+        addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_reserved
+        or addr.is_unspecified
+        or not addr.is_global
+    )
 
 
 @dataclass(frozen=True)
@@ -55,6 +89,7 @@ class BrowserFetchResult:
     links: tuple[str, ...] = ()
     actions_used: int = 1
     screenshot_path: str | None = None
+    redirect_chain: tuple[str, ...] = ()
 
 
 class BrowserRunner(Protocol):
@@ -84,12 +119,14 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
         max_actions: int = DEFAULT_PLAYWRIGHT_MAX_ACTIONS,
         timeout_seconds: int = DEFAULT_PLAYWRIGHT_TIMEOUT_SECONDS,
         headless: bool = True,
+        dns_resolver: Callable[[str], list[str]] | None = None,
     ) -> None:
         self._runner = runner
         self._allowed_domains = tuple(d.lower().lstrip(".") for d in allowed_domains)
         self._max_actions = max_actions
         self._timeout_seconds = timeout_seconds
         self._headless = headless
+        self._dns_resolver = dns_resolver
 
     @classmethod
     def from_config(
@@ -97,6 +134,7 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
         config: AppConfig,
         *,
         runner: BrowserRunner | None = None,
+        dns_resolver: Callable[[str], list[str]] | None = None,
     ) -> PlaywrightResearchAdapter:
         return cls(
             runner=runner,
@@ -104,6 +142,7 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
             max_actions=config.playwright_max_actions,
             timeout_seconds=config.playwright_timeout_seconds,
             headless=config.playwright_headless,
+            dns_resolver=dns_resolver,
         )
 
     @property
@@ -147,6 +186,46 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
             },
         )
 
+    def _validate_host_ips(self, hostname: str) -> None:
+        if hostname in BLOCKED_HOSTNAMES or hostname.endswith(".localhost"):
+            raise IntegrationPermissionError(
+                f"Blocked loopback/local hostname '{hostname}' for Playwright navigation."
+            )
+        # Reject direct IP literals and alternate numeric/hex/octal representations.
+        try:
+            ipaddress.ip_address(hostname)
+        except ValueError:
+            if _ALT_IP_PATTERN.match(hostname):
+                raise IntegrationPermissionError(
+                    f"Blocked alternate IP literal '{hostname}' for Playwright navigation."
+                )
+        else:
+            raise IntegrationPermissionError(
+                f"Blocked direct IP literal '{hostname}' for Playwright navigation."
+            )
+
+        if self._dns_resolver is not None:
+            try:
+                resolved_ips = self._dns_resolver(hostname)
+            except OSError as exc:
+                raise IntegrationUnavailableError(
+                    f"DNS resolution failed for '{hostname}': {exc}"
+                ) from exc
+            if not resolved_ips:
+                raise IntegrationPermissionError(
+                    f"DNS resolution returned no addresses for '{hostname}'."
+                )
+            for ip_str in resolved_ips:
+                try:
+                    forbidden = _is_forbidden_ip(ip_str)
+                except ValueError:
+                    forbidden = True
+                if forbidden:
+                    raise IntegrationPermissionError(
+                        f"Blocked navigation to '{hostname}': resolved to non-public/reserved "
+                        f"address '{ip_str}'."
+                    )
+
     def _validate_url(self, raw_url: str) -> str:
         url = raw_url.strip()
         if not url:
@@ -159,6 +238,7 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
         hostname = (parsed.hostname or "").lower().rstrip(".")
         if not hostname:
             raise IntegrationMalformedResponseError(f"Invalid URL (missing hostname): '{url}'")
+        self._validate_host_ips(hostname)
         if not any(hostname == d or hostname.endswith(f".{d}") for d in self._allowed_domains):
             raise IntegrationPermissionError(
                 f"Domain '{hostname}' is not in the pre-approved Playwright allowlist: "
@@ -207,8 +287,9 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
             capture_screenshot=capture_screenshot,
         )
 
-        # Fail closed on final redirect outside allowlist or bot-check/paywall pages.
-        self._validate_url(fetch_result.final_url)
+        # Fail closed on any redirect hop or final URL outside allowlist / resolving to internal IPs.
+        for hop_url in (*fetch_result.redirect_chain, fetch_result.final_url):
+            self._validate_url(hop_url)
         for pattern in BLOCKED_CONTENT_SIGNALS:
             if pattern.search(fetch_result.text_excerpt):
                 raise IntegrationPermissionError(

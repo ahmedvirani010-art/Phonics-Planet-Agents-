@@ -454,7 +454,7 @@ def test_registry_plugin_bridge_and_audit_chain_tamper_detection() -> None:
         registry.invoke(
             ToolRequest("canva.create_design", "agent-product-innovation", {"title": "Draft"})
         )
-    assert registry.audit_log[-1].authorization_result == "approval_required"
+    assert registry.audit_log[-1].authorization_result == "approval_missing"
     assert registry.verify_audit_chain() is True
 
     # Tampering with a recorded audit entry must break chain verification.

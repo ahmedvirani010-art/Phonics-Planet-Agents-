@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,6 +21,7 @@ from core.exceptions import (
     IntegrationUnavailableError,
     IntegrationUnsupportedError,
 )
+from core.logging import redact_secrets
 from integrations.base import (
     HealthStatus,
     IntegrationAdapter,
@@ -84,14 +86,18 @@ class UrllibEtsyTransport:
         timeout_seconds: float = 30.0,
     ) -> EtsyHttpResponse:
         full_url = url
+        data: bytes | None = None
         if params:
-            query = urllib.parse.urlencode(
+            encoded = urllib.parse.urlencode(
                 {k: v for k, v in params.items() if v is not None}, doseq=True
             )
-            if query:
-                full_url = f"{url}?{query}"
+            if encoded:
+                if method.upper() == "POST":
+                    data = encoded.encode("utf-8")
+                else:
+                    full_url = f"{url}?{encoded}"
 
-        req = urllib.request.Request(full_url, headers=headers, method=method)
+        req = urllib.request.Request(full_url, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
                 raw = resp.read().decode("utf-8")
@@ -136,6 +142,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         token_url: str = DEFAULT_ETSY_TOKEN_URL,
         transport: EtsyTransport | None = None,
         token_refresher: Callable[[str], str] | None = None,
+        token_store: Callable[[str, str | None, float | None], None] | None = None,
         max_retries: int = 2,
         sleep_fn: Callable[[float], None] = lambda _s: None,
     ) -> None:
@@ -147,9 +154,11 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         self._token_url = token_url
         self._transport: EtsyTransport = transport or UrllibEtsyTransport()
         self._token_refresher = token_refresher
+        self._token_store = token_store
         self._max_retries = max_retries
         self._sleep_fn = sleep_fn
         self._last_rate_limit: dict[str, str] = {}
+        self._refresh_lock = threading.Lock()
 
     @classmethod
     def from_config(
@@ -158,6 +167,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         *,
         transport: EtsyTransport | None = None,
         token_refresher: Callable[[str], str] | None = None,
+        token_store: Callable[[str, str | None, float | None], None] | None = None,
     ) -> EtsyReadOnlyAdapter:
         return cls(
             api_key=config.etsy_api_key,
@@ -168,6 +178,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
             token_url=config.etsy_token_url,
             transport=transport,
             token_refresher=token_refresher,
+            token_store=token_store,
         )
 
     @property
@@ -273,17 +284,106 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
             if key in headers:
                 self._last_rate_limit[key] = headers[key]
 
-    def _try_refresh_token(self) -> bool:
-        if not self._refresh_token or self._token_refresher is None:
+    def _redact(self, message: str) -> str:
+        secrets = [
+            s
+            for s in (self._api_key, self._access_token, self._refresh_token)
+            if s
+        ]
+        return redact_secrets(message, secrets)
+
+    def _try_refresh_token(self, failed_access_token: str | None = None) -> bool:
+        if not self._refresh_token:
             return False
-        try:
-            new_token = self._token_refresher(self._refresh_token)
-        except Exception as exc:
-            raise IntegrationAuthError("Etsy OAuth token refresh failed.") from exc
-        if not new_token or not isinstance(new_token, str):
-            raise IntegrationAuthError("Etsy OAuth token refresh returned an empty token.")
-        self._access_token = new_token
-        return True
+        if self._token_refresher is None and not self._api_key:
+            return False
+
+        with self._refresh_lock:
+            # Double-checked lock: if another thread already rotated the token, reuse it.
+            if (
+                failed_access_token is not None
+                and self._access_token is not None
+                and self._access_token != failed_access_token
+            ):
+                return True
+
+            current_refresh = self._refresh_token
+            if not current_refresh:
+                return False
+
+            if self._token_refresher is not None:
+                try:
+                    new_token = self._token_refresher(current_refresh)
+                except Exception as exc:
+                    raise IntegrationAuthError(
+                        self._redact(f"Etsy OAuth token refresh failed: {exc}")
+                    ) from exc
+                if not new_token or not isinstance(new_token, str):
+                    raise IntegrationAuthError("Etsy OAuth token refresh returned an empty token.")
+                self._access_token = new_token
+                if self._token_store is not None:
+                    self._token_store(self._access_token, self._refresh_token, None)
+                return True
+
+            # Built-in OAuth 2.0 refresh_token grant against configured token_url.
+            resp = self._transport.request(
+                "POST",
+                self._token_url,
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Accept": "application/json",
+                },
+                params={
+                    "grant_type": "refresh_token",
+                    "client_id": self._api_key,
+                    "refresh_token": current_refresh,
+                },
+            )
+            if resp.status_code in {400, 401, 403}:
+                raise IntegrationAuthError(
+                    f"Etsy OAuth refresh token rejected (HTTP {resp.status_code}); "
+                    "re-authorization required."
+                )
+            if resp.status_code >= 500:
+                raise IntegrationUnavailableError(
+                    f"Etsy OAuth token endpoint unavailable (HTTP {resp.status_code})."
+                )
+            if resp.status_code >= 400:
+                raise IntegrationAuthError(
+                    f"Etsy OAuth token refresh failed (HTTP {resp.status_code})."
+                )
+            if not isinstance(resp.body, dict):
+                raise IntegrationAuthError(
+                    "Etsy OAuth token refresh returned a malformed non-object response."
+                )
+            new_access = resp.body.get("access_token")
+            if not isinstance(new_access, str) or not new_access.strip():
+                raise IntegrationAuthError(
+                    "Etsy OAuth token refresh response missing valid 'access_token'."
+                )
+            new_refresh = resp.body.get("refresh_token")
+            if new_refresh is not None and (
+                not isinstance(new_refresh, str) or not new_refresh.strip()
+            ):
+                raise IntegrationAuthError(
+                    "Etsy OAuth token refresh response contained invalid 'refresh_token'."
+                )
+            expires_in_raw = resp.body.get("expires_in")
+            expires_in: float | None = None
+            if expires_in_raw is not None:
+                try:
+                    expires_in = float(expires_in_raw)
+                except (TypeError, ValueError) as exc:
+                    raise IntegrationAuthError(
+                        "Etsy OAuth token refresh response contained invalid 'expires_in'."
+                    ) from exc
+
+            self._access_token = new_access.strip()
+            if isinstance(new_refresh, str) and new_refresh.strip():
+                self._refresh_token = new_refresh.strip()
+            if self._token_store is not None:
+                self._token_store(self._access_token, self._refresh_token, expires_in)
+            return True
 
     def _get(
         self,
@@ -297,6 +397,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
 
         def _do_request() -> dict[str, Any]:
             nonlocal refreshed
+            sent_token = self._access_token
             resp = self._transport.request(
                 "GET",
                 url,
@@ -307,7 +408,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
             self._record_rate_limit_headers(resp.headers)
 
             if resp.status_code == 401:
-                if not refreshed and self._try_refresh_token():
+                if not refreshed and self._try_refresh_token(failed_access_token=sent_token):
                     refreshed = True
                     resp = self._transport.request(
                         "GET",

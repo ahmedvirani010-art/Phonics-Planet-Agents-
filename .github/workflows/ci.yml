@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feat/*"]
+    branches: ["main", "feat/cos-baseline", "feat/*", "fix/*"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feat/cos-baseline", "feat/*"]
 
 jobs:
   validate:
@@ -20,5 +20,7 @@ jobs:
         run: ruff check .
       - name: Validate repository schemas, agents, workflows, and secrets
         run: python3 scripts/validation/validate_repo.py
-      - name: Run pytest suite
+      - name: Run integration and security regression tests
+        run: pytest -q tests/integration/test_external_integrations.py tests/security/
+      - name: Run full pytest suite
         run: pytest -q
