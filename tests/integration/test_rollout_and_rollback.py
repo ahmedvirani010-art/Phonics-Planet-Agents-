@@ -97,10 +97,15 @@ def test_rollout_gates_and_zero_data_loss_rollback():
     assert prod["phase"] == "production"
     assert prod["active_retrieval_mode"] == "hybrid"
 
-    # Mutate derived layer, then rollback -> derived restored, authoritative checksum identical!
+    # Mutate derived layer (one bad proposed page + one valid active page), then rollback
     transport.write_json(
         "02 - Shared Business Knowledge/Compiled Wiki/PAGE-BAD.json",
         {"id": "PAGE-BAD", "status": "proposed"},
+    )
+    valid_newer_path = "02 - Shared Business Knowledge/Compiled Wiki/PAGE-VALID-NEWER.json"
+    transport.write_json(
+        valid_newer_path,
+        {"id": "PAGE-VALID-NEWER", "status": "active"},
     )
     rb = ctrl.rollback(
         snap,
@@ -112,3 +117,5 @@ def test_rollout_gates_and_zero_data_loss_rollback():
     assert rb["state"]["active_retrieval_mode"] == "legacy"
     assert rb["authoritative_checksum_verified"] is True
     assert not transport.exists("02 - Shared Business Knowledge/Compiled Wiki/PAGE-BAD.json")
+    assert valid_newer_path in rb["skipped_newer_records"]
+    assert transport.exists(valid_newer_path)

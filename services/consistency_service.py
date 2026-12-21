@@ -133,15 +133,6 @@ class CrossAgentConsistencyCoordinator:
         """Authorize, epoch-check, conflict-check, persist, bump epoch, and invalidate caches."""
         cls = str(record.get("classification", "internal"))
         rid = str(record.get("id", ""))
-        if idempotency_key:
-            idem_path = f"10 - Governance/Idempotency/{idempotency_key}.json"
-            if self.memory.transport.exists(idem_path):
-                cached = self.memory.transport.read_json(idem_path)
-                return {
-                    "status": "idempotent_replay",
-                    "consistency_epoch": cached.get("consistency_epoch"),
-                    "record_id": cached.get("record_id"),
-                }
         try:
             principal = self.memory.authz.authorize_write(
                 actor,
@@ -161,6 +152,16 @@ class CrossAgentConsistencyCoordinator:
                 decision="denied",
             )
             raise
+
+        if idempotency_key:
+            idem_path = f"10 - Governance/Idempotency/{idempotency_key}.json"
+            if self.memory.transport.exists(idem_path):
+                cached = self.memory.transport.read_json(idem_path)
+                return {
+                    "status": "idempotent_replay",
+                    "consistency_epoch": cached.get("consistency_epoch"),
+                    "record_id": cached.get("record_id"),
+                }
 
         cur_epoch = self.current_epoch()
         if expected_consistency_epoch is not None and expected_consistency_epoch < cur_epoch:

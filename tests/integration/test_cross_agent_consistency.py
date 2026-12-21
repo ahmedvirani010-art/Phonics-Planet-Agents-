@@ -61,10 +61,35 @@ def test_multi_agent_write_bumps_epoch_invalidates_cache_and_enforces_handoff_ru
         record=kb1,
         actor=cos,
         expected_consistency_epoch=0,
+        idempotency_key="idem-kb-000001",
     )
     assert res["status"] == "written"
     assert res["consistency_epoch"] == 1
     assert cache.epoch >= 1  # Synchronously invalidated!
+
+    replay = coord.governed_write(
+        layer="02 - Shared Business Knowledge",
+        schema_name="knowledge",
+        record=kb1,
+        actor=cos,
+        expected_consistency_epoch=0,
+        idempotency_key="idem-kb-000001",
+    )
+    assert replay["status"] == "idempotent_replay"
+    assert replay["record_id"] == "KB-000001"
+    assert coord.current_epoch() == 1
+
+    # Unauthorized caller must be denied even when supplying a valid used idempotency_key
+    from core.exceptions import PermissionDeniedError
+
+    with pytest.raises(PermissionDeniedError):
+        coord.governed_write(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record=kb1,
+            actor=ci,
+            idempotency_key="idem-kb-000001",
+        )
 
     # Freshness check detects stale epoch held by Agent B
     fresh = coord.verify_context_freshness(held_epoch=0, record_ids=["KB-000001"], caller=ci)

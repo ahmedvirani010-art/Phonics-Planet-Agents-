@@ -250,8 +250,10 @@ def test_invalid_observation_and_idempotent_capture():
         source_task_id="TASK-000023",
         source_run_id="RUN-23",
         confidence=0.82,
+        proposed_memory_category="product_intelligence",
         evidence_refs=["EVD-000001"],
     )
+    assert first["proposed_memory_category"] == "product_intelligence"
     second = mem.learning.capture_observation(
         actor=ci,
         observation_type="new_fact",
@@ -260,6 +262,7 @@ def test_invalid_observation_and_idempotent_capture():
         source_task_id="TASK-000023",
         source_run_id="RUN-23",
         confidence=0.82,
+        proposed_memory_category="product_intelligence",
         evidence_refs=["EVD-000001"],
     )
     assert second["id"] == first["id"]

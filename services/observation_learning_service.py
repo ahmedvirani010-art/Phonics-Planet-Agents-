@@ -291,6 +291,7 @@ class ObservationLearningService(ListenerMixin):
         source_run_id: str,
         confidence: float,
         target_layer: str = SHARED_KNOWLEDGE_PREFIX,
+        proposed_memory_category: str | None = None,
         classification: str = "internal",
         evidence_refs: list[str] | None = None,
         related_records: list[str] | None = None,
@@ -387,6 +388,8 @@ class ObservationLearningService(ListenerMixin):
             "promoted_record_id": None,
             "deferred_until": None,
         }
+        if proposed_memory_category is not None:
+            record["proposed_memory_category"] = proposed_memory_category
         self._validator.validate_record(record, "observation")
         self.transport.write_json(path, record)
         persisted = self.transport.read_json(path)
