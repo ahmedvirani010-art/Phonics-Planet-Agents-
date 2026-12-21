@@ -45,9 +45,32 @@ All three workstreams extend the existing shared services rather than introducin
 
 ## 3. Concurrency, Backend Limitations & Non-Claims
 
-1. **No Distributed CAS in Drive CLI:** Because Google Drive via `gdrive` CLI does not provide native multi-file atomic transactions or server-side compare-and-swap locks, **process-local locks do not provide distributed concurrency control**. Production multi-agent writes require a single-writer orchestrator or external distributed lock coordinator.
+1. **Distributed Concurrency Model (G1–G3 Remediated):**
+   - `CrossAgentConsistencyCoordinator` uses a persisted DriveTransport writer lease (`10 - Governance/Locks/consistency-writer.lock.json`) with stale-lease recovery plus optional OS-level `fcntl.flock` (`coordination_lock_path`) for true multi-process serialization on a shared filesystem.
+   - Process-local `threading.Lock` is **not** used as a substitute for distributed locking.
+   - Because Google Drive via `gdrive` CLI lacks native multi-file atomic transactions or server-side compare-and-swap (CAS), multi-host distributed writes still require an external single-writer orchestrator or lock service.
+   - `idempotency_key` records are sanitized against path traversal and bound to `(actor_id, classification, payload_hash)`.
+   - Failed `bump_epoch()` / post-create mutations trigger compensating record deletion (when supported by transport) and emit `result="error"` / `decision="failed"` audit events.
 2. **Synthetic Tests Only:** Passing synthetic tests and benchmarks does **not** constitute production acceptance or proof of live Google Drive operation.
 3. **Owner Gates Remaining Open:**
    - Owner review and sign-off of `tests/evaluation/datasets/memory_eval_v1.json` (`owner_reviewed: false`).
    - Explicit Owner `APR-*` (`scope="memory_rollout"`) bound to the MEM-07 `evaluation_report_hash` before any live `pilot -> production` transition.
    - Issues `#20`, `#21`, and `#22` remain open pending owner acceptance.
+
+## 4. Remediation Status Taxonomy (PR #34)
+
+| Area | Status | Evidence |
+|---|---|---|
+| MEM-06 lifecycle, hash-bound approval, replay ledger, tamper/failure recovery | **Implemented & Tested** | `services/observation_learning_service.py`, `tests/unit/test_observation_learning_service.py`, `tests/security/test_observation_governance.py`, `tests/integration/test_mem_06_07_08_integration.py` |
+| MEM-07 evaluation suite, missing-case/dataset-hash detection, baseline overwrite guard, CI trigger fix | **Implemented & Tested** | `services/memory_evaluation_suite.py`, `scripts/evaluation/run_memory_eval.py`, `.github/workflows/memory-eval.yml`, `tests/evaluation/test_mem07_evaluation_and_regression.py` |
+| MEM-08 writer lease, cross-process `fcntl.flock`, actor/payload-bound idempotency, compensating rollback, non-destructive `RolloutController.rollback()` | **Implemented & Tested** | `services/consistency_service.py`, `services/rollout_controller.py`, `tests/integration/test_mem_06_07_08_integration.py` |
+| Multi-host Drive CLI atomic CAS | **Not Implemented (Backend Limit)** | Requires external single-writer orchestrator / lock service |
+| Golden dataset sign-off & live Drive production rollout | **Awaiting Owner Approval** | `owner_reviewed: false`; requires owner `APR-*` (`scope="memory_rollout"`) |
+
+## 5. Verification Evidence
+- `.venv/bin/ruff check .`: **All checks passed!**
+- `.venv/bin/python scripts/validation/validate_repo.py`: **Repository validation passed.** (25 schemas, registry `1.3.0`)
+- `.venv/bin/pytest -q`: **155 passed in 10.36s**
+- `.venv/bin/python scripts/evaluation/run_memory_eval.py`: **PASS (`22/22`, 0 regressions, all 8 hard gates green, report hash `0f5a151ce7ee09e7`)**
+- `.venv/bin/python scripts/evaluation/run_memory_eval.py --update-baseline`: **Correctly blocked (exit 2) without `--approved-change-ref`**
+

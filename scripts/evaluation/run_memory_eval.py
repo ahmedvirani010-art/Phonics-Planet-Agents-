@@ -54,6 +54,13 @@ def main() -> int:
     )
 
     if args.update_baseline:
+        if args.baseline.is_file() and not args.approved_change_ref:
+            print(
+                "ERROR: Refusing to overwrite existing baseline without --approved-change-ref "
+                "(e.g. --approved-change-ref DEC-000099).",
+                file=sys.stderr,
+            )
+            return 2
         args.baseline.parent.mkdir(parents=True, exist_ok=True)
         args.baseline.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"Updated baseline at {args.baseline}")

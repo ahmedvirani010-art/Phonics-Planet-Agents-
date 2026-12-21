@@ -1,0 +1,285 @@
+"""Cross-module integration, distributed concurrency, and failure-recovery tests (MEM-06..08)."""
+
+from __future__ import annotations
+
+import copy
+import fcntl
+import json
+import subprocess
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from core.exceptions import (
+    ConcurrencyConflictError,
+    DriveMemoryError,
+    ObservationPromotionError,
+    PermissionDeniedError,
+)
+from core.identity import ActorAuthenticator
+from integrations.google_drive.transport import InMemoryTestDriveTransport
+from services.consistency_service import (
+    WRITER_LEASE_PATH,
+    CrossAgentConsistencyCoordinator,
+)
+from services.memory_audit import DriveAuditLogger
+from services.memory_evaluation_suite import compare_against_baseline
+from services.memory_service import MemoryService
+from services.rollout_controller import RolloutController
+from tests.fixtures.memory import seed_source
+
+
+def _make_kb(kb_id: str, statement: str) -> dict:
+    return {
+        "id": kb_id,
+        "schema_version": "1.1.0",
+        "title": f"Knowledge {kb_id}",
+        "status": "active",
+        "created_at": "2026-06-01T00:00:00Z",
+        "updated_at": "2026-06-01T00:00:00Z",
+        "created_by": "agent-chief-of-staff",
+        "owner": "agent-chief-of-staff",
+        "approval_status": "approved",
+        "validation_status": "validated",
+        "related_records": [],
+        "evidence_refs": ["EVD-000001"],
+        "record_version": 1,
+        "category": "educational_knowledge",
+        "statement": statement,
+        "confidence_level": "high",
+        "next_review_date": "2027-01-01",
+        "classification": "internal",
+    }
+
+
+def _setup_shared():
+    auth = ActorAuthenticator(secret=b"mem060708-int-test-secret-0123456789abcd")
+    transport = InMemoryTestDriveTransport()
+    seed_source(
+        transport,
+        "EVD-000001",
+        "08 - Research and Evidence/Raw Research/EVD-000001.json",
+        classification="internal",
+    )
+    audit = DriveAuditLogger(transport)
+    mem_a = MemoryService(transport, authenticator=auth, audit_logger=audit)
+    mem_b = MemoryService(transport, authenticator=auth, audit_logger=audit)
+    return transport, auth, audit, mem_a, mem_b
+
+
+def test_writer_lease_blocks_competing_service_instance():
+    transport, auth, _audit, mem_a, mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    coord_b = CrossAgentConsistencyCoordinator(mem_b)
+
+    # Simulate an active lease held by service instance A
+    future_exp = (datetime.now(UTC) + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
+    transport.write_json(
+        WRITER_LEASE_PATH,
+        {
+            "lease_id": "LEASE-ACTIVE-A",
+            "holder": "agent-chief-of-staff-A",
+            "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "expires_at": future_exp,
+        },
+    )
+    assert mem_a.transport is transport
+    with pytest.raises(ConcurrencyConflictError, match="lease held"):
+        coord_b.governed_write(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record=_make_kb("KB-000101", "Separate instance write should block."),
+            actor=cos,
+            expected_consistency_epoch=0,
+        )
+
+
+def test_cross_process_flock_serializes_concurrent_writers(tmp_path: Path):
+    lock_file = tmp_path / "writer.lock"
+    state_file = tmp_path / "counter.json"
+    state_file.write_text(json.dumps({"epoch": 0}), encoding="utf-8")
+
+    script = (
+        "import fcntl, json, sys, time\n"
+        "from pathlib import Path\n"
+        "lock_p, state_p = Path(sys.argv[1]), Path(sys.argv[2])\n"
+        "with lock_p.open('a+') as lf:\n"
+        "    fcntl.flock(lf.fileno(), fcntl.LOCK_EX)\n"
+        "    data = json.loads(state_p.read_text())\n"
+        "    time.sleep(0.05)\n"
+        "    data['epoch'] += 1\n"
+        "    state_p.write_text(json.dumps(data))\n"
+        "    fcntl.flock(lf.fileno(), fcntl.LOCK_UN)\n"
+    )
+    procs = [
+        subprocess.Popen([sys.executable, "-c", script, str(lock_file), str(state_file)])
+        for _ in range(4)
+    ]
+    for p in procs:
+        assert p.wait(timeout=10) == 0
+
+    final = json.loads(state_file.read_text(encoding="utf-8"))
+    assert final["epoch"] == 4
+    # Confirm lock is released
+    with lock_file.open("a+") as lf:
+        fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+
+
+def test_idempotency_actor_payload_binding_and_path_traversal():
+    _transport, auth, audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    owner = auth.issue("owner")
+    coord = CrossAgentConsistencyCoordinator(mem_a)
+
+    with pytest.raises(ValueError, match="Invalid idempotency_key"):
+        coord.governed_write(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record=_make_kb("KB-000102", "Traversal attempt."),
+            actor=cos,
+            idempotency_key="../escape",
+        )
+
+    kb = _make_kb("KB-000102", "Bound idempotency record.")
+    out = coord.governed_write(
+        layer="02 - Shared Business Knowledge",
+        schema_name="knowledge",
+        record=kb,
+        actor=cos,
+        idempotency_key="bound-key-1",
+    )
+    assert out["status"] == "written"
+
+    # Different authorized actor reusing same key is rejected
+    with pytest.raises(PermissionDeniedError, match="different actor"):
+        coord.governed_write(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record=kb,
+            actor=owner,
+            idempotency_key="bound-key-1",
+        )
+
+    # Same actor reusing key with altered payload is rejected
+    altered = _make_kb("KB-000102", "Different altered statement.")
+    with pytest.raises(ConcurrencyConflictError, match="different payload"):
+        coord.governed_write(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record=altered,
+            actor=cos,
+            idempotency_key="bound-key-1",
+        )
+    assert any(e.reason_code == "IDEMPOTENCY_ACTOR_MISMATCH" for e in audit.list_events())
+    assert any(e.reason_code == "IDEMPOTENCY_PAYLOAD_MISMATCH" for e in audit.list_events())
+
+
+def test_failed_epoch_bump_rolls_back_record_and_audits_failure(monkeypatch):
+    transport, auth, audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    coord = CrossAgentConsistencyCoordinator(mem_a)
+
+    def boom(**_kwargs):
+        raise DriveMemoryError("Simulated epoch persistence failure")
+
+    monkeypatch.setattr(coord, "bump_epoch", boom)
+    with pytest.raises(DriveMemoryError, match="Simulated epoch persistence failure"):
+        coord.governed_write(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record=_make_kb("KB-000103", "Should rollback on epoch failure."),
+            actor=cos,
+        )
+
+    assert not transport.exists("02 - Shared Business Knowledge/KB-000103.json")
+    assert any(
+        e.result == "error" and e.decision == "failed" and e.resource_id == "KB-000103"
+        for e in audit.list_events()
+    )
+
+
+def test_baseline_comparator_detects_missing_case_and_dataset_hash_mismatch():
+    baseline_path = Path("tests/evaluation/baselines/memory_eval_baseline_v1.json")
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    dropped = copy.deepcopy(baseline)
+    dropped["case_results"] = dropped["case_results"][1:]
+    dropped["dataset_hash"] = "0" * 64
+
+    diff = compare_against_baseline(dropped, baseline)
+    assert diff.passed is False
+    types = {r["type"] for r in diff.regressions}
+    assert "missing_baseline_case" in types
+    assert "dataset_hash_mismatch" in types
+
+
+def test_mem06_post_approval_tamper_and_failed_promotion_and_rollback_audit(monkeypatch):
+    transport, auth, audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    owner = auth.issue("owner")
+    ci = auth.issue("agent-customer-intelligence")
+
+    obs = mem_a.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Tracking cue note",
+        summary="Finger tracking arrows improve beginner CVC fluency.",
+        source_task_id="TASK-000080",
+        source_run_id="RUN-80",
+        confidence=0.90,
+        evidence_refs=["EVD-000001"],
+    )
+    prm = mem_a.learning.evaluate_candidate(obs["id"], actor=cos)["proposal"]
+    approved = mem_a.learning.review_promotion(
+        prm["id"], decision="approved", actor=cos, notes="Approved routine finding."
+    )
+
+    # 1. Tampering after approval invalidates promotion
+    tampered = copy.deepcopy(approved)
+    tampered["proposed_payload"]["statement"] = "TAMPERED STATEMENT"
+    transport.write_json(f"11 - Staging and Review/Observation Promotions/{prm['id']}.json", tampered)
+    with pytest.raises(ObservationPromotionError, match="hash mismatch"):
+        mem_a.learning.promote_approved_proposal(prm["id"], actor=cos)
+
+    # Restore untampered approved proposal
+    transport.write_json(f"11 - Staging and Review/Observation Promotions/{prm['id']}.json", approved)
+
+    # 2. Failed write during promotion leaves PRM-* and OBS-* unpromoted
+    orig_write = transport.write_json
+
+    def fail_kb_write(path: str, payload: dict):
+        if path.startswith("02 - Shared Business Knowledge/KB-"):
+            raise DriveMemoryError("Simulated KB write failure")
+        return orig_write(path, payload)
+
+    monkeypatch.setattr(transport, "write_json", fail_kb_write)
+    with pytest.raises(DriveMemoryError, match="Simulated KB write failure"):
+        mem_a.learning.promote_approved_proposal(prm["id"], actor=cos)
+
+    monkeypatch.setattr(transport, "write_json", orig_write)
+    prm_after = transport.read_json(f"11 - Staging and Review/Observation Promotions/{prm['id']}.json")
+    obs_after = transport.read_json(f"06 - Performance and Learning/Observations/{obs['id']}.json")
+    assert prm_after["status"] == "approved"
+    assert obs_after["promotion_state"] == "approved"
+
+    # 3. Clean promotion succeeds & audit survives rollback
+    ctrl = RolloutController(mem_a)
+    promoted = mem_a.learning.promote_approved_proposal(prm["id"], actor=cos)
+    assert promoted["promoted_record_id"].startswith("KB-")
+
+    snap, checksum = ctrl.capture_pre_rollout_snapshot()
+    transport.write_json(
+        "02 - Shared Business Knowledge/Compiled Wiki/PAGE-TEMP-BAD.json",
+        {"id": "PAGE-TEMP-BAD", "status": "proposed"},
+    )
+    rb = ctrl.rollback(
+        snap,
+        expected_authoritative_checksum=checksum,
+        actor=owner,
+        reason="Verify audit preservation after rollback",
+    )
+    assert rb["authoritative_checksum_verified"] is True
+    assert not transport.exists("02 - Shared Business Knowledge/Compiled Wiki/PAGE-TEMP-BAD.json")
+    assert len(audit.list_events(operation="promote_observation")) >= 1

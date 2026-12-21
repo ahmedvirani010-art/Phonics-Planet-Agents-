@@ -138,6 +138,18 @@ def compare_against_baseline(
         for c in baseline_report.get("case_results", [])
     }
     regressions: list[dict[str, Any]] = []
+    cur_ds_hash = current_report.get("dataset_hash")
+    base_ds_hash = baseline_report.get("dataset_hash")
+    if cur_ds_hash and base_ds_hash and cur_ds_hash != base_ds_hash:
+        regressions.append(
+            {
+                "type": "dataset_hash_mismatch",
+                "baseline_dataset_hash": base_ds_hash,
+                "candidate_dataset_hash": cur_ds_hash,
+            }
+        )
+
+    cur_keys: set[tuple[str, str, str, str]] = set()
     for cur in current_report.get("case_results", []):
         key = (
             str(cur["case_id"]),
@@ -145,6 +157,7 @@ def compare_against_baseline(
             str(cur.get("as_of") or ""),
             str(cur.get("valid_at") or ""),
         )
+        cur_keys.add(key)
         base = base_by_key.get(key)
         if base is None:
             continue
@@ -168,6 +181,15 @@ def compare_against_baseline(
                     "candidate_first_id": cur.get("actual_first_id"),
                 }
             )
+
+    for missing_key in sorted(set(base_by_key.keys()) - cur_keys):
+        regressions.append(
+            {
+                "type": "missing_baseline_case",
+                "key": list(missing_key),
+                "baseline_first_id": base_by_key[missing_key].get("actual_first_id"),
+            }
+        )
 
     higher_is_better = (
         "precision_at_5",
