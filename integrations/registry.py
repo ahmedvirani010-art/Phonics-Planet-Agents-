@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 import time
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -13,6 +14,7 @@ from core.exceptions import (
     IntegrationError,
     IntegrationMalformedResponseError,
     IntegrationPermissionError,
+    IntegrationUnavailableError,
     IntegrationUnsupportedError,
     PromptInjectionDetectedError,
     SchemaValidationError,
@@ -84,8 +86,9 @@ DEFAULT_CAPABILITY_PERMISSIONS: dict[str, frozenset[str]] = {
     ),
 }
 
-CAPABILITY_APPROVAL_SCOPES: dict[str, str] = {
-    "canva.create_design": "draft_preparation",
+# Explicit scope and required approver authority per approval-gated capability.
+CAPABILITY_APPROVAL_REQUIREMENTS: dict[str, tuple[str, str]] = {
+    "canva.create_design": ("draft_preparation", "owner"),
 }
 
 
@@ -151,12 +154,16 @@ class ToolRegistry:
         validation_service: ValidationService | None = None,
         approval_service: ApprovalService | None = None,
         approval_loader: Callable[[str], dict[str, Any] | None] | None = None,
-        approval_checker: Callable[[ToolRequest, ToolCapability], bool] | None = None,
         plugin_registry: PluginRegistry | None = None,
         audit_store: AuditStore | None = None,
+        require_durable_audit: bool = False,
         extra_secrets: tuple[str, ...] = (),
         enforce_content_safety: bool = True,
     ) -> None:
+        if require_durable_audit and audit_store is None:
+            raise IntegrationUnavailableError(
+                "Durable audit storage (audit_store) is mandatory in production."
+            )
         self._adapters: dict[str, IntegrationAdapter] = {}
         self._capabilities: dict[str, ToolCapability] = {}
         self._permissions: dict[str, frozenset[str]] = dict(
@@ -165,11 +172,11 @@ class ToolRegistry:
         self._validator = validation_service or ValidationService()
         self._approval_service = approval_service or ApprovalService(validator=self._validator)
         self._approval_loader = approval_loader
-        self._approval_checker = approval_checker
         self._plugin_registry = (
             plugin_registry if plugin_registry is not None else PluginRegistry.from_directory()
         )
         self._audit_store = audit_store
+        self._audit_lock = threading.Lock()
         self._extra_secrets = extra_secrets
         self._enforce_content_safety = enforce_content_safety
         self._audit_log: list[AuditRecord] = []
@@ -288,43 +295,44 @@ class ToolRegistry:
         timestamp = utc_now_iso()
         error_type = type(error).__name__ if error is not None else None
         error_msg = redact_secrets(str(error), self._extra_secrets) if error is not None else None
-        prev_hash = self._audit_log[-1].record_hash if self._audit_log else GENESIS_AUDIT_HASH
-        record_hash = _compute_audit_hash(
-            previous_hash=prev_hash,
-            request_id=request.request_id,
-            agent_id=request.agent_id,
-            capability_id=request.capability_id,
-            provider=provider,
-            status=status,
-            duration_ms=duration_ms,
-            timestamp=timestamp,
-            task_id=request.task_id,
-            authorization_result=authorization_result,
-            approval_record_id=request.approval_record_id,
-            evidence_ref=evidence_ref,
-            error_type=error_type,
-            error_message=error_msg,
-        )
-        record = AuditRecord(
-            request_id=request.request_id,
-            agent_id=request.agent_id,
-            capability_id=request.capability_id,
-            provider=provider,
-            status=status,
-            duration_ms=duration_ms,
-            timestamp=timestamp,
-            task_id=request.task_id,
-            authorization_result=authorization_result,
-            approval_record_id=request.approval_record_id,
-            evidence_ref=evidence_ref,
-            error_type=error_type,
-            error_message=error_msg,
-            previous_hash=prev_hash,
-            record_hash=record_hash,
-        )
-        if self._audit_store is not None:
-            self._audit_store.append(record)
-        self._audit_log.append(record)
+        with self._audit_lock:
+            prev_hash = self._audit_log[-1].record_hash if self._audit_log else GENESIS_AUDIT_HASH
+            record_hash = _compute_audit_hash(
+                previous_hash=prev_hash,
+                request_id=request.request_id,
+                agent_id=request.agent_id,
+                capability_id=request.capability_id,
+                provider=provider,
+                status=status,
+                duration_ms=duration_ms,
+                timestamp=timestamp,
+                task_id=request.task_id,
+                authorization_result=authorization_result,
+                approval_record_id=request.approval_record_id,
+                evidence_ref=evidence_ref,
+                error_type=error_type,
+                error_message=error_msg,
+            )
+            record = AuditRecord(
+                request_id=request.request_id,
+                agent_id=request.agent_id,
+                capability_id=request.capability_id,
+                provider=provider,
+                status=status,
+                duration_ms=duration_ms,
+                timestamp=timestamp,
+                task_id=request.task_id,
+                authorization_result=authorization_result,
+                approval_record_id=request.approval_record_id,
+                evidence_ref=evidence_ref,
+                error_type=error_type,
+                error_message=error_msg,
+                previous_hash=prev_hash,
+                record_hash=record_hash,
+            )
+            if self._audit_store is not None:
+                self._audit_store.append(record)
+            self._audit_log.append(record)
         logger.info(
             "tool_invocation %s",
             json.dumps(
@@ -362,7 +370,7 @@ class ToolRegistry:
         if not approval_id:
             raise IntegrationPermissionError(
                 f"approval_missing: Capability '{capability.capability_id}' requires explicit "
-                "owner approval (missing approval_record / approval_record_id)."
+                "owner approval (missing approval_record_id)."
             )
 
         if approval_id in self._consumed_approvals:
@@ -371,43 +379,55 @@ class ToolRegistry:
                 "(reused approval rejected)."
             )
 
-        approval_record = request.approval_record
-        if approval_record is None and self._approval_loader is not None:
-            approval_record = self._approval_loader(approval_id)
-
-        if approval_record is not None:
-            required_scope = CAPABILITY_APPROVAL_SCOPES.get(
-                capability.capability_id, "live_listing_publish"
+        # NEVER trust caller-supplied approval records as proof of authenticity.
+        if self._approval_loader is None:
+            raise IntegrationPermissionError(
+                f"approval_invalid: Authoritative approval loader is unavailable to verify "
+                f"approval '{approval_id}' for '{capability.capability_id}' (fail-closed)."
             )
-            try:
-                self._approval_service.verify_approval(
-                    approval_record,
-                    required_scope=required_scope,
-                    required_binding={
-                        "agent_id": request.agent_id,
-                        "capability_id": capability.capability_id,
-                        "provider": capability.provider,
-                    },
-                )
-            except ApprovalError as exc:
-                raise IntegrationPermissionError(
-                    f"approval_invalid: Approval '{approval_id}' failed verification: {exc}"
-                ) from exc
-            return "allowed"
 
-        if self._approval_checker is not None:
-            if not self._approval_checker(request, capability):
-                raise IntegrationPermissionError(
-                    f"approval_invalid: Approval '{approval_id}' denied or invalid for "
-                    f"'{capability.capability_id}'."
-                )
-            return "allowed"
+        try:
+            trusted_record = self._approval_loader(approval_id)
+        except Exception as exc:
+            raise IntegrationPermissionError(
+                f"approval_invalid: Authoritative approval service failed while loading "
+                f"'{approval_id}': {exc}"
+            ) from exc
 
-        # Fail closed when no approval record/loader or checker is available.
-        raise IntegrationPermissionError(
-            f"approval_invalid: No approval verifier or record available to verify "
-            f"approval '{approval_id}' for '{capability.capability_id}' (fail-closed)."
+        if trusted_record is None:
+            raise IntegrationPermissionError(
+                f"approval_invalid: Approval '{approval_id}' not found in authoritative "
+                "approval store."
+            )
+
+        if (
+            request.approval_record is not None
+            and request.approval_record != trusted_record
+        ):
+            raise IntegrationPermissionError(
+                f"approval_invalid: Caller-supplied approval record for '{approval_id}' "
+                "does not match authoritative store record."
+            )
+
+        required_scope, required_authority = CAPABILITY_APPROVAL_REQUIREMENTS.get(
+            capability.capability_id, ("live_listing_publish", "owner")
         )
+        try:
+            self._approval_service.verify_approval(
+                trusted_record,
+                required_scope=required_scope,
+                required_authority=required_authority,
+                required_binding={
+                    "agent_id": request.agent_id,
+                    "capability_id": capability.capability_id,
+                    "provider": capability.provider,
+                },
+            )
+        except ApprovalError as exc:
+            raise IntegrationPermissionError(
+                f"approval_invalid: Approval '{approval_id}' failed verification: {exc}"
+            ) from exc
+        return "allowed"
 
     def invoke(self, request: ToolRequest) -> ToolResult:
         """Authorize, invoke, validate, inspect, and audit a governed tool call."""

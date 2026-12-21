@@ -79,7 +79,6 @@ def bootstrap_integrations(
     profittree_client: ProfitTreeMcpClient | None = None,
     approval_service: ApprovalService | None = None,
     approval_loader: Callable[[str], dict[str, Any] | None] | None = None,
-    approval_checker: Callable[[ToolRequest, ToolCapability], bool] | None = None,
     audit_store: AuditStore | None = None,
     plugin_registry: PluginRegistry | None = None,
     validation_service: ValidationService | None = None,
@@ -94,9 +93,9 @@ def bootstrap_integrations(
         validation_service=validation_service,
         approval_service=approval_service,
         approval_loader=approval_loader,
-        approval_checker=approval_checker,
         plugin_registry=plugin_registry,
         audit_store=resolved_audit_store,
+        require_durable_audit=(resolved_config.environment == "production"),
         extra_secrets=resolved_config.secret_values(),
     )
 

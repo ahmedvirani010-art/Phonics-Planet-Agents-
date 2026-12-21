@@ -105,6 +105,7 @@ class BrowserRunner(Protocol):
         timeout_seconds: float,
         headless: bool,
         capture_screenshot: bool,
+        request_guard: Callable[[str], None] | None = None,
     ) -> BrowserFetchResult: ...
 
 
@@ -120,13 +121,20 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
         timeout_seconds: int = DEFAULT_PLAYWRIGHT_TIMEOUT_SECONDS,
         headless: bool = True,
         dns_resolver: Callable[[str], list[str]] | None = None,
+        require_dns_validation: bool = True,
     ) -> None:
         self._runner = runner
         self._allowed_domains = tuple(d.lower().lstrip(".") for d in allowed_domains)
         self._max_actions = max_actions
         self._timeout_seconds = timeout_seconds
         self._headless = headless
-        self._dns_resolver = dns_resolver
+        self._require_dns_validation = require_dns_validation
+        if dns_resolver is not None:
+            self._dns_resolver: Callable[[str], list[str]] | None = dns_resolver
+        elif require_dns_validation:
+            self._dns_resolver = _default_dns_resolver
+        else:
+            self._dns_resolver = None
 
     @classmethod
     def from_config(
@@ -143,6 +151,7 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
             timeout_seconds=config.playwright_timeout_seconds,
             headless=config.playwright_headless,
             dns_resolver=dns_resolver,
+            require_dns_validation=True,
         )
 
     @property
@@ -285,6 +294,7 @@ class PlaywrightResearchAdapter(IntegrationAdapter):
             timeout_seconds=timeout,
             headless=self._headless,
             capture_screenshot=capture_screenshot,
+            request_guard=self._validate_url,
         )
 
         # Fail closed on any redirect hop or final URL outside allowlist / resolving to internal IPs.

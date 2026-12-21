@@ -1,32 +1,23 @@
-# PR #35 / Issue #33 (`INT-01`) Remediation Report
+# PR #35 / Issue #33 (`INT-01`) Security Remediation Report
 
-Branch: `fix/pr-35-int-01-remediation` (based on `feat/int-01-integrations` / PR #35)  
+Branch: `feat/int-01-integrations`  
 Issue: `#33` (`INT-01`)
 
-## 1. Six Review Findings Disposition
+## 1. Acceptance Matrix (6 Follow-Up Findings)
 
-| Finding | File(s) Changed | Summary of Remediation | Status |
+| Finding | Classification | Summary of Fix & Evidence | Remaining Limitations / Owner Input |
 | --- | --- | --- | --- |
-| **1 — Approval enforcement** | `integrations/base.py`, `integrations/registry.py` | Fail-closed when no approval verifier/record is present; validates APR-* records via existing `ApprovalService` (schema, authority, scope, expiry, binding); rejects reused approvals; distinguishes `allowed`, `denied`, `approval_missing`, `approval_invalid`. | **PASS** (mock-verified) |
-| **2 — Runtime agent integration** | `integrations/bootstrap.py`, `integrations/__init__.py` | Single `bootstrap_integrations()` entry point instantiates and registers all 4 adapters into one canonical `ToolRegistry`; `IntegrationRuntime.execute_tool()` propagates `ExecutionContext` (`agent_id`, `task_id`, `correlation_id`) through the governed execution chain. | **PASS** (mock-verified) |
-| **3 — Etsy OAuth lifecycle** | `integrations/etsy/adapter.py` | Built-in OAuth 2.0 `POST` refresh_token exchange against configured `token_url`, token rotation + optional `token_store` persistence, `threading.Lock` double-checked locking against concurrent refresh races, redacted error messages, malformed/revoked/5xx handling. Read-only Phase 1 preserved. | **PARTIAL** (mock-verified; live Etsy OAuth credentials pending) |
-| **4 — Durable audit trail** | `integrations/audit.py`, `integrations/registry.py`, `core/config.py` | Append-only `JsonlAuditStore` (`0o600`, fsync on write), SHA-256 chain verification on reload, tampering detection, consumed-approval reload, fail-loudly on persistence failure, optional `PP_INTEGRATION_AUDIT_LOG_PATH`. | **PASS** (verified across simulated restarts) |
-| **5 — CI trigger configuration** | `.github/workflows/ci.yml` | Updated `pull_request.branches` to `["main", "feat/cos-baseline", "feat/*"]` and `push.branches` to `["main", "feat/cos-baseline", "feat/*", "fix/*"]`; added explicit integration/security pytest step. | **PASS** (config verified; GitHub Actions run pending push) |
-| **6 — Playwright navigation security** | `integrations/playwright/adapter.py` | Blocks `localhost`, loopback, private, link-local, multicast, reserved IPs, direct/alternate IP literals, and non-HTTP(S) schemes; validates DNS-resolved IPs (re-checked on every redirect hop and final URL) to mitigate DNS rebinding and internal redirects. | **PASS** (mock-verified; live browser runner pending) |
+| **1 — Etsy API authentication** | **PASS** (mock-verified) / **BLOCKED** (live) | `integrations/etsy/adapter.py` now validates and sends `x-api-key: keystring:shared_secret`, rejects missing/malformed `ETSY_API_KEY` or `ETSY_SHARED_SECRET`, redacts combined and individual credentials, and remains strictly read-only. Verified by `test_finding_1_etsy_api_key_header_format_and_validation`. | Live Etsy API verification requires owner-supplied credentials. |
+| **2 — Trusted approval provenance** | **PASS** (mock-verified) | `integrations/registry.py` no longer trusts caller-supplied `request.approval_record` or arbitrary IDs. It requires an authoritative `approval_loader`, rejects mismatches/tampering, fails closed on loader unavailability or exceptions, checks replay, and enforces explicit `required_authority="owner"` for `canva.create_design` via existing `ApprovalService`. Verified by `test_finding_2_trusted_approval_provenance_and_owner_authority`. | Live approval store wiring pending production deployment backend. |
+| **3 — Playwright SSRF at connection level** | **PASS** (mock-verified) / **BLOCKED** (live) | `integrations/playwright/adapter.py` enables DNS validation by default (`_default_dns_resolver`), rejects localhost/loopback/private/link-local/multicast/reserved/non-global IPs and alternate numeric/hex IP literals, and passes `request_guard=self._validate_url` into `BrowserRunner.fetch()` so redirects/sub-requests are blocked before connection. Verified by `test_finding_3_playwright_*`. | Live browser runtime must wire `request_guard` into Playwright `page.route(...)` / navigation hooks. |
+| **4 — Actual runtime integration** | **PARTIAL** | Repository is currently a Python library (no daemon/server `main.py`). `integrations/bootstrap.py` is the single canonical bootstrap registering all 4 providers into `ToolRegistry` with production invariants (`require_durable_audit=True`, mandatory DNS validation, no `approval_checker` bypass). Verified by `test_finding_4_production_bootstrap_and_end_to_end`. | No long-running application server entrypoint exists yet in this repo. |
+| **5 — Etsy OAuth token persistence** | **PARTIAL** (adapter safe) / **BLOCKED** (vault) | `integrations/etsy/adapter.py` now persists rotated tokens via `token_store` **before** committing in-memory state and raises `IntegrationUnavailableError` on failure (verified by `test_finding_5_etsy_oauth_rotation_and_persistence_failure`). No plaintext token storage was introduced. | **Owner decision required:** choose an encrypted secret store / KMS (e.g., GCP Secret Manager, Vault, OS keyring) for durable OAuth token rotation. |
+| **6 — Audit durability & integrity** | **PASS** (local durability) / **PARTIAL** (external WORM) | `integrations/audit.py` and `integrations/registry.py` serialize concurrent writes with `threading.Lock`, make `audit_store` mandatory when `environment == "production"`, verify SHA-256 chain on load, and detect modified/deleted/reordered/truncated records (`test_finding_6_concurrent_audit_chain_and_tamper`). | **Trust boundary:** a local hash chain does not stop an attacker with full write access to rewrite the entire file and recompute hashes. External append-only/WORM storage is required for full tamper-resistance. |
 
-## 2. Outstanding Limitations & Owner-Input Register
+## 2. Legacy & Architecture Integrity
 
-| Item | Classification | Owner Action Needed |
-| --- | --- | --- |
-| Live Etsy Open API v3 OAuth credentials & shop ID | **BLOCKED** | Provide credentials/scopes (Phase 1 remains read-only). |
-| Live Canva MCP connector endpoint & account permissions | **BLOCKED** | Connect Canva MCP to verify live tool schemas. |
-| Live ProfitTree MCP server endpoint & tool schemas | **BLOCKED** | Connect ProfitTree MCP to verify live tool schemas. |
-| Live Playwright browser runtime | **BLOCKED** | Attach sandboxed Playwright browser runner when enabling live research. |
-| Live GitHub Actions CI run on `fix/pr-35-int-01-remediation` | **PARTIAL** | Approve push to remote when ready. |
-
-## 3. Legacy-Code Disposition
-
-- Zero duplicate registries or competing integration adapters introduced.
-- Existing `PluginRegistry` remains unified under `ToolRegistry`.
-- Existing `ApprovalService` and `ValidationService` reused directly.
 - Original agent hierarchy is unchanged.
+- Single canonical `ToolRegistry` wraps `PluginRegistry` discovery and all 4 provider adapters.
+- Existing `ApprovalService` and `ValidationService` are reused directly (no duplicate frameworks).
+- Etsy remains strictly **read-only**.
+- No paid dependencies or plaintext token storage introduced.

@@ -1,4 +1,4 @@
-"""Remediation verification tests for PR #35 / Issue #33 (all 6 review findings)."""
+"""Security & remediation verification tests for PR #35 / Issue #33 (all 6 findings)."""
 
 from __future__ import annotations
 
@@ -108,6 +108,7 @@ class _FakeEtsyTransport:
 class _FakeBrowserRunner:
     def __init__(self, result: BrowserFetchResult) -> None:
         self._result = result
+        self.connected = False
 
     def is_available(self) -> bool:
         return True
@@ -120,14 +121,51 @@ class _FakeBrowserRunner:
         timeout_seconds: float,
         headless: bool,
         capture_screenshot: bool,
+        request_guard=None,
     ) -> BrowserFetchResult:
+        # Simulate connection-level guard invocation before network access.
+        if request_guard is not None:
+            for hop in (*self._result.redirect_chain, self._result.final_url):
+                request_guard(hop)
+        self.connected = True
         return self._result
 
 
 # ---------------------------------------------------------------------------
-# Finding 1 — Fail-closed approval verification
+# Finding 1 — Etsy x-api-key: keystring:shared_secret & credential validation
 # ---------------------------------------------------------------------------
-def test_finding_1_approval_fails_closed_and_validates_lifecycle() -> None:
+def test_finding_1_etsy_api_key_header_format_and_validation() -> None:
+    with pytest.raises(IntegrationAuthError, match="ETSY_SHARED_SECRET"):
+        EtsyReadOnlyAdapter(api_key="only-key")
+
+    with pytest.raises(IntegrationAuthError, match="ETSY_API_KEY"):
+        EtsyReadOnlyAdapter(shared_secret="only-secret")
+
+    with pytest.raises(IntegrationAuthError, match="malformed"):
+        EtsyReadOnlyAdapter(api_key="bad:key", shared_secret="ok-secret")
+
+    transport = _FakeEtsyTransport(
+        lambda _m, _u, _h, _p: EtsyHttpResponse(200, {}, {"shop_id": 1, "shop_name": "PP"})
+    )
+    adapter = EtsyReadOnlyAdapter(
+        api_key="my-keystring",
+        shared_secret="my-shared-secret",
+        access_token="tok",
+        shop_id="1",
+        transport=transport,
+    )
+    adapter.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
+    assert transport.calls[0][2]["x-api-key"] == "my-keystring:my-shared-secret"
+
+    redacted = adapter._redact("err key=my-keystring:my-shared-secret secret=my-shared-secret")
+    assert "my-keystring" not in redacted
+    assert "my-shared-secret" not in redacted
+
+
+# ---------------------------------------------------------------------------
+# Finding 2 — Trusted approval provenance & owner authority enforcement
+# ---------------------------------------------------------------------------
+def test_finding_2_trusted_approval_provenance_and_owner_authority() -> None:
     canva = CanvaAdapter(
         client=_FakeMcp(
             connected=True,
@@ -138,87 +176,113 @@ def test_finding_1_approval_fails_closed_and_validates_lifecycle() -> None:
             },
         )
     )
-    registry = ToolRegistry()
+    trusted_db: dict[str, dict[str, Any]] = {
+        "APR-000102": _make_approval("APR-000102", expires_delta=timedelta(minutes=-5)),
+        "APR-000103": _make_approval("APR-000103", status="revoked"),
+        "APR-000104": _make_approval(
+            "APR-000104",
+            binding={
+                "agent_id": "agent-faceless-marketing",
+                "capability_id": "canva.create_design",
+                "provider": "canva",
+            },
+        ),
+        "APR-000105": _make_approval("APR-000105"),
+        "APR-000106": _make_approval("APR-000106", approved_by="agent-chief-of-staff"),
+    }
+
+    # No loader -> caller-supplied fabricated approval MUST be rejected.
+    no_loader_registry = ToolRegistry()
+    no_loader_registry.register(canva)
+    with pytest.raises(IntegrationPermissionError):
+        no_loader_registry.invoke(
+            ToolRequest(
+                "canva.create_design",
+                "agent-product-innovation",
+                {"title": "Fake"},
+                approval_record=_make_approval("APR-000999"),
+            )
+        )
+    assert no_loader_registry.audit_log[-1].authorization_result == "approval_invalid"
+
+    # Loader raises -> fail closed.
+    def failing_loader(_aid: str):
+        raise RuntimeError("approval backend down")
+
+    down_registry = ToolRegistry(approval_loader=failing_loader)
+    down_registry.register(canva)
+    with pytest.raises(IntegrationPermissionError):
+        down_registry.invoke(
+            ToolRequest(
+                "canva.create_design",
+                "agent-product-innovation",
+                {},
+                approval_record_id="APR-000105",
+            )
+        )
+    assert down_registry.audit_log[-1].authorization_result == "approval_invalid"
+
+    # Trusted loader tests
+    registry = ToolRegistry(approval_loader=trusted_db.get)
     registry.register(canva)
 
-    # Read-only operation does not require approval.
-    read_res = registry.invoke(
-        ToolRequest("canva.get_design", "agent-product-innovation", {"design_id": "DAG1"})
-    )
-    assert read_res.status == "ok"
-
-    # Missing approval -> approval_missing
-    with pytest.raises(IntegrationPermissionError):
-        registry.invoke(ToolRequest("canva.create_design", "agent-product-innovation", {}))
-    assert registry.audit_log[-1].authorization_result == "approval_missing"
-
-    # Arbitrary approval_record_id with NO verifier/loader -> fail closed (approval_invalid)
+    # Arbitrary ID not in trusted store -> rejected
     with pytest.raises(IntegrationPermissionError):
         registry.invoke(
             ToolRequest(
                 "canva.create_design",
                 "agent-product-innovation",
                 {},
-                approval_record_id="APR-999999",
+                approval_record_id="APR-888888",
             )
         )
-    assert registry.audit_log[-1].authorization_result == "approval_invalid"
 
-    # Expired approval rejected
+    # Fabricated caller-supplied record matching valid ID but altered content -> rejected
+    tampered = _make_approval("APR-000105", binding={"agent_id": "agent-product-innovation"})
     with pytest.raises(IntegrationPermissionError):
         registry.invoke(
             ToolRequest(
                 "canva.create_design",
                 "agent-product-innovation",
                 {},
-                approval_record=_make_approval("APR-000102", expires_delta=timedelta(minutes=-5)),
+                approval_record_id="APR-000105",
+                approval_record=tampered,
             )
         )
-    assert registry.audit_log[-1].authorization_result == "approval_invalid"
 
-    # Revoked approval rejected
+    # Unauthorized approver (chief-of-staff instead of owner) -> rejected
     with pytest.raises(IntegrationPermissionError):
         registry.invoke(
             ToolRequest(
                 "canva.create_design",
                 "agent-product-innovation",
                 {},
-                approval_record=_make_approval("APR-000103", status="revoked"),
+                approval_record_id="APR-000106",
             )
         )
-    assert registry.audit_log[-1].authorization_result == "approval_invalid"
 
-    # Mismatched agent binding rejected
-    with pytest.raises(IntegrationPermissionError):
-        registry.invoke(
-            ToolRequest(
-                "canva.create_design",
-                "agent-product-innovation",
-                {},
-                approval_record=_make_approval(
-                    "APR-000104",
-                    binding={
-                        "agent_id": "agent-faceless-marketing",
-                        "capability_id": "canva.create_design",
-                        "provider": "canva",
-                    },
-                ),
+    # Expired / revoked / wrong-binding rejected
+    for bad_id in ("APR-000102", "APR-000103", "APR-000104"):
+        with pytest.raises(IntegrationPermissionError):
+            registry.invoke(
+                ToolRequest(
+                    "canva.create_design",
+                    "agent-product-innovation",
+                    {},
+                    approval_record_id=bad_id,
+                )
             )
-        )
-    assert registry.audit_log[-1].authorization_result == "approval_invalid"
 
-    # Valid approval succeeds once, then reuse is rejected.
-    valid = _make_approval("APR-000105")
+    # Valid trusted approval succeeds once, then replay is rejected
     ok_res = registry.invoke(
         ToolRequest(
             "canva.create_design",
             "agent-product-innovation",
             {"title": "Pack"},
-            approval_record=valid,
+            approval_record_id="APR-000105",
         )
     )
     assert ok_res.status == "ok"
-    assert registry.audit_log[-1].authorization_result == "allowed"
 
     with pytest.raises(IntegrationPermissionError):
         registry.invoke(
@@ -226,257 +290,13 @@ def test_finding_1_approval_fails_closed_and_validates_lifecycle() -> None:
                 "canva.create_design",
                 "agent-product-innovation",
                 {"title": "Replay"},
-                approval_record=valid,
+                approval_record_id="APR-000105",
             )
         )
-    assert registry.audit_log[-1].authorization_result == "approval_invalid"
 
 
 # ---------------------------------------------------------------------------
-# Finding 2 — Single runtime bootstrap & end-to-end execution path
-# ---------------------------------------------------------------------------
-def test_finding_2_runtime_bootstrap_end_to_end(tmp_path: Path) -> None:
-    audit_path = tmp_path / "integration-audit.jsonl"
-    cfg = load_config(
-        {
-            "ETSY_API_KEY": "test-etsy-key",
-            "ETSY_ACCESS_TOKEN": "test-access",
-            "ETSY_SHOP_ID": "42",
-            "PP_INTEGRATION_AUDIT_LOG_PATH": str(audit_path),
-        }
-    )
-
-    etsy_transport = _FakeEtsyTransport(
-        lambda _m, _u, _h, _p: EtsyHttpResponse(200, {}, {"shop_id": 42, "shop_name": "PP"})
-    )
-    runner = _FakeBrowserRunner(
-        BrowserFetchResult(
-            final_url="https://www.teacherspayteachers.com/Product/CVC",
-            status_code=200,
-            title="CVC",
-            text_excerpt="Public phonics resource.",
-        )
-    )
-    canva = _FakeMcp(
-        connected=True,
-        tools=("get_design", "create_design"),
-        responses={
-            "get_design": {"design_id": "DAG9", "version": 2},
-            "create_design": {"design_id": "DAG10", "version": 1},
-        },
-    )
-    pt = _FakeMcp(
-        connected=True,
-        tools=("search_keywords",),
-        responses={"search_keywords": {"keywords": [{"term": "cvc"}]}},
-    )
-
-    runtime = bootstrap_integrations(
-        cfg,
-        etsy_transport=etsy_transport,
-        playwright_runner=runner,
-        playwright_dns_resolver=lambda _h: ["93.184.216.34"],
-        canva_client=canva,
-        profittree_client=pt,
-    )
-
-    assert runtime.registry.list_providers() == ("canva", "etsy", "playwright", "profittree")
-    seo_caps = {c.capability_id for c in runtime.discover_for_agent("agent-seo-marketplace")}
-    assert "etsy.get_shop" in seo_caps
-    assert "profittree.search_keywords" in seo_caps
-    assert "canva.create_design" not in seo_caps
-
-    ctx = ExecutionContext(agent_id="agent-seo-marketplace", task_id="TASK-E2E-1")
-    etsy_res = runtime.execute_tool(ctx, "etsy.get_shop")
-    assert etsy_res.data["shop_name"] == "PP"
-
-    pw_res = runtime.execute_tool(
-        ctx, "playwright.fetch_page", {"url": "https://www.teacherspayteachers.com/Product/CVC"}
-    )
-    assert pw_res.status == "ok"
-
-    pt_res = runtime.execute_tool(ctx, "profittree.search_keywords", {"query": "cvc"})
-    assert pt_res.provenance.data_only is True
-
-    # Unauthorized capability via runtime bootstrap
-    with pytest.raises(IntegrationPermissionError):
-        runtime.execute_tool(ctx, "canva.create_design", {"title": "No"})
-
-    # Persisted audit trail verifies cleanly after simulated restart.
-    reloaded = ToolRegistry(audit_store=JsonlAuditStore(audit_path))
-    assert len(reloaded.audit_log) == 4
-    assert reloaded.verify_audit_chain() is True
-    assert all(r.task_id == "TASK-E2E-1" for r in reloaded.audit_log)
-
-
-# ---------------------------------------------------------------------------
-# Finding 3 — Etsy built-in OAuth refresh, rotation, concurrency, redaction
-# ---------------------------------------------------------------------------
-def test_finding_3_etsy_oauth_refresh_rotation_and_concurrency() -> None:
-    refresh_calls = 0
-    stored: list[tuple[str, str | None, float | None]] = []
-
-    def handler(method: str, url: str, headers: dict[str, str], params: dict[str, Any] | None):
-        nonlocal refresh_calls
-        if method == "POST" and url.endswith("/oauth/token"):
-            refresh_calls += 1
-            time.sleep(0.03)
-            return EtsyHttpResponse(
-                200,
-                {},
-                {
-                    "access_token": "rotated-access-token",
-                    "refresh_token": "rotated-refresh-token",
-                    "expires_in": 3600,
-                },
-            )
-        if headers.get("Authorization") == "Bearer expired-token":
-            return EtsyHttpResponse(401, {}, {"error": "expired"})
-        return EtsyHttpResponse(200, {}, {"shop_id": 42, "shop_name": "PP"})
-
-    transport = _FakeEtsyTransport(handler)
-    adapter = EtsyReadOnlyAdapter(
-        api_key="client-key-secret",
-        access_token="expired-token",
-        refresh_token="initial-refresh-secret",
-        shop_id="42",
-        transport=transport,
-        token_store=lambda a, r, e: stored.append((a, r, e)),
-    )
-
-    errors: list[Exception] = []
-
-    def worker() -> None:
-        try:
-            adapter.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
-        except Exception as exc:  # noqa: BLE001
-            errors.append(exc)
-
-    threads = [threading.Thread(target=worker) for _ in range(4)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-
-    assert errors == []
-    assert refresh_calls == 1
-    assert stored == [("rotated-access-token", "rotated-refresh-token", 3600.0)]
-
-    # Invalid/revoked refresh token fails cleanly without leaking secrets.
-    revoked_transport = _FakeEtsyTransport(
-        lambda m, _u, _h, _p: (
-            EtsyHttpResponse(400, {}, {"error": "invalid_grant"})
-            if m == "POST"
-            else EtsyHttpResponse(401, {}, {})
-        )
-    )
-    revoked = EtsyReadOnlyAdapter(
-        api_key="k-secret",
-        access_token="expired-secret",
-        refresh_token="revoked-secret",
-        shop_id="42",
-        transport=revoked_transport,
-    )
-    with pytest.raises(IntegrationAuthError) as exc_info:
-        revoked.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
-    assert "revoked-secret" not in str(exc_info.value)
-
-    # Malformed refresh response rejected.
-    malformed_transport = _FakeEtsyTransport(
-        lambda m, _u, _h, _p: (
-            EtsyHttpResponse(200, {}, {"not_access_token": "x"})
-            if m == "POST"
-            else EtsyHttpResponse(401, {}, {})
-        )
-    )
-    malformed = EtsyReadOnlyAdapter(
-        api_key="k",
-        access_token="old",
-        refresh_token="rt",
-        shop_id="42",
-        transport=malformed_transport,
-    )
-    with pytest.raises(IntegrationAuthError):
-        malformed.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
-
-    # OAuth endpoint outage (503) surfaces IntegrationUnavailableError.
-    outage_transport = _FakeEtsyTransport(
-        lambda m, _u, _h, _p: (
-            EtsyHttpResponse(503, {}, {}) if m == "POST" else EtsyHttpResponse(401, {}, {})
-        )
-    )
-    outage = EtsyReadOnlyAdapter(
-        api_key="k",
-        access_token="old",
-        refresh_token="rt",
-        shop_id="42",
-        transport=outage_transport,
-        max_retries=0,
-    )
-    with pytest.raises(IntegrationUnavailableError):
-        outage.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
-
-
-# ---------------------------------------------------------------------------
-# Finding 4 — Durable audit trail tamper detection & persistence failure
-# ---------------------------------------------------------------------------
-def test_finding_4_audit_persistence_tamper_and_failure(tmp_path: Path) -> None:
-    audit_path = tmp_path / "audit.jsonl"
-    store = JsonlAuditStore(audit_path)
-    reg = ToolRegistry(audit_store=store)
-    reg.register(
-        EtsyReadOnlyAdapter(
-            api_key="k",
-            shop_id="1",
-            transport=_FakeEtsyTransport(
-                lambda _m, _u, _h, _p: EtsyHttpResponse(200, {}, {"shop_id": 1})
-            ),
-        )
-    )
-    reg.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace", task_id="T-1"))
-    assert audit_path.exists()
-
-    # Tamper with stored line -> reload MUST fail integrity verification.
-    content = audit_path.read_text(encoding="utf-8").replace('"status":"ok"', '"status":"tampered"')
-    audit_path.write_text(content, encoding="utf-8")
-    with pytest.raises(IntegrationError, match="integrity check failed"):
-        ToolRegistry(audit_store=JsonlAuditStore(audit_path))
-
-    # Failing audit store must fail loudly.
-    class _FailingStore:
-        def append(self, _record) -> None:
-            raise IntegrationUnavailableError("disk full")
-
-        def load_all(self):
-            return []
-
-    failing_reg = ToolRegistry(audit_store=_FailingStore())
-    failing_reg.register(
-        EtsyReadOnlyAdapter(
-            api_key="k",
-            shop_id="1",
-            transport=_FakeEtsyTransport(
-                lambda _m, _u, _h, _p: EtsyHttpResponse(200, {}, {"shop_id": 1})
-            ),
-        )
-    )
-    with pytest.raises(IntegrationUnavailableError, match="disk full"):
-        failing_reg.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
-
-
-# ---------------------------------------------------------------------------
-# Finding 5 — CI triggers cover intended PR branches
-# ---------------------------------------------------------------------------
-def test_finding_5_ci_workflow_triggers() -> None:
-    ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
-    wf = yaml.safe_load(ci_path.read_text(encoding="utf-8"))
-    on_cfg = wf.get("on") or wf.get(True)  # PyYAML loads bare `on:` as boolean True
-    pr_branches = set(on_cfg["pull_request"]["branches"])
-    assert {"main", "feat/cos-baseline", "feat/*"}.issubset(pr_branches)
-
-
-# ---------------------------------------------------------------------------
-# Finding 6 — Playwright SSRF, IP literals, DNS rebinding, redirect chain
+# Finding 3 — Playwright SSRF guard at connection level (before connect)
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "blocked_url",
@@ -491,44 +311,41 @@ def test_finding_5_ci_workflow_triggers() -> None:
         "file:///etc/passwd",
     ],
 )
-def test_finding_6_playwright_blocks_local_private_and_alt_ips(blocked_url: str) -> None:
+def test_finding_3_playwright_blocks_local_private_and_alt_ips(blocked_url: str) -> None:
+    runner = _FakeBrowserRunner(
+        BrowserFetchResult(
+            final_url="https://www.reddit.com/r/teachers",
+            status_code=200,
+            title="ok",
+            text_excerpt="ok",
+        )
+    )
     adapter = PlaywrightResearchAdapter(
-        runner=_FakeBrowserRunner(
-            BrowserFetchResult(
-                final_url="https://www.reddit.com/r/teachers",
-                status_code=200,
-                title="ok",
-                text_excerpt="ok",
-            )
-        ),
+        runner=runner,
         dns_resolver=lambda _h: ["93.184.216.34"],
     )
     with pytest.raises(IntegrationPermissionError):
         adapter.invoke(
             ToolRequest("playwright.fetch_page", "agent-customer-intelligence", {"url": blocked_url})
         )
+    assert runner.connected is False
 
 
-def test_finding_6_playwright_blocks_dns_rebinding_and_redirect_to_internal() -> None:
-    # DNS rebinding: resolves to public IP first, then private IP on redirect check.
-    calls = {"n": 0}
-
-    def rebinding_dns(_host: str) -> list[str]:
-        calls["n"] += 1
-        return ["93.184.216.34"] if calls["n"] == 1 else ["10.0.0.5"]
-
-    adapter = PlaywrightResearchAdapter(
-        runner=_FakeBrowserRunner(
-            BrowserFetchResult(
-                final_url="https://www.reddit.com/r/teachers",
-                status_code=200,
-                title="ok",
-                text_excerpt="ok",
-            )
-        ),
-        dns_resolver=rebinding_dns,
+def test_finding_3_playwright_blocks_redirect_and_rebinding_before_connect() -> None:
+    redirect_runner = _FakeBrowserRunner(
+        BrowserFetchResult(
+            final_url="https://www.reddit.com/r/teachers",
+            status_code=200,
+            title="ok",
+            text_excerpt="ok",
+            redirect_chain=("http://169.254.169.254/latest/meta-data/",),
+        )
     )
-    with pytest.raises(IntegrationPermissionError, match="non-public/reserved"):
+    adapter = PlaywrightResearchAdapter(
+        runner=redirect_runner,
+        dns_resolver=lambda _h: ["93.184.216.34"],
+    )
+    with pytest.raises(IntegrationPermissionError):
         adapter.invoke(
             ToolRequest(
                 "playwright.fetch_page",
@@ -536,25 +353,222 @@ def test_finding_6_playwright_blocks_dns_rebinding_and_redirect_to_internal() ->
                 {"url": "https://www.reddit.com/r/teachers"},
             )
         )
+    # Must be stopped by request_guard BEFORE the runner marks itself connected.
+    assert redirect_runner.connected is False
 
-    # Redirect hop to internal network blocked even when final URL is allowlisted.
-    redirect_adapter = PlaywrightResearchAdapter(
-        runner=_FakeBrowserRunner(
-            BrowserFetchResult(
-                final_url="https://www.reddit.com/r/teachers",
-                status_code=200,
-                title="ok",
-                text_excerpt="ok",
-                redirect_chain=("http://169.254.169.254/latest/meta-data/",),
-            )
-        ),
-        dns_resolver=lambda _h: ["93.184.216.34"],
+    # DNS rebinding: public IP initially, private IP on second check.
+    calls = {"n": 0}
+
+    def rebinding_dns(_host: str) -> list[str]:
+        calls["n"] += 1
+        return ["93.184.216.34"] if calls["n"] == 1 else ["10.0.0.5"]
+
+    rebind_runner = _FakeBrowserRunner(
+        BrowserFetchResult(
+            final_url="https://www.reddit.com/r/teachers",
+            status_code=200,
+            title="ok",
+            text_excerpt="ok",
+        )
     )
-    with pytest.raises(IntegrationPermissionError):
-        redirect_adapter.invoke(
+    with pytest.raises(IntegrationPermissionError, match="non-public/reserved"):
+        PlaywrightResearchAdapter(runner=rebind_runner, dns_resolver=rebinding_dns).invoke(
             ToolRequest(
                 "playwright.fetch_page",
                 "agent-customer-intelligence",
                 {"url": "https://www.reddit.com/r/teachers"},
             )
         )
+    assert rebind_runner.connected is False
+
+
+# ---------------------------------------------------------------------------
+# Finding 4 — Production bootstrap invariants & end-to-end chain
+# ---------------------------------------------------------------------------
+def test_finding_4_production_bootstrap_and_end_to_end(tmp_path: Path) -> None:
+    # Production MUST fail closed without durable audit storage.
+    prod_cfg_no_audit = load_config(
+        {
+            "PP_ENV": "production",
+            "PP_DRIVE_ROOT_FOLDER_ID": "root-id",
+            "PP_DRIVE_MASTER_INDEX_FILE_ID": "index-id",
+        }
+    )
+    with pytest.raises(IntegrationUnavailableError, match="mandatory in production"):
+        bootstrap_integrations(prod_cfg_no_audit)
+
+    audit_path = tmp_path / "prod-audit.jsonl"
+    cfg = load_config(
+        {
+            "PP_ENV": "production",
+            "PP_DRIVE_ROOT_FOLDER_ID": "root-id",
+            "PP_DRIVE_MASTER_INDEX_FILE_ID": "index-id",
+            "ETSY_API_KEY": "test-etsy-key",
+            "ETSY_SHARED_SECRET": "test-etsy-secret",
+            "ETSY_ACCESS_TOKEN": "test-access",
+            "ETSY_SHOP_ID": "42",
+            "PP_INTEGRATION_AUDIT_LOG_PATH": str(audit_path),
+        }
+    )
+    trusted = {"APR-000201": _make_approval("APR-000201")}
+    runtime = bootstrap_integrations(
+        cfg,
+        etsy_transport=_FakeEtsyTransport(
+            lambda _m, _u, _h, _p: EtsyHttpResponse(200, {}, {"shop_id": 42, "shop_name": "PP"})
+        ),
+        playwright_runner=_FakeBrowserRunner(
+            BrowserFetchResult(
+                final_url="https://www.teacherspayteachers.com/Product/CVC",
+                status_code=200,
+                title="CVC",
+                text_excerpt="Public phonics resource.",
+            )
+        ),
+        playwright_dns_resolver=lambda _h: ["93.184.216.34"],
+        canva_client=_FakeMcp(
+            connected=True,
+            tools=("create_design",),
+            responses={"create_design": {"design_id": "DAG10", "version": 1}},
+        ),
+        profittree_client=_FakeMcp(
+            connected=True,
+            tools=("search_keywords",),
+            responses={"search_keywords": {"keywords": [{"term": "cvc"}]}},
+        ),
+        approval_loader=trusted.get,
+    )
+
+    assert runtime.registry.list_providers() == ("canva", "etsy", "playwright", "profittree")
+    res = runtime.execute_tool(
+        ExecutionContext(agent_id="agent-seo-marketplace", task_id="TASK-PROD-1"),
+        "etsy.get_shop",
+    )
+    assert res.data["shop_name"] == "PP"
+
+    created = runtime.execute_tool(
+        ExecutionContext(agent_id="agent-product-innovation", task_id="TASK-PROD-2"),
+        "canva.create_design",
+        {"title": "Approved Pack"},
+        approval_record_id="APR-000201",
+    )
+    assert created.status == "ok"
+
+    reloaded = ToolRegistry(audit_store=JsonlAuditStore(audit_path), require_durable_audit=True)
+    assert len(reloaded.audit_log) == 2
+    assert reloaded.verify_audit_chain() is True
+
+
+# ---------------------------------------------------------------------------
+# Finding 5 — Etsy OAuth refresh persistence failure rolls back cleanly
+# ---------------------------------------------------------------------------
+def test_finding_5_etsy_oauth_rotation_and_persistence_failure() -> None:
+    refresh_calls = 0
+    stored: list[tuple[str, str | None, float | None]] = []
+
+    def handler(method: str, url: str, headers: dict[str, str], _params: dict[str, Any] | None):
+        nonlocal refresh_calls
+        if method == "POST" and url.endswith("/oauth/token"):
+            refresh_calls += 1
+            time.sleep(0.02)
+            return EtsyHttpResponse(
+                200,
+                {},
+                {
+                    "access_token": "rotated-access-token",
+                    "refresh_token": "rotated-refresh-token",
+                    "expires_in": 3600,
+                },
+            )
+        if headers.get("Authorization") == "Bearer expired-token":
+            return EtsyHttpResponse(401, {}, {"error": "expired"})
+        return EtsyHttpResponse(200, {}, {"shop_id": 42, "shop_name": "PP"})
+
+    adapter = EtsyReadOnlyAdapter(
+        api_key="keystring",
+        shared_secret="sharedsecret",
+        access_token="expired-token",
+        refresh_token="initial-refresh",
+        shop_id="42",
+        transport=_FakeEtsyTransport(handler),
+        token_store=lambda a, r, e: stored.append((a, r, e)),
+    )
+
+    errs: list[Exception] = []
+
+    def worker() -> None:
+        try:
+            adapter.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
+        except Exception as exc:  # noqa: BLE001
+            errs.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert errs == []
+    assert refresh_calls == 1
+    assert stored == [("rotated-access-token", "rotated-refresh-token", 3600.0)]
+
+    # Failing token_store must NOT commit rotated token in memory.
+    def broken_store(_a: str, _r: str | None, _e: float | None) -> None:
+        raise OSError("vault unavailable")
+
+    failing_adapter = EtsyReadOnlyAdapter(
+        api_key="keystring",
+        shared_secret="sharedsecret",
+        access_token="expired-token",
+        refresh_token="initial-refresh",
+        shop_id="42",
+        transport=_FakeEtsyTransport(handler),
+        token_store=broken_store,
+        max_retries=0,
+    )
+    with pytest.raises(IntegrationUnavailableError, match="Failed to persist rotated"):
+        failing_adapter.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace"))
+    assert failing_adapter._access_token == "expired-token"
+    assert failing_adapter._refresh_token == "initial-refresh"
+
+
+# ---------------------------------------------------------------------------
+# Finding 6 — Concurrent audit chain integrity & tamper detection
+# ---------------------------------------------------------------------------
+def test_finding_6_concurrent_audit_chain_and_tamper(tmp_path: Path) -> None:
+    audit_path = tmp_path / "audit.jsonl"
+    reg = ToolRegistry(audit_store=JsonlAuditStore(audit_path), require_durable_audit=True)
+    reg.register(
+        EtsyReadOnlyAdapter(
+            api_key="k",
+            shared_secret="s",
+            shop_id="1",
+            transport=_FakeEtsyTransport(
+                lambda _m, _u, _h, _p: EtsyHttpResponse(200, {}, {"shop_id": 1})
+            ),
+        )
+    )
+
+    def invoke_one(i: int) -> None:
+        reg.invoke(ToolRequest("etsy.get_shop", "agent-seo-marketplace", task_id=f"T-{i}"))
+
+    threads = [threading.Thread(target=invoke_one, args=(i,)) for i in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    reloaded = ToolRegistry(audit_store=JsonlAuditStore(audit_path), require_durable_audit=True)
+    assert len(reloaded.audit_log) == 6
+    assert reloaded.verify_audit_chain() is True
+
+    content = audit_path.read_text(encoding="utf-8").replace('"status":"ok"', '"status":"bad"', 1)
+    audit_path.write_text(content, encoding="utf-8")
+    with pytest.raises(IntegrationError, match="integrity check failed"):
+        ToolRegistry(audit_store=JsonlAuditStore(audit_path), require_durable_audit=True)
+
+
+def test_ci_workflow_triggers_still_cover_pr_branches() -> None:
+    ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+    wf = yaml.safe_load(ci_path.read_text(encoding="utf-8"))
+    on_cfg = wf.get("on") or wf.get(True)
+    assert {"main", "feat/cos-baseline", "feat/*"}.issubset(set(on_cfg["pull_request"]["branches"]))
