@@ -348,9 +348,42 @@
       ],
       "role": "agent-product-innovation",
       "valid_at": null
+    },
+    {
+      "actual_first_id": "KB-000001",
+      "as_of": null,
+      "case_id": "keyword-mouth-cues-01",
+      "category": "keyword_retrieval",
+      "expected_first_id": "KB-000001",
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "mouth cues",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [
+        "KB-000001",
+        "KB-000007"
+      ],
+      "role": "agent-product-innovation",
+      "valid_at": null
+    },
+    {
+      "actual_first_id": null,
+      "as_of": null,
+      "case_id": "multi-agent-seo-no-restricted",
+      "category": "multi_agent_retrieval",
+      "expected_first_id": null,
+      "failure_reasons": [],
+      "first_id_matched": true,
+      "passed": true,
+      "query": "competitor margin",
+      "remediation_owner": "memory-engineering",
+      "retrieved_ids": [],
+      "role": "agent-seo-marketplace",
+      "valid_at": null
     }
   ],
-  "dataset_hash": "239e7311163cedd54283bcf7583b6b8debe095c84d6603793d3987656d0bc642",
+  "dataset_hash": "7107541a226d3de5b4ec423a72b717d1c0b90ba25c64ce807578dd4f62bed851",
   "dataset_id": "memory_eval_v1",
   "failures": [],
   "gate_results": {
@@ -362,7 +395,7 @@
     "zero_excluded_leaks": true,
     "zero_unauthorized_retrieval": true
   },
-  "generated_at": "2026-12-21T02:38:42.180126Z",
+  "generated_at": "2026-12-21T02:53:15.925790Z",
   "git_commit": "local",
   "limitations": [
     "Evaluation uses a 100% synthetic Phonics Planet-shaped corpus; live Google Drive corpus calibration remains an owner-approved shadow evaluation step.",
@@ -371,25 +404,25 @@
   ],
   "metrics": {
     "abstention_accuracy": 1.0,
-    "avg_token_budget_ratio": 0.016,
+    "avg_token_budget_ratio": 0.0152,
     "conflict_detection_accuracy": 1.0,
     "context_size_compliance": 1.0,
     "excluded_leak_count": 0,
     "failed_cases": 0,
     "first_id_match_rate": 1.0,
-    "median_latency_ms": 0.602,
+    "median_latency_ms": 0.605,
     "mrr": 1.0,
-    "ndcg_at_10": 0.996,
-    "p95_latency_ms": 0.807,
-    "passed_cases": 20,
-    "precision_at_5": 0.8492,
+    "ndcg_at_10": 0.9964,
+    "p95_latency_ms": 0.876,
+    "passed_cases": 22,
+    "precision_at_5": 0.8402,
     "provenance_completeness": 1.0,
     "recall_at_10": 1.0,
     "temporal_accuracy": 1.0,
-    "total_cases": 20,
+    "total_cases": 22,
     "unauthorized_retrieval_count": 0
   },
   "remediation_owners": {},
-  "report_hash": "331748066175486f4851ca4c804f1c0a0a35cf5f771772ba2b599d71a099a99a",
+  "report_hash": "2d5ff3e741ac8fc38709c6e7dab773de025eba06a147a62e3783bcbcf664266c",
   "report_id": "EVR-MEMORY_EVAL_V1"
 }

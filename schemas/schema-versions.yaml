@@ -60,9 +60,9 @@ schemas:
     compatibility: backward_compatible
     notes: Added in_progress status, optional payload_hash, and execution metadata.
   observation:
-    version: "1.0.0"
+    version: "1.1.0"
     compatibility: backward_compatible
-    notes: MEM-06 OBS-* observation capture record contract.
+    notes: MEM-06 OBS-* observation capture record contract with optional proposed_memory_category.
   promotion-proposal:
     version: "1.0.0"
     compatibility: backward_compatible

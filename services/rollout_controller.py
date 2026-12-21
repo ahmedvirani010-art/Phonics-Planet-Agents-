@@ -233,11 +233,23 @@ class RolloutController:
         expected_authoritative_checksum: str,
         actor: ActorPrincipal,
         reason: str,
+        force_overwrite: bool = False,
     ) -> dict[str, Any]:
         """Restore derived prefixes & revert retrieval path to legacy with zero authoritative data loss."""
+        skipped_newer: list[str] = []
+        effective_snapshot = dict(snapshot)
+        if not force_overwrite:
+            for prefix in ALLOWED_DERIVED_PREFIXES:
+                norm = prefix.strip().strip("/")
+                for path in self.memory.transport.list_paths(f"{norm}/"):
+                    if path not in snapshot:
+                        cur = self.memory.transport.read_json(path)
+                        if cur.get("status") in {"active", "approved", "validated"}:
+                            skipped_newer.append(path)
+                            effective_snapshot[path] = cur
         restore_stats = restore_snapshot(
             self.memory.transport,
-            snapshot,
+            effective_snapshot,
             actor=actor,
             authorizer=self.memory.authz,
             prefixes=ALLOWED_DERIVED_PREFIXES,
@@ -253,6 +265,7 @@ class RolloutController:
         return {
             "state": state,
             "restore_stats": restore_stats,
+            "skipped_newer_records": sorted(skipped_newer),
             "authoritative_checksum_verified": True,
             "authoritative_checksum": actual_checksum,
         }

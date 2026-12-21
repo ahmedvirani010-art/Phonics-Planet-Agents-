@@ -327,6 +327,27 @@ class ObservationLearningService(ListenerMixin):
                 f"Actor '{principal.agent_id}' lacks clearance for inherited classification '{effective_cls}'"
             )
 
+        fingerprint = canonical_fingerprint({"text": _normalize_text(clean_summary)})
+        for existing in self._list_observations():
+            if (
+                existing.get("source_task_id") == source_task_id
+                and existing.get("source_run_id") == source_run_id
+                and existing.get("statement_fingerprint") == fingerprint
+            ):
+                self._audit(
+                    actor_id=principal.agent_id,
+                    operation="capture_observation",
+                    resource_type="observation",
+                    resource_id=str(existing["id"]),
+                    classification=str(existing["classification"]),
+                    result="allowed",
+                    reason_code="IDEMPOTENT_REPLAY",
+                    source_reference=source_task_id,
+                    record_version=int(existing["record_version"]),
+                    decision="allowed",
+                )
+                return existing
+
         now = _utc_now_iso()
         obs_id = observation_id or self._next_id("OBS", OBSERVATIONS_PREFIX)
         path = self._obs_path(obs_id)
@@ -335,7 +356,7 @@ class ObservationLearningService(ListenerMixin):
 
         record: dict[str, Any] = {
             "id": obs_id,
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "title": clean_title[:200],
             "status": "captured",
             "created_at": now,
@@ -362,7 +383,7 @@ class ObservationLearningService(ListenerMixin):
             "provenance": list(provenance or []),
             "duplicate_of": None,
             "conflict_ids": [],
-            "statement_fingerprint": canonical_fingerprint({"text": _normalize_text(clean_summary)}),
+            "statement_fingerprint": fingerprint,
             "promoted_record_id": None,
             "deferred_until": None,
         }
@@ -613,8 +634,12 @@ class ObservationLearningService(ListenerMixin):
             "classification": obs["classification"],
             "required_authority": required_authority,
             "materiality": obs.get("materiality", "routine"),
-            "duplicate_check_summary": "No duplicate durable records found.",
-            "conflict_check_summary": "No conflicts detected against accessible durable memory.",
+            "duplicate_check_summary": (
+                f"Checked {len(durable_statements)} accessible durable record(s); no duplicate found."
+            ),
+            "conflict_check_summary": (
+                f"Checked {len(durable_statements)} durable record(s) with source-authority precedence; no conflict detected."
+            ),
             "payload_hash": "",
             "approval_id": None,
             "promoted_record_id": None,

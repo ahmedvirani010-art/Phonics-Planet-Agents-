@@ -128,10 +128,20 @@ class CrossAgentConsistencyCoordinator:
         actor: ActorPrincipal,
         expected_consistency_epoch: int | None = None,
         route_conflicts_for_review: bool = True,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         """Authorize, epoch-check, conflict-check, persist, bump epoch, and invalidate caches."""
         cls = str(record.get("classification", "internal"))
         rid = str(record.get("id", ""))
+        if idempotency_key:
+            idem_path = f"10 - Governance/Idempotency/{idempotency_key}.json"
+            if self.memory.transport.exists(idem_path):
+                cached = self.memory.transport.read_json(idem_path)
+                return {
+                    "status": "idempotent_replay",
+                    "consistency_epoch": cached.get("consistency_epoch"),
+                    "record_id": cached.get("record_id"),
+                }
         try:
             principal = self.memory.authz.authorize_write(
                 actor,
@@ -242,6 +252,16 @@ class CrossAgentConsistencyCoordinator:
         new_epoch = self.bump_epoch(
             actor_id=principal.agent_id, reason=f"write:{schema_name}", record_id=rid
         )
+        if idempotency_key:
+            self.memory.transport.write_json(
+                f"10 - Governance/Idempotency/{idempotency_key}.json",
+                {
+                    "idempotency_key": idempotency_key,
+                    "record_id": rid,
+                    "consistency_epoch": new_epoch,
+                    "recorded_at": _utc_now_iso(),
+                },
+            )
         self._audit(
             actor_id=principal.agent_id,
             operation="governed_write",

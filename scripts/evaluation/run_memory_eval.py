@@ -32,6 +32,7 @@ def main() -> int:
     )
     parser.add_argument("--report-out", type=Path, default=None)
     parser.add_argument("--json-out", type=Path, default=None)
+    parser.add_argument("--failure-dir", type=Path, default=None)
     parser.add_argument("--update-baseline", action="store_true")
     parser.add_argument("--approved-change-ref", default=None)
     args = parser.parse_args()
@@ -60,6 +61,14 @@ def main() -> int:
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
         args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    if args.failure_dir and report["failures"]:
+        args.failure_dir.mkdir(parents=True, exist_ok=True)
+        for failure in report["failures"]:
+            fname = f"{failure['case_id']}-{failure['role']}.json".replace("/", "_")
+            (args.failure_dir / fname).write_text(
+                json.dumps(failure, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
 
     md = render_evaluation_report_md(report)
     if args.report_out:

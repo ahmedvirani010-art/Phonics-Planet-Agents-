@@ -45,6 +45,19 @@
       "enum": ["captured", "candidate", "under_review", "approved", "promoted", "rejected", "deferred", "duplicate"]
     },
     "target_layer": { "type": "string", "minLength": 1 },
+    "proposed_memory_category": {
+      "type": "string",
+      "enum": [
+        "customer_intelligence",
+        "product_intelligence",
+        "competitor_intelligence",
+        "educational_knowledge",
+        "commercial_intelligence",
+        "seo_intelligence",
+        "aeo_intelligence",
+        "marketing_intelligence"
+      ]
+    },
     "materiality": {
       "type": "string",
       "enum": ["routine", "material_business_rule", "strategy_or_governance"]

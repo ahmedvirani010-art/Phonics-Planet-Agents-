@@ -457,6 +457,23 @@
       "max_results": 3,
       "max_context_tokens": 600,
       "expected_record_ids": []
+    },
+    {
+      "case_id": "keyword-mouth-cues-01",
+      "category": "keyword_retrieval",
+      "role": "agent-product-innovation",
+      "query": "mouth cues",
+      "expected_record_ids": ["KB-000001"],
+      "expected_first_id": "KB-000001"
+    },
+    {
+      "case_id": "multi-agent-seo-no-restricted",
+      "category": "multi_agent_retrieval",
+      "role": "agent-seo-marketplace",
+      "query": "competitor margin",
+      "expected_record_ids": [],
+      "forbidden_record_ids": ["KB-000006"],
+      "expect_abstention": true
     }
   ]
 }
