@@ -99,3 +99,38 @@ class EntityResolutionError(DriveMemoryError):
 class GraphIntegrityError(DriveMemoryError):
     """Raised when relationship endpoint, cardinality, vocabulary, or cycle rules fail."""
 
+
+class IntegrationError(PhonicsPlanetError):
+    """Base error for governed external tool/provider integrations."""
+
+
+class IntegrationAuthError(IntegrationError):
+    """Raised when credentials are missing, expired, revoked, or token refresh fails."""
+
+
+class IntegrationPermissionError(IntegrationError):
+    """Raised when an agent lacks permission or a blocked/unapproved action is attempted."""
+
+
+class IntegrationRateLimitError(IntegrationError):
+    """Raised when a provider rate limit or request budget is exceeded."""
+
+    def __init__(self, message: str, *, retry_after_seconds: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
+
+class IntegrationTimeoutError(IntegrationError):
+    """Raised when an integration request exceeds its configured timeout."""
+
+
+class IntegrationUnavailableError(IntegrationError):
+    """Raised when a provider or connector is unreachable, unconfigured, or experiencing outage."""
+
+
+class IntegrationUnsupportedError(IntegrationError):
+    """Raised when a requested capability is not supported by the provider or connector."""
+
+
+class IntegrationMalformedResponseError(IntegrationError):
+    """Raised when a provider returns malformed or schema-invalid data."""

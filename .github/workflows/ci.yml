@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feat/*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install "jsonschema>=4.20.0" "PyYAML>=6.0" "pytest>=8.0.0" "ruff>=0.6.0"
+      - name: Lint with ruff
+        run: ruff check .
+      - name: Validate repository schemas, agents, workflows, and secrets
+        run: python3 scripts/validation/validate_repo.py
+      - name: Run pytest suite
+        run: pytest -q

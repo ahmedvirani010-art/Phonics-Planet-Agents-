@@ -52,3 +52,54 @@ prohibited_without_owner_approval:
   - permanent_file_deletion
   - git_remote_push
   - architecture_or_permission_expansion
+
+external_integrations:
+  etsy:
+    mode: read_only
+    phase: 1
+    authorized_agents:
+      - agent-customer-intelligence
+      - agent-product-innovation
+      - agent-seo-marketplace
+    blocked_actions:
+      - create_listing
+      - update_listing
+      - delete_listing
+      - update_inventory
+      - update_price
+      - publish_listing
+  playwright:
+    mode: read_only_public_research
+    allowed_domains:
+      - etsy.com
+      - teacherspayteachers.com
+      - pinterest.com
+      - reddit.com
+      - quora.com
+    authorized_agents:
+      - agent-customer-intelligence
+      - agent-product-innovation
+      - agent-seo-marketplace
+      - agent-aeo-brand-authority
+      - agent-faceless-marketing
+    blocked_actions:
+      - authentication_or_login
+      - captcha_or_bot_bypass
+      - paywall_bypass
+      - form_submission_or_mutation
+  canva:
+    mode: discovery_first_mcp
+    read_agents:
+      - agent-product-innovation
+      - agent-aeo-brand-authority
+      - agent-faceless-marketing
+    write_agents_requiring_approval:
+      - agent-product-innovation
+      - agent-faceless-marketing
+  profittree:
+    mode: discovery_first_mcp_read_only
+    authorized_agents:
+      - agent-customer-intelligence
+      - agent-product-innovation
+      - agent-seo-marketplace
+

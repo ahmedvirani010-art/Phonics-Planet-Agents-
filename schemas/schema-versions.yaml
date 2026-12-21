@@ -1,7 +1,7 @@
 # Canonical version registry for all Phonics Planet JSON Schemas.
 # Contract test tests/contract/test_schema_registry.py asserts this matches available_schemas().
 
-registry_version: "1.1.0"
+registry_version: "1.2.0"
 schemas:
   _base:
     version: "1.0.0"
@@ -67,3 +67,11 @@ schemas:
     version: "1.0.0"
     compatibility: backward_compatible
     notes: TASK-* work item contract.
+  tool-capability:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: External integration capability contract for canonical tool registry.
+  tool-invocation:
+    version: "1.0.0"
+    compatibility: backward_compatible
+    notes: Governed tool invocation/result envelope with data-only provenance.
