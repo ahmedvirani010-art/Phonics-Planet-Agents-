@@ -31,6 +31,77 @@ def extract_frontmatter(md_path: Path) -> dict:
     return parse_frontmatter(md_path)
 
 
+def validate_external_integrations(root: Path = REPO_ROOT) -> list[str]:
+    """Check permission alignment between permission-contract.yaml, agent TOOLS.yaml, and ToolRegistry."""
+    errors: list[str] = []
+    contract_path = root / "governance" / "permission-contract.yaml"
+    if not contract_path.is_file():
+        return errors
+
+    contract = yaml.safe_load(contract_path.read_text(encoding="utf-8")) or {}
+    ext = contract.get("external_integrations")
+    if not isinstance(ext, dict):
+        return errors
+
+    from integrations.registry import DEFAULT_CAPABILITY_PERMISSIONS
+
+    expected_by_provider: dict[str, set[str]] = {
+        "etsy": set(ext.get("etsy", {}).get("authorized_agents", [])),
+        "playwright": set(ext.get("playwright", {}).get("authorized_agents", [])),
+        "profittree": set(ext.get("profittree", {}).get("authorized_agents", [])),
+    }
+    canva_read = set(ext.get("canva", {}).get("read_agents", []))
+    canva_write = set(ext.get("canva", {}).get("write_agents_requiring_approval", []))
+
+    for cap_id, agents in sorted(DEFAULT_CAPABILITY_PERMISSIONS.items()):
+        provider = cap_id.split(".", 1)[0]
+        if provider in expected_by_provider:
+            expected = expected_by_provider[provider]
+        elif cap_id == "canva.create_design":
+            expected = canva_write
+        elif provider == "canva":
+            expected = canva_read
+        else:
+            errors.append(f"Unknown provider '{provider}' in DEFAULT_CAPABILITY_PERMISSIONS ({cap_id})")
+            continue
+        if set(agents) != expected:
+            errors.append(
+                f"Permission drift for '{cap_id}': registry={sorted(agents)} "
+                f"vs permission-contract.yaml={sorted(expected)}"
+            )
+
+    # Verify each agent's TOOLS.yaml canonical_integrations matches DEFAULT_CAPABILITY_PERMISSIONS.
+    agents_dir = root / "agents"
+    if agents_dir.is_dir():
+        for tools_path in sorted(agents_dir.glob("*/TOOLS.yaml")):
+            data = yaml.safe_load(tools_path.read_text(encoding="utf-8")) or {}
+            agent_id = data.get("agent_id")
+            if not agent_id:
+                continue
+            auth_tools = data.get("authorized_tools") or {}
+            declared = set(
+                (auth_tools.get("canonical_integrations") or {}).get("capabilities") or []
+            )
+            expected_caps = {
+                cap_id for cap_id, agents in DEFAULT_CAPABILITY_PERMISSIONS.items() if agent_id in agents
+            }
+            if declared != expected_caps:
+                errors.append(
+                    f"TOOLS.yaml drift for '{agent_id}': declared={sorted(declared)} "
+                    f"vs registry={sorted(expected_caps)}"
+                )
+
+    # Detect unexpected duplicate legacy integration directories.
+    integrations_dir = root / "integrations"
+    allowed_dirs = {"google_drive", "plugins", "etsy", "playwright", "canva", "profittree", "__pycache__"}
+    if integrations_dir.is_dir():
+        for child in sorted(p for p in integrations_dir.iterdir() if p.is_dir()):
+            if child.name not in allowed_dirs:
+                errors.append(f"Unexpected or legacy integration directory detected: {child}")
+
+    return errors
+
+
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:
     errors: list[str] = []
 
@@ -66,6 +137,8 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
             WorkflowEngine(registry=registry).load_and_validate(pipeline_path)
         except WorkflowError as exc:
             errors.append(str(exc))
+
+    errors.extend(validate_external_integrations(root))
 
     for file_path in sorted(root.rglob("*")):
         if not file_path.is_file():

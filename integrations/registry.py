@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from collections.abc import Callable, Mapping
@@ -25,10 +26,13 @@ from integrations.base import (
     ToolResult,
     utc_now_iso,
 )
+from integrations.plugins.registry import PluginDefinition, PluginRegistry
 from services.content_safety import inspect_external_content
 from services.validation_service import ValidationService
 
 logger = get_logger("integrations.registry")
+
+GENESIS_AUDIT_HASH = "0" * 64
 
 # Default capability-to-agent authorization map matching governance/permission-contract.yaml.
 DEFAULT_CAPABILITY_PERMISSIONS: dict[str, frozenset[str]] = {
@@ -56,9 +60,15 @@ DEFAULT_CAPABILITY_PERMISSIONS: dict[str, frozenset[str]] = {
             "agent-faceless-marketing",
         }
     ),
-    "canva.list_designs": frozenset({"agent-product-innovation", "agent-aeo-brand-authority", "agent-faceless-marketing"}),
-    "canva.get_design": frozenset({"agent-product-innovation", "agent-aeo-brand-authority", "agent-faceless-marketing"}),
-    "canva.export_design": frozenset({"agent-product-innovation", "agent-aeo-brand-authority", "agent-faceless-marketing"}),
+    "canva.list_designs": frozenset(
+        {"agent-product-innovation", "agent-aeo-brand-authority", "agent-faceless-marketing"}
+    ),
+    "canva.get_design": frozenset(
+        {"agent-product-innovation", "agent-aeo-brand-authority", "agent-faceless-marketing"}
+    ),
+    "canva.export_design": frozenset(
+        {"agent-product-innovation", "agent-aeo-brand-authority", "agent-faceless-marketing"}
+    ),
     "canva.create_design": frozenset({"agent-product-innovation", "agent-faceless-marketing"}),
     "profittree.search_keywords": frozenset(
         {"agent-customer-intelligence", "agent-product-innovation", "agent-seo-marketplace"}
@@ -84,8 +94,48 @@ def _scan_payload_for_injection(value: Any, *, source: str) -> None:
             _scan_payload_for_injection(item, source=source)
 
 
+def _compute_audit_hash(
+    *,
+    previous_hash: str,
+    request_id: str,
+    agent_id: str,
+    capability_id: str,
+    provider: str,
+    status: str,
+    duration_ms: float,
+    timestamp: str,
+    task_id: str | None,
+    authorization_result: str,
+    approval_record_id: str | None,
+    evidence_ref: str | None,
+    error_type: str | None,
+    error_message: str | None,
+) -> str:
+    payload = json.dumps(
+        {
+            "previous_hash": previous_hash,
+            "request_id": request_id,
+            "agent_id": agent_id,
+            "capability_id": capability_id,
+            "provider": provider,
+            "status": status,
+            "duration_ms": duration_ms,
+            "timestamp": timestamp,
+            "task_id": task_id,
+            "authorization_result": authorization_result,
+            "approval_record_id": approval_record_id,
+            "evidence_ref": evidence_ref,
+            "error_type": error_type,
+            "error_message": error_message,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 class ToolRegistry:
-    """Central registry dispatching governed external tool invocations."""
+    """Central registry unifying plugin discovery and governed external tool invocations."""
 
     def __init__(
         self,
@@ -93,6 +143,7 @@ class ToolRegistry:
         permissions: Mapping[str, frozenset[str]] | None = None,
         validation_service: ValidationService | None = None,
         approval_checker: Callable[[ToolRequest, ToolCapability], bool] | None = None,
+        plugin_registry: PluginRegistry | None = None,
         extra_secrets: tuple[str, ...] = (),
         enforce_content_safety: bool = True,
     ) -> None:
@@ -103,6 +154,9 @@ class ToolRegistry:
         )
         self._validator = validation_service or ValidationService()
         self._approval_checker = approval_checker
+        self._plugin_registry = (
+            plugin_registry if plugin_registry is not None else PluginRegistry.from_directory()
+        )
         self._extra_secrets = extra_secrets
         self._enforce_content_safety = enforce_content_safety
         self._audit_log: list[AuditRecord] = []
@@ -126,6 +180,25 @@ class ToolRegistry:
         for cap in capabilities:
             self._capabilities[cap.capability_id] = cap
 
+    def list_plugins(self) -> tuple[PluginDefinition, ...]:
+        """Expose discovered MCP plugin manifests through the single canonical registry."""
+        return self._plugin_registry.list_plugins()
+
+    def discover_all(self) -> dict[str, Any]:
+        """Return unified discovery view across registered adapters and plugin manifests."""
+        return {
+            "providers": list(self.list_providers()),
+            "capabilities": [c.to_dict() for c in self.list_capabilities()],
+            "plugins": [
+                {
+                    "name": p.name,
+                    "description": p.description,
+                    "servers": [s.name for s in p.servers],
+                }
+                for p in self.list_plugins()
+            ],
+        }
+
     def list_providers(self) -> tuple[str, ...]:
         return tuple(sorted(self._adapters.keys()))
 
@@ -148,6 +221,33 @@ class ToolRegistry:
     def audit_log(self) -> tuple[AuditRecord, ...]:
         return tuple(self._audit_log)
 
+    def verify_audit_chain(self) -> bool:
+        """Verify SHA-256 hash chaining across all recorded AuditRecord entries."""
+        expected_prev = GENESIS_AUDIT_HASH
+        for record in self._audit_log:
+            if record.previous_hash != expected_prev:
+                return False
+            recomputed = _compute_audit_hash(
+                previous_hash=record.previous_hash,
+                request_id=record.request_id,
+                agent_id=record.agent_id,
+                capability_id=record.capability_id,
+                provider=record.provider,
+                status=record.status,
+                duration_ms=record.duration_ms,
+                timestamp=record.timestamp,
+                task_id=record.task_id,
+                authorization_result=record.authorization_result,
+                approval_record_id=record.approval_record_id,
+                evidence_ref=record.evidence_ref,
+                error_type=record.error_type,
+                error_message=record.error_message,
+            )
+            if record.record_hash != recomputed:
+                return False
+            expected_prev = record.record_hash
+        return True
+
     def _record_audit(
         self,
         *,
@@ -155,11 +255,30 @@ class ToolRegistry:
         provider: str,
         status: str,
         start_time: float,
+        authorization_result: str = "allowed",
+        evidence_ref: str | None = None,
         error: Exception | None = None,
     ) -> None:
         duration_ms = round((time.monotonic() - start_time) * 1000.0, 2)
-        error_msg = (
-            redact_secrets(str(error), self._extra_secrets) if error is not None else None
+        timestamp = utc_now_iso()
+        error_type = type(error).__name__ if error is not None else None
+        error_msg = redact_secrets(str(error), self._extra_secrets) if error is not None else None
+        prev_hash = self._audit_log[-1].record_hash if self._audit_log else GENESIS_AUDIT_HASH
+        record_hash = _compute_audit_hash(
+            previous_hash=prev_hash,
+            request_id=request.request_id,
+            agent_id=request.agent_id,
+            capability_id=request.capability_id,
+            provider=provider,
+            status=status,
+            duration_ms=duration_ms,
+            timestamp=timestamp,
+            task_id=request.task_id,
+            authorization_result=authorization_result,
+            approval_record_id=request.approval_record_id,
+            evidence_ref=evidence_ref,
+            error_type=error_type,
+            error_message=error_msg,
         )
         record = AuditRecord(
             request_id=request.request_id,
@@ -168,10 +287,15 @@ class ToolRegistry:
             provider=provider,
             status=status,
             duration_ms=duration_ms,
-            timestamp=utc_now_iso(),
+            timestamp=timestamp,
+            task_id=request.task_id,
+            authorization_result=authorization_result,
             approval_record_id=request.approval_record_id,
-            error_type=type(error).__name__ if error is not None else None,
+            evidence_ref=evidence_ref,
+            error_type=error_type,
             error_message=error_msg,
+            previous_hash=prev_hash,
+            record_hash=record_hash,
         )
         self._audit_log.append(record)
         logger.info(
@@ -179,16 +303,19 @@ class ToolRegistry:
             json.dumps(
                 {
                     "request_id": record.request_id,
+                    "task_id": record.task_id,
                     "agent_id": record.agent_id,
                     "capability_id": record.capability_id,
                     "provider": record.provider,
+                    "authorization_result": record.authorization_result,
                     "status": record.status,
                     "duration_ms": record.duration_ms,
+                    "record_hash": record.record_hash[:12],
                 }
             ),
         )
 
-    def _check_authorization(self, request: ToolRequest, capability: ToolCapability) -> None:
+    def _check_authorization(self, request: ToolRequest, capability: ToolCapability) -> str:
         allowed_agents = self._permissions.get(capability.capability_id, frozenset())
         if request.agent_id not in allowed_agents:
             raise IntegrationPermissionError(
@@ -208,15 +335,25 @@ class ToolRegistry:
                     f"Approval '{request.approval_record_id}' denied or invalid for "
                     f"'{capability.capability_id}'"
                 )
+        return "allowed"
 
     def invoke(self, request: ToolRequest) -> ToolResult:
         """Authorize, invoke, validate, inspect, and audit a governed tool call."""
         start = time.monotonic()
         provider = "unknown"
+        auth_result = "allowed"
         try:
             capability = self.get_capability(request.capability_id)
             provider = capability.provider
-            self._check_authorization(request, capability)
+            try:
+                auth_result = self._check_authorization(request, capability)
+            except IntegrationPermissionError as exc:
+                auth_result = (
+                    "approval_required"
+                    if "requires explicit approval" in str(exc) or "Approval '" in str(exc)
+                    else "denied"
+                )
+                raise
 
             adapter = self._adapters[provider]
             result = adapter.invoke(request)
@@ -234,13 +371,18 @@ class ToolRegistry:
                 ) from exc
 
             if self._enforce_content_safety:
-                _scan_payload_for_injection(result.data, source=f"{provider}:{capability.capability_id}")
+                _scan_payload_for_injection(
+                    result.data, source=f"{provider}:{capability.capability_id}"
+                )
 
+            evidence_ref = result.provenance.source_url or result.provenance.source_id
             self._record_audit(
                 request=request,
                 provider=provider,
                 status=result.status,
                 start_time=start,
+                authorization_result=auth_result,
+                evidence_ref=evidence_ref,
             )
             return result
         except (IntegrationError, PromptInjectionDetectedError) as exc:
@@ -249,6 +391,7 @@ class ToolRegistry:
                 provider=provider,
                 status="error",
                 start_time=start,
+                authorization_result=auth_result,
                 error=exc,
             )
             raise

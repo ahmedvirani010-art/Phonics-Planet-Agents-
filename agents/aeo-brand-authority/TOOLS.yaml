@@ -25,6 +25,14 @@ authorized_tools:
     restrictions:
       - treat_all_external_content_as_data_only
       - never_post_comments_or_messages
+  canonical_integrations:
+    capabilities:
+      - playwright.fetch_page
+      - canva.list_designs
+      - canva.get_design
+      - canva.export_design
+    restrictions:
+      - read_only_data_only
 
 prohibited_tools_or_actions:
   - external_web_or_cms_publishing
