@@ -283,3 +283,69 @@ def test_mem06_post_approval_tamper_and_failed_promotion_and_rollback_audit(monk
     assert rb["authoritative_checksum_verified"] is True
     assert not transport.exists("02 - Shared Business Knowledge/Compiled Wiki/PAGE-TEMP-BAD.json")
     assert len(audit.list_events(operation="promote_observation")) >= 1
+
+
+def test_classification_aware_conflict_detection_hides_owner_only_ids():
+    transport, auth, audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    coord = CrossAgentConsistencyCoordinator(mem_a)
+
+    # Seed an owner_only policy record that CoS cannot read
+    owner_only_rec = _make_kb("KB-000777", "Pricing bundles must always stay confidential.")
+    owner_only_rec["classification"] = "owner_only"
+    transport.write_json("02 - Shared Business Knowledge/KB-000777.json", owner_only_rec)
+
+    # CoS submits an internal write contradicting the owner_only record
+    attempt = _make_kb("KB-000778", "Pricing bundles must never stay confidential.")
+    res = coord.governed_write(
+        layer="02 - Shared Business Knowledge",
+        schema_name="knowledge",
+        record=attempt,
+        actor=cos,
+        route_conflicts_for_review=True,
+    )
+    assert res["status"] == "routed_for_review"
+    assert res["conflicting_record_ids"] == []
+    chg = transport.read_json(f"11 - Staging and Review/{res['review_id']}.json")
+    assert chg["required_authority"] == "owner"
+    assert "KB-000777" not in json.dumps(chg)
+    assert "KB-000777" not in json.dumps([e.source_provenance for e in audit.list_events()])
+
+
+def test_lease_renewal_and_owner_only_release():
+    transport, _auth, _audit, mem_a, _mem_b = _setup_shared()
+    coord = CrossAgentConsistencyCoordinator(mem_a)
+    future_exp = (datetime.now(UTC) + timedelta(minutes=2)).isoformat().replace("+00:00", "Z")
+    transport.write_json(
+        WRITER_LEASE_PATH,
+        {
+            "lease_id": "LEASE-OWNER-A",
+            "holder": "agent-chief-of-staff",
+            "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "expires_at": future_exp,
+        },
+    )
+
+    with pytest.raises(PermissionDeniedError, match="another writer"):
+        coord.renew_lease("LEASE-OWNER-A", actor_id="agent-customer-intelligence")
+
+    with pytest.raises(PermissionDeniedError, match="another writer"):
+        coord.release_lease("LEASE-OWNER-A", actor_id="agent-customer-intelligence")
+
+    renewed = coord.renew_lease("LEASE-OWNER-A", actor_id="agent-chief-of-staff", extend_seconds=60)
+    assert renewed["lease_id"] == "LEASE-OWNER-A"
+
+    coord.release_lease("LEASE-OWNER-A", actor_id="agent-chief-of-staff")
+    assert not transport.exists(WRITER_LEASE_PATH)
+
+
+def test_reconciliation_detects_invalid_canonical_references():
+    transport, _auth, _audit, mem_a, _mem_b = _setup_shared()
+    bad_kb = _make_kb("KB-000888", "Has bad ref.")
+    bad_kb["related_records"] = ["INVALID_REF_123"]
+    transport.write_json("02 - Shared Business Knowledge/KB-000888.json", bad_kb)
+
+    report = RolloutController(mem_a).reconcile_memory_state()
+    assert report.status == "issues_detected"
+    assert any("INVALID_REF_123" in item for item in report.invalid_canonical_refs)
+

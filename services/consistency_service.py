@@ -180,6 +180,42 @@ class CrossAgentConsistencyCoordinator:
         self.memory._invalidate_cache(f"epoch_{new_epoch}:{reason}")
         return new_epoch
 
+    def renew_lease(
+        self,
+        lease_id: str,
+        *,
+        actor_id: str,
+        extend_seconds: float | None = None,
+    ) -> dict[str, Any]:
+        """Renew an active writer lease only if caller matches both lease_id and holder."""
+        if not self.memory.transport.exists(WRITER_LEASE_PATH):
+            raise ConcurrencyConflictError("Cannot renew lease: no active lease exists.")
+        cur = self.memory.transport.read_json(WRITER_LEASE_PATH)
+        if cur.get("lease_id") != lease_id or cur.get("holder") != actor_id:
+            raise PermissionDeniedError("Cannot renew another writer's lease.")
+        now_dt = datetime.now(UTC)
+        new_exp = (
+            now_dt + timedelta(seconds=extend_seconds or self.lease_ttl_seconds)
+        ).isoformat().replace("+00:00", "Z")
+        renewed = {**cur, "expires_at": new_exp}
+        self.memory.transport.write_json(WRITER_LEASE_PATH, renewed)
+        return renewed
+
+    def release_lease(self, lease_id: str, *, actor_id: str) -> None:
+        """Release a writer lease only if caller matches both lease_id and holder."""
+        if not self.memory.transport.exists(WRITER_LEASE_PATH):
+            return
+        cur = self.memory.transport.read_json(WRITER_LEASE_PATH)
+        if cur.get("lease_id") != lease_id or cur.get("holder") != actor_id:
+            raise PermissionDeniedError("Cannot release another writer's lease.")
+        delete_fn = getattr(self.memory.transport, "delete", None)
+        if callable(delete_fn):
+            delete_fn(WRITER_LEASE_PATH)
+        else:
+            self.memory.transport.write_json(
+                WRITER_LEASE_PATH, {**cur, "expires_at": "1970-01-01T00:00:00Z"}
+            )
+
     def _audit(
         self,
         *,
@@ -220,11 +256,21 @@ class CrossAgentConsistencyCoordinator:
                 source_reference=source_provenance,
             )
 
-    def _detect_knowledge_conflicts(self, record: dict[str, Any]) -> list[str]:
+    def _detect_knowledge_conflicts(
+        self,
+        record: dict[str, Any],
+        *,
+        reader: Any = None,
+    ) -> tuple[list[str], bool]:
+        """Return (visible_conflict_ids, has_hidden_higher_cls_conflict).
+
+        Records the reader is not cleared to access are never exposed by ID or content.
+        """
         statement = str(record.get("statement") or record.get("decision") or "")
         if not statement:
-            return []
-        conflicts: list[str] = []
+            return [], False
+        visible_conflicts: list[str] = []
+        has_hidden_conflict = False
         for path in self.memory.transport.list_paths(SHARED_KNOWLEDGE_PREFIX):
             if (
                 "/Compiled Wiki/" in path
@@ -238,10 +284,17 @@ class CrossAgentConsistencyCoordinator:
                 continue
             if existing.get("status") in {"superseded", "archived"}:
                 continue
+            cls = existing.get("classification")
+            if not cls:
+                # Fail closed: unclassified legacy records are never exposed
+                continue
             other_text = str(existing.get("statement") or existing.get("summary") or "")
             if other_text and _has_contradiction(statement, other_text):
-                conflicts.append(str(existing["id"]))
-        return conflicts
+                if reader is None or self.memory.authz.can_read(reader, cls):
+                    visible_conflicts.append(str(existing["id"]))
+                else:
+                    has_hidden_conflict = True
+        return visible_conflicts, has_hidden_conflict
 
     def governed_write(
         self,
@@ -338,11 +391,22 @@ class CrossAgentConsistencyCoordinator:
                 )
 
             if schema_name == "knowledge":
-                conflicting = self._detect_knowledge_conflicts(record)
-                if conflicting:
+                reader = self.memory.authz.reader(principal)
+                visible_conflicts, has_hidden_conflict = self._detect_knowledge_conflicts(
+                    record, reader=reader
+                )
+                if visible_conflicts or has_hidden_conflict:
                     if route_conflicts_for_review:
                         review_id = f"CHG-{uuid.uuid4().int % 1_000_000:06d}"
                         now = _utc_now_iso()
+                        req_authority = "owner" if has_hidden_conflict else "agent-chief-of-staff"
+                        existing_info = (
+                            f"Conflicts with existing record(s): {', '.join(visible_conflicts)}"
+                            if visible_conflicts and not has_hidden_conflict
+                            else "Higher-classification policy conflict requires owner review."
+                            if not visible_conflicts
+                            else f"Conflicts with accessible record(s): {', '.join(visible_conflicts)}; additional restricted review required."
+                        )
                         chg_record: dict[str, Any] = {
                             "id": review_id,
                             "schema_version": "1.0.0",
@@ -351,21 +415,21 @@ class CrossAgentConsistencyCoordinator:
                             "created_at": now,
                             "updated_at": now,
                             "created_by": principal.agent_id,
-                            "owner": "agent-chief-of-staff",
+                            "owner": req_authority,
                             "approval_status": "pending",
                             "validation_status": "under_review",
-                            "related_records": [rid, *conflicting],
+                            "related_records": [rid, *visible_conflicts],
                             "evidence_refs": list(record.get("evidence_refs", [])),
                             "record_version": 1,
                             "affected_layer": layer,
                             "target_file_id": rid or "pending",
                             "current_version": int(record.get("record_version", 1)),
-                            "existing_information": f"Conflicts with existing record(s): {', '.join(conflicting)}",
+                            "existing_information": existing_info,
                             "proposed_replacement": str(
                                 record.get("statement") or record.get("summary") or record.get("title") or "Pending"
                             ),
                             "reason": "Cross-agent conflict check routed write for review.",
-                            "required_authority": "agent-chief-of-staff",
+                            "required_authority": req_authority,
                         }
                         self.memory._validator.validate_record(chg_record, "change-proposal")
                         self.memory.transport.write_json(
@@ -381,13 +445,13 @@ class CrossAgentConsistencyCoordinator:
                             result="denied",
                             reason_code="CONFLICT_ROUTED_FOR_REVIEW",
                             decision="routed_for_review",
-                            source_provenance=",".join(conflicting),
+                            source_provenance=",".join(visible_conflicts),
                             epoch=cur_epoch,
                         )
                         return {
                             "status": "routed_for_review",
                             "review_id": review_id,
-                            "conflicting_record_ids": conflicting,
+                            "conflicting_record_ids": visible_conflicts,
                         }
                     self._audit(
                         actor_id=principal.agent_id,
@@ -398,11 +462,16 @@ class CrossAgentConsistencyCoordinator:
                         result="denied",
                         reason_code="CONFLICT_REJECTED",
                         decision="denied",
-                        source_provenance=",".join(conflicting),
+                        source_provenance=",".join(visible_conflicts),
                         epoch=cur_epoch,
                     )
+                    detail = (
+                        f": {visible_conflicts}"
+                        if visible_conflicts
+                        else " (policy review required)."
+                    )
                     raise MemoryConflictError(
-                        f"Write for {rid} conflicts with existing authoritative records: {conflicting}"
+                        f"Write for {rid} conflicts with existing authoritative records{detail}"
                     )
 
             write_res = None

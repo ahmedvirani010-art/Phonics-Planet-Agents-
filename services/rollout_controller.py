@@ -37,6 +37,7 @@ class ReconciliationReport:
     unclassified_kb_ids: list[str]
     dangling_entity_refs: list[str]
     open_conflict_ids: list[str]
+    invalid_canonical_refs: list[str]
     total_issues: int
 
 
@@ -77,8 +78,12 @@ class RolloutController:
         }
 
     def reconcile_memory_state(self) -> ReconciliationReport:
-        """Scan for unclassified KB records, open conflicts, and dangling entity references."""
+        """Scan for unclassified KB records, open conflicts, dangling edges, and invalid canonical refs."""
+        from services.canonical_registry import CanonicalRegistry
+
+        registry = CanonicalRegistry.from_yaml()
         unclassified: list[str] = []
+        invalid_refs: list[str] = []
         for path in self.memory.transport.list_paths("02 - Shared Business Knowledge/"):
             if (
                 "/Compiled Wiki/" in path
@@ -88,8 +93,12 @@ class RolloutController:
             ):
                 continue
             rec = self.memory.transport.read_json(path)
-            if str(rec.get("id", "")).startswith("KB-") and not rec.get("classification"):
-                unclassified.append(str(rec["id"]))
+            rid = str(rec.get("id", ""))
+            if rid.startswith("KB-") and not rec.get("classification"):
+                unclassified.append(rid)
+            for ref in (*rec.get("related_records", []), *rec.get("evidence_refs", [])):
+                if not registry.validate_format(str(ref)):
+                    invalid_refs.append(f"{rid or path}:{ref}")
 
         open_conflicts: list[str] = []
         for path in self.memory.transport.list_paths(
@@ -113,12 +122,13 @@ class RolloutController:
                 if not self.memory.graph._load_entity_versions(eid):
                     dangling.append(f"{rel_id}:{eid}")
 
-        total = len(unclassified) + len(open_conflicts) + len(dangling)
+        total = len(unclassified) + len(open_conflicts) + len(dangling) + len(invalid_refs)
         return ReconciliationReport(
             status="clean" if total == 0 else "issues_detected",
             unclassified_kb_ids=sorted(unclassified),
             dangling_entity_refs=sorted(dangling),
             open_conflict_ids=sorted(open_conflicts),
+            invalid_canonical_refs=sorted(invalid_refs),
             total_issues=total,
         )
 

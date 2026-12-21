@@ -35,6 +35,7 @@ def main() -> int:
     parser.add_argument("--failure-dir", type=Path, default=None)
     parser.add_argument("--update-baseline", action="store_true")
     parser.add_argument("--approved-change-ref", default=None)
+    parser.add_argument("--approved-by", default=None)
     args = parser.parse_args()
 
     dataset, dataset_hash = load_evaluation_dataset(args.dataset)
@@ -54,10 +55,12 @@ def main() -> int:
     )
 
     if args.update_baseline:
-        if args.baseline.is_file() and not args.approved_change_ref:
+        if args.baseline.is_file() and (
+            not args.approved_change_ref or args.approved_by != "owner"
+        ):
             print(
-                "ERROR: Refusing to overwrite existing baseline without --approved-change-ref "
-                "(e.g. --approved-change-ref DEC-000099).",
+                "ERROR: Refusing to overwrite existing baseline without both "
+                "--approved-change-ref DEC-XXXXXX and --approved-by owner.",
                 file=sys.stderr,
             )
             return 2
