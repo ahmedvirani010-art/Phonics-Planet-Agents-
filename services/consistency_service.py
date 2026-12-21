@@ -476,7 +476,9 @@ class CrossAgentConsistencyCoordinator:
 
             write_res = None
             try:
-                write_res = self.memory.create_record(layer, schema_name, record, actor=principal)
+                write_res = self.memory.create_record(
+                    layer, schema_name, record, actor=principal, sync_epoch=False
+                )
                 new_epoch = self.bump_epoch(
                     actor_id=principal.agent_id,
                     reason=f"write:{schema_name}",
@@ -530,6 +532,118 @@ class CrossAgentConsistencyCoordinator:
             )
             return {
                 "status": "written",
+                "write_result": write_res,
+                "consistency_epoch": new_epoch,
+            }
+
+    def governed_update(
+        self,
+        *,
+        layer: str,
+        schema_name: str,
+        record_id: str,
+        updated_record: dict[str, Any],
+        expected_version: int,
+        actor: ActorPrincipal,
+        expected_consistency_epoch: int | None = None,
+    ) -> dict[str, Any]:
+        """Authorize, lock, epoch-check, conflict-check, update, and bump shared epoch."""
+        cls = str(updated_record.get("classification", "internal"))
+        try:
+            principal = self.memory.authz.authorize_write(
+                actor,
+                action=WRITE_ACTION,
+                resource=f"{layer}/{record_id}.json",
+                classification=cls,
+            )
+        except PermissionDeniedError:
+            self._audit(
+                actor_id=getattr(actor, "agent_id", "unknown"),
+                operation="governed_update",
+                resource_type=schema_name,
+                resource_id=record_id,
+                classification=cls,
+                result="denied",
+                reason_code="UNAUTHORIZED_UPDATE",
+                decision="denied",
+            )
+            raise
+
+        with self._acquire_writer_coordination(principal.agent_id):
+            cur_epoch = self.current_epoch()
+            if expected_consistency_epoch is not None and expected_consistency_epoch < cur_epoch:
+                self._audit(
+                    actor_id=principal.agent_id,
+                    operation="governed_update",
+                    resource_type=schema_name,
+                    resource_id=record_id,
+                    classification=cls,
+                    result="denied",
+                    reason_code="STALE_CONSISTENCY_EPOCH",
+                    decision="denied",
+                    epoch=cur_epoch,
+                )
+                raise StaleContextError(
+                    f"Stale context epoch {expected_consistency_epoch} < current epoch {cur_epoch}; "
+                    "re-retrieve canonical memory before updating."
+                )
+
+            if schema_name == "knowledge":
+                reader = self.memory.authz.reader(principal)
+                visible_conflicts, has_hidden_conflict = self._detect_knowledge_conflicts(
+                    updated_record, reader=reader
+                )
+                if visible_conflicts or has_hidden_conflict:
+                    detail = (
+                        f": {visible_conflicts}"
+                        if visible_conflicts
+                        else " (policy review required)."
+                    )
+                    self._audit(
+                        actor_id=principal.agent_id,
+                        operation="governed_update",
+                        resource_type=schema_name,
+                        resource_id=record_id,
+                        classification=cls,
+                        result="denied",
+                        reason_code="CONFLICT_REJECTED",
+                        decision="denied",
+                        source_provenance=",".join(visible_conflicts),
+                        epoch=cur_epoch,
+                    )
+                    raise MemoryConflictError(
+                        f"Update for {record_id} conflicts with existing authoritative records{detail}"
+                    )
+
+            write_res = self.memory.update_record(
+                layer,
+                schema_name,
+                record_id,
+                updated_record,
+                expected_version,
+                actor=principal,
+                sync_epoch=False,
+            )
+            new_epoch = self.bump_epoch(
+                actor_id=principal.agent_id,
+                reason=f"update:{schema_name}",
+                record_id=record_id,
+                expected_current_epoch=cur_epoch,
+            )
+            self._audit(
+                actor_id=principal.agent_id,
+                operation="governed_update",
+                resource_type=schema_name,
+                resource_id=record_id,
+                classification=cls,
+                result="allowed",
+                reason_code="UPDATE_COMMITTED",
+                decision="allowed",
+                source_provenance=f"{layer}/{record_id}.json",
+                epoch=new_epoch,
+            )
+            return {
+                "status": "updated",
                 "write_result": write_res,
                 "consistency_epoch": new_epoch,
             }

@@ -200,8 +200,10 @@ class MemoryService:
             authorizer=self.authz,
             approvals=self._approvals,
         )
+        from services.consistency_service import CrossAgentConsistencyCoordinator
         from services.observation_learning_service import ObservationLearningService
 
+        self.consistency = CrossAgentConsistencyCoordinator(self)
         self.learning = ObservationLearningService(
             transport,
             validator=self._validator,
@@ -209,6 +211,7 @@ class MemoryService:
             approvals=self._approvals,
             graph_service=self.graph,
             audit_logger=self.audit,
+            consistency_coordinator=self.consistency,
         )
         if self.cache is not None:
             self.wiki.add_listener(self.cache.invalidate)
@@ -979,6 +982,7 @@ class MemoryService:
         *,
         actor: ActorPrincipal,
         action: str = WRITE_ACTION,
+        sync_epoch: bool = True,
     ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
             self._audit(
@@ -1000,7 +1004,14 @@ class MemoryService:
             raise ConcurrencyConflictError(f"Record already exists: {path}")
         self.transport.write_json(path, record)
         verified = self.verify_write(path, record["id"], record["record_version"], record)
-        self._invalidate_cache(f"record_created:{record['id']}")
+        if sync_epoch:
+            self.consistency.bump_epoch(
+                actor_id=actor.agent_id,
+                reason=f"create:{schema_name}",
+                record_id=str(record["id"]),
+            )
+        else:
+            self._invalidate_cache(f"record_created:{record['id']}")
         self._audit(
             actor_id=actor.agent_id,
             operation="create_record",
@@ -1029,6 +1040,7 @@ class MemoryService:
         *,
         actor: ActorPrincipal,
         action: str = WRITE_ACTION,
+        sync_epoch: bool = True,
     ) -> WriteResult:
         if DrivePathBuilder.is_protected_layer(layer):
             self._audit(
@@ -1097,7 +1109,14 @@ class MemoryService:
             updated_record["record_version"],
             updated_record,
         )
-        self._invalidate_cache(f"record_updated:{record_id}")
+        if sync_epoch:
+            self.consistency.bump_epoch(
+                actor_id=principal.agent_id,
+                reason=f"update:{schema_name}",
+                record_id=record_id,
+            )
+        else:
+            self._invalidate_cache(f"record_updated:{record_id}")
         self._audit(
             actor_id=principal.agent_id,
             operation="update_record",

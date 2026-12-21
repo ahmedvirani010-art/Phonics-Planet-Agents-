@@ -349,3 +349,64 @@ def test_reconciliation_detects_invalid_canonical_references():
     assert report.status == "issues_detected"
     assert any("INVALID_REF_123" in item for item in report.invalid_canonical_refs)
 
+
+def test_memory_service_and_promotion_advance_shared_epoch():
+    from core.exceptions import StaleContextError
+
+    _transport, auth, _audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    ci = auth.issue("agent-customer-intelligence")
+
+    assert mem_a.consistency.current_epoch() == 0
+
+    # Direct create_record advances epoch to 1
+    kb = _make_kb("KB-000901", "Initial phonics cue guidance.")
+    mem_a.create_record("02 - Shared Business Knowledge", "knowledge", kb, actor=cos)
+    assert mem_a.consistency.current_epoch() == 1
+
+    # Direct update_record advances epoch to 2
+    kb_v2 = {**kb, "record_version": 2, "statement": "Updated phonics cue guidance."}
+    mem_a.update_record("02 - Shared Business Knowledge", "knowledge", "KB-000901", kb_v2, 1, actor=cos)
+    assert mem_a.consistency.current_epoch() == 2
+
+    # governed_update rejects stale epoch and succeeds on current epoch -> 3
+    kb_v3 = {**kb_v2, "record_version": 3, "statement": "Refined phonics cue guidance."}
+    with pytest.raises(StaleContextError):
+        mem_a.consistency.governed_update(
+            layer="02 - Shared Business Knowledge",
+            schema_name="knowledge",
+            record_id="KB-000901",
+            updated_record=kb_v3,
+            expected_version=2,
+            actor=cos,
+            expected_consistency_epoch=1,
+        )
+    upd = mem_a.consistency.governed_update(
+        layer="02 - Shared Business Knowledge",
+        schema_name="knowledge",
+        record_id="KB-000901",
+        updated_record=kb_v3,
+        expected_version=2,
+        actor=cos,
+        expected_consistency_epoch=2,
+    )
+    assert upd["consistency_epoch"] == 3
+    assert mem_a.consistency.current_epoch() == 3
+
+    # MEM-06 promotion also advances shared epoch -> 4
+    obs = mem_a.learning.capture_observation(
+        actor=ci,
+        observation_type="new_fact",
+        title="Blending strip note",
+        summary="Elkonin sound boxes help segment CVC phonemes cleanly.",
+        source_task_id="TASK-000091",
+        source_run_id="RUN-91",
+        confidence=0.90,
+        evidence_refs=["EVD-000001"],
+    )
+    prm = mem_a.learning.evaluate_candidate(obs["id"], actor=cos)["proposal"]
+    mem_a.learning.review_promotion(prm["id"], decision="approved", actor=cos, notes="Looks good")
+    mem_a.learning.promote_approved_proposal(prm["id"], actor=cos)
+    assert mem_a.consistency.current_epoch() == 4
+
+

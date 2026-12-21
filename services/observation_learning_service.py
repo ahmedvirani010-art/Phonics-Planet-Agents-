@@ -136,6 +136,7 @@ class ObservationLearningService(ListenerMixin):
         approvals: ApprovalService | None = None,
         graph_service: GraphMemoryService | None = None,
         audit_logger: Any = None,
+        consistency_coordinator: Any = None,
         taxonomy: MemoryTaxonomy | None = None,
         min_confidence_for_promotion: float = 0.70,
         min_replications_for_rule: int = 2,
@@ -147,6 +148,7 @@ class ObservationLearningService(ListenerMixin):
         self._approvals = approvals or ApprovalService(validator=self._validator)
         self._graph = graph_service
         self._audit_logger = audit_logger
+        self._consistency = consistency_coordinator
         self.taxonomy = taxonomy or self.authz.taxonomy
         self.min_confidence_for_promotion = min_confidence_for_promotion
         self.min_replications_for_rule = min_replications_for_rule
@@ -938,6 +940,12 @@ class ObservationLearningService(ListenerMixin):
             self._validator.validate_record(obs, "observation")
             self.transport.write_json(self._obs_path(obs["id"]), obs)
 
+        if self._consistency is not None:
+            self._consistency.bump_epoch(
+                actor_id=principal.agent_id,
+                reason="observation_promoted",
+                record_id=promoted_id,
+            )
         self._notify("observation_promoted")
         self._audit(
             actor_id=principal.agent_id,
