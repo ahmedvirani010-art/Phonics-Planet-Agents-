@@ -74,6 +74,8 @@ class AppConfig:
     # ProfitTree MCP connector (discovery-first)
     profittree_mcp_url: str | None = None
     profittree_api_token: str | None = None
+    # Durable integration audit trail (optional JSONL file path)
+    integration_audit_log_path: str | None = None
 
     @property
     def schemas_dir(self) -> Path:
@@ -296,4 +298,5 @@ def load_config(
             source.get("PROFITTREE_MCP_URL"), env_name="PROFITTREE_MCP_URL"
         ),
         profittree_api_token=source.get("PROFITTREE_API_TOKEN", "").strip() or None,
+        integration_audit_log_path=source.get("PP_INTEGRATION_AUDIT_LOG_PATH", "").strip() or None,
     )

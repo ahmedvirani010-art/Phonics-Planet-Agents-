@@ -98,6 +98,7 @@ class ToolRequest:
     idempotency_key: str | None = None
     timeout_seconds: float = 30.0
     approval_record_id: str | None = None
+    approval_record: dict[str, Any] | None = None
     correlation_id: str | None = None
 
 
