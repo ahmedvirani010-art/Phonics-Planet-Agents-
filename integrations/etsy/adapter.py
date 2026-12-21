@@ -135,6 +135,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         self,
         *,
         api_key: str | None = None,
+        shared_secret: str | None = None,
         access_token: str | None = None,
         refresh_token: str | None = None,
         shop_id: str | None = None,
@@ -146,7 +147,30 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         max_retries: int = 2,
         sleep_fn: Callable[[float], None] = lambda _s: None,
     ) -> None:
-        self._api_key = api_key
+        cleaned_key = api_key.strip() if api_key is not None else None
+        cleaned_secret = shared_secret.strip() if shared_secret is not None else None
+        if api_key is not None and not cleaned_key:
+            raise IntegrationAuthError("ETSY_API_KEY cannot be empty or whitespace.")
+        if shared_secret is not None and not cleaned_secret:
+            raise IntegrationAuthError("ETSY_SHARED_SECRET cannot be empty or whitespace.")
+        if cleaned_key and not cleaned_secret:
+            raise IntegrationAuthError(
+                "ETSY_SHARED_SECRET is required when ETSY_API_KEY is configured "
+                "(Etsy Open API v3 requires 'x-api-key: keystring:shared_secret')."
+            )
+        if cleaned_secret and not cleaned_key:
+            raise IntegrationAuthError(
+                "ETSY_API_KEY is required when ETSY_SHARED_SECRET is configured."
+            )
+        if cleaned_key and any(c.isspace() or c == ":" for c in cleaned_key):
+            raise IntegrationAuthError("ETSY_API_KEY is malformed (contains whitespace or ':').")
+        if cleaned_secret and any(c.isspace() or c == ":" for c in cleaned_secret):
+            raise IntegrationAuthError(
+                "ETSY_SHARED_SECRET is malformed (contains whitespace or ':')."
+            )
+
+        self._api_key = cleaned_key
+        self._shared_secret = cleaned_secret
         self._access_token = access_token
         self._refresh_token = refresh_token
         self._shop_id = shop_id
@@ -171,6 +195,7 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
     ) -> EtsyReadOnlyAdapter:
         return cls(
             api_key=config.etsy_api_key,
+            shared_secret=config.etsy_shared_secret,
             access_token=config.etsy_access_token,
             refresh_token=config.etsy_refresh_token,
             shop_id=config.etsy_shop_id,
@@ -269,10 +294,12 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         )
 
     def _build_headers(self) -> dict[str, str]:
-        if not self._api_key:
-            raise IntegrationAuthError("ETSY_API_KEY is required for Etsy Open API v3 requests.")
+        if not self._api_key or not self._shared_secret:
+            raise IntegrationAuthError(
+                "Both ETSY_API_KEY and ETSY_SHARED_SECRET are required for Etsy Open API v3 requests."
+            )
         headers = {
-            "x-api-key": self._api_key,
+            "x-api-key": f"{self._api_key}:{self._shared_secret}",
             "Accept": "application/json",
         }
         if self._access_token:
@@ -280,17 +307,49 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
         return headers
 
     def _record_rate_limit_headers(self, headers: dict[str, str]) -> None:
-        for key in ("x-limit-per-second", "x-remaining-this-second", "x-limit-per-day", "x-remaining-today"):
+        for key in (
+            "x-limit-per-second",
+            "x-remaining-this-second",
+            "x-limit-per-day",
+            "x-remaining-today",
+        ):
             if key in headers:
                 self._last_rate_limit[key] = headers[key]
 
     def _redact(self, message: str) -> str:
+        combined = (
+            f"{self._api_key}:{self._shared_secret}"
+            if self._api_key and self._shared_secret
+            else None
+        )
         secrets = [
             s
-            for s in (self._api_key, self._access_token, self._refresh_token)
+            for s in (
+                combined,
+                self._api_key,
+                self._shared_secret,
+                self._access_token,
+                self._refresh_token,
+            )
             if s
         ]
         return redact_secrets(message, secrets)
+
+    def _persist_rotated_tokens(
+        self,
+        new_access: str,
+        new_refresh: str | None,
+        expires_in: float | None,
+    ) -> None:
+        """Persist rotated tokens before committing in-memory state; fail loudly on error."""
+        if self._token_store is None:
+            return
+        try:
+            self._token_store(new_access, new_refresh, expires_in)
+        except Exception as exc:
+            raise IntegrationUnavailableError(
+                self._redact(f"Failed to persist rotated Etsy OAuth tokens: {exc}")
+            ) from exc
 
     def _try_refresh_token(self, failed_access_token: str | None = None) -> bool:
         if not self._refresh_token:
@@ -320,9 +379,8 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
                     ) from exc
                 if not new_token or not isinstance(new_token, str):
                     raise IntegrationAuthError("Etsy OAuth token refresh returned an empty token.")
+                self._persist_rotated_tokens(new_token, self._refresh_token, None)
                 self._access_token = new_token
-                if self._token_store is not None:
-                    self._token_store(self._access_token, self._refresh_token, None)
                 return True
 
             # Built-in OAuth 2.0 refresh_token grant against configured token_url.
@@ -378,11 +436,15 @@ class EtsyReadOnlyAdapter(IntegrationAdapter):
                         "Etsy OAuth token refresh response contained invalid 'expires_in'."
                     ) from exc
 
-            self._access_token = new_access.strip()
-            if isinstance(new_refresh, str) and new_refresh.strip():
-                self._refresh_token = new_refresh.strip()
-            if self._token_store is not None:
-                self._token_store(self._access_token, self._refresh_token, expires_in)
+            rotated_access = new_access.strip()
+            rotated_refresh = (
+                new_refresh.strip()
+                if isinstance(new_refresh, str) and new_refresh.strip()
+                else self._refresh_token
+            )
+            self._persist_rotated_tokens(rotated_access, rotated_refresh, expires_in)
+            self._access_token = rotated_access
+            self._refresh_token = rotated_refresh
             return True
 
     def _get(
