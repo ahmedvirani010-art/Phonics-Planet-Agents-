@@ -448,6 +448,8 @@ class GDriveCliWriteExecutor:
         import tempfile
 
         norm_path = path.strip().strip("/")
+        if not norm_path or ".." in norm_path.split("/"):
+            raise ValueError(f"Invalid Drive path for governed write: {path!r}")
         file_id = self.file_id_map.get(norm_path)
         filename = norm_path.rsplit("/", 1)[-1]
         parent_layer = norm_path.rsplit("/", 1)[0] if "/" in norm_path else ""

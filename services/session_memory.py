@@ -330,5 +330,18 @@ class InMemorySessionStore:
             expired = [slot for slot, entry in store.items() if ts >= entry.expires_at]
             for slot in expired:
                 store.pop(slot, None)
+                if (
+                    store is self._working_entries
+                    and self._persistent_transport is not None
+                    and hasattr(self._persistent_transport, "delete")
+                ):
+                    self._persistent_transport.delete(self._working_path(slot[0], slot[1]))
             removed += len(expired)
+        if self._persistent_transport is not None and hasattr(self._persistent_transport, "delete"):
+            for path in self._persistent_transport.list_paths(f"{self._working_prefix}/"):
+                raw = self._persistent_transport.read_json(path)
+                expires_at = datetime.fromisoformat(str(raw["expires_at"]))
+                if ts >= expires_at:
+                    self._persistent_transport.delete(path)
+                    removed += 1
         return removed

@@ -191,6 +191,10 @@ def test_gdrive_cli_write_executor_update_upload_and_failure():
     with pytest.raises(DriveUnavailableError, match="invocation failed"):
         timeout_exec("03 - Active Initiatives/INIT-000001.json", {"id": "INIT-000001"})
 
+    # Path traversal is rejected before touching subprocess or temp files.
+    with pytest.raises(ValueError, match="Invalid Drive path"):
+        executor("../01 - Business Constitution/Policy.json", {"id": "BAD"})
+
 
 def test_session_ephemeral_vs_persistent_working_memory_across_restarts():
     shared_transport = InMemoryTestDriveTransport()
@@ -202,7 +206,7 @@ def test_session_ephemeral_vs_persistent_working_memory_across_restarts():
 
     worker1 = InMemorySessionStore(authorizer=authz, persistent_transport=shared_transport)
     worker1.put_session("SES-1", "temp", {"turn": 1}, actor=ci, now=now)
-    worker1.put_working("TASK-99", "plan", {"step": "research"}, actor=ci, now=now)
+    worker1.put_working("TASK-99", "plan", {"step": "research"}, actor=ci, ttl_seconds=60, now=now)
 
     # Simulated process restart / second worker sharing Drive transport.
     worker2 = InMemorySessionStore(authorizer=authz, persistent_transport=shared_transport)
@@ -210,6 +214,13 @@ def test_session_ephemeral_vs_persistent_working_memory_across_restarts():
     assert worker2.get_working("TASK-99", "plan", caller=ci, now=now) == {"step": "research"}
     with pytest.raises(PermissionDeniedError):
         worker2.get_working("TASK-99", "plan", caller=pi, now=now)
+
+    # Expired persisted working entry is removed by cleanup_expired on a fresh worker.
+    from datetime import timedelta
+
+    worker3 = InMemorySessionStore(authorizer=authz, persistent_transport=shared_transport)
+    assert worker3.cleanup_expired(now=now + timedelta(seconds=120)) == 1
+    assert shared_transport.list_paths("07 - Agent Working Memory/Task State/") == []
 
 
 def test_benchmark_strict_budget_and_exact_conflict_pair_validation():
