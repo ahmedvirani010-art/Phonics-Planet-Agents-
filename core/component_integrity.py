@@ -22,8 +22,21 @@ if TYPE_CHECKING:
     from core.agent_registry import AgentRegistry
 
 LIFECYCLES = ("active", "deprecated")
-# Gates that WorkflowEngine really checks. Every other gate is manual.
-ENFORCED_GATES = frozenset({"mandatory_pass_verdict", "explicit_level_3_owner_approval_required"})
+# Gates whose pipeline shape WorkflowEngine checks. Nothing reads a verdict or approval
+# at runtime; every other gate is manual.
+STRUCTURAL_GATES = frozenset(
+    {"mandatory_pass_verdict", "explicit_level_3_owner_approval_required"}
+)
+MANDATORY_GATES = {
+    "5_independent_educational_qa": "mandatory_pass_verdict",
+    "9_owner_approval": "explicit_level_3_owner_approval_required",
+    "10_authorized_implementation": "verify_apr_scope_version_and_expiry",
+}
+STAGE_KEYS = frozenset({
+    "stage", "owner", "inputs", "outputs", "depends_on", "skills", "gate", "on_fail",
+    "on_missing_or_stale_approval", "conditional", "reviewed_by", "commissioned_by",
+    "coordinated_by",
+})
 HALT_ROUTE = "halt_and_mark_owner_action_required"
 EXCEPTION_KINDS = ("unused-skill", "no-runtime-caller", "unused-plugin", "declarative-workflow-steps")
 _SKILL_MENTION = re.compile(
@@ -140,6 +153,13 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
     used_gates = set()
     for name, stage in stages.items():
         where = f"Stage '{name}'"
+        for key in sorted(set(stage) - STAGE_KEYS):
+            errors.append(f"{where} has unknown key '{key}'")
+        required = MANDATORY_GATES.get(name)
+        if required and stage.get("gate") != required:
+            errors.append(f"{where} must keep gate '{required}'")
+        if required and stage.get("conditional"):
+            errors.append(f"{where} is mandatory and cannot be conditional")
         outputs = stage.get("outputs") or []
         for output in outputs:
             if output not in artifacts:
@@ -184,15 +204,20 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
 
         for key in ("on_fail", "on_missing_or_stale_approval"):
             route = stage.get(key)
-            if route and route != HALT_ROUTE:
-                target = str(route).removeprefix("return_to_")
-                if target == route or not any(target.startswith(s) for s in stages):
-                    errors.append(f"{where} {key} route '{route}' does not resolve")
+            allowed = {HALT_ROUTE} | {
+                f"return_to_{s}{suffix}"
+                for s in upstream
+                for suffix in ("", "_and_block_progression")
+            }
+            if route and route not in allowed:
+                errors.append(
+                    f"{where} {key} route '{route}' does not resolve to an earlier stage"
+                )
 
     for gate, mode in gates.items():
         if gate not in used_gates:
             errors.append(f"Gate '{gate}' is declared but unused")
-        expected = "enforced" if gate in ENFORCED_GATES else "manual"
+        expected = "structural" if gate in STRUCTURAL_GATES else "manual"
         if mode != expected:
             errors.append(f"Gate '{gate}' must be '{expected}', not '{mode}'")
     return errors

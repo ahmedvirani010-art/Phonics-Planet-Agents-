@@ -35,11 +35,11 @@ gates:
   conservative_scoring_check: manual
   cos_commercial_justification_check: manual
   spec_completeness_check: manual
-  mandatory_pass_verdict: enforced
+  mandatory_pass_verdict: structural
   no_live_edit_before_owner_approval: manual
   community_rules_and_no_unapproved_posting: manual
   faceless_and_no_unapproved_publishing: manual
-  explicit_level_3_owner_approval_required: enforced
+  explicit_level_3_owner_approval_required: structural
   verify_apr_scope_version_and_expiry: manual
   distinguish_correlation_from_causation_before_kb_promotion: manual
 

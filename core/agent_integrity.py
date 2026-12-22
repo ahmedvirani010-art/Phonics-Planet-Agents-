@@ -108,6 +108,9 @@ def check_hierarchy(agents: Mapping[str, AgentDefinition], policy: AgentPolicy) 
     orchestrators = [a for a in agents.values() if a.authority_level == "orchestrator"]
     if len(orchestrators) != 1 or orchestrators != roots:
         errors.append("Hierarchy needs exactly one orchestrator, and it must be the root")
+    for agent in orchestrators:
+        if agent.status != "active":
+            errors.append(f"Orchestrator '{agent.agent_id}' must be active, not '{agent.status}'")
 
     for agent in agents.values():
         who = f"Agent '{agent.agent_id}'"

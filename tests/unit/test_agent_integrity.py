@@ -54,6 +54,7 @@ CASES = {
     "cycle": (COS, "IDENTITY.md", "reports_to: owner", "reports_to: agent-seo-marketplace", "reports_to cycle"),
     "two roots": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: owner", "exactly one agent reporting to a human, found 2"),
     "skill as manager": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: skill-educational-quality-assurance", "reports_to unknown actor"),
+    "inactive orchestrator": (COS, "IDENTITY.md", "status: active", "status: retired", "must be active"),
     # delegation
     "unauthorized delegation": (SEO, "TOOLS.yaml", "authorized_tools:\n", "authorized_tools:\n  subagent_orchestration:\n    permissions: [delegate_task]\n    targets: [agent-customer-intelligence]\n", "is not allowed to delegate"),
     "unknown target": (COS, "TOOLS.yaml", "      - agent-seo-marketplace\n", "      - agent-ghost\n", "unknown orchestration target 'agent-ghost'"),
