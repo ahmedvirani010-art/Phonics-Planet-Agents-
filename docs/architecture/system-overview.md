@@ -146,7 +146,7 @@ flowchart LR
   B -->|otherwise, or no state| C[retrieve_context]
 ```
 
-Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads `get_record()`, `load_checkpoint()` and `get_master_index()` treat a missing one as `internal`.
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`.
 
 ## 7. Write path
 
@@ -166,7 +166,7 @@ flowchart TB
 
 Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record. The Chief of Staff is not held to the contract's folder verbs.
 
-[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change a record marked approved or validated, whatever its type. On initiatives and tasks they can edit assigned work but not the approval fields. The record ID prefix fixes the schema, not the folder. A specialist can put an unsettled record of another type in any folder they may write. They cannot correct their own observation with `update_record()`.
+[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change a record marked approved or validated, whatever its type. On initiatives and tasks they can edit assigned work but not the approval fields, and cannot move an initiative into an approved status. In the decisions folder they write only decisions, approvals and change proposals. The record ID prefix fixes the schema, not the folder. Outside the decisions folder, a specialist can put an unsettled record of another type in any folder they may write ([#68](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/68)). They cannot correct their own observation with `update_record()`.
 
 `GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
 
@@ -207,4 +207,5 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | Handoffs are not authenticated | [#65](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/65) |
 | The validator misses some secrets and permission changes | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
 | Chief of Staff is exempt from folder verbs | [#67](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/67) |
+| Record types are not limited per folder | [#68](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/68) |
 | Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

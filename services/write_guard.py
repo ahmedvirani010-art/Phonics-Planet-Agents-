@@ -39,7 +39,14 @@ SCHEMA_BY_ID_PREFIX: dict[str, str] = {
 SERVICE_OWNED_SCHEMAS = frozenset({"promotion-proposal", "rollout-state"})
 QA_AGENT = "skill-educational-quality-assurance"
 _TRUSTED = frozenset({"owner", "agent-chief-of-staff"})
-_SETTLED_STATUSES = frozenset({"validated", "authoritative"})
+# review_due only follows validation, so claiming it claims the record was validated.
+_SETTLED_STATUSES = frozenset({"validated", "authoritative", "review_due"})
+# An initiative in one of these has passed approval.
+_APPROVED_INITIATIVE = frozenset(
+    {"approved", "in_progress", "quality_review", "completed", "performance_review"}
+)
+_DECISION_FOLDER = "05 - Decisions and Approvals/"
+_DECISION_SCHEMAS = frozenset({"decision", "approval", "change-proposal"})
 _WORK_SCHEMAS = frozenset({"initiative", "task"})
 
 
@@ -50,7 +57,7 @@ def _settled_values(schema_name: str, record: dict[str, Any]) -> dict[str, Any]:
         found["approval_status"] = "approved"
     if record.get("validation_status") in _SETTLED_STATUSES:
         found["validation_status"] = record["validation_status"]
-    if schema_name in {"decision", "approval"} and record.get("status") == "approved":
+    if schema_name in {"decision", "approval", "change-proposal"} and record.get("status") == "approved":
         found["status"] = "approved"
     return found
 
@@ -81,6 +88,15 @@ def check_record_write(
             raise PermissionDeniedError(f"'{agent_id}' may not write this quality review.")
     if agent_id in _TRUSTED or (agent_id == QA_AGENT and schema_name == "quality-review"):
         return
+    # Retrieval ranks whatever sits here as a decision.
+    if path.startswith(_DECISION_FOLDER) and schema_name not in _DECISION_SCHEMAS:
+        raise PermissionDeniedError(f"'{agent_id}' may not write a {schema_name} to '{path}'.")
+    if (
+        schema_name == "initiative"
+        and record.get("status") in _APPROVED_INITIATIVE
+        and (existing is None or existing.get("status") not in _APPROVED_INITIATIVE)
+    ):
+        raise PermissionDeniedError(f"'{agent_id}' may not approve an initiative.")
     before = _settled_values(schema_name, existing) if existing else {}
     after = _settled_values(schema_name, record)
     if schema_name in _WORK_SCHEMAS:

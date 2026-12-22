@@ -339,6 +339,7 @@ def test_owner_approval_does_not_carry_over_to_swapped_content() -> None:
             "propose_diff",
             {"status": "approved", "approving_authority": "agent-chief-of-staff"},
         ),
+        (KNOWLEDGE, "knowledge", "append_provisional_evidence", {"validation_status": "review_due"}),
     ],
 )
 def test_specialist_cannot_settle_any_record_type(folder, schema, action, claim) -> None:
@@ -362,3 +363,38 @@ def test_assigned_work_stays_editable_but_approval_does_not_change(schema: str) 
         check(record, {**record, "approval_status": "pending"})
     with pytest.raises(PermissionDeniedError):
         check(record, None)
+
+
+@pytest.mark.parametrize("target", ["approved", "in_progress", "completed"])
+def test_specialist_cannot_approve_an_initiative(target: str) -> None:
+    record = {**make_valid_records()["initiative"], "status": "awaiting_approval"}
+    with pytest.raises(PermissionDeniedError, match="approve an initiative"):
+        check_record_write(
+            "agent-product-innovation",
+            "03 - Active Initiatives/x.json",
+            "initiative",
+            {**record, "status": target},
+            record,
+        )
+
+
+def test_approved_initiative_can_still_progress() -> None:
+    record = {**make_valid_records()["initiative"], "status": "approved"}
+    check_record_write(
+        "agent-product-innovation",
+        "03 - Active Initiatives/x.json",
+        "initiative",
+        {**record, "status": "in_progress"},
+        record,
+    )
+
+
+def test_only_decision_records_go_in_the_decisions_folder() -> None:
+    record = make_valid_records()["evidence"]
+    with pytest.raises(PermissionDeniedError, match="may not write a evidence"):
+        check_record_write(
+            "agent-product-innovation",
+            "05 - Decisions and Approvals/Proposals/x.json",
+            "evidence",
+            record,
+        )
