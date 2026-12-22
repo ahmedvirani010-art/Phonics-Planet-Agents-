@@ -424,13 +424,15 @@ class AtomicFileLeaseLock:
             self._unlink_guard_if_owner(self._reclaim_path, reclaim_id)
 
     @contextmanager
-    def _control_mutex(self, *, timeout_seconds: float = 2.0) -> Iterator[None]:
+    def _control_mutex(self, *, timeout_seconds: float = 5.0) -> Iterator[None]:
         """Owner-aware cross-process mutex guarding fencing-counter, renewal, and reclamation.
 
         Never evicts a live delayed process based on file age alone; only reclaims guards
         whose owning PID on this host is confirmed dead via OS liveness check under a
         serialized, identity-verified `.reclaim` mutex.
         """
+        import random
+
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
         deadline = time.monotonic() + max(0.05, timeout_seconds)
         my_guard_id = f"GRD-{uuid.uuid4().hex[:12].upper()}"
@@ -471,7 +473,7 @@ class AtomicFileLeaseLock:
                 raise ConcurrencyConflictError(
                     f"Timed out acquiring lock control guard for {self.lock_path}"
                 ) from None
-            time.sleep(0.005)
+            time.sleep(random.uniform(0.002, 0.01))
 
         try:
             yield

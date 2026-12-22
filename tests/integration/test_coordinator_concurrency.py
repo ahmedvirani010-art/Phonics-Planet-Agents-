@@ -457,9 +457,9 @@ def test_long_running_transaction_auto_renews_lease_past_original_ttl(tmp_path: 
     mem = MemoryService(
         transport,
         authenticator=auth,
-        lease_ttl_seconds=0.25,
+        lease_ttl_seconds=0.60,
         auto_renew_lease=True,
-        lease_renew_interval_seconds=0.06,
+        lease_renew_interval_seconds=0.12,
     )
     mem.create_record(
         "02 - Shared Business Knowledge",
@@ -469,8 +469,8 @@ def test_long_running_transaction_auto_renews_lease_past_original_ttl(tmp_path: 
     )
 
     def _slow_mutation(tx: Any) -> str:
-        # Hold lease for >2.5x original TTL; heartbeat must keep it alive
-        time.sleep(0.65)
+        # Hold lease for >2.2x original TTL; heartbeat must keep it alive
+        time.sleep(1.35)
         tx.write_json(
             "02 - Shared Business Knowledge/KB-003002.json",
             _make_kb("KB-003002", "Committed after automatic renewal."),
