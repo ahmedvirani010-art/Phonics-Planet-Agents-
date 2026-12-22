@@ -327,13 +327,21 @@ class AtomicFileLeaseLock:
         self._hostname = socket.gethostname()
 
     def _read_guard_record(self, path: Path) -> dict[str, Any] | None:
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, json.JSONDecodeError):
-            return None
-        if not isinstance(raw, dict) or "guard_id" not in raw:
-            return None
-        return raw
+        delay = 0.002
+        for attempt in range(8):
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(raw, dict) or "guard_id" not in raw:
+                    return None
+                return raw
+            except PermissionError:
+                if attempt == 7:
+                    return None
+                time.sleep(delay)
+                delay = min(0.02, delay * 1.5)
+            except (OSError, ValueError, json.JSONDecodeError):
+                return None
+        return None
 
     def _is_guard_owner_dead(self, guard: dict[str, Any]) -> bool:
         """Return True ONLY when ownership is on this host and OS confirms the PID is dead."""
@@ -385,13 +393,27 @@ class AtomicFileLeaseLock:
                 tmp.unlink(missing_ok=True)
 
     def _unlink_guard_if_owner(self, target: Path, expected_guard_id: str) -> bool:
-        """Unlink `target` only if its persisted `guard_id` still matches `expected_guard_id`."""
+        """Unlink `target` only if its persisted `guard_id` still matches `expected_guard_id`.
+
+        Retries transient Windows NTFS PermissionError (WinError 32) when competing
+        readers briefly hold the guard file open, preventing an owner from leaking its
+        own live-PID guard.
+        """
         current = self._read_guard_record(target)
         if current is None or current.get("guard_id") != expected_guard_id:
             return False
-        with contextlib.suppress(OSError):
-            target.unlink(missing_ok=True)
-            return True
+        delay = 0.002
+        for attempt in range(12):
+            try:
+                target.unlink(missing_ok=True)
+                return True
+            except PermissionError:
+                if attempt == 11:
+                    return False
+                time.sleep(delay)
+                delay = min(0.025, delay * 1.5)
+            except OSError:
+                return False
         return False
 
     def _try_reclaim_dead_guard(self, dead_guard_id: str) -> bool:
