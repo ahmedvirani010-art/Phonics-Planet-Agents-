@@ -1,5 +1,7 @@
 # PR #34 — Final Remediation & Architecture Integrity Audit Report
 
+> **Historical record.** Audit of PR 34 at the time of review. Not current instructions. See the [system design](./system-overview.md).
+
 > **Status correction:** issues #20, #21 and #22 were closed on 2026-12-21. Statements below that they are open are out of date. Test counts below predate the PR #34 review fixes.
 
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`

@@ -10,10 +10,14 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 | **GitHub (`Phonics-Planet-Agents-`)** | Agent definitions, skills, workflows, JSON Schemas, governance enforcement, and validation tests. **Zero live business data or credentials.** |
 | **Local Workspace** | Temporary execution, analysis, draft preparation, and synthetic testing. |
 
-## Development & Stabilization Status
+## Documentation
 
-- **Current Branch:** `feat/architecture-stabilization` (local incremental build; not pushed to remote without owner approval)
-- **Operational Readiness:** *In stabilization & synthetic verification* — not classified as operationally ready until all workstreams and synthetic failure tests pass and owner-required GitHub/Drive gates are resolved.
+- [System design](./docs/architecture/system-overview.md): the authoritative description, including known gaps.
+- [Documentation map](./docs/README.md): which documents are current.
+
+## Status
+
+Synthetic tests only. Live Drive rollout needs owner approval; see the system design.
 
 ### Phase 1 Roster
 - **Orchestrator:** [`agents/chief-of-staff/`](./agents/chief-of-staff/)
@@ -28,7 +32,11 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 ## Quick Validation
 
 ```bash
-.venv/bin/pytest
+pip install -e ".[dev]"
+```
+
+```bash
+pytest && python scripts/validation/validate_repo.py && ruff check .
 ```
 
 ## System Inventory

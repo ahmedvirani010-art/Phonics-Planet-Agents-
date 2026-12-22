@@ -1,5 +1,7 @@
 # SYS-02: Legacy Retrieval Removal
 
+> **Historical record.** Change record for SYS-02. Not current instructions. See the [system design](./system-overview.md).
+
 Issue: [#26](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/26). Change class: **Material** (memory architecture). Owner approved the plan.
 
 ## 1. Problem

@@ -29,10 +29,11 @@
 - **Canonical IDs:** Defined centrally in [`schemas/memory-taxonomy.yaml`](../../schemas/memory-taxonomy.yaml) under `canonical_id_prefixes`. `ENT-*` merges redirect transparently; unauthorized records return opaque `NOT_FOUND_OR_UNAUTHORIZED`.
 - **Consistency Epoch:** Shared `10 - Governance/Memory-Epoch.json` incremented on governed writes; stale-epoch writes raise `StaleContextError` and invalidate `MemoryCache`.
 - **Rollout Phases:** `legacy -> shadow -> pilot -> production` (and `<any> -> rolled_back`).
-- **Phase routing:** `MemoryService.retrieve()` serves hybrid retrieval in `pilot` and `production`, legacy otherwise. `retrieve_hybrid()` raises `RolloutGateError` outside those phases. Constructing `HybridRetrievalService` directly is not gated (used for evaluation).
+- **Phase routing:** `MemoryService.retrieve()` serves hybrid retrieval in `pilot` and `production`, legacy otherwise. `retrieve_hybrid()` raises `RolloutGateError` outside those phases. `shadow` therefore serves the pre-pilot path. Constructing `HybridRetrievalService` directly is not gated (used for evaluation).
 - **Pilot Exit Criteria (Owner Approval Required for `pilot -> production`):**
   - Clean `reconcile_memory_state()` (0 unclassified KB records, 0 dangling edges, 0 open conflicts)
   - Passing MEM-07 evaluation report (`all_gates_passed == True`)
+  - Dataset marked `owner_reviewed: true`, and the transition made by the `owner` principal
   - Owner `APR-*` record (`scope="memory_rollout"`, `approved_by="owner"`) bound to `evaluation_report_hash`
 - **Rollback Procedure:** `RolloutController.rollback()` restores derived prefixes from snapshot under the writer lock and compensates if any step fails. It keeps the current state of conflict records and promotion proposals, and records newer than the snapshot (except `proposed` compiled wiki pages), verifies the authoritative checksum is unchanged by the restore, reports drift since the snapshot, sets `active_retrieval_mode` to `legacy`, and logs a `rolled_back` audit event.
 - **Drive CLI delete limitation:** the CLI writer cannot delete. Failed operations audit `ROLLBACK_INCOMPLETE_ORPHANED_RECORD`; rollback reports `restore_stats.undeleted`. A new record that cannot be deleted is rewritten with `status: archived` and `rolled_back_orphan: true`, and retrieval skips it; `ROLLBACK_INCOMPLETE_UNMARKED_ORPHAN` means that rewrite failed too. Direct `get_record()` by ID still returns it. Graph and wiki writes are not covered: they are not compensated at all. Remove leftover files by hand.

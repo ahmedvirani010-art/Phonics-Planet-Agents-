@@ -1,5 +1,7 @@
 # SYS-04: Reference and Contract Integrity
 
+> **Historical record.** Change record for SYS-04. Not current instructions. See the [system design](./system-overview.md).
+
 Issue: [#28](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/28). Change class: **Material** (stricter validation). Owner approved the plan.
 
 ## 1. Problem

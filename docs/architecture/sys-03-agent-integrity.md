@@ -1,5 +1,7 @@
 # SYS-03: Agent Registry and Cross-Agent Integrity
 
+> **Historical record.** Change record for SYS-03. Not current instructions. See the [system design](./system-overview.md).
+
 Issue: [#27](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/27). Change class: **Material** (agent authority and permissions). Owner approved the plan.
 
 ## 1. Problem

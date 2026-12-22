@@ -1,5 +1,7 @@
 # MEM-04 & MEM-05 Remediation and Implementation Report
 
+> **Historical record.** Report on the MEM-04 and MEM-05 work as delivered. Not current instructions. See the [system design](./system-overview.md).
+
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
 - **Baseline:** PR #23 (`feat/cos-baseline` @ `4d144ad`)
 - **Branch:** `feat/mem-04-05-remediation-hybrid-retrieval`

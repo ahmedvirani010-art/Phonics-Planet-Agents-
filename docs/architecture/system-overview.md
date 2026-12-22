@@ -1,26 +1,196 @@
-# Phonics Planet OS — Architecture Overview
+# Phonics Planet OS: System Design
 
-## 1. Three-Environment Separation
-1. **Google Drive (`Phonics Planet OS/`)** — Single authoritative persistent business memory across 13 top-level layer folders (`00 - Master Index and Context` through `11 - Staging and Review`, plus `99 - Archive`).
-2. **GitHub (`Phonics-Planet-Agents-`)** — Technical definitions, reusable skills, Draft 2020-12 JSON Schemas, controlled vocabularies, governance contracts, Python services/validators, ADRs, and synthetic tests.
-3. **Local Workspace** — Temporary execution, processing, and draft preparation.
+**This is the authoritative architecture description.** Other documents and their status are listed in [`docs/README.md`](../README.md).
 
-## 2. Orchestrator + Phase 1 Sub-Agent Architecture
-- **Orchestrator:** `agent-chief-of-staff` owns intake/triage, `INIT-*` prioritization, delegation, deliverable QA, Master Memory Index governance, and async Owner Approval Queue consolidation.
-- **5 Phase 1 Specialists:**
-  1. `agent-customer-intelligence`
-  2. `agent-product-innovation`
-  3. `agent-seo-marketplace`
-  4. `agent-aeo-brand-authority`
-  5. `agent-faceless-marketing`
-- **Independent On-Demand Gate:** `skill-educational-quality-assurance` (commissioned by CoS; never self-approved by authoring agents).
+## 1. Precedence
 
-## 3. Runtime Enforcement & Memory Controls
-- **Data Contracts & Taxonomy:** [`schemas/`](../../schemas/) (Draft 2020-12) and [`schemas/memory-taxonomy.yaml`](../../schemas/memory-taxonomy.yaml) validated by [`services/validation_service.py`](../../services/validation_service.py) and [`scripts/validation/validate_repo.py`](../../scripts/validation/validate_repo.py).
-- **Drive Memory Interface:** [`services/memory_service.py`](../../services/memory_service.py) and [`integrations/google_drive/transport.py`](../../integrations/google_drive/transport.py) enforce optimistic concurrency (`record_version`), pre-update checkpoints, post-write verification (`verify_write`), protected-layer blocks, and version-bound/expiry-checked approvals.
-- **Compiled Knowledge Wiki (MEM-02):** [`services/knowledge_wiki_service.py`](../../services/knowledge_wiki_service.py) provides idempotent compilation, claim-level provenance validation, source-change fingerprinting, stale/conflict handling, integrity audits, and permission-filtered retrieval.
-- **Entity, Relationship & Temporal Graph (MEM-03):** [`services/graph_memory_service.py`](../../services/graph_memory_service.py) provides canonical entities, controlled typed edges, bitemporal history, 6-stage entity resolution, merge proposals, supersession, and per-hop permission-filtered traversal.
-- **Agent Integrity (SYS-03):** [`core/agent_registry.py`](../../core/agent_registry.py) rejects definitions that break [`governance/agent-registry-policy.yaml`](../../governance/agent-registry-policy.yaml). See [`sys-03-agent-integrity.md`](./sys-03-agent-integrity.md).
-- **Reference Integrity (SYS-04):** skills, pipeline contracts and schema versions are checked. See [`sys-04-reference-integrity.md`](./sys-04-reference-integrity.md) and [`governance/integrity-exceptions.yaml`](../../governance/integrity-exceptions.yaml).
-- **Governance Enforcer:** [`services/governance_service.py`](../../services/governance_service.py) enforces default-deny agent allowlists, Level 3 Owner Approval gates, draft-vs-publish scope separation, external prompt-injection detection, and immutable action logging.
-- **Architecture Inventory & ADR:** [`mem-01-current-state-inventory.md`](./mem-01-current-state-inventory.md) and [`adr-0001-memory-architecture.md`](./adr-0001-memory-architecture.md).
+When two sources disagree, the higher one wins for its subject.
+
+| Subject | Authority |
+|---|---|
+| Runtime behaviour and data shape | Code and [`schemas/`](../../schemas/) |
+| Permissions and approval authority | [`governance/`](../../governance/) |
+| Agent instructions | The order in [`AGENTS.md`](../../AGENTS.md) §1 |
+| Architecture | This document, then [ADR-0001](./adr-0001-memory-architecture.md) |
+| Operations | The [rollout and writer runbook](./mem-06-08-design-and-runbook.md) |
+
+Historical documents never override any of these. A mismatch between this document and the code is a defect in this document.
+
+## 2. Environments
+
+| Environment | Holds |
+|---|---|
+| Google Drive (`Phonics Planet OS/`) | All business memory, in 13 layer folders: `00` to `11`, and `99 - Archive` |
+| GitHub (this repository) | Definitions, skills, workflows, schemas, governance, Python services and synthetic tests. No business data or credentials |
+| Local workspace | Temporary work only |
+
+## 3. What runs
+
+The repository is a library plus agent definitions. It has no server and no scheduler. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
+
+```mermaid
+flowchart TB
+  subgraph Definitions
+    AG[agents/] --- SK[skills/] --- WF[workflows/] --- GV[governance/]
+  end
+  subgraph Core
+    CO[registry, workflow engine, identity, config]
+  end
+  subgraph Services
+    MS[MemoryService]
+    CS[ConsistencyService]
+    HR[HybridRetrievalService]
+    KW[Wiki and graph]
+    OL[Observation learning]
+    RC[RolloutController]
+    GS[GovernanceService]
+  end
+  TR[DriveTransport]
+  DR[(Google Drive)]
+  Definitions --> CO
+  CO --> Services
+  MS --> CS
+  MS --> HR
+  MS --> KW
+  MS --> OL
+  RC --> MS
+  CS --> GS
+  MS --> TR
+  CS --> TR
+  TR --> DR
+```
+
+## 4. Component map
+
+### Core
+
+| Module | Role |
+|---|---|
+| `core/agent_registry.py` | Loads agent definitions |
+| `core/agent_integrity.py` | Agent rules from [`agent-registry-policy.yaml`](../../governance/agent-registry-policy.yaml) |
+| `core/component_integrity.py` | Skill, pipeline-contract and exception checks |
+| `core/doc_integrity.py` | Documentation checks |
+| `core/workflow_engine.py` | Loads and checks pipeline definitions. It does not execute them |
+| `core/identity.py` | Signed actor identity |
+| `core/execution_context.py` | Context passed between services |
+| `core/config.py` | Settings from environment variables |
+| `core/logging.py` | Structured logging with secret redaction |
+| `core/exceptions.py` | Error types |
+
+### Memory services
+
+| Module | Role |
+|---|---|
+| `services/memory_service.py` | Entry point for reading and writing memory |
+| `services/consistency_service.py` | Governed writes: lock, epoch, conflicts, compensation |
+| `services/writer_lock.py` | Single-writer lease and fencing |
+| `services/memory_authz.py` | Authorisation and classification clearance |
+| `services/memory_audit.py` | Append-only audit events. In memory unless a Drive logger is passed in |
+| `services/memory_taxonomy.py` | Vocabularies, classification and time rules |
+| `services/memory_interfaces.py` | Service protocols |
+| `services/memory_cache.py` | Permission-scoped cache |
+| `services/memory_backup.py` | Snapshot and restore of derived records |
+| `services/session_memory.py` | Session and working memory |
+| `services/canonical_registry.py` | Canonical ID formats and references |
+| `services/validation_service.py` | JSON Schema validation and lifecycle transitions |
+
+### Knowledge, retrieval, learning, rollout
+
+| Module | Role |
+|---|---|
+| `services/knowledge_wiki_service.py` | Compiled wiki with claim provenance |
+| `services/graph_memory_service.py` | Entities, relationships and history |
+| `services/retrieval_service.py` | Hybrid retrieval |
+| `services/retrieval_filters.py` | Request, authority, metadata and time filters |
+| `services/retrieval_semantic.py` | Local TF-IDF similarity |
+| `services/retrieval_ranker.py` | Ranking and context budget |
+| `services/retrieval_explainability.py` | Explanations that leak nothing restricted |
+| `services/retrieval_evaluation.py` | Retrieval quality and latency measures |
+| `services/memory_evaluation_suite.py` | Evaluation gates and baseline regression |
+| `services/observation_learning_service.py` | Observations and governed promotion |
+| `services/rollout_controller.py` | Rollout phases, reconciliation and rollback |
+
+### Governance, integrations, scripts
+
+| Module | Role |
+|---|---|
+| `services/governance_service.py` | Default-deny action allowlist and audit |
+| `services/approval_service.py` | Approval record verification |
+| `services/content_safety.py` | Prompt-injection detection |
+| `services/handoff_service.py` | Handoff validation. No runtime caller |
+| `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
+| `integrations/plugins/registry.py` | Plugin manifest loading. No runtime caller |
+| `scripts/validation/validate_repo.py` | Repository validator |
+| `scripts/validation/system_inventory.py` | Inventory and reference graph |
+| `scripts/evaluation/run_memory_eval.py` | Evaluation gate run by CI |
+| `scripts/evaluation/sign_approval.py` | Owner signs an approval record |
+
+## 5. Agents
+
+`agent-chief-of-staff` orchestrates. It owns intake, prioritisation, delegation, deliverable QA, the master index and the owner approval queue. These are instructions to the agent, not services. Five specialists: customer intelligence, product innovation, SEO marketplace, AEO brand authority, faceless marketing. Educational quality review is a separate on-demand skill; authoring agents do not approve their own work.
+
+The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml).
+
+## 6. Retrieval
+
+`MemoryService.retrieve()` picks the path from the rollout state. The two paths return different response types.
+
+```mermaid
+flowchart LR
+  A[retrieve] --> B{active_retrieval_mode}
+  B -->|hybrid: pilot, production| H[retrieve_hybrid]
+  B -->|otherwise, or no state| C[retrieve_context]
+```
+
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. Records without a valid classification are denied.
+
+## 7. Write path
+
+`create_record()` and `update_record()` go through `ConsistencyService`.
+
+```mermaid
+flowchart TB
+  A[Caller] --> B{Protected layer?}
+  B -->|yes| X[Deny]
+  B -->|no| C[Verify identity, governance and clearance]
+  C --> D[Take writer lock]
+  D --> E[Idempotency, epoch and conflict checks]
+  E --> F[Validate schema, write, verify]
+  F --> G[Advance epoch and audit]
+  F -->|failure| R[Compensate]
+```
+
+`GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
+
+## 8. External dependencies
+
+| Dependency | Use |
+|---|---|
+| `gdrive` CLI with its own OAuth | Production reads and writes |
+| `PP_*` variables, see [`.env.example`](../../.env.example) | Configuration |
+| `PP_OWNER_APPROVAL_KEY` | Signs baseline approvals. Keep it out of agent environments |
+| Learning Commons MCP ([plugin](../../.agents/plugins/learning-commons/plugin.json)), `LCOMMON_API_KEY` | Academic standards lookup |
+| `jsonschema`, `PyYAML` | Runtime Python packages |
+
+## 9. Owner-only steps
+
+- Approve material changes ([change control](../../governance/change-control.md)).
+- Approve live Drive writes, migration or backfill.
+- Move rollout to `production`, with a passing report on an owner-reviewed dataset.
+- Merge pull requests.
+
+## 10. Ownership and exceptions
+
+The owner holds material decisions. Change classes and approvers are in [change control](../../governance/change-control.md). Validator exceptions live in [`integrity-exceptions.yaml`](../../governance/integrity-exceptions.yaml), each with an owner, a reason and a review date. CI fails after that date.
+
+## 11. Not enforced or not finished
+
+| Gap | Issue |
+|---|---|
+| No code reads a QA verdict or owner approval at a pipeline gate | [#58](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/58) |
+| No lifecycle for workflows, tools or plugins | [#59](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/59) |
+| `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
+| Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
+| Anonymous reads are not denied by default | [#54](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/54) |
+| Validator is not yet a full integrity gate | [#29](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/29) |
+| Integrated failure-path tests are incomplete | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

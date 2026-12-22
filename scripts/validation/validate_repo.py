@@ -21,6 +21,7 @@ from core.component_integrity import (
     schema_entries,
 )
 from core.config import REPO_ROOT
+from core.doc_integrity import check_docs
 from core.exceptions import RegistryError, WorkflowError
 from core.workflow_engine import WorkflowEngine
 from scripts.validation.system_inventory import build
@@ -107,6 +108,7 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
         )
         errors += check_exceptions(root, skills, unreachable=unreachable)
     errors += check_references(root, findings)
+    errors += check_docs(root)
 
     for file_path in sorted(root.rglob("*")):
         if not file_path.is_file():

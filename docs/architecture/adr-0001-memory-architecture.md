@@ -1,6 +1,6 @@
 # ADR-0001: Incremental Derived Wiki & Bitemporal Graph Memory over Google Drive
 
-- **Status:** Proposed — Pending Owner Approval
+- **Status:** Accepted by the business owner on 2026-12-22. Recorded after the code merged in PR 23; the approval did not precede the merge
 - **Date:** 2026-12-20
 - **Related issues:** [#15 MEM-01](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/15), [#16 MEM-02](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/16), [#17 MEM-03](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/17)
 
@@ -59,4 +59,4 @@ Supersedes "Existing `MemoryService` signatures remain backward-compatible" for 
 
 ## Approval Gate
 
-Requires explicit Business Owner approval before writing derived wiki/graph records to live Google Drive. Note: code integration via PR does not retroactively alter the original Issue #15 pre-implementation approval sequencing; formal ADR-0001 approval must be recorded before merge and tracked separately from operational acceptance.
+The architecture decision is accepted (see Status). Writing derived wiki or graph records to live Google Drive still requires separate, explicit Business Owner approval. Operational acceptance is also separate. Issue #15 asked for approval before implementation; that sequencing was not met.

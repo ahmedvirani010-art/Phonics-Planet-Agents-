@@ -1,5 +1,7 @@
 # SYS-01: System Integrity Audit
 
+> **Historical record.** Baseline taken before remediation. Not current instructions. See the [system design](./system-overview.md).
+
 Issue: [#25](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/25). Baseline: `e4a31f6` plus the SYS-01 files. Owner of all findings: `ahmedvirani010-art`.
 
 ## Reproduce

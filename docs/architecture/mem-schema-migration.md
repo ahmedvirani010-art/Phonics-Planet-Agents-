@@ -4,7 +4,9 @@
 - **Registry:** [`schemas/schema-versions.yaml`](../../schemas/schema-versions.yaml)
 - **Contract test:** [`tests/contract/test_schema_registry.py`](../../tests/contract/test_schema_registry.py)
 
-## 1. Schema Versions (v1.1.0 Registry)
+## 1. Schema Versions
+
+Current versions are only in the [registry](../../schemas/schema-versions.yaml). The table records the v1.1.0 changes of 2026-12-20.
 
 | Schema | Version | Compatibility | Key Changes |
 |---|---|---|---|
@@ -12,7 +14,6 @@
 | `knowledge` | `1.1.0` | **Fail closed on missing classification** | Added optional `classification` field; runtime retrieval denies legacy `KB-*` records lacking a valid classification |
 | `knowledge-page` | `1.1.0` | Backward compatible | Added optional `compile_fingerprint`, `source_locators`, `published_by`, `published_at` |
 | `merge-proposal` | `1.1.0` | Backward compatible | Added `in_progress` status, optional `payload_hash`, `execution` metadata |
-| All other 12 schemas | `1.0.0` | Backward compatible | Unchanged |
 
 ## 2. Legacy Compatibility & Migration Strategy
 

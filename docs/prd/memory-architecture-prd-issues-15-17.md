@@ -1,5 +1,7 @@
 # Phonics Planet Memory Architecture — Consolidated PRD (Issues #15–#17)
 
+> **Historical record.** Requirements for issues 15 to 17, since implemented. Not current instructions. See the [system design](./../architecture/system-overview.md).
+
 - **Status:** Draft for owner approval
 - **Date:** 2026-12-20
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
