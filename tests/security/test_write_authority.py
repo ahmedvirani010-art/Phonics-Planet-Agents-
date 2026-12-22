@@ -249,10 +249,15 @@ def test_dot_and_empty_segments_are_refused(layer: str) -> None:
     assert transport.list_paths("") == before
 
 
-@pytest.mark.parametrize("action", ["append_provisional_evidence", "record_observation"])
-def test_append_only_actions_never_update(action: str) -> None:
+@pytest.mark.parametrize(
+    ("action", "path"),
+    [
+        ("append_provisional_evidence", "08 - Research and Evidence/Raw Research/EVD-000001.json"),
+        ("record_observation", "06 - Performance and Learning/Observations/OBS-000001.json"),
+    ],
+)
+def test_append_only_actions_never_update(action: str, path: str) -> None:
     governance = GovernanceService()
-    path = "06 - Performance and Learning/Observations/OBS-000001.json"
     governance.authorize_write("agent-customer-intelligence", action, path)
     with pytest.raises(GovernanceViolationError):
         governance.authorize_write("agent-customer-intelligence", action, path, update=True)
