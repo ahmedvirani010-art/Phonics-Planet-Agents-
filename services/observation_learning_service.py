@@ -27,7 +27,11 @@ from services.approval_service import ApprovalService
 from services.content_safety import inspect_external_content
 from services.graph_memory_service import GraphMemoryService
 from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, ListenerMixin, MemoryAuthorizer
-from services.memory_taxonomy import MemoryTaxonomy, canonical_fingerprint
+from services.memory_taxonomy import (
+    ORPHAN_MARKER,
+    MemoryTaxonomy,
+    canonical_fingerprint,
+)
 from services.validation_service import ValidationService
 
 OBSERVATIONS_PREFIX = "06 - Performance and Learning/Observations"
@@ -304,7 +308,9 @@ class ObservationLearningService(ListenerMixin):
         results: list[dict[str, Any]] = []
         for path in sorted(self.transport.list_paths(f"{OBSERVATIONS_PREFIX}/")):
             if path.endswith(".json"):
-                results.append(self.transport.read_json(path))
+                record = self.transport.read_json(path)
+                if not record.get(ORPHAN_MARKER):
+                    results.append(record)
         return results
 
     def _list_existing_durable_statements(self, reader: Any) -> list[tuple[str, str, str]]:
@@ -508,6 +514,10 @@ class ObservationLearningService(ListenerMixin):
 
         def _evaluate_tx(tx: Any) -> dict[str, Any]:
             obs = self.transport.read_json(obs_path)
+            if obs.get(ORPHAN_MARKER):
+                raise ObservationPromotionError(
+                    f"Cannot evaluate {observation_id}: its capture was rolled back"
+                )
             state = str(obs.get("promotion_state", ""))
             if state in {"under_review", "approved", "rejected", "promoted"}:
                 raise ObservationPromotionError(

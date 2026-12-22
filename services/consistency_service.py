@@ -32,6 +32,7 @@ from core.exceptions import (
 from core.identity import ActorPrincipal
 from services.memory_authz import WRITE_ACTION
 from services.memory_service import SHARED_KNOWLEDGE_PREFIX, MemoryService
+from services.memory_taxonomy import ORPHAN_MARKER
 from services.observation_learning_service import _has_contradiction
 from services.writer_lock import (
     AtomicFileLeaseLock,
@@ -104,6 +105,7 @@ class TransactionCompensationLog:
         self._pre_images: dict[str, dict[str, Any] | None] = {}
         self._order: list[str] = []
         self.orphaned_paths: list[str] = []
+        self.unmarked_paths: list[str] = []
 
     def capture_pre_image(self, path: str) -> None:
         """Record the existing JSON at `path` (or None if absent) before first mutation."""
@@ -148,7 +150,27 @@ class TransactionCompensationLog:
             except DriveUnavailableError:
                 # Keep compensating the rest; this one needs manual cleanup.
                 self.orphaned_paths.append(path)
+                if prior is None:
+                    self._archive_orphan(path)
         return skipped_stale
+
+    def _archive_orphan(self, path: str) -> None:
+        """Mark an undeletable new record as archived so nothing treats it as memory."""
+        try:
+            marked = {
+                **self._transport.read_json(path),
+                "status": "archived",
+                ORPHAN_MARKER: True,
+            }
+            _write_json_fenced(self._transport, path, marked, self._fencing_token)
+        except (DriveMemoryError, FileNotFoundError):
+            self.unmarked_paths.append(path)
+
+    @property
+    def orphan_reason_code(self) -> str:
+        if self.unmarked_paths:
+            return "ROLLBACK_INCOMPLETE_UNMARKED_ORPHAN"
+        return "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
 
 
 class CrossAgentConsistencyCoordinator:
@@ -491,7 +513,7 @@ class CrossAgentConsistencyCoordinator:
                     else f"MUTATION_FAILED:{type(exc).__name__}"
                 )
                 if tx.orphaned_paths:
-                    reason_code = "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
+                    reason_code = tx.orphan_reason_code
                 self._audit(
                     actor_id=actor_id,
                     operation=operation,
@@ -584,7 +606,9 @@ class CrossAgentConsistencyCoordinator:
         with self._acquire_writer_coordination(principal.agent_id) as session:
             if safe_key:
                 idem_path = f"{IDEMPOTENCY_PREFIX}/{safe_key}.json"
-                if self.memory.transport.exists(idem_path):
+                if self.memory.transport.exists(idem_path) and not self.memory.transport.read_json(
+                    idem_path
+                ).get(ORPHAN_MARKER):
                     cached = self.memory.transport.read_json(idem_path)
                     if cached.get("actor_id") and cached.get("actor_id") != principal.agent_id:
                         self._audit(
@@ -781,7 +805,7 @@ class CrossAgentConsistencyCoordinator:
                     else f"WRITE_FAILED:{type(exc).__name__}"
                 )
                 if tx.orphaned_paths:
-                    reason_code = "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
+                    reason_code = tx.orphan_reason_code
                 self._audit(
                     actor_id=principal.agent_id,
                     operation="governed_write",
@@ -881,7 +905,9 @@ class CrossAgentConsistencyCoordinator:
         with self._acquire_writer_coordination(principal.agent_id) as session:
             if safe_key:
                 idem_path = f"{IDEMPOTENCY_PREFIX}/{safe_key}.json"
-                if self.memory.transport.exists(idem_path):
+                if self.memory.transport.exists(idem_path) and not self.memory.transport.read_json(
+                    idem_path
+                ).get(ORPHAN_MARKER):
                     cached = self.memory.transport.read_json(idem_path)
                     if cached.get("actor_id") and cached.get("actor_id") != principal.agent_id:
                         raise PermissionDeniedError("Idempotency key is bound to a different actor.")
@@ -1000,7 +1026,7 @@ class CrossAgentConsistencyCoordinator:
                     else f"UPDATE_FAILED:{type(exc).__name__}"
                 )
                 if tx.orphaned_paths:
-                    reason_code = "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
+                    reason_code = tx.orphan_reason_code
                 self._audit(
                     actor_id=principal.agent_id,
                     operation="governed_update",

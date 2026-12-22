@@ -469,3 +469,104 @@ def test_single_writer_delete_fails_loudly_and_rollback_reports_orphan(tmp_path)
         writer.delete("X/a.json", fencing_token=lease.fencing_token)
     tx.rollback()
     assert tx.orphaned_paths == ["X/a.json"]
+
+
+def _no_delete_memory(tmp_path, fail_suffix):
+    """CLI-writer stand-in: writes work, deletes are impossible, one write fails."""
+    from core.exceptions import DriveUnavailableError
+    from integrations.google_drive.transport import SingleWriterDriveTransport
+    from services.writer_lock import AtomicFileLeaseLock
+
+    class _Backend:
+        def __init__(self):
+            self.files = {}
+
+        def exists(self, path):
+            return path in self.files
+
+        def read_json(self, path):
+            return json.loads(json.dumps(self.files[path]))
+
+        def list_paths(self, prefix):
+            return sorted(p for p in self.files if p.startswith(prefix))
+
+    backend = _Backend()
+    failing = [fail_suffix]
+
+    def _write(path, payload):
+        if failing and path.endswith(failing[0]):
+            failing.clear()
+            raise DriveUnavailableError("write failed")
+        backend.files[path] = payload
+
+    auth = ActorAuthenticator(secret=b"orphan-marker-test-secret-0123456789abc")
+    writer = SingleWriterDriveTransport(
+        backend,
+        role="writer",
+        write_executor=_write,
+        writer_lock=AtomicFileLeaseLock(tmp_path / "lock.json"),
+    )
+    return backend, MemoryService(writer, authenticator=auth), auth
+
+
+@pytest.mark.parametrize(
+    "layer",
+    ["02 - Shared Business Knowledge", "07 - Agent Working Memory/Episodic"],
+)
+def test_orphaned_record_is_archived_and_not_retrieved(tmp_path, layer):
+    from core.exceptions import DriveUnavailableError
+    from services.memory_service import RetrievalRequest
+    from services.retrieval_service import HybridRetrievalService
+
+    backend, mem, auth = _no_delete_memory(tmp_path, "Memory-Epoch.json")
+    cos = auth.issue("agent-chief-of-staff")
+    record = _make_kb("KB-000900", "Orphan vowel statement.")
+    record["initiative_id"] = "INIT-000001"
+    with pytest.raises(DriveUnavailableError):
+        mem.create_record(layer, "knowledge", record, actor=cos)
+
+    stored = backend.files[f"{layer}/KB-000900.json"]
+    assert stored["status"] == "archived"
+    assert stored["rolled_back_orphan"] is True
+    request = RetrievalRequest(
+        query="orphan vowel",
+        knowledge_ids=["KB-000900"],
+        initiative_id="INIT-000001",
+        include_review_items=True,
+    )
+    assert not HybridRetrievalService(mem).retrieve(request, caller=cos).results
+    assert not mem.retrieve_context(request, caller=cos).items
+    event = [e for e in mem.audit.list_events() if e.result == "error"][-1]
+    assert event.reason_code == "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
+
+
+def test_orphaned_observation_is_not_replayed_or_promotable(tmp_path):
+    from core.exceptions import DriveUnavailableError, ObservationPromotionError
+
+    backend, mem, auth = _no_delete_memory(tmp_path, "never-matches")
+    cos = auth.issue("agent-chief-of-staff")
+    kwargs = {
+        "actor": cos,
+        "observation_type": "new_fact",
+        "title": "t",
+        "summary": "Orphan observation.",
+        "source_task_id": "TASK-000900",
+        "source_run_id": "RUN",
+        "confidence": 0.9,
+    }
+    original = mem.learning._notify
+
+    def _fail_after_write(event):
+        raise DriveUnavailableError("failed after write")
+
+    mem.learning._notify = _fail_after_write
+    with pytest.raises(DriveUnavailableError):
+        mem.learning.capture_observation(**kwargs)
+    mem.learning._notify = original
+
+    retried = mem.learning.capture_observation(**kwargs)
+    orphan = "06 - Performance and Learning/Observations/OBS-000001.json"
+    assert backend.files[orphan]["rolled_back_orphan"] is True
+    assert retried["id"] == "OBS-000002"
+    with pytest.raises(ObservationPromotionError, match="rolled back"):
+        mem.learning.evaluate_candidate("OBS-000001", actor=cos)

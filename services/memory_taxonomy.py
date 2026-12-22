@@ -33,6 +33,9 @@ AGENT_MAX_CLASSIFICATION: dict[str, str] = {
 DEFAULT_CLASSIFICATIONS: tuple[str, ...] = ("public", "internal", "restricted", "owner_only")
 
 
+# Set on a record that a failed transaction created but could not delete.
+ORPHAN_MARKER = "rolled_back_orphan"
+
 def canonical_fingerprint(payload: Any) -> str:
     """Compute a deterministic SHA-256 hex digest for JSON-serializable content."""
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(

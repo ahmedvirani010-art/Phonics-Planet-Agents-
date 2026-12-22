@@ -24,6 +24,7 @@ from services.memory_service import (
     MemoryService,
     RetrievalRequest,
 )
+from services.memory_taxonomy import ORPHAN_MARKER
 from services.retrieval_explainability import build_inclusion_reasons, summarize_record
 from services.retrieval_filters import (
     DEFAULT_PROFILES,
@@ -267,6 +268,8 @@ class HybridRetrievalService:
             prov: list[dict[str, Any]] | None = None,
         ) -> None:
             nonlocal excluded_count
+            if payload.get(ORPHAN_MARKER):
+                return
             default_cls_layer = (
                 "owner_only"
                 if source_layer == "constitution"

@@ -35,7 +35,7 @@
   - Passing MEM-07 evaluation report (`all_gates_passed == True`)
   - Owner `APR-*` record (`scope="memory_rollout"`, `approved_by="owner"`) bound to `evaluation_report_hash`
 - **Rollback Procedure:** `RolloutController.rollback()` restores derived prefixes from snapshot under the writer lock and compensates if any step fails. It keeps the current state of conflict records and promotion proposals, and records newer than the snapshot (except `proposed` compiled wiki pages), verifies the authoritative checksum is unchanged by the restore, reports drift since the snapshot, sets `active_retrieval_mode` to `legacy`, and logs a `rolled_back` audit event.
-- **Drive CLI delete limitation:** the CLI writer cannot delete. Failed operations audit `ROLLBACK_INCOMPLETE_ORPHANED_RECORD`; rollback reports `restore_stats.undeleted`. Remove those files by hand.
+- **Drive CLI delete limitation:** the CLI writer cannot delete. Failed operations audit `ROLLBACK_INCOMPLETE_ORPHANED_RECORD`; rollback reports `restore_stats.undeleted`. A new record that cannot be deleted is rewritten with `status: archived` and `rolled_back_orphan: true`, and retrieval skips it; `ROLLBACK_INCOMPLETE_UNMARKED_ORPHAN` means that rewrite failed too. Direct `get_record()` by ID still returns it. Graph and wiki writes are not covered: they are not compensated at all. Remove leftover files by hand.
 
 ## 4. Production Single-Writer Topology, Failover & Recovery
 

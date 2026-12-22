@@ -25,7 +25,7 @@ from services.memory_audit import AppendOnlyMemoryAuditLogger
 from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, MemoryAuthorizer
 from services.memory_cache import MemoryCache
 from services.memory_interfaces import MemoryAuditLogger, SessionMemoryStore
-from services.memory_taxonomy import format_iso_utc
+from services.memory_taxonomy import ORPHAN_MARKER, format_iso_utc
 from services.session_memory import InMemorySessionStore
 from services.validation_service import ValidationService
 
@@ -531,7 +531,7 @@ class MemoryService:
             rec = self.transport.read_json(path)
             # Fail closed: legacy knowledge records without valid classification are denied.
             cls = self._effective_classification(rec, "knowledge")
-            if cls is None or not self.authz.can_read(reader, cls):
+            if cls is None or not self.authz.can_read(reader, cls) or rec.get(ORPHAN_MARKER):
                 continue
             if not include_review_items and (
                 rec.get("status") in {"disputed", "superseded", "archived"}
@@ -598,6 +598,8 @@ class MemoryService:
         classes_seen: list[str] = []
 
         def add_item(item: RetrievalItem) -> None:
+            if item.payload.get(ORPHAN_MARKER):
+                return
             key = (item.layer, item.record_id)
             if key in seen:
                 return
@@ -826,7 +828,11 @@ class MemoryService:
             if self.transport.exists(init_path):
                 rec = self.transport.read_json(init_path)
                 cls = self._effective_classification(rec, "initiative")
-                if cls is not None and self.authz.can_read(reader, cls):
+                if (
+                    cls is not None
+                    and self.authz.can_read(reader, cls)
+                    and not rec.get(ORPHAN_MARKER)
+                ):
                     context["initiative"] = rec
 
         if knowledge_ids:
