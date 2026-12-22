@@ -14,11 +14,12 @@ REMOVED_MODULES = (
     "scripts/governance/enforcer.py",
     "scripts/validation/schema_validator.py",
     "integrations/google_drive/drive_memory.py",
+    "integrations/google_drive/exceptions.py",
 )
 REMOVED_SYMBOLS = re.compile(
     r"\bget_context\b|include_legacy_kb|_read_legacy_kb|extract_frontmatter|"
     r"DriveMemoryClient|GovernanceEnforcer|\bdrive_memory\b|\bschema_validator\b|"
-    r"governance\.enforcer"
+    r"governance\.enforcer|google_drive\.exceptions"
 )
 SCANNED_DIRS = ("core", "services", "integrations", "scripts", "tests")
 

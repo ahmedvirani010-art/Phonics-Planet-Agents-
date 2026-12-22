@@ -7,7 +7,7 @@ import json
 import subprocess
 from typing import Any, Protocol
 
-from integrations.google_drive.exceptions import (
+from core.exceptions import (
     DriveUnavailableError,
     PermissionDeniedError,
     WriteVerificationError,

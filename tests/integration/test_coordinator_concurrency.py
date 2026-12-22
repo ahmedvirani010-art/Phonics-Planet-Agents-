@@ -725,7 +725,7 @@ def test_single_writer_topology_blocks_independent_agent_bypass_and_unavailable_
     """Readers cannot write, executors cannot be bypassed directly, and unavailable writer fails closed."""
     from types import SimpleNamespace
 
-    from integrations.google_drive.exceptions import DriveUnavailableError
+    from core.exceptions import DriveUnavailableError
     from integrations.google_drive.transport import (
         GDriveCliWriteExecutor,
         SingleWriterDriveTransport,

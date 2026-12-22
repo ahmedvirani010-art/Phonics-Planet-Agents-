@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from typing import Any, Literal
@@ -19,12 +20,12 @@ from core.exceptions import (
     DriveMemoryError,
     ObservationPromotionError,
     PermissionDeniedError,
+    PromptInjectionDetectedError,
 )
 from core.identity import ActorAuthenticator, ActorPrincipal
 from core.logging import redact_secrets
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
-from services.content_safety import inspect_external_content
 from services.graph_memory_service import GraphMemoryService
 from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, ListenerMixin, MemoryAuthorizer
 from services.memory_taxonomy import (
@@ -115,14 +116,14 @@ def _has_contradiction(text_a: str, text_b: str) -> bool:
     return bool(prices_a and prices_b and prices_a != prices_b)
 
 
-def _sanitize_payload(value: Any, source: str) -> Any:
-    """Screen and redact every string in a caller-supplied promotion payload."""
+def _sanitize_payload(value: Any, screen: Callable[[str], str]) -> Any:
+    """Apply `screen` to every string in a caller-supplied promotion payload."""
     if isinstance(value, str):
-        return redact_secrets(inspect_external_content(value, source))
+        return screen(value)
     if isinstance(value, dict):
-        return {k: _sanitize_payload(v, source) for k, v in value.items()}
+        return {k: _sanitize_payload(v, screen) for k, v in value.items()}
     if isinstance(value, list):
-        return [_sanitize_payload(v, source) for v in value]
+        return [_sanitize_payload(v, screen) for v in value]
     return value
 
 
@@ -257,6 +258,24 @@ class ObservationLearningService(ListenerMixin):
         except TypeError:
             self._audit_logger.log_event(**kwargs)
 
+    def _screen_text(
+        self, text: str, source: str, *, actor_id: str, operation: str, classification: str
+    ) -> str:
+        """Inspect untrusted text through governance, redact secrets, and memory-audit blocks."""
+        try:
+            return redact_secrets(self.authz.governance.inspect_external_research(text, source))
+        except PromptInjectionDetectedError:
+            self._audit(
+                actor_id=actor_id,
+                operation=operation,
+                resource_type="external_content",
+                resource_id=source,
+                classification=classification,
+                result="denied",
+                reason_code="prompt_injection_detected",
+            )
+            raise
+
     def _obs_path(self, obs_id: str) -> str:
         return f"{OBSERVATIONS_PREFIX}/{obs_id}.json"
 
@@ -373,9 +392,15 @@ class ObservationLearningService(ListenerMixin):
             classification=classification,
         )
         # Treat text as untrusted data and scrub secrets before persistence.
-        clean_title = redact_secrets(inspect_external_content(title, f"observation:{source_task_id}"))
-        clean_summary = redact_secrets(
-            inspect_external_content(summary, f"observation:{source_task_id}")
+        clean_title, clean_summary = (
+            self._screen_text(
+                text,
+                f"observation:{source_task_id}",
+                actor_id=principal.agent_id,
+                operation="capture_observation",
+                classification=classification,
+            )
+            for text in (title, summary)
         )
         refs = list(evidence_refs or [])
         cls_candidates = [self.taxonomy.normalize_classification(classification)]
@@ -533,7 +558,16 @@ class ObservationLearningService(ListenerMixin):
                 "validation_status": "validated",
                 "next_review_date": "2027-03-31",
                 "classification": obs["classification"],
-                **_sanitize_payload(proposed_payload or {}, f"promotion:{observation_id}"),
+                **_sanitize_payload(
+                    proposed_payload or {},
+                    lambda text: self._screen_text(
+                        text,
+                        f"promotion:{observation_id}",
+                        actor_id=principal.agent_id,
+                        operation="evaluate_candidate",
+                        classification=str(obs["classification"]),
+                    ),
+                ),
             }
             # Check the text that would actually be persisted, not only the observation.
             checked_texts = list(dict.fromkeys(t for t in (summary, _payload_statement(payload)) if t))

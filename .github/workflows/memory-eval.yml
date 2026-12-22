@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/cos-baseline, feat/mem-04-05-remediation-hybrid-retrieval]
   push:
-    branches: [feat/mem-06-08-learning-eval-governance, feat/mem-04-05-remediation-hybrid-retrieval]
+    branches: ["claude/**", feat/mem-06-08-learning-eval-governance, feat/mem-04-05-remediation-hybrid-retrieval]
 
 jobs:
   verify:

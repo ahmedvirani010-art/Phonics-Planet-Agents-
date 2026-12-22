@@ -4,7 +4,7 @@ Issue: [#26](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues
 
 ## 1. Problem
 
-Retrieval carried an older API, an unused flag, and three facade modules that only tests imported.
+Retrieval carried an older API, an unused flag, three facade modules that only tests imported, and one exception re-export.
 
 ### Caller trace
 
@@ -16,13 +16,14 @@ Retrieval carried an older API, an unused flag, and three facade modules that on
 | `enforcer.py` (governance script) | Tests only | Removed. Audit logging moved to `GovernanceService.inspect_external_research()`. |
 | `schema_validator.py` (validation script) | Tests only | Removed |
 | `drive_memory.py` (Drive integration) | Tests only | Removed |
+| Drive `exceptions.py` re-export | Drive transport and one test | Removed. Both import `core.exceptions`. |
 | `validate_repo.extract_frontmatter()` | None | Removed |
 
 ## 2. Change and affected files
 
 Canonical entry points: `MemoryService.retrieve()`, `retrieve_context()`, `retrieve_hybrid()`, `GovernanceService`, `ValidationService`.
 
-Affected: `services/memory_service.py`, `services/retrieval_service.py`, `services/governance_service.py`, `services/consistency_service.py` (comment), `scripts/validation/validate_repo.py`, the three removed modules, and tests.
+Affected: `services/memory_service.py`, `services/retrieval_service.py`, `services/governance_service.py`, `services/observation_learning_service.py`, `services/consistency_service.py` (comment), `integrations/google_drive/transport.py`, the CI push trigger, `scripts/validation/validate_repo.py`, the four removed modules, and tests.
 
 ## 3. Benefit and dependencies
 
@@ -40,13 +41,16 @@ One fewer retrieval API to secure and test. Depends on the SYS-01 inventory.
 
 Code only. No schema change. No Drive writes. Roll back with `git revert`.
 
+### Behaviour added
+
+Observation capture and promotion now screen text through `GovernanceService.inspect_external_research()`. Each check is recorded in the governance audit log, which is in memory unless an audit sink is configured. Blocks are also written to the memory audit log.
+
 ### Existing knowledge records
 
-No migration. Records stay in `02 - Shared Business Knowledge/` and are read by the canonical reader. Unclassified records stay denied. Classification backfill is a separate owner-approved task.
+No migration. Records stay in `02 - Shared Business Knowledge/` and are read by the canonical reader. Unclassified records stay denied. Classification backfill is a separate owner-approved task, tracked in [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53).
 
 ## Not removed
 
-- `retrieve_context()`: default and rollback path until the rollout reaches `pilot`. Removing it needs a rollout redesign. #26 is therefore not fully complete.
+- `retrieve_context()`: default and rollback path until the rollout reaches `pilot`. Removing it needs a rollout redesign. #26 is therefore not fully complete. Tracked in [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52).
 - Rollout phase name `legacy`: stored in state records and the schema enum.
-- `integrations/google_drive/exceptions.py`: a re-export still imported by the transport.
-- Direct reads with `caller=None`: an authorization default, not a retrieval path.
+- Direct reads with `caller=None`: an authorization default, not a retrieval path. Tracked in [#54](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/54).
