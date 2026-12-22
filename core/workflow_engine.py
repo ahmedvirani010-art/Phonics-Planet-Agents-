@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 
 from core.agent_registry import AgentRegistry
+from core.component_integrity import check_pipeline
 from core.config import REPO_ROOT
 from core.exceptions import WorkflowError
 
@@ -54,7 +55,12 @@ class WorkflowEngine:
             raise WorkflowError(f"Failed to load workflow {path}: {exc}") from exc
         if not isinstance(raw, dict):
             raise WorkflowError(f"Workflow {path} must be a YAML mapping")
-        return self.validate_definition(raw)
+        definition = self.validate_definition(raw)
+        # File-backed pipelines must also satisfy their component contracts.
+        errors = check_pipeline(raw, path.resolve().parent.parent, self.registry)
+        if errors:
+            raise WorkflowError("\n".join(errors))
+        return definition
 
     def validate_definition(self, raw: dict[str, Any]) -> WorkflowDefinition:
         workflow_id = str(raw.get("id") or "").strip()
@@ -79,6 +85,8 @@ class WorkflowEngine:
                 raise WorkflowError(f"Duplicate workflow stage: '{stage_name}'")
             if not self.registry.is_known_actor(owner):
                 raise WorkflowError(f"Stage '{stage_name}' has unknown owner '{owner}'")
+            if not self.registry.is_invocable(owner):
+                raise WorkflowError(f"Stage '{stage_name}' has inactive owner '{owner}'")
             seen_names.add(stage_name)
             deps = tuple(str(d) for d in (entry.get("depends_on") or ()))
             stages.append(

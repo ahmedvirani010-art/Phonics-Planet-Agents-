@@ -246,6 +246,14 @@ class AgentRegistry:
     def is_known_actor(self, actor_id: str) -> bool:
         return actor_id in self._agents or actor_id in self._policy.external_actors
 
+    def is_human(self, actor_id: str | None) -> bool:
+        return actor_id in self._policy.humans
+
+    def is_invocable(self, actor_id: str) -> bool:
+        """False for agents whose status forbids new work."""
+        agent = self._agents.get(actor_id)
+        return agent is None or agent.status not in self._policy.non_delegable_statuses
+
     def list_agents(self) -> tuple[AgentDefinition, ...]:
         return tuple(self._agents[k] for k in sorted(self._agents.keys()))
 

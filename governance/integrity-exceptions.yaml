@@ -1,0 +1,21 @@
+schema_version: "1.0.0"
+owner: owner
+description: >
+  Accepted integrity warnings. Checked by core/component_integrity.py. An entry
+  fails CI once it expires or stops applying. It cannot waive a broken reference.
+
+exceptions:
+  - {kind: unused-skill, subject: deliverable-quality-assurance, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: unused-skill, subject: initiative-prioritization, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: unused-skill, subject: knowledge-promotion, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: unused-skill, subject: task-delegation, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: no-runtime-caller, subject: services/handoff_service.py, owner: owner,
+     review_by: 2027-03-31, reason: No handoff entrypoint exists yet (SYS01-e590b114).}
+  - {kind: unused-plugin, subject: learning-commons, owner: owner, review_by: 2027-03-31,
+     reason: Host-loaded MCP plugin that no component names (SYS01-M05).}
+  - {kind: declarative-workflow-steps, subject: "agents/*/WORKFLOWS.yaml", owner: owner,
+     review_by: 2027-03-31, reason: Steps are agent instructions, not executable code (SYS01-M02).}

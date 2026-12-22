@@ -38,6 +38,9 @@ class HandoffService:
             raise GovernanceViolationError(f"Unknown handoff source agent: '{from_agent}'")
         if not self._registry.is_known_actor(to_agent):
             raise GovernanceViolationError(f"Unknown handoff target agent: '{to_agent}'")
+        for actor in (from_agent, to_agent):
+            if not self._registry.is_invocable(actor):
+                raise GovernanceViolationError(f"Handoff involves inactive agent: '{actor}'")
         if from_agent == to_agent:
             raise GovernanceViolationError(
                 f"Self-handoff prohibited: '{from_agent}' cannot hand off to itself"

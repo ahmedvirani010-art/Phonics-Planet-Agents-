@@ -13,9 +13,17 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.agent_registry import AgentRegistry
+from core.component_integrity import (
+    check_exceptions,
+    check_skill_mentions,
+    check_skills,
+    load_skills,
+    schema_entries,
+)
 from core.config import REPO_ROOT
 from core.exceptions import RegistryError, WorkflowError
 from core.workflow_engine import WorkflowEngine
+from scripts.validation.system_inventory import build
 from services.validation_service import ValidationService
 
 SECRET_PATTERNS = (
@@ -24,6 +32,30 @@ SECRET_PATTERNS = (
     re.compile(r"sk-[0-9A-Za-z]{20,}"),
     re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----"),
 )
+
+
+def check_references(root: Path, reports: dict) -> list[str]:
+    """Unresolved references outside historical files, and calls to deprecated schemas."""
+    errors = [
+        f"Unresolved reference {f['subject']} at {', '.join(f['evidence'])}"
+        for f in reports["findings.json"]
+        if f["class"] == "unresolved-reference" and f["severity"] != "info"
+    ]
+    if not (root / "schemas" / "schema-versions.yaml").is_file():
+        return errors
+    deprecated = {
+        f"schemas/{name}.schema.json"
+        for name, meta in schema_entries(root).items()
+        if meta.get("status") == "deprecated"
+    }
+    errors += [
+        f"Deprecated schema {e['target']} is used at {e['source']}:{e['line']}"
+        for e in reports["graph.json"]
+        if e["target"] in deprecated
+        and e["kind"] == "schema-validate"
+        and not e["source"].startswith("tests/")
+    ]
+    return errors
 
 
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:
@@ -63,6 +95,18 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
             WorkflowEngine(registry=registry).load_and_validate(pipeline_path)
         except WorkflowError as exc:
             errors.append(str(exc))
+
+    findings = build(root)
+    if registry is not None:
+        skills, skill_errors = load_skills(root)
+        errors += skill_errors
+        errors += check_skills(skills, registry)
+        errors += check_skill_mentions(root, skills, registry)
+        unreachable = frozenset(
+            f["subject"] for f in findings["findings.json"] if f["class"] == "unreachable"
+        )
+        errors += check_exceptions(root, skills, unreachable=unreachable)
+    errors += check_references(root, findings)
 
     for file_path in sorted(root.rglob("*")):
         if not file_path.is_file():

@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import yaml
 from jsonschema import Draft202012Validator
 from jsonschema import ValidationError as JsonSchemaValidationError
 from referencing import Registry, Resource
@@ -104,9 +105,20 @@ def _load_schema_bundle(
     return schemas, Registry().with_resources(resources)
 
 
+@lru_cache(maxsize=8)
+def _registered_majors(resolved_dir: Path) -> dict[str, int]:
+    """Major version per schema, from schema-versions.yaml when the directory has one."""
+    path = resolved_dir / "schema-versions.yaml"
+    if not path.is_file():
+        return {}
+    entries = yaml.safe_load(path.read_text(encoding="utf-8"))["schemas"]
+    return {name: int(meta["version"].split(".")[0]) for name, meta in entries.items()}
+
+
 def clear_schema_cache() -> None:
     """Clear cached schema bundles (useful in tests using temporary directories)."""
     _load_schema_bundle.cache_clear()
+    _registered_majors.cache_clear()
 
 
 def _collect_refs(node: Any) -> list[str]:
@@ -154,10 +166,22 @@ class ValidationService:
             validator.iter_errors(record),
             key=lambda e: (list(e.absolute_path), e.message),
         )
-        if not errors:
+        version_issues: tuple[ValidationIssue, ...] = ()
+        major = _registered_majors(self.schemas_dir).get(schema_name)
+        version = record.get("schema_version")
+        if major is not None and isinstance(version, str) and version.split(".")[0] != str(major):
+            version_issues = (
+                ValidationIssue(
+                    field_path="$.schema_version",
+                    message=f"Unsupported schema major version {version!r}",
+                    expected=f"{major}.x.x",
+                    actual=version,
+                ),
+            )
+        if not errors and not version_issues:
             return ValidationResult(valid=True, schema_name=schema_name)
 
-        issues = tuple(
+        issues = version_issues + tuple(
             ValidationIssue(
                 field_path=_format_json_path(err),
                 message=err.message,
