@@ -97,6 +97,7 @@ def test_temporal_first_id_regression_is_caught_by_baseline_comparator():
             row["first_id_matched"] = False
             row["passed"] = False
             row["failure_reasons"] = ["first_id_mismatch:expected=KB-000005,actual=KB-000004"]
+    degraded["report_hash"] = "a" * 64
 
     diff = compare_against_baseline(degraded, baseline)
     assert diff.passed is False
@@ -110,6 +111,7 @@ def test_temporal_first_id_regression_is_caught_by_baseline_comparator():
     non_owner_apr = _make_baseline_apr(
         dataset_hash=dataset_hash,
         baseline_hash=baseline["report_hash"],
+        candidate_report_hash=degraded["report_hash"],
         approved_by="agent-chief-of-staff",
     )
     assert (
@@ -119,10 +121,36 @@ def test_temporal_first_id_regression_is_caught_by_baseline_comparator():
         is False
     )
 
-    # Verifiable owner APR-* bound to (dataset_hash, baseline_hash) allows intentional change
+    # Approval missing candidate_report_hash cannot override regressions
+    missing_cand_apr = _make_baseline_apr(
+        dataset_hash=dataset_hash,
+        baseline_hash=baseline["report_hash"],
+    )
+    assert (
+        compare_against_baseline(
+            degraded, baseline, baseline_approval_record=missing_cand_apr, dataset_hash=dataset_hash
+        ).passed
+        is False
+    )
+
+    # Approval bound to a different candidate_report_hash cannot be reused
+    other_cand_apr = _make_baseline_apr(
+        dataset_hash=dataset_hash,
+        baseline_hash=baseline["report_hash"],
+        candidate_report_hash="b" * 64,
+    )
+    assert (
+        compare_against_baseline(
+            degraded, baseline, baseline_approval_record=other_cand_apr, dataset_hash=dataset_hash
+        ).passed
+        is False
+    )
+
+    # Verifiable owner APR-* bound to (dataset_hash, baseline_hash, candidate_report_hash) succeeds
     owner_apr = _make_baseline_apr(
         dataset_hash=dataset_hash,
         baseline_hash=baseline["report_hash"],
+        candidate_report_hash=degraded["report_hash"],
     )
     approved = compare_against_baseline(
         degraded, baseline, baseline_approval_record=owner_apr, dataset_hash=dataset_hash
@@ -130,38 +158,104 @@ def test_temporal_first_id_regression_is_caught_by_baseline_comparator():
     assert approved.passed is True
     assert approved.approved_change_ref == "APR-000701"
 
+    # Reusing that same approval against a different candidate report is rejected
+    degraded_v2 = copy.deepcopy(degraded)
+    degraded_v2["report_hash"] = "c" * 64
+    reused = compare_against_baseline(
+        degraded_v2, baseline, baseline_approval_record=owner_apr, dataset_hash=dataset_hash
+    )
+    assert reused.passed is False
+    assert reused.approved_change_ref is None
+
 
 def test_verify_baseline_approval_rejects_mismatched_hashes_and_expired():
     audit = AppendOnlyMemoryAuditLogger()
     ds_hash = "1" * 64
     base_hash = "2" * 64
+    cand_hash = "3" * 64
+    other_cand_hash = "4" * 64
 
     with pytest.raises(ApprovalError, match="approved by 'owner'"):
         verify_baseline_approval(
             _make_baseline_apr(
-                dataset_hash=ds_hash, baseline_hash=base_hash, approved_by="agent-chief-of-staff"
+                dataset_hash=ds_hash,
+                baseline_hash=base_hash,
+                candidate_report_hash=cand_hash,
+                approved_by="agent-chief-of-staff",
             ),
             dataset_id="memory_eval_v1",
             dataset_hash=ds_hash,
             baseline_hash=base_hash,
+            candidate_report_hash=cand_hash,
             audit_logger=audit,
         )
 
     with pytest.raises(ApprovalError, match="dataset_hash"):
         verify_baseline_approval(
-            _make_baseline_apr(dataset_hash="0" * 64, baseline_hash=base_hash),
+            _make_baseline_apr(
+                dataset_hash="0" * 64,
+                baseline_hash=base_hash,
+                candidate_report_hash=cand_hash,
+            ),
             dataset_id="memory_eval_v1",
             dataset_hash=ds_hash,
             baseline_hash=base_hash,
+            candidate_report_hash=cand_hash,
             audit_logger=audit,
         )
 
     with pytest.raises(ApprovalError, match="baseline_hash"):
         verify_baseline_approval(
-            _make_baseline_apr(dataset_hash=ds_hash, baseline_hash="9" * 64),
+            _make_baseline_apr(
+                dataset_hash=ds_hash,
+                baseline_hash="9" * 64,
+                candidate_report_hash=cand_hash,
+            ),
             dataset_id="memory_eval_v1",
             dataset_hash=ds_hash,
             baseline_hash=base_hash,
+            candidate_report_hash=cand_hash,
+            audit_logger=audit,
+        )
+
+    # Missing candidate_report_hash in approval metadata MUST fail closed
+    with pytest.raises(ApprovalError, match="candidate_report_hash"):
+        verify_baseline_approval(
+            _make_baseline_apr(dataset_hash=ds_hash, baseline_hash=base_hash),
+            dataset_id="memory_eval_v1",
+            dataset_hash=ds_hash,
+            baseline_hash=base_hash,
+            candidate_report_hash=cand_hash,
+            audit_logger=audit,
+        )
+
+    # Empty candidate_report_hash argument MUST fail closed
+    with pytest.raises(ApprovalError, match="non-empty 'candidate_report_hash'"):
+        verify_baseline_approval(
+            _make_baseline_apr(
+                dataset_hash=ds_hash,
+                baseline_hash=base_hash,
+                candidate_report_hash=cand_hash,
+            ),
+            dataset_id="memory_eval_v1",
+            dataset_hash=ds_hash,
+            baseline_hash=base_hash,
+            candidate_report_hash="",
+            audit_logger=audit,
+        )
+
+    # Mismatched candidate_report_hash MUST fail closed
+    with pytest.raises(ApprovalError, match="candidate_report_hash"):
+        verify_baseline_approval(
+            _make_baseline_apr(
+                dataset_hash=ds_hash,
+                baseline_hash=base_hash,
+                candidate_report_hash=other_cand_hash,
+            ),
+            dataset_id="memory_eval_v1",
+            dataset_hash=ds_hash,
+            baseline_hash=base_hash,
+            candidate_report_hash=cand_hash,
             audit_logger=audit,
         )
 
@@ -170,29 +264,53 @@ def test_verify_baseline_approval_rejects_mismatched_hashes_and_expired():
             _make_baseline_apr(
                 dataset_hash=ds_hash,
                 baseline_hash=base_hash,
+                candidate_report_hash=cand_hash,
                 expires_delta=timedelta(hours=-1),
             ),
             dataset_id="memory_eval_v1",
             dataset_hash=ds_hash,
             baseline_hash=base_hash,
+            candidate_report_hash=cand_hash,
             audit_logger=audit,
         )
 
+    valid_apr = _make_baseline_apr(
+        dataset_hash=ds_hash,
+        baseline_hash=base_hash,
+        candidate_report_hash=cand_hash,
+    )
     meta = verify_baseline_approval(
-        _make_baseline_apr(dataset_hash=ds_hash, baseline_hash=base_hash),
+        valid_apr,
         dataset_id="memory_eval_v1",
         dataset_hash=ds_hash,
         baseline_hash=base_hash,
+        candidate_report_hash=cand_hash,
         audit_logger=audit,
     )
     assert meta["approval_id"] == "APR-000701"
+    assert meta["candidate_report_hash"] == cand_hash
+
+    # Reusing the same approval against a different candidate report hash MUST fail closed
+    with pytest.raises(ApprovalError, match="candidate_report_hash"):
+        verify_baseline_approval(
+            valid_apr,
+            dataset_id="memory_eval_v1",
+            dataset_hash=ds_hash,
+            baseline_hash=base_hash,
+            candidate_report_hash=other_cand_hash,
+            audit_logger=audit,
+        )
+
     assert any(e.reason_code == "BASELINE_APPROVAL_INVALID" for e in audit.list_events())
     assert any(e.reason_code == "BASELINE_APPROVAL_VERIFIED" for e in audit.list_events())
 
 
 def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
+    dataset, dataset_hash = load_evaluation_dataset(DATASET_PATH)
     baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
-    _, dataset_hash = load_evaluation_dataset(DATASET_PATH)
+    _, hybrid, auth = build_synthetic_corpus(dataset)
+    expected_candidate_hash = run_evaluation_suite(hybrid, auth, dataset, dataset_hash)["report_hash"]
+
     tmp_baseline = tmp_path / "baseline.json"
     tmp_baseline.write_text(json.dumps(baseline), encoding="utf-8")
 
@@ -214,13 +332,75 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
     assert res_missing.returncode == 2
     assert "verifiable owner APR-*" in res_missing.stderr
 
-    # Valid owner APR-* file succeeds and writes audit log
+    # Approval missing candidate_report_hash fails closed with exit code 2
+    missing_cand_file = tmp_path / "apr_missing_cand.json"
+    missing_cand_file.write_text(
+        json.dumps(
+            _make_baseline_apr(
+                dataset_hash=dataset_hash,
+                baseline_hash=baseline["report_hash"],
+            )
+        ),
+        encoding="utf-8",
+    )
+    res_missing_cand = subprocess.run(
+        [
+            sys.executable,
+            "scripts/evaluation/run_memory_eval.py",
+            "--dataset",
+            str(DATASET_PATH),
+            "--baseline",
+            str(tmp_baseline),
+            "--update-baseline",
+            "--approval-file",
+            str(missing_cand_file),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_missing_cand.returncode == 2
+    assert "candidate_report_hash" in res_missing_cand.stderr
+
+    # Approval with mismatched candidate_report_hash fails closed with exit code 2
+    mismatch_cand_file = tmp_path / "apr_mismatch_cand.json"
+    mismatch_cand_file.write_text(
+        json.dumps(
+            _make_baseline_apr(
+                dataset_hash=dataset_hash,
+                baseline_hash=baseline["report_hash"],
+                candidate_report_hash="f" * 64,
+            )
+        ),
+        encoding="utf-8",
+    )
+    res_mismatch = subprocess.run(
+        [
+            sys.executable,
+            "scripts/evaluation/run_memory_eval.py",
+            "--dataset",
+            str(DATASET_PATH),
+            "--baseline",
+            str(tmp_baseline),
+            "--update-baseline",
+            "--approval-file",
+            str(mismatch_cand_file),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_mismatch.returncode == 2
+    assert "candidate_report_hash" in res_mismatch.stderr
+
+    # Valid owner APR-* file with matching dataset, baseline, and candidate hashes succeeds
     apr_file = tmp_path / "apr.json"
     apr_file.write_text(
         json.dumps(
             _make_baseline_apr(
                 dataset_hash=dataset_hash,
                 baseline_hash=baseline["report_hash"],
+                candidate_report_hash=expected_candidate_hash,
             )
         ),
         encoding="utf-8",
@@ -248,4 +428,6 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
     assert audit_out.is_file()
     updated = json.loads(tmp_baseline.read_text(encoding="utf-8"))
     assert updated["baseline_approval"]["approval_id"] == "APR-000701"
+    assert updated["baseline_approval"]["candidate_report_hash"] == expected_candidate_hash
+
 

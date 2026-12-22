@@ -126,19 +126,42 @@ def verify_baseline_approval(
     dataset_id: str,
     dataset_hash: str,
     baseline_hash: str,
-    candidate_report_hash: str | None = None,
+    candidate_report_hash: str,
     approval_service: Any = None,
     audit_logger: Any = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Verify an owner-signed APR-* record bound to (dataset_hash, baseline_hash)."""
+    """Verify an owner-signed APR-* record bound to (dataset_hash, baseline_hash, candidate_report_hash)."""
     from core.exceptions import ApprovalError
     from services.approval_service import ApprovalService
+
+    clean_candidate_hash = (
+        candidate_report_hash.strip() if isinstance(candidate_report_hash, str) else ""
+    )
+    if not clean_candidate_hash:
+        if audit_logger is not None:
+            audit_logger.log_event(
+                actor_id=str((approval_record or {}).get("approved_by") or "unknown"),
+                operation="evaluation_baseline_update",
+                resource_type="evaluation_baseline",
+                resource_id=dataset_id,
+                classification="internal",
+                result="denied",
+                reason_code="BASELINE_APPROVAL_INVALID",
+                source_reference=(
+                    f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}:candidate=missing"
+                ),
+                decision="denied",
+            )
+        raise ApprovalError(
+            "Baseline approval verification requires a non-empty 'candidate_report_hash'."
+        )
 
     service = approval_service or ApprovalService()
     expected_binding = {
         "dataset_hash": dataset_hash,
         "baseline_hash": baseline_hash,
+        "candidate_report_hash": clean_candidate_hash,
     }
     try:
         verified = service.verify_approval(
@@ -149,14 +172,11 @@ def verify_baseline_approval(
             now=now,
         )
         bm = verified.get("binding_metadata") or {}
-        if (
-            candidate_report_hash is not None
-            and "candidate_report_hash" in bm
-            and bm["candidate_report_hash"] != candidate_report_hash
-        ):
+        bound_candidate = bm.get("candidate_report_hash")
+        if not isinstance(bound_candidate, str) or bound_candidate != clean_candidate_hash:
             raise ApprovalError(
                 f"Approval {verified.get('id')} binding mismatch for 'candidate_report_hash': "
-                f"expected '{candidate_report_hash}', got '{bm.get('candidate_report_hash')}'"
+                f"expected '{clean_candidate_hash}', got '{bound_candidate}'"
             )
     except ApprovalError:
         if audit_logger is not None:
@@ -168,7 +188,10 @@ def verify_baseline_approval(
                 classification="internal",
                 result="denied",
                 reason_code="BASELINE_APPROVAL_INVALID",
-                source_reference=f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}",
+                source_reference=(
+                    f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}"
+                    f":candidate={clean_candidate_hash[:12]}"
+                ),
                 decision="denied",
             )
         raise
@@ -182,7 +205,10 @@ def verify_baseline_approval(
             classification="internal",
             result="allowed",
             reason_code="BASELINE_APPROVAL_VERIFIED",
-            source_reference=f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}",
+            source_reference=(
+                f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}"
+                f":candidate={clean_candidate_hash[:12]}"
+            ),
             decision="approved",
             approval_id=str(verified["id"]),
         )
@@ -193,7 +219,7 @@ def verify_baseline_approval(
         "dataset_id": dataset_id,
         "dataset_hash": dataset_hash,
         "baseline_hash": baseline_hash,
-        "candidate_report_hash": candidate_report_hash,
+        "candidate_report_hash": clean_candidate_hash,
         "expires_at": verified.get("expires_at"),
     }
 
@@ -310,6 +336,7 @@ def compare_against_baseline(
             current_report.get("dataset_hash") or baseline_report.get("dataset_hash") or ""
         )
         effective_base_hash = str(baseline_report.get("report_hash") or "")
+        effective_candidate_hash = str(current_report.get("report_hash") or "").strip()
         effective_ds_id = str(
             current_report.get("dataset_id") or baseline_report.get("dataset_id") or "unknown"
         )
@@ -319,7 +346,7 @@ def compare_against_baseline(
                 dataset_id=effective_ds_id,
                 dataset_hash=effective_ds_hash,
                 baseline_hash=effective_base_hash,
-                candidate_report_hash=current_report.get("report_hash"),
+                candidate_report_hash=effective_candidate_hash,
                 approval_service=approval_service,
                 audit_logger=audit_logger,
             )
@@ -579,10 +606,22 @@ def run_evaluation_suite(
 
     baseline_diff: dict[str, Any] | None = None
     if baseline_report is not None:
-        diff = compare_against_baseline(
+        candidate_payload = {
+            "dataset_id": dataset["dataset_id"],
+            "dataset_hash": dataset_hash,
+            "metrics": {
+                k: v
+                for k, v in metrics.items()
+                if k not in {"median_latency_ms", "p95_latency_ms"}
+            },
+            "gate_results": dict(gate_results),
+            "case_results": case_results,
+        }
+        baseline_diff_obj = compare_against_baseline(
             {
                 "dataset_id": dataset["dataset_id"],
                 "dataset_hash": dataset_hash,
+                "report_hash": _canonical_hash(candidate_payload),
                 "metrics": metrics,
                 "case_results": case_results,
             },
@@ -592,8 +631,8 @@ def run_evaluation_suite(
             approval_service=approval_service,
             audit_logger=audit_logger,
         )
-        baseline_diff = diff.to_dict()
-        gate_results["no_unapproved_regression"] = diff.passed
+        baseline_diff = baseline_diff_obj.to_dict()
+        gate_results["no_unapproved_regression"] = baseline_diff_obj.passed
 
     all_gates_passed = all(gate_results.values())
     deterministic_payload = {

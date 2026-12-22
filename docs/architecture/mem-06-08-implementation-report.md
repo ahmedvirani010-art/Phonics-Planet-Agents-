@@ -52,13 +52,14 @@ All three workstreams extend the existing shared services rather than introducin
    - `TransactionCompensationLog` captures pre-images before mutations and restores exact prior state on partial failures (including failed `bump_epoch()` across create, update, and observation promotion).
    - Because Google Drive via `gdrive` CLI lacks native multi-file atomic transactions or server-side compare-and-swap (CAS), multi-host production deployments must route writes through a single-writer host using `AtomicFileLeaseLock` or an external distributed lock backend implementing `WriterLockBackend`.
 2. **MEM-07 Verifiable Baseline Approval Governance:**
-   - Replaced CLI string assertions (`--approved-by`, `--approved-change-ref`) with verifiable owner `APR-*` records (`scope="evaluation_baseline_update"`, `approved_by="owner"`) validated via `ApprovalService.verify_approval()` and bound to `(dataset_hash, baseline_hash)` (plus `candidate_report_hash` when supplied).
+   - Replaced CLI string assertions (`--approved-by`, `--approved-change-ref`) with verifiable owner `APR-*` records (`scope="evaluation_baseline_update"`, `approved_by="owner"`) validated via `ApprovalService.verify_approval()` and strictly bound to all three hashes: `(dataset_hash, baseline_hash, candidate_report_hash)`.
+   - `candidate_report_hash` is **mandatory** in `verify_baseline_approval()` and `compare_against_baseline()` — missing, empty, mismatched, or reused approvals targeting a different candidate report hash are rejected fail-closed with `ApprovalError` and audited (`BASELINE_APPROVAL_INVALID`).
    - `tests/evaluation/datasets/memory_eval_v1.json` remains `"owner_reviewed": false` (no fabricated owner acceptance). `RolloutController.transition_phase("production")` blocks promotion whenever `evaluation_report["dataset_owner_reviewed"] is False`.
 3. **Synthetic Tests Only:** Passing synthetic tests and benchmarks does **not** constitute production acceptance or proof of live Google Drive operation.
 4. **Owner Gates Remaining Open:**
    - Owner review and sign-off of `tests/evaluation/datasets/memory_eval_v1.json` (`owner_reviewed: false`).
    - Explicit Owner `APR-*` (`scope="memory_rollout"`) bound to the MEM-07 `evaluation_report_hash` before any live `pilot -> production` transition.
-   - Issues `#20`, `#21`, and `#22` and PR `#34` remain open pending owner acceptance.
+   - Issues `#20`, `#21`, and `#22` and PR `#34` remain open pending owner acceptance and live writer-topology deployment evidence.
 
 ## 4. Status Separation Matrix (PR #34)
 
@@ -69,16 +70,20 @@ All three workstreams extend the existing shared services rather than introducin
 | Multi-process & multi-instance `CrossAgentConsistencyCoordinator` concurrency + SIGKILL recovery | Yes | Yes (`tests/integration/test_coordinator_concurrency.py`) | No | No |
 | Governed `resolve_conflict()` with opaque restricted non-disclosure | Yes | Yes (`tests/integration/test_mem_06_07_08_integration.py`) | No | No |
 | MEM-06 lifecycle, hash-bound approval, replay ledger, compensation | Yes | Yes (`test_observation_learning_service.py`, `test_observation_governance.py`, `test_coordinator_concurrency.py`) | No | No |
-| MEM-07 verifiable `APR-*` baseline governance (`--approval-file`, `--audit-log-out`) | Yes | Yes (`tests/evaluation/test_mem07_evaluation_and_regression.py`) | No (`owner_reviewed: false`) | No |
+| MEM-07 verifiable `APR-*` baseline governance with mandatory `candidate_report_hash` binding | Yes | Yes (`tests/evaluation/test_mem07_evaluation_and_regression.py`) | No (`owner_reviewed: false`) | No |
 | Multi-host Drive CLI atomic CAS | Backend limit (external single-writer / lock service required) | N/A | N/A | No |
 | Live Google Drive production rollout | Gate enforced (`dataset_owner_reviewed` + owner `APR-*`) | Synthetic only | No | No |
 
-## 5. Verification Evidence
-- `.venv/bin/ruff check .`: **All checks passed!**
-- `.venv/bin/python scripts/validation/validate_repo.py`: **Repository validation passed.** (25 schemas, registry `1.4.0`, `approval` `1.3.0`, `evaluation-report` `1.1.0`)
-- `.venv/bin/pytest -q`: **182 passed in 20.55s**
-- `.venv/bin/python scripts/evaluation/run_memory_eval.py`: **PASS (`22/22`, `owner_reviewed=False`, 0 regressions, all 8 hard gates green, report hash `0f5a151ce7ee09e7`)**
-- **CI Matrix:** `.github/workflows/memory-eval.yml` runs on both `ubuntu-latest` and `windows-latest` (see `docs/architecture/mem-06-08-remediation-audit.md` for exact run URLs).
+## 5. Evidence Separation (Automated vs. Owner vs. Production)
+- **Automated Test Evidence (Local & CI):**
+  - `.venv/bin/ruff check .`: **PASS**
+  - `.venv/bin/python scripts/validation/validate_repo.py`: **PASS** (25 schemas, registry `1.4.0`, `approval` `1.3.0`, `evaluation-report` `1.1.0`)
+  - `.venv/bin/pytest -v tests/evaluation/test_mem07_evaluation_and_regression.py`: **4 passed** (`test_golden_dataset_valid_and_reproducible_zero_regression`, `test_temporal_first_id_regression_is_caught_by_baseline_comparator`, `test_verify_baseline_approval_rejects_mismatched_hashes_and_expired`, `test_cli_update_baseline_requires_verifiable_approval_file`)
+  - `.venv/bin/pytest -q`: **182 passed in 26.06s**
+  - `.venv/bin/python scripts/evaluation/run_memory_eval.py`: **PASS (`22/22`, `owner_reviewed=False`, 0 regressions, all 8 hard gates green, report hash `0f5a151ce7ee09e7`)**
+  - **CI Matrix:** `.github/workflows/memory-eval.yml` runs on both `ubuntu-latest` and `windows-latest` (see `docs/architecture/mem-06-08-remediation-audit.md` for exact run URLs).
+- **Owner Acceptance Evidence:** **PENDING** (`tests/evaluation/datasets/memory_eval_v1.json` remains `"owner_reviewed": false`; no owner `APR-*` issued).
+- **Production Deployment Evidence:** **NOT YET EXECUTED** (requires actual designated writer-topology deployment and owner-approved `pilot -> production` gate).
 - **Issues #20, #21, #22 & PR #34:** Kept **OPEN** (no auto-close, no merge).
 
 
