@@ -12,7 +12,7 @@ import yaml
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from core.agent_registry import AgentRegistry, parse_frontmatter
+from core.agent_registry import AgentRegistry
 from core.config import REPO_ROOT
 from core.exceptions import RegistryError, WorkflowError
 from core.workflow_engine import WorkflowEngine
@@ -24,11 +24,6 @@ SECRET_PATTERNS = (
     re.compile(r"sk-[0-9A-Za-z]{20,}"),
     re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----"),
 )
-
-
-def extract_frontmatter(md_path: Path) -> dict:
-    """Backward-compatible helper delegating to core.agent_registry.parse_frontmatter."""
-    return parse_frontmatter(md_path)
 
 
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:

@@ -477,7 +477,7 @@ class HybridRetrievalService:
                 except (FileNotFoundError, PermissionDeniedError):
                     pass
             elif eid.startswith("KB-"):
-                for rec in self.memory._read_legacy_kb(
+                for rec in self.memory._read_knowledge_records(
                     reader, eid, include_review_items=request.include_review_items
                 ):
                     _consider(

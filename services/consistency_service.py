@@ -441,7 +441,7 @@ class CrossAgentConsistencyCoordinator:
                 continue
             cls = existing.get("classification")
             if not cls:
-                # Fail closed: unclassified legacy records are never exposed
+                # Fail closed: unclassified records are never exposed
                 continue
             other_text = str(existing.get("statement") or existing.get("summary") or "")
             if other_text and _has_contradiction(statement, other_text):

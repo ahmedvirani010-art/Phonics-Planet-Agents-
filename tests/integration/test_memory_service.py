@@ -12,7 +12,7 @@ from core.exceptions import (
     WriteVerificationError,
 )
 from integrations.google_drive.transport import GDriveCliTransport, InMemoryTestDriveTransport
-from services.memory_service import DrivePathBuilder, MemoryService
+from services.memory_service import DrivePathBuilder, MemoryService, RetrievalRequest
 from tests.fixtures.memory import AUTH, COS
 from tests.fixtures.records import FUTURE_ISO, NOW, PAST_ISO, make_valid_records
 
@@ -46,15 +46,12 @@ def test_memory_1_to_3_master_index_initiative_and_scoped_knowledge_retrieval():
     assert mem.get_master_index()["schema_version"] == "1.0.0"
 
     mem.create_record("03 - Active Initiatives", "initiative", records["initiative"], actor=COS)
-    ctx = mem.get_context(
-        "agent-product-innovation",
-        initiative_id="INIT-000001",
-        knowledge_ids=["KB-000001"],
+    resp = mem.retrieve_context(
+        RetrievalRequest(initiative_id="INIT-000001", knowledge_ids=["KB-000001"]),
+        caller="agent-product-innovation",
     )
-    assert ctx["master_index_version"] == "1.0.0"
-    assert ctx["initiative"]["id"] == "INIT-000001"
     # Context retrieval boundary: only requested KB-000001 is returned, never KB-000099
-    assert [k["id"] for k in ctx["knowledge"]] == ["KB-000001"]
+    assert {item.record_id for item in resp.items} == {"INIT-000001", "KB-000001"}
 
 
 def test_memory_4_to_8_create_update_duplicate_version_mismatch_and_checkpoint():

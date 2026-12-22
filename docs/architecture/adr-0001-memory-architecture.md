@@ -53,6 +53,10 @@ Issue #15 requires an explicit separation between session memory, task/initiativ
 - Live Drive records are **not** auto-migrated.
 - Any derived wiki or graph folder can be rebuilt deterministically from authoritative source records or restored via `services/memory_backup.py` (`snapshot_prefixes` / `restore_snapshot`) without affecting source or protected layers.
 
+## Amendment: SYS-02 (Issue #26)
+
+Supersedes "Existing `MemoryService` signatures remain backward-compatible" for two items only: `MemoryService.get_context()` and `RetrievalRequest.include_legacy_kb` are removed. Owner approved the removal plan. Details: [`sys-02-legacy-removal.md`](./sys-02-legacy-removal.md).
+
 ## Approval Gate
 
 Requires explicit Business Owner approval before writing derived wiki/graph records to live Google Drive. Note: code integration via PR does not retroactively alter the original Issue #15 pre-implementation approval sequencing; formal ADR-0001 approval must be recorded before merge and tracked separately from operational acceptance.

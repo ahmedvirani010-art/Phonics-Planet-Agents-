@@ -121,7 +121,6 @@ class RetrievalRequest:
     include_graph: bool = True
     include_episodic: bool = True
     include_tasks: bool = True
-    include_legacy_kb: bool = True
     include_review_items: bool = False
     depth: int = 1
     as_of: str | datetime | None = None
@@ -493,7 +492,7 @@ class MemoryService:
         except ClassificationError:
             return None
 
-    def _read_legacy_kb(
+    def _read_knowledge_records(
         self,
         reader: Any,
         kid: str,
@@ -529,7 +528,7 @@ class MemoryService:
             if not path.endswith(target_suffix):
                 continue
             rec = self.transport.read_json(path)
-            # Fail closed: legacy knowledge records without valid classification are denied.
+            # Fail closed: knowledge records without valid classification are denied.
             cls = self._effective_classification(rec, "knowledge")
             if cls is None or not self.authz.can_read(reader, cls) or rec.get(ORPHAN_MARKER):
                 continue
@@ -546,7 +545,7 @@ class MemoryService:
         request: RetrievalRequest,
         caller: Any = None,
     ) -> RetrievalResponse:
-        """Unified retrieval across wiki, graph, episodic memory, tasks/initiatives, and legacy KB."""
+        """Unified retrieval across wiki, graph, episodic memory, tasks/initiatives, and knowledge records."""
         reader = self.authz.reader(caller)
         clearance = self.authz.taxonomy.reader_clearance(reader, self.authz.clearances)
         as_of_iso = (
@@ -574,7 +573,6 @@ class MemoryService:
                     "include_graph": request.include_graph,
                     "include_episodic": request.include_episodic,
                     "include_tasks": request.include_tasks,
-                    "include_legacy_kb": request.include_legacy_kb,
                     "include_review_items": request.include_review_items,
                     "depth": request.depth,
                     "limit": request.limit,
@@ -668,8 +666,8 @@ class MemoryService:
                     )
                 )
 
-        # 3. Legacy KB (and explicit PAGE-* ids)
-        if request.include_legacy_kb and request.knowledge_ids:
+        # 3. Knowledge records and explicit PAGE-* ids
+        if request.knowledge_ids:
             for kid in request.knowledge_ids:
                 if kid.startswith("PAGE-"):
                     if not request.include_wiki:
@@ -700,7 +698,7 @@ class MemoryService:
                         )
                     )
                     continue
-                for rec in self._read_legacy_kb(
+                for rec in self._read_knowledge_records(
                     reader, kid, include_review_items=request.include_review_items
                 ):
                     cls = self._effective_classification(rec, "knowledge")
@@ -793,92 +791,6 @@ class MemoryService:
         if self.cache is not None and cache_key is not None:
             self.cache.set(cache_key, response, classifications=classes_seen)
         return response
-
-    def get_context(
-        self,
-        agent_id: Any,
-        initiative_id: str | None = None,
-        knowledge_ids: list[str] | None = None,
-        *,
-        task_id: str | None = None,
-        entity_ids: list[str] | None = None,
-        depth: int = 1,
-        as_of: str | datetime | None = None,
-        valid_at: str | datetime | None = None,
-        include_review_items: bool = False,
-    ) -> dict[str, Any]:
-        """Retrieve a minimal task-specific context package (never full-Drive dumps).
-
-        Backward-compatible with existing (agent_id, initiative_id, knowledge_ids) callers.
-        Fails closed when a legacy knowledge record has a missing or invalid classification.
-        """
-        reader = self.authz.reader(agent_id)
-        master_index = self.get_master_index(caller=agent_id)
-        context: dict[str, Any] = {
-            "master_index_version": master_index.get("schema_version"),
-            "agent_id": reader.agent_id,
-            "initiative": None,
-            "knowledge": [],
-        }
-        if task_id is not None:
-            context["task_id"] = task_id
-
-        if initiative_id:
-            init_path = DrivePathBuilder.initiative_path(initiative_id)
-            if self.transport.exists(init_path):
-                rec = self.transport.read_json(init_path)
-                cls = self._effective_classification(rec, "initiative")
-                if (
-                    cls is not None
-                    and self.authz.can_read(reader, cls)
-                    and not rec.get(ORPHAN_MARKER)
-                ):
-                    context["initiative"] = rec
-
-        if knowledge_ids:
-            for kid in knowledge_ids:
-                if kid.startswith("PAGE-"):
-                    try:
-                        page = self.wiki.get_knowledge_page(kid, caller=agent_id)
-                    except FileNotFoundError:
-                        continue
-                    if not include_review_items and page.get("status") in {
-                        "proposed",
-                        "disputed",
-                        "superseded",
-                        "archived",
-                    }:
-                        continue
-                    context["knowledge"].append(page)
-                else:
-                    context["knowledge"].extend(
-                        self._read_legacy_kb(
-                            reader, kid, include_review_items=include_review_items
-                        )
-                    )
-
-        if entity_ids:
-            nodes_by_id: dict[str, dict[str, Any]] = {}
-            edges_by_id: dict[str, dict[str, Any]] = {}
-            for eid in entity_ids:
-                try:
-                    traversal = self.graph.get_relationships(
-                        eid,
-                        depth=depth,
-                        as_of=as_of,
-                        valid_at=valid_at,
-                        caller=agent_id,
-                        include_review_items=include_review_items,
-                    )
-                except (PermissionDeniedError, FileNotFoundError):
-                    continue
-                for node in traversal.nodes:
-                    nodes_by_id[node["entity_id"]] = node
-                for edge in traversal.edges:
-                    edges_by_id[edge["relationship_id"]] = edge
-            context["entities"] = list(nodes_by_id.values())
-            context["relationships"] = list(edges_by_id.values())
-        return context
 
     def get_pending_approvals(self, *, caller: Any = None) -> list[dict[str, Any]]:
         reader = self.authz.reader(caller)
@@ -1219,7 +1131,7 @@ class MemoryService:
         """Serve retrieval according to the rollout state.
 
         `pilot` and `production` use hybrid retrieval; every other state, including
-        no state, uses the legacy path. The two paths return different response types.
+        no state, uses `retrieve_context`. The two paths return different response types.
         """
         from services.rollout_controller import RolloutController
 

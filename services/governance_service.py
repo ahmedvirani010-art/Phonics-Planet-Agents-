@@ -11,8 +11,13 @@ from typing import Any
 import yaml
 
 from core.config import REPO_ROOT
-from core.exceptions import ApprovalError, GovernanceViolationError
+from core.exceptions import (
+    ApprovalError,
+    GovernanceViolationError,
+    PromptInjectionDetectedError,
+)
 from services.approval_service import ApprovalService
+from services.content_safety import inspect_external_content
 
 DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
 
@@ -232,6 +237,28 @@ class GovernanceService:
                 ) from exc
         self._audit_events.append(event)
         return event
+
+    def inspect_external_research(self, text: str, source: str) -> str:
+        """Inspect external text as data only, auditing both allow and block outcomes."""
+        try:
+            safe_text = inspect_external_content(text, source)
+        except PromptInjectionDetectedError:
+            self.record_event(
+                "system",
+                "inspect_external_research",
+                source,
+                False,
+                "Prompt injection pattern matched",
+            )
+            raise
+        self.record_event(
+            "system",
+            "inspect_external_research",
+            source,
+            True,
+            "External research treated as safe data",
+        )
+        return safe_text
 
     def authorize(
         self,

@@ -20,7 +20,7 @@
 2. **Legacy `KB-*` classification backfill (separate owner-approved task):**
    - Audit existing records in `02 - Shared Business Knowledge/`.
    - Assign an explicit `classification` (`public`, `internal`, `restricted`, or `owner_only`) approved by the owner.
-   - Until classified, `MemoryService.get_context()` and `MemoryService.retrieve_context()` fail closed and omit the record.
+   - Until classified, `MemoryService.retrieve_context()` and hybrid retrieval fail closed and omit the record.
 3. **Initiative / task / episodic defaults:** `schemas/memory-taxonomy.yaml` defines `layer_default_classification: internal` for `initiative`, `task`, and `episodic` only. Knowledge, wiki, and graph layers intentionally have no default.
 4. **Derived wiki & graph records:** Written only as versioned JSON under derived prefixes; authoritative source records are never mutated or deleted.
 
