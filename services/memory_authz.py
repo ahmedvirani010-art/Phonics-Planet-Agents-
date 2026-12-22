@@ -55,6 +55,7 @@ class MemoryAuthorizer:
         classification: Any = None,
         owner_only: bool = False,
         now: datetime | None = None,
+        update: bool = False,
     ) -> ActorPrincipal:
         """Verify the principal, run governance authorization, and check data clearance."""
         principal = self.authenticator.verify(actor, now=now)
@@ -62,7 +63,9 @@ class MemoryAuthorizer:
             raise PermissionDeniedError(f"Action on '{resource}' requires the owner")
         if principal.agent_id != "owner":
             try:
-                self.governance.authorize(principal.agent_id, action, resource)
+                self.governance.authorize_write(
+                    principal.agent_id, action, resource, update=update
+                )
             except GovernanceViolationError as exc:
                 raise PermissionDeniedError(str(exc)) from exc
         if classification is not None and not self.taxonomy.can_read(

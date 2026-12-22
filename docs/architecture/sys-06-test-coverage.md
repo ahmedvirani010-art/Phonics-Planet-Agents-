@@ -18,6 +18,7 @@ CI uploads the JUnit results and the integrity report per operating system, kept
 | Each schema that production code names | [`test_boundaries.py`](../../tests/contract/test_boundaries.py) |
 | Agent IDs, approval scopes, artifact prefixes | [`test_boundaries.py`](../../tests/contract/test_boundaries.py) |
 | Delegation, owner-gated actions, restricted data | [`test_boundary_bypass.py`](../../tests/security/test_boundary_bypass.py), [`test_governance_security.py`](../../tests/security/test_governance_security.py), [`test_memory_security.py`](../../tests/security/test_memory_security.py) |
+| Who may write which folder; owner approval signature | [`test_write_authority.py`](../../tests/security/test_write_authority.py) |
 | Superseded records, Drive read failures | [`test_history_and_read_failures.py`](../../tests/integration/test_history_and_read_failures.py) |
 | Drive write failures and timeouts | [`test_final_remediation.py`](../../tests/unit/test_final_remediation.py) |
 | Locking, concurrency, compensation | [`test_coordinator_concurrency.py`](../../tests/integration/test_coordinator_concurrency.py) |
@@ -32,6 +33,8 @@ CI uploads the JUnit results and the integrity report per operating system, kept
 | Lifecycle of workflows, tools and plugins | Not defined ([#59](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/59)) |
 | Live Google Drive and Learning Commons | Tests use no live service |
 | Whether an agent follows its written instructions | Instructions are read by a model, not executed here |
+| "Assigned" area, draft or initiative | The contract limits some writes to assigned records; no assignment data exists to check |
+| An approval naming no target, used for any target | `GovernanceService.authorize()` binds a target only when the caller passes one |
 | Network use by subprocesses that tests start | The block applies to the test process only |
 
 No line-coverage figure is claimed.

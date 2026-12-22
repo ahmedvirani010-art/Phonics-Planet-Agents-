@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from scripts.evaluation import sign_approval as tool
-from services.memory_evaluation_suite import OWNER_APPROVAL_KEY_ENV, sign_approval
+from services.approval_service import OWNER_APPROVAL_KEY_ENV, sign_approval
 
 KEY = "k" * 32
 

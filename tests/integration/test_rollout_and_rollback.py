@@ -13,11 +13,12 @@ from services.memory_evaluation_suite import compute_report_hash
 from services.memory_service import MemoryService, RetrievalRequest
 from services.rollout_controller import RolloutController
 from tests.fixtures.memory import seed_source
+from tests.fixtures.records import signed
 
 
 def _make_rollout_apr(report_hash: str) -> dict:
     now = datetime.now(UTC)
-    return {
+    record = {
         "id": "APR-000100",
         "schema_version": "1.2.0",
         "title": "Approve Production Rollout",
@@ -38,6 +39,7 @@ def _make_rollout_apr(report_hash: str) -> dict:
         "expires_at": (now + timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
         "binding_metadata": {"evaluation_report_hash": report_hash},
     }
+    return signed(record)
 
 
 def _eval_report() -> dict:

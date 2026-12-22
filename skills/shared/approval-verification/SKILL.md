@@ -16,5 +16,6 @@ Verify that an `APR-*` record exists, is `approved` by the required authority (`
 - Verified `approval.schema.json` record or `GovernanceViolationError` (`OWNER ACTION REQUIRED`).
 
 ## Strict Boundaries
+- An owner approval without a valid owner signature is no approval. Never create, edit or sign one; ask the owner.
 - Draft approval (`draft_preparation`) never authorizes `live_listing_publish`, `external_communication`, or `expenditure`.
 - Stale approvals (`target_record_version` mismatch) must be rejected and re-requested.

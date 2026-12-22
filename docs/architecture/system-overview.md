@@ -117,8 +117,8 @@ flowchart TB
 
 | Module | Role |
 |---|---|
-| `services/governance_service.py` | Default-deny action allowlist and audit |
-| `services/approval_service.py` | Approval record verification |
+| `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit |
+| `services/approval_service.py` | Approval record verification, including the owner signature |
 | `services/content_safety.py` | Prompt-injection detection |
 | `services/handoff_service.py` | Handoff validation. No runtime caller |
 | `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
@@ -153,7 +153,7 @@ Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybr
 
 ```mermaid
 flowchart TB
-  A[Caller] --> B{Protected layer?}
+  A[Caller] --> B{Protected layer or forbidden folder?}
   B -->|yes| X[Deny]
   B -->|no| C[Verify identity, governance and clearance]
   C --> D[Take writer lock]
@@ -163,6 +163,8 @@ flowchart TB
   F -->|failure| R[Compensate]
 ```
 
+Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record.
+
 `GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
 
 ## 8. External dependencies
@@ -171,13 +173,14 @@ flowchart TB
 |---|---|
 | `gdrive` CLI with its own OAuth | Production reads and writes |
 | `PP_*` variables, see [`.env.example`](../../.env.example) | Configuration |
-| `PP_OWNER_APPROVAL_KEY` | Signs baseline approvals. Keep it out of agent environments |
+| `PP_OWNER_APPROVAL_KEY` | Signs and checks every owner approval. Without it they are all refused. Keep it out of agent environments |
 | Learning Commons MCP ([plugin](../../.agents/plugins/learning-commons/plugin.json)), `LCOMMON_API_KEY` | Academic standards lookup |
 | `jsonschema`, `PyYAML` | Runtime Python packages |
 
 ## 9. Owner-only steps
 
 - Approve material changes ([change control](../../governance/change-control.md)).
+- Sign each owner approval with `scripts/evaluation/sign_approval.py`. The same key checks the signature, so an owner-gated action must run where agents cannot read the key.
 - Approve live Drive writes, migration or backfill.
 - Move rollout to `production`, with a passing report on an owner-reviewed dataset.
 - Merge pull requests.

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from core.exceptions import ApprovalError
+from services.approval_service import sign_approval
 from services.memory_audit import AppendOnlyMemoryAuditLogger
 from services.memory_evaluation_suite import (
     build_synthetic_corpus,
@@ -19,7 +20,6 @@ from services.memory_evaluation_suite import (
     load_evaluation_dataset,
     render_evaluation_report_md,
     run_evaluation_suite,
-    sign_approval,
     verify_baseline_approval,
 )
 

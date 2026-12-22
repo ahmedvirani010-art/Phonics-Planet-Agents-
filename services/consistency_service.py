@@ -880,6 +880,7 @@ class CrossAgentConsistencyCoordinator:
                 actor,
                 action=action,
                 resource=resource_path,
+                update=True,
             )
         except PermissionDeniedError:
             self._audit(

@@ -144,6 +144,34 @@ WRITE_ACTIONS: frozenset[str] = frozenset(
 )
 
 
+# Contract verb -> (write action, subfolder it applies to). Verbs that grant no write are absent.
+CONTRACT_WRITE_VERBS: dict[str, tuple[str, str]] = {
+    "append": ("append_provisional_evidence", ""),
+    "append_evidence": ("append_provisional_evidence", ""),
+    "append_provisional": ("append_provisional_evidence", ""),
+    "update_assigned_initiative": ("update_assigned_initiative", ""),
+    "create_update_assigned_drafts": ("create_deliverable_draft", ""),
+    "record_observation": ("record_observation", ""),
+    "read_write_own_folder": ("write_own_working_memory", ""),
+    "create_proposal": ("propose_diff", ""),
+    "submit_proposal": ("propose_diff", "Proposals"),
+    "submit_merge_proposal": ("propose_diff", "Knowledge Graph/Merge Proposals"),
+    "create_qa_report": ("create_qa_report", ""),
+}
+# These add new records. They never change an existing one.
+APPEND_ONLY_ACTIONS: frozenset[str] = frozenset({"append_provisional_evidence"})
+# Built only through governed services, never by a provisional append.
+CURATED_FOLDERS: tuple[str, ...] = (
+    "02 - Shared Business Knowledge/Knowledge Graph",
+    "02 - Shared Business Knowledge/Compiled Wiki",
+)
+QA_SKILL_ID = "skill-educational-quality-assurance"
+
+
+def _within(path: str, folder: str) -> bool:
+    return path == folder or path.startswith(f"{folder}/")
+
+
 @dataclass(frozen=True)
 class AuditEvent:
     """Immutable authorization audit decision record."""
@@ -259,6 +287,43 @@ class GovernanceService:
             "External research treated as safe data",
         )
         return safe_text
+
+    def authorize_write(
+        self, agent_id: str, action: str, resource: str, *, update: bool = False
+    ) -> AuditEvent:
+        """Authorize a memory write: the action must be allowed and permit that folder."""
+        event = self.authorize(agent_id, action, resource)
+        allowed = not (update and action in APPEND_ONLY_ACTIONS) and self._may_write(
+            agent_id, action, resource
+        )
+        if agent_id == "agent-chief-of-staff" or allowed:
+            return event
+        self.record_event(
+            agent_id, action, resource, False, "Permission contract forbids this write"
+        )
+        raise GovernanceViolationError(
+            f"'{agent_id}' may not '{action}' into '{resource}' (permission-contract.yaml)"
+        )
+
+    def _may_write(self, agent_id: str, action: str, resource: str) -> bool:
+        path = resource.strip().strip("/")
+        if ".." in path.split("/"):
+            return False
+        role = "qa_skill" if agent_id == QA_SKILL_ID else "specialists"
+        for layer, roles in self.policy.contract["drive_layers"].items():
+            for verb in roles.get(role, ()):
+                granted, subfolder = CONTRACT_WRITE_VERBS.get(verb, ("", ""))
+                if granted != action:
+                    continue
+                folder = f"{layer}/{subfolder}" if subfolder else layer
+                if action == "write_own_working_memory":
+                    folder = self.policy.working_memory_folders.get(agent_id, "").rstrip("/")
+                curated = action == "append_provisional_evidence" and any(
+                    _within(path, c) for c in CURATED_FOLDERS
+                )
+                if folder and _within(path, folder) and not curated:
+                    return True
+        return False
 
     def authorize(
         self,

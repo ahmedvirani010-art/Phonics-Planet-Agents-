@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from services.memory_evaluation_suite import OWNER_APPROVAL_KEY_ENV, sign_approval
+from services.approval_service import OWNER_APPROVAL_KEY_ENV, sign_approval
 
 
 def main() -> int:

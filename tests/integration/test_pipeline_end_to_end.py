@@ -23,7 +23,7 @@ from core.exceptions import (
 )
 from services.governance_service import GovernanceService
 from services.handoff_service import HandoffService
-from tests.fixtures.memory import CI, COS, make_stack
+from tests.fixtures.memory import CI, COS, P, make_stack
 from tests.fixtures.records import NOW, PAST_ISO, base_envelope, make_valid_records
 
 PIPELINE = yaml.safe_load(
@@ -45,6 +45,40 @@ LAYERS = {
     "quality-review": "09 - Business Deliverables",
     "approval": "05 - Decisions and Approvals/Owner Approval Queue",
     "knowledge": "02 - Shared Business Knowledge",
+}
+
+
+# Stage owners write their own output. Anything not listed is recorded by the
+# Chief of Staff, because the permission contract gives the owner no such write.
+WRITES = {
+    ("agent-customer-intelligence", "evidence"): (
+        "agent-customer-intelligence",
+        "append_provisional_evidence",
+    ),
+    ("agent-customer-intelligence", "agent-handoff"): (
+        "agent-customer-intelligence",
+        "append_provisional_evidence",
+    ),
+    ("agent-product-innovation", "agent-handoff"): (
+        "agent-product-innovation",
+        "append_provisional_evidence",
+    ),
+    ("agent-seo-marketplace", "agent-handoff"): (
+        "agent-seo-marketplace",
+        "append_provisional_evidence",
+    ),
+    ("agent-aeo-brand-authority", "agent-handoff"): (
+        "agent-aeo-brand-authority",
+        "append_provisional_evidence",
+    ),
+    ("agent-faceless-marketing", "agent-handoff"): (
+        "agent-faceless-marketing",
+        "append_provisional_evidence",
+    ),
+    ("skill-educational-quality-assurance", "quality-review"): (
+        "skill-educational-quality-assurance",
+        "create_qa_report",
+    ),
 }
 
 
@@ -94,7 +128,14 @@ def test_every_stage_runs_in_order_to_an_authorized_approval() -> None:
             record = record_for(schema, record_id, owner)
             if schema == "agent-handoff" and owner != "agent-chief-of-staff":
                 handoffs.validate_handoff(record)
-            assert memory.create_record(LAYERS[schema], schema, record, actor=COS).verified
+            writer, action = WRITES.get((owner, schema), ("agent-chief-of-staff", None))
+            if action is None:
+                assert memory.create_record(LAYERS[schema], schema, record, actor=COS).verified
+            else:
+                layer = LAYERS[schema]
+                assert memory.create_record(
+                    layer, schema, record, actor=P(writer), action=action
+                ).verified
             assert memory.get_record(LAYERS[schema], record_id, caller=COS)["id"] == record_id
 
     assert set(ORDER) == set(STAGES)

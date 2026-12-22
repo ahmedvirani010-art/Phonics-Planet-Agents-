@@ -22,7 +22,7 @@
 - **Baseline:** [`tests/evaluation/baselines/memory_eval_baseline_v1.json`](../../tests/evaluation/baselines/memory_eval_baseline_v1.json)
 - **Hard Release Gates:** zero unauthorized retrieval, zero excluded leaks, 100% temporal accuracy, 100% provenance completeness, 100% conflict detection accuracy, 100% context budget compliance, 100% abstention accuracy, and zero unapproved regressions against baseline.
 - **Baseline Update Policy:** Only run `--update-baseline` when an intentional change is reviewed and documented.
-- **Approval signature:** baseline approvals need an HMAC `signature` made with `PP_OWNER_APPROVAL_KEY` (32+ characters) via `python scripts/evaluation/sign_approval.py <approval.json>`. Verification fails closed without the key. Keep the key out of agent environments: anyone holding it can sign.
+- **Approval signature:** every owner approval, baseline or not, needs an HMAC `signature` made with `PP_OWNER_APPROVAL_KEY` (32+ characters) via `python scripts/evaluation/sign_approval.py <approval.json>`. Verification fails closed without the key. Keep the key out of agent environments: anyone holding it can sign.
 
 ## 3. MEM-08 — Cross-Agent Consistency, Audit & Controlled Rollout
 - **Services:** `services/canonical_registry.py`, `services/consistency_service.py`, `services/rollout_controller.py`, extended `services/handoff_service.py`, `services/memory_audit.py`, and `services/memory_backup.py`.

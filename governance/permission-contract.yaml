@@ -8,7 +8,7 @@ drive_layers:
     owner: [read, write, approve]
   "02 - Shared Business Knowledge":
     chief_of_staff: [read, write, govern, approve_category_b]
-    specialists: [read, append_provisional, update_assigned_area]
+    specialists: [read, append_provisional, update_assigned_area, submit_merge_proposal]
   "03 - Active Initiatives":
     chief_of_staff: [read, write, prioritize, manage]
     specialists: [read, update_assigned_initiative]
@@ -22,6 +22,7 @@ drive_layers:
   "06 - Performance and Learning":
     chief_of_staff: [read, write, validate]
     specialists: [read, record_observation]
+    qa_skill: [read, record_observation]
   "07 - Agent Working Memory":
     chief_of_staff: [read, inspect]
     specialists: [read_write_own_folder]
@@ -31,6 +32,7 @@ drive_layers:
   "09 - Business Deliverables":
     chief_of_staff: [read, review, coordinate_qa]
     specialists: [read, create_update_assigned_drafts]
+    qa_skill: [read, create_qa_report]
   "10 - Governance":
     chief_of_staff: [read, maintain_delegated]
     specialists: [read]

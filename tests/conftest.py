@@ -6,9 +6,17 @@ import socket
 
 import pytest
 
+from services.approval_service import OWNER_APPROVAL_KEY_ENV
+from tests.fixtures.records import OWNER_KEY
+
 
 class NetworkBlockedError(RuntimeError):
     pass
+
+
+@pytest.fixture(autouse=True)
+def owner_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(OWNER_APPROVAL_KEY_ENV, OWNER_KEY)
 
 
 @pytest.fixture(autouse=True)

@@ -7,7 +7,7 @@ import pytest
 from core.exceptions import GovernanceViolationError, PromptInjectionDetectedError
 from services.content_safety import inspect_external_content
 from services.governance_service import AuditEvent, GovernanceService
-from tests.fixtures.records import FUTURE_ISO, NOW, PAST_ISO, base_envelope
+from tests.fixtures.records import FUTURE_ISO, NOW, PAST_ISO, base_envelope, signed
 
 
 def _valid_owner_approval(
@@ -19,7 +19,7 @@ def _valid_owner_approval(
     status: str = "approved",
     expires_at: str = FUTURE_ISO,
 ) -> dict:
-    return {
+    record = {
         **base_envelope("APR-000001", status, "owner"),
         "scope": scope,
         "authority_tier": "level_3",
@@ -28,6 +28,7 @@ def _valid_owner_approval(
         "approved_by": approved_by,
         "expires_at": expires_at,
     }
+    return signed(record)
 
 
 def test_security_1_unknown_agent_denied_even_with_owner_approval():

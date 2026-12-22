@@ -976,11 +976,11 @@ class MemoryService:
         new_cls = self._validate_write_classification(updated_record.get("classification"))
         if current_cls is not None:
             self.authz.authorize_write(
-                principal, action=action, resource=path, classification=current_cls
+                principal, action=action, resource=path, classification=current_cls, update=True
             )
         if new_cls is not None:
             self.authz.authorize_write(
-                principal, action=action, resource=path, classification=new_cls
+                principal, action=action, resource=path, classification=new_cls, update=True
             )
         if (
             current_cls is not None

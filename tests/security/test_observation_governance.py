@@ -11,11 +11,12 @@ from core.identity import ActorAuthenticator
 from integrations.google_drive.transport import InMemoryTestDriveTransport
 from services.memory_service import MemoryService
 from tests.fixtures.memory import seed_source
+from tests.fixtures.records import signed
 
 
 def _make_apr(proposal: dict, *, approved_by: str = "owner", apr_id: str = "APR-000050") -> dict:
     now = datetime.now(UTC)
-    return {
+    record = {
         "id": apr_id,
         "schema_version": "1.2.0",
         "title": f"Approve {proposal['id']}",
@@ -36,6 +37,7 @@ def _make_apr(proposal: dict, *, approved_by: str = "owner", apr_id: str = "APR-
         "expires_at": (now + timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
         "target_payload_hash": proposal["payload_hash"],
     }
+    return signed(record)
 
 
 def test_material_observation_requires_owner_hash_bound_approval_and_blocks_replay():

@@ -5,10 +5,21 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from services.approval_service import sign_approval
+
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
 FUTURE_ISO = (NOW + timedelta(days=7)).isoformat().replace("+00:00", "Z")
 PAST_ISO = (NOW - timedelta(days=1)).isoformat().replace("+00:00", "Z")
+
+
+# Synthetic key; tests/conftest.py sets it for every test.
+OWNER_KEY = "test-owner-approval-key-0123456789"
+
+
+def signed(record: dict[str, Any]) -> dict[str, Any]:
+    """The approval with a valid owner signature over its current fields."""
+    return {**record, "signature": sign_approval(record, OWNER_KEY)}
 
 
 def base_envelope(
@@ -39,6 +50,7 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
     """Return one valid synthetic record for every concrete schema family."""
     records = make_valid_records_base()
     records.update(_make_operational_records())
+    records["approval"] = signed(records["approval"])
     return records
 
 

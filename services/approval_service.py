@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
+import os
 from datetime import UTC, datetime
 from typing import Any
 
@@ -21,6 +25,31 @@ LEVEL_3_OWNER_ONLY_SCOPES: frozenset[str] = frozenset(
         "evaluation_baseline_update",
     }
 )
+
+OWNER_APPROVAL_KEY_ENV = "PP_OWNER_APPROVAL_KEY"
+
+
+def sign_approval(record: dict[str, Any], key: str) -> str:
+    """HMAC-SHA256 over every approval field except the signature itself."""
+    if len(key) < 32:
+        raise ValueError(f"{OWNER_APPROVAL_KEY_ENV} must be at least 32 characters")
+    body = {k: v for k, v in record.items() if k != "signature"}
+    encoded = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hmac.new(key.encode("utf-8"), encoded, hashlib.sha256).hexdigest()
+
+
+def _require_owner_signature(record: dict[str, Any]) -> None:
+    """An owner approval is only as good as its signature: anyone can write the fields."""
+    key = os.environ.get(OWNER_APPROVAL_KEY_ENV, "")
+    if len(key) < 32:
+        raise ApprovalError(
+            f"Cannot verify approval: {OWNER_APPROVAL_KEY_ENV} is unset or too short"
+        )
+    signature = record.get("signature")
+    if not isinstance(signature, str) or not hmac.compare_digest(
+        signature.encode("utf-8"), sign_approval(record, key).encode("utf-8")
+    ):
+        raise ApprovalError(f"Approval {record.get('id')} has a missing or invalid signature")
 
 
 class ApprovalService:
@@ -117,5 +146,8 @@ class ApprovalService:
             raise ApprovalError(
                 f"Approval {approval_id} expired at {approval_record['expires_at']}"
             )
+
+        if expected_authority == "owner" or approval_record.get("approved_by") == "owner":
+            _require_owner_signature(approval_record)
 
         return approval_record
