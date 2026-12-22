@@ -35,13 +35,13 @@ That describes what runs. It does not show which roster the owner approved.
 | F7 | Stage gates | No executor; no code reads a QA verdict or approval at a gate | #58 | Director gate authority would be instructions only | `docs/architecture/system-overview.md:76`, `:196` |
 | F8 | Expansion needs bottleneck evidence | None found in repo. Drive metadata shows one initiative record | #40 | Blocks a new agent without owner exception | `agents/chief-of-staff/RESPONSIBILITIES.md:26` |
 | F9 | One line of controls | `main` holds controls this line lacks | #62 | Unsettled base for #47 | #62 |
-
 | F14 | Repo: six agents, CoS plus five | `refactor/phase1-context-structure` @ `b0d1fae` has eight agent folders: adds `organic-reach-head` (SEO and AEO report to it) and `educational-qa`; faceless marketing is `deferred`, phase 2. #41 comment reports the Drive memory index lists eight too | owner; #31 | **Blocks the decision** | `git ls-tree b0d1fae agents/`; `IDENTITY.md` frontmatter there; #41 comment D2 |
 | F15 | Index before that change | #41 comment: the 2026-12-20 checkpoint has no roster, and no approving decision was found | owner | Change is undated by any decision | #41 comment D3 |
 | F16 | Older Drive governance documents | #41 comment: they describe CoS plus five, no department managers in phase 1 | owner | Conflicts with F14 and with a Director layer | #41 comment D4 |
 | F17 | Drive workforce redesign page | #41 comment: a third model with eight numbered roles | owner | Third candidate roster | #41 comment D5 |
 | F18 | Specialists are operational | All five specialist `AGENTS.md` say follow CoS `AGENTS.md` "at all times"; #41 comment: `main` forbids inheriting CoS authority | #27, #62 | Moved specialists would still take CoS instructions | `agents/product-innovation/AGENTS.md:3` |
 | F19 | AEO is a conditional stage | CoS launch workflow has no AEO step; stage 9 does not depend on stage 7 | #28, #62 | Routing gap | `agents/chief-of-staff/WORKFLOWS.yaml`; `workflows/end-to-end-product-pipeline.yaml` |
+| F21 | A new role could start as `planned` | `planned` agents can be delegated to and own stages (#41 comment D9) | #59 | `planned` is no safe holding state for a Director | `governance/agent-registry-policy.yaml:6` |
 
 Rows F15-F17, the Drive part of F14 and the `main` part of F18 come from the #41 comment. They rest on Drive content or
 `main`, which this register did not read. Treat them as reported, not verified here.
@@ -57,7 +57,7 @@ Rows F15-F17, the Drive part of F14 and the `main` part of F18 come from the #41
 
 Still authoritative for what runs: code, `agents/`, `workflows/`, `governance/`. For the roster: unresolved.
 
- (`workflows/end-to-end-product-pipeline.yaml:47`-`:127`): customer intelligence 1;
+Pipeline stage owners today (`workflows/end-to-end-product-pipeline.yaml:47`-`:127`): customer intelligence 1;
 product innovation 2-4; QA skill 5; SEO 6; AEO 7; faceless marketing 8; owner 9; CoS 10-11.
 
 ## 2. Live knowledge corpus (#42)
@@ -97,7 +97,7 @@ Declared access, not actual use. "Scoped" is each `TOOLS.yaml`; "contract" is `g
 |---|---|---|---|---|---|
 | Chief of Staff | all | all | all | whole OS | yes |
 | Customer intelligence | exists | exists | none scoped | 03, 08 | yes |
-| Product innovation | **missing** | exists | exists (Product Specifications) | 03 | yes |
+| Product innovation | **missing** | exists | exists (Product Specifications) | 03 | evaluation dataset only |
 | SEO marketplace | **missing** | exists | **missing** (Marketplace Listings) | 03 | evaluation dataset only |
 | AEO brand authority | **missing** | **missing** (F10) | **missing** | 03, 08 | writes only |
 | Faceless marketing | **missing** | exists | **missing** | 03, 08 | writes only |
@@ -140,16 +140,16 @@ Status: **PARTIAL**. Declared context and test coverage are mapped. What a model
 
 | Agent | Paths exercised | Tests (ID) |
 |---|---|---|
-| CoS | direct, context, hybrid | R1, R2, R4 |
-| Customer intelligence | direct, hybrid | R3, R4, E1 |
-| Product innovation | direct, handoff write | M1, E1 |
+| CoS | direct, context, hybrid | R5, H1 |
+| Customer intelligence | direct, context, hybrid | R1, R2, R3, R4, M1, E1 |
+| Product innovation | evaluation, handoff write; direct read only in T3 | E1, P1 |
 | SEO marketplace | handoff write, evaluation | E1, P1 |
 | AEO, faceless marketing | handoff write; no retrieval test | P1 |
 | CoS to Product Director to specialist | **not implemented** | none |
 
 ### Test crosswalk
 
-148 tests in the files run below passed at the baseline code on 2026-12-22.
+The tests in R1-R5, H1, M1, S1, S2 and P1 files passed at the baseline code on 2026-12-22 (79 tests); E1 passed its gate (22 of 22; dataset not owner-reviewed).
 
 | ID | Test | Proves | Issue |
 |---|---|---|---|
@@ -157,11 +157,13 @@ Status: **PARTIAL**. Declared context and test coverage are mapped. What a model
 | R2 | `test_retrieval_benchmark.py::test_mem05_synthetic_benchmark_baseline` | retrieval quality baseline | MEM-05 #19 |
 | R3 | `test_hybrid_retrieval.py::test_hybrid_retrieval_exact_keyword_conflict_budget_and_schema` | ranking, conflicts, context budget | MEM-05 #19 |
 | R4 | `test_cross_agent_consistency.py::test_multi_agent_write_bumps_epoch_invalidates_cache_and_enforces_handoff_rules` | stale cache invalidation, handoff rules | MEM-08 #22 |
+| R5 | `test_coordinator_concurrency.py::test_cross_instance_cache_invalidation_and_stale_context_detection` | CoS context retrieval, stale detection | MEM-08 #22 |
+| H1 | `test_history_and_read_failures.py::test_superseded_record_stays_readable_in_every_phase` | CoS direct and hybrid reads in each rollout phase | SYS-06 #30 |
 | M1 | `test_mem04_remediation.py::test_direct_read_methods_enforce_classification_and_log_audit` | classification on direct reads | MEM-04 #18 |
 | S1 | `test_boundary_bypass.py::test_restricted_record_does_not_leak_through_reads_retrieval_or_audit` | denial without leakage | SYS-06 #30 |
 | S2 | `test_retrieval_authorization.py::test_caller_cannot_spoof_owner_via_request_agent_id` | caller spoofing blocked | MEM-05 #19 |
 | P1 | `test_pipeline_end_to_end.py::test_every_stage_runs_in_order_to_an_authorized_approval` | every stage owner writes its handoff | SYS-06 #30 |
-| E1 | `memory_eval_v1.json` via `run_memory_eval.py` (not rerun here) | evaluation cases by role | MEM-07 #21 |
+| E1 | `memory_eval_v1.json` via `run_memory_eval.py`  | evaluation cases by role | MEM-07 #21 |
 
 Not covered by any test found: handoff truncation and loss, recipient-specific context, a Director chain.
 

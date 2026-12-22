@@ -7,85 +7,114 @@ or [specification](./target-hierarchy-spec.md). Check at commit `6f9246e`.
 
 | ID | Check | Result | Note |
 |---|---|---|---|
-| Q01 | Reviewer is independent | PASS, limited | AI agent spawned by the author's session; wrote none of the three documents. See Independence limits. |
-| Q02 | System design, MEM-01 and MEM plan are cited, not copied | FAIL | System design and MEM-01 are cited, not copied. The MEM-01-03 integration plan is cited nowhere (D-10). |
-| Q03 | No duplicate of #15-#22, #25-#32 or #36-#39 | PASS | No duplicate scope found. See Duplicate scope and dependencies. |
-| Q04 | Sample F3, F5, F6, F10 and F12 against source; rerun the trace | PASS | F3, F5, F6, F10, F12 confirmed against source and by probe; T1, T3-T5, T7-T9 and T10 rerun. Snippet defect: D-06. |
-| Q05 | Product Director classification (proposal only) holds | PASS | No match outside this proposal on fetched remote branches; the one unfetched branch adds none. |
-| Q06 | Drive counts reperformed for three layers | PASS | Counts match for layers 03, 05, 07, 09, plus layer 02 folders (15) and root files (12). Interpretation of layer 07 is wrong (D-01). |
-| Q07 | Drive and runtime limits are stated; no completeness claim | PASS | Metadata-only and unverified-runtime limits are stated. Enforcement overstated in one scenario (D-03). |
-| Q08 | No Transformation Agent in current or target model | PASS | Absent from agents/, policy, identity lists and the proposed tree; no code match on remote branches. |
-| Q09 | Every open item has an owner, dependency and next action | FAIL | Several open items lack owner, dependency or next action (D-11). |
-| Q10 | Verdict: PASS, CONDITIONAL PASS or FAIL | **FAIL** | One critical and four high defects open. #46 cannot be approved. |
+| Q01 | Reviewer is independent | PASS, limited | Same AI reviewer as the first pass; wrote none of the three documents under review. |
+| Q02 | System design, MEM-01 and MEM plan are cited, not copied | PASS | System design, MEM-01 and the MEM-01-03 plan are cited, not copied. |
+| Q03 | No duplicate of #15-#22, #25-#32 or #36-#39 | PASS | No duplicate scope found in the revised documents. |
+| Q04 | Sample F3, F5, F6, F10 and F12 against source; rerun the trace | PASS | Snippet rerun gives T1-T10 as tabled. F3-F6 sources unchanged since the first pass. |
+| Q05 | Product Director classification (proposal only) holds | PASS | First-pass result carried; branch search not rerun. |
+| Q06 | Drive counts reperformed for three layers | PASS | First-pass counts carried; the register count table is unchanged. Drive not queried again. |
+| Q07 | Drive and runtime limits are stated; no completeness claim | PASS | Limits stated; test-evidence errors (N-01) corrected. |
+| Q08 | No Transformation Agent in current or target model | PASS | No Transformation Agent in the current or proposed model. |
+| Q09 | Every open item has an owner, dependency and next action | PASS | Register §4 and the owning issues cover the open items. |
+| Q10 | Verdict: PASS, CONDITIONAL PASS or FAIL | **CONDITIONAL PASS** | Third pass, working tree on `8b3ed44`: no critical or high defect open; two low open (N-07, N-08). Not a PASS for #46. |
 
 ## Defects and retests
 
 | ID | Severity | Description | Retest |
 |---|---|---|---|
-| D-01 | critical | Register and pack omit #41 comment finding D2, which it marked "blocks the decision": the Drive index is reported to list 8 roles, and branch `refactor/phase1-context-structure` @ `b0d1fae` implements `agents/organic-reach-head` and `agents/educational-qa`. Register §2 says one working-memory folder matches no registered agent; metadata shows folders for both of those roles with none registered, plus the F10 name mismatch. §1 calls the CoS + 5 design authoritative without disclosing the conflict, and the pack asks no roster question. Reviewer confirmed the branch, the folders and the index modification time (2026-12-20), not the index content. | open |
-| D-02 | high | #41 marked PASS but other comment deltas are dropped: D4/D5 (other Drive role models), D6 (`agents/*/AGENTS.md:3` makes all five specialists follow CoS instructions "at all times", which a Director layer changes), D10. No list of stale or contradictory references with owning issue. The comment names `feat/cos-baseline` @ `4d144ad` canonical and `6f9246e` provisional; register and spec use `6f9246e` without reconciling this. | open |
-| D-03 | high | Spec §5 says "Director delegates to AEO" is rejected and enforced "yes, once registered". Only the static registry check covers declared targets. `GovernanceService.authorize` takes no delegation target, and in the probe `HandoffService.validate_handoff` accepted a Director to AEO handoff. | open |
-| D-04 | high | #44 incomplete and has no acceptance-status rows: no agent-to-knowledge/runtime delta summary, no #43 findings or MEM/SYS test cross-reference, no responsibility/authority matrix in the pack, no baseline commit/blob SHAs in the pack, no owning-issue links. | open |
-| D-05 | high | #43 marked PASS without support: matrix has no context-source column; no split into always-loaded, conditional, retrieved, tool-accessible, referenced and unavailable; no source IDs, versions, filters or provenance; crosswalk names files, not test IDs or MEM/SYS issues (partly admitted as PARTIAL). | open |
-| D-06 | medium | Register §3: the snippet reproduces only T4 and T8, not T1-T3, T5-T7, T9, T10. "AEO, faceless marketing: none specific" is wrong: `tests/integration/test_pipeline_end_to_end.py:70-77` writes handoffs as both. | open |
-| D-07 | medium | #42 matrix omits the Educational QA skill and contract-granted specialist access to layers 01, 04, 05, 06, 10, 11. It does not report that `TOOLS.yaml` scopes and the contract disagree (T4 reads layer 04). The source-of-truth/domain register with steward, classification and retention is absent and not listed as a missing deliverable. | open |
-| D-08 | medium | Spec §3-§5: CoS is only "I" for stages 1-4 although it reviews stage 3; no RACI rows for intake, delegation, escalation, conflict or deliverable QA; no escalation scenario (required by #46); transfers lack inputs/outputs and effective version; no defined path from Director to CoS for stage 5 commissioning and QA return. | open |
-| D-09 | medium | Spec §6 lists only `IDENTITY.md` for moved specialists, but their `AGENTS.md`, `SOUL.md`, `RESPONSIBILITIES.md` or `EVALUATION.md` route work or QA to CoS. Pack decision 5 recommends indirect delegation, yet `core/agent_integrity.py` is not in scope. | open |
-| D-10 | medium | No document cites `docs/architecture/mem-01-03-integration-plan.md` or the #15-#22 work as reused (required by #45). | open |
-| D-11 | medium | No owner plus next action for: F2, F8, empty Constitution layer, blocked #42 items, unverified #43 runtime, unread Drive decision records; F12/F13 are not filed. | open |
-| D-12 | medium | Pack §1 states the owner chose a new delegating agent; no decision record is cited. The spec drafts option A while the pack recommends C, so approving the listed hash would approve A against the recommendation. | open |
-| D-13 | low | Pack §3: "14 once the ID is added" not reproduced (13 failures with the ID in neither, one or both of `core/identity.py` and the base schema). The stub is not recorded, so the probe cannot be repeated exactly. Option B edit scope and context impact have no evidence. | open |
-| D-14 | low | Spec §7: "set the agent `retired` instead" does not say what happens to the reporting lines and delegation targets of the three moved specialists. | open |
+| D-01 | critical | Register and pack omit #41 comment finding D2, which it marked "blocks the decision": the Drive index is reported to list 8 roles, and branch `refactor/phase1-context-structure` @ `b0d1fae` implements `agents/organic-reach-head` and `agents/educational-qa`. Register §2 says one working-memory folder matches no registered agent; metadata shows folders for both of those roles with none registered, plus the F10 name mismatch. §1 calls the CoS + 5 design authoritative without disclosing the conflict, and the pack asks no roster question. Reviewer confirmed the branch, the folders and the index modification time (2026-12-20), not the index content. | closed: register F14, pack §2 and §8 and the spec header now disclose the conflict and put the roster to the owner; branch facts rechecked. The roster decision stays with the owner; Drive index content remains unread and is labelled reported. Rendering: N-02. |
+| D-02 | high | #41 marked PASS but other comment deltas are dropped: D4/D5 (other Drive role models), D6 (`agents/*/AGENTS.md:3` makes all five specialists follow CoS instructions "at all times", which a Director layer changes), D10. No list of stale or contradictory references with owning issue. The comment names `feat/cos-baseline` @ `4d144ad` canonical and `6f9246e` provisional; register and spec use `6f9246e` without reconciling this. | closed: F15-F19, stale-reference table and both baselines added; reported rows labelled. One sub-point of the comment is still absent (N-05). |
+| D-03 | high | Spec §5 says "Director delegates to AEO" is rejected and enforced "yes, once registered". Only the static registry check covers declared targets. `GovernanceService.authorize` takes no delegation target, and in the probe `HandoffService.validate_handoff` accepted a Director to AEO handoff. | closed: probe confirms a declared AEO target is rejected statically and the handoff validates at runtime, as now stated. |
+| D-04 | high | #44 incomplete and has no acceptance-status rows: no agent-to-knowledge/runtime delta summary, no #43 findings or MEM/SYS test cross-reference, no responsibility/authority matrix in the pack, no baseline commit/blob SHAs in the pack, no owning-issue links. | closed: runtime delta, responsibility matrix, SHAs, issue links and acceptance status present. |
+| D-05 | high | #43 marked PASS without support: matrix has no context-source column; no split into always-loaded, conditional, retrieved, tool-accessible, referenced and unavailable; no source IDs, versions, filters or provenance; crosswalk names files, not test IDs or MEM/SYS issues (partly admitted as PARTIAL). | closed: mapping corrected and verified (see N-01); live IDs and provenance stay unobserved and are disclosed as BLOCKED, which only a runtime host can change. |
+| D-06 | medium | Register §3: the snippet reproduces only T4 and T8, not T1-T3, T5-T7, T9, T10. "AEO, faceless marketing: none specific" is wrong: `tests/integration/test_pipeline_end_to_end.py:70-77` writes handoffs as both. | closed: snippet run from the repository root reproduces T1-T10; AEO and faceless rows corrected. |
+| D-07 | medium | #42 matrix omits the Educational QA skill and contract-granted specialist access to layers 01, 04, 05, 06, 10, 11. It does not report that `TOOLS.yaml` scopes and the contract disagree (T4 reads layer 04). The source-of-truth/domain register with steward, classification and retention is absent and not listed as a missing deliverable. | closed: QA skill row, contract grants and F20 added; matches contract and `TOOLS.yaml`. Per-record register needs content access and is disclosed as not delivered. |
+| D-08 | medium | Spec §3-§5: CoS is only "I" for stages 1-4 although it reviews stage 3; no RACI rows for intake, delegation, escalation, conflict or deliverable QA; no escalation scenario (required by #46); transfers lack inputs/outputs and effective version; no defined path from Director to CoS for stage 5 commissioning and QA return. | closed: RACI rows, stage 3 and escalation rows, inputs/outputs, version and stage 5 path added. See N-04. |
+| D-09 | medium | Spec §6 lists only `IDENTITY.md` for moved specialists, but their `AGENTS.md`, `SOUL.md`, `RESPONSIBILITIES.md` or `EVALUATION.md` route work or QA to CoS. Pack decision 5 recommends indirect delegation, yet `core/agent_integrity.py` is not in scope. | closed: specialist files and `core/agent_integrity.py` are in scope. |
+| D-10 | medium | No document cites `docs/architecture/mem-01-03-integration-plan.md` or the #15-#22 work as reused (required by #45). | closed: plan and #15-#22 cited in register and pack. |
+| D-11 | medium | No owner plus next action for: F2, F8, empty Constitution layer, blocked #42 items, unverified #43 runtime, unread Drive decision records; F12/F13 are not filed. | closed: register §4 added; content and runtime items need access or owner approval and say so. |
+| D-12 | medium | Pack §1 states the owner chose a new delegating agent; no decision record is cited. The spec drafts option A while the pack recommends C, so approving the listed hash would approve A against the recommendation. | closed as disclosed: planning-session source and the hash effect stated. The reviewer cannot verify that answer; the owner must confirm. |
+| D-13 | low | Pack §3: "14 once the ID is added" not reproduced (13 failures with the ID in neither, one or both of `core/identity.py` and the base schema). The stub is not recorded, so the probe cannot be repeated exactly. Option B edit scope and context impact have no evidence. | closed: recipe rerun gives exactly 13, then 14 failures; option B figures are labelled estimates. |
+| D-14 | low | Spec §7: "set the agent `retired` instead" does not say what happens to the reporting lines and delegation targets of the three moved specialists. | closed: steps stated; a probe of them passes the validator. Tests after rollback not run; spec says untested. |
+| N-01 | high | Register §3 test evidence is wrong. R1, R2 and R4 are cited for Chief of Staff retrieval, but their retrieval callers are owner or customer intelligence (CoS only writes). M1 is cited for product innovation, but `test_direct_read_methods_enforce_classification_and_log_audit` uses owner and customer intelligence only. "148 tests in the files run below passed" does not match: the eight files listed hold 56 (56 passed). CoS retrieval is tested elsewhere (for example `test_coordinator_concurrency.py`, `test_history_and_read_failures.py`), so cite those. | closed: R5 and H1 retrieve as CoS; R1, R2, M1 moved to customer intelligence; product innovation reads in cited tests are denials of session memory only; 79 tests rerun and passed; E1 22/22 with `owner_reviewed=False`. |
+| N-02 | medium | Register §1: a blank line between F9 and F14 ends the table, so F14-F19, including the decision-blocking F14, render as raw text. | closed: F14-F21 are inside the table; all tables in the three documents and this file parse. |
+| N-03 | low | Register §1: the pipeline stage-owner sentence lost its opening and now starts "(`workflows/...`)". | closed: sentence restored. |
+| N-04 | low | Spec §3 gives effective version 0.2.0, but the file is 0.1.0 and approval is bound to its hash; recording the new version would change the approved file. | closed: effective version is the approved file version. |
+| N-05 | low | The #41 comment point that `planned` agents can be delegated to and own stages (#59) is not carried into the register or spec. | closed: F21 added; probe confirms a `planned` agent stays invocable and delegable and the validator passes. See N-08. |
+| N-06 | low | Pack header calls `4d144ad` the "merged line"; it is not an ancestor of `origin/main`. The #41 comment calls it canonical. | closed: label now states the branch and that it is not in `main`. |
+| N-07 | low | Register §3 describes H1 as covering "each rollout phase"; it covers no-state, `shadow` and `pilot`, not `production` or `rolled_back`. | open |
+| N-08 | low | Pack §7 traceability table omits F21 (it appears only in §6). | open |
 
 ## #45 acceptance criteria
 
 | Criterion | Result | Evidence |
 |---|---|---|
-| All critical hierarchy claims evidenced | FAIL | D-01, D-03 |
-| Existing work reused; overlap assigned to the right issue | FAIL | D-10; overlap assignment itself holds |
-| No material unverified claim presented as fact | FAIL | D-03, D-12 |
-| Critical/high defects block approval unless resolved or accepted | PASS | Applied: approval blocked, no owner acceptance recorded |
-| PASS required before #46 approval | BLOCKED | Verdict is FAIL |
-| Conditional pass lists restrictions and decisions | N/A | Restrictions listed below |
+| All critical hierarchy claims evidenced | PASS | D-01 and D-03 closed |
+| Existing work reused; overlap assigned to the right issue | PASS | D-10 closed |
+| No material unverified claim presented as fact | PASS | N-01 closed; reported and unobserved items are labelled |
+| Critical/high defects block approval unless resolved or accepted | PASS | None open |
+| PASS required before #46 approval | BLOCKED | Verdict is CONDITIONAL PASS |
+| Conditional pass lists restrictions and decisions | PASS | Readiness conclusion |
 
 ## Evidence and reperformance log
 
-Reviewed 2026-12-22 at `e6ead92` (documents) against `6f9246e` (baseline).
+### First pass: `e6ead92` against `6f9246e`
 
-- Spec SHA-256 matches the decision pack: `706cdcfa...ff500ce`. Both architecture blob SHAs match.
-- Baseline tree: validator 0 critical/high/medium; ruff clean; 480 tests passed.
-- F1, F2: confirmed. F2: #36-#39 are closed `not_planned` with no comments.
-- F3, F4: `core/agent_integrity.py:103-157`. A `director` level passed the validator without checker changes.
-- F5: four locations confirmed; the stub passed the validator without the ID in them.
-- F6: `services/handoff_service.py:50-57`; SEO to QA skill is accepted.
-- F7: `docs/architecture/system-overview.md:76`, `:196`. F8: `agents/chief-of-staff/RESPONSIBILITIES.md:26`; one initiative record.
-- F9: matches the title of #62 only; `main` was not compared.
-- F10: write to the "and" spelling of the folder is denied, the "&" spelling allowed.
-- F11: 8 of 22 specialist scopes confirmed against folder metadata.
-- F12, F13: reproduced (T8 allowed; T5 stored, then denied to its recipient).
-- Stage owners match the pipeline YAML. Probe: naive second orchestrator rejected; consistent `director` stub passed
-  the validator; 13 test failures (throwaway copy).
+- Baseline tree: validator 0 critical/high/medium; ruff clean; 480 tests passed. Both architecture blob SHAs match.
+- F1-F13 checked against source, branches and probes; F9 against the title of #62 only.
 - Drive (metadata only, content snippets excluded, nothing opened or written): layer 03 4 folders/13 files,
-  05 4/5, 07 9/3, 09 10/43, with matching file types for 05, 07, 09.
+  05 4/5, 07 9/3, 09 10/43, layer 02 15 folders, 12 root files.
+
+### Retest: `8b3ed44`, 2026-12-22
+
+- Spec SHA-256 matches the decision pack: `0c6f66fb...52f381`.
+- Register snippet: T1-T4, T6-T8 allowed; T5 `PermissionDeniedError`; T9 `SchemaValidationError`; T10 `GovernanceViolationError`.
+- Cited tests R1-R4, M1, S1, S2, P1 exist; their eight files: 56 passed. Callers read in source. E1 not run.
+- Probe: stub rejected before the `director` level; passes after; 13 failures, then 14 with ID and allowlist entry.
+  A declared AEO target is rejected. Rollback steps pass the validator.
+- Branch facts: `agents/` identical at `4d144ad` and `6f9246e`; `workflows/` differs by additions only; roster,
+  reporting lines and statuses at `b0d1fae` match F14.
+
+### Third pass: uncommitted working tree on `8b3ed44`, 2026-12-22
+
+- Spec SHA-256 recomputed and matches the decision pack. Files reviewed:
+  - `delta-register.md` `272ea081f3e04192ad3eb1d2891013e95d626b9a4fb0c3f8ef5238a903fbd9f7`
+  - `decision-pack.md` `b838b7124eb9218eb7570ffe981daf6cd3bea51f7acba2e6103ad96242d3e612`
+  - `target-hierarchy-spec.md` `79315f13a7cea29dc40378c9204f287d5f0d89c46a20a44f6ec19494911e990c`
+- Table structure parsed in all four files.
+- Files of R1-R5, H1, M1, S1, S2, P1: 79 passed. `run_memory_eval.py`: PASS 22/22, dataset not owner-reviewed.
+- F21 probe on a throwaway copy of `6f9246e`.
 
 ## Duplicate scope and dependencies
 
 - No new diagram of the current state, inventory, memory service, validator or test suite was created.
-- F7 links to #58 and F9 to #62. F3, F4, F6, F12, F13 route to #27; F5, F10, F11 to #28. No conflicting owner found.
+- F7 links to #58, F9 to #62, F21 to #59. F3, F4, F6, F12, F13, F20 route to #27; F5, F10, F11 to #28. No conflicting
+  owner found.
 - #25-#32 are open. Their work is unmerged, so inputs from them are provisional.
-- Dependencies for #46: fix or accept D-01 to D-05; settle #62 and the approved role roster first.
+- Dependencies for #46: the owner decisions below, then a `PASS` retest.
 
 ## Readiness conclusion
 
-**FAIL.** The decision pack is not ready for the owner to approve a target hierarchy.
+**CONDITIONAL PASS.** The decision pack is ready for the owner to take the open decisions. It is not ready for approval of
+a target hierarchy.
 
-- Restrictions: do not approve the specification hash; do not start #47 or #48.
-- Unresolved owner decisions: which role roster is approved (D-01); which code line is authoritative (#62); confirm the
-  option A choice (D-12); Director unavailability (F4); exception for missing bottleneck evidence (F8); accept or reopen #36.
+Restrictions:
+
+- Do not approve the specification hash, and do not start #47 or #48. #45 requires PASS before #46 can be approved.
+- The verdict applies to the file hashes listed in the third pass. Any change to those files needs a retest.
+- F15-F17, the Drive part of F14 and the `main` part of F18 are reported from the #41 comment, not verified.
+- Runtime behaviour and Drive content remain unverified.
+
+Unresolved owner decisions: approved role roster (F14); authoritative code line (#62); confirm the option A choice (D-12);
+Director unavailability (F4); exception for missing bottleneck evidence (F8); accept or reopen #36; approval for Drive
+content reads.
+
+Before a PASS: record those decisions, revise the specification to match, close N-07 and N-08, and retest.
 
 ## Limits of independence and coverage
 
 - The reviewer is an AI agent spawned by the author's session, likely the same model family. It can share the author's
   blind spots and is not a human or organisationally independent reviewer.
-- Not checked: any Drive file content (including the index roster and decision records); layer counts other than those
-  above; the no-duplicate-paths claim; a comparison with `main`; any agent host runtime; T2 and T6 separately.
+- Not checked: any Drive file content (including the index roster and decision records); the no-duplicate-paths claim;
+  a comparison of controls with `main`; any agent host runtime; tests after rollback.
+- The second and third passes did not query Drive or repeat the branch search.

@@ -6,7 +6,7 @@
 Approval is blocked until #45 passes. Drafted for the owner's chosen option (new delegating agent).
 **Approving this file's hash approves option A.** The [decision pack](./decision-pack.md) recommends option C for now.
 Do not approve unless you choose A and have settled the roster (F14). If the approved roster has eight roles, this draft is void.
-Findings `F1`-`F20` are in the [delta register](./delta-register.md).
+Findings `F1`-`F21` are in the [delta register](./delta-register.md).
 
 ## 1. Structure
 
@@ -41,7 +41,7 @@ AEO and faceless marketing stay under CoS: their work is brand-wide, not only pr
 
 ## 3. Responsibility transfers
 
-Effective version: hierarchy 0.2.0, the first owner-approved revision. Nothing is effective now.
+Effective version: the version of this file the owner approves (now 0.1.0). Nothing is effective now.
 
 | Duty | Now | Proposed | Inputs | Outputs | Reviewer | Escalation |
 |---|---|---|---|---|---|---|

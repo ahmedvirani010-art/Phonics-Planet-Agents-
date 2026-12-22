@@ -5,7 +5,7 @@
 **For the owner. Not independently reviewed. Nothing implemented.**
 Evidence: [delta register](./delta-register.md). Draft: [target specification](./target-hierarchy-spec.md). QA input: [checklist](./qa-checklist.md).
 
-Baselines: `6f9246e` (discovery) and `4d144ad` (merged line). Blobs at `6f9246e`: `system-overview.md`
+Baselines: `6f9246e` (discovery) and `4d144ad` (`feat/cos-baseline`, not in `main`). Blobs at `6f9246e`: `system-overview.md`
 `529c8f2b8508d5adbde8859b84c6829a5f7ed718`, `mem-01-current-state-inventory.md` `643197412ce9aa6745e8431a9d557cd01fef5051`.
 Reused: [system design](../../../docs/architecture/system-overview.md),
 [MEM-01 to 03 plan](../../../docs/architecture/mem-01-03-integration-plan.md), #15-#22.
@@ -80,6 +80,7 @@ failures. Adding the ID and an allowlist entry containing `delegate_task` gave 1
 |---|---|
 | F3, F4, F6, F12, F13, F20 delegation, QA, handoff, scope rules | [#27](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/27) |
 | F5, F10, F11 identity and folder references | [#28](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/28) |
+| F21 planned agents | [#59](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/59) |
 | F7 gates not enforced | [#58](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/58) |
 | F9 missing controls on `main` | [#62](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/62) |
 | F14-F19 roster and references | [#31](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/31) and owner |
@@ -125,4 +126,4 @@ No-change decisions proposed: specialist IDs and duties, QA independence, owner-
 
 ## 10. Specification hash
 
-SHA-256 of `target-hierarchy-spec.md`: `0c6f66fb25bebcc099f30259d9e1e10df5b43394fbd685ee6a28aa6c6c52f381`
+SHA-256 of `target-hierarchy-spec.md`: `79315f13a7cea29dc40378c9204f287d5f0d89c46a20a44f6ec19494911e990c`
