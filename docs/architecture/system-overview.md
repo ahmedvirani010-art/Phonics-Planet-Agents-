@@ -146,7 +146,7 @@ flowchart LR
   B -->|otherwise, or no state| C[retrieve_context]
 ```
 
-Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. Records without a valid classification are denied.
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads `get_record()`, `load_checkpoint()` and `get_master_index()` treat a missing one as `internal`.
 
 ## 7. Write path
 
@@ -164,9 +164,9 @@ flowchart TB
   F -->|failure| R[Compensate]
 ```
 
-Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record.
+Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record. The Chief of Staff is not held to the contract's folder verbs.
 
-[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change approved or validated knowledge and decisions. The record ID prefix fixes the schema.
+[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change a record marked approved or validated, whatever its type. On initiatives and tasks they can edit assigned work but not the approval fields. The record ID prefix fixes the schema, not the folder. A specialist can put an unsettled record of another type in any folder they may write. They cannot correct their own observation with `update_record()`.
 
 `GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
 
@@ -201,4 +201,10 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
 | Anonymous reads are not denied by default | [#54](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/54) |
+| Controls on `main` are not in this line | [#62](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/62) |
+| Whoever holds the approval key can sign approvals | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
+| One approval can be used for any target | [#64](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/64) |
+| Handoffs are not authenticated | [#65](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/65) |
+| The validator misses some secrets and permission changes | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
+| Chief of Staff is exempt from folder verbs | [#67](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/67) |
 | Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

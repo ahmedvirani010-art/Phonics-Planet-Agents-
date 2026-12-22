@@ -19,6 +19,7 @@ from services.approval_service import OWNER_APPROVAL_KEY_ENV, sign_approval
 from services.governance_service import AGENT_ACTION_ALLOWLIST, GovernanceService
 from services.memory_service import DrivePathBuilder
 from services.observation_learning_service import ObservationPromotionError, proposal_payload_hash
+from services.write_guard import check_record_write
 from tests.fixtures.memory import COS, P, make_stack
 from tests.fixtures.records import NOW, OWNER_KEY, make_valid_records, signed
 
@@ -324,3 +325,40 @@ def test_owner_approval_does_not_carry_over_to_swapped_content() -> None:
     with pytest.raises(ObservationPromotionError, match="never verified"):
         memory.learning.promote_approved_proposal(record["id"], actor=COS)
     assert transport.list_paths(KNOWLEDGE) == []
+
+
+@pytest.mark.parametrize(
+    ("folder", "schema", "action", "claim"),
+    [
+        (KNOWLEDGE, "entity", "append_provisional_evidence", {"validation_status": "validated"}),
+        (KNOWLEDGE, "evidence", "append_provisional_evidence", {"validation_status": "authoritative"}),
+        (KNOWLEDGE, "entity", "append_provisional_evidence", {"approval_status": "approved"}),
+        (
+            "05 - Decisions and Approvals/Proposals",
+            "decision",
+            "propose_diff",
+            {"status": "approved", "approving_authority": "agent-chief-of-staff"},
+        ),
+    ],
+)
+def test_specialist_cannot_settle_any_record_type(folder, schema, action, claim) -> None:
+    _, service, _ = make_stack()
+    record = {**make_valid_records()[schema], "classification": "internal", **claim}
+    if schema == "entity":
+        record["id"] = "ENT-PRODUCT-X"
+    with pytest.raises(PermissionDeniedError, match="approved or validated"):
+        service.create_record(folder, schema, record, actor=P("agent-product-innovation"), action=action)
+
+
+@pytest.mark.parametrize("schema", ["initiative", "task"])
+def test_assigned_work_stays_editable_but_approval_does_not_change(schema: str) -> None:
+    record = {**make_valid_records()[schema], "approval_status": "approved"}
+    record["classification"] = "internal"
+    check = lambda new, old: check_record_write(
+        "agent-product-innovation", "03 - Active Initiatives/x.json", schema, new, old
+    )
+    check({**record, "title": "progress"}, record)
+    with pytest.raises(PermissionDeniedError):
+        check(record, {**record, "approval_status": "pending"})
+    with pytest.raises(PermissionDeniedError):
+        check(record, None)

@@ -40,14 +40,19 @@ SERVICE_OWNED_SCHEMAS = frozenset({"promotion-proposal", "rollout-state"})
 QA_AGENT = "skill-educational-quality-assurance"
 _TRUSTED = frozenset({"owner", "agent-chief-of-staff"})
 _SETTLED_STATUSES = frozenset({"validated", "authoritative"})
+_WORK_SCHEMAS = frozenset({"initiative", "task"})
 
 
-def _is_settled(schema_name: str, record: dict[str, Any]) -> bool:
+def _settled_values(schema_name: str, record: dict[str, Any]) -> dict[str, Any]:
+    """Fields that make a record count as approved or validated."""
+    found: dict[str, Any] = {}
     if record.get("approval_status") == "approved":
-        return True
-    if schema_name == "knowledge":
-        return record.get("validation_status") in _SETTLED_STATUSES
-    return record.get("approving_authority") == "owner" and record.get("status") == "approved"
+        found["approval_status"] = "approved"
+    if record.get("validation_status") in _SETTLED_STATUSES:
+        found["validation_status"] = record["validation_status"]
+    if schema_name in {"decision", "approval"} and record.get("status") == "approved":
+        found["status"] = "approved"
+    return found
 
 
 def check_record_write(
@@ -74,11 +79,16 @@ def check_record_write(
             allowed = {QA_AGENT, *_TRUSTED}
         if agent_id not in allowed:
             raise PermissionDeniedError(f"'{agent_id}' may not write this quality review.")
-    if (
-        schema_name in {"knowledge", "decision"}
-        and agent_id not in _TRUSTED
-        and any(_is_settled(schema_name, item) for item in versions)
-    ):
+    if agent_id in _TRUSTED or (agent_id == QA_AGENT and schema_name == "quality-review"):
+        return
+    before = _settled_values(schema_name, existing) if existing else {}
+    after = _settled_values(schema_name, record)
+    if schema_name in _WORK_SCHEMAS:
+        # Assigned work stays editable after approval; only the approval itself is protected.
+        denied = bool(existing is None and after) or (existing is not None and after != before)
+    else:
+        denied = bool(before or after)
+    if denied:
         raise PermissionDeniedError(
             f"'{agent_id}' may not create or change approved or validated {schema_name}."
         )
