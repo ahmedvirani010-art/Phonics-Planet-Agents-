@@ -31,6 +31,8 @@ class InMemoryTestDriveTransport:
         initial_files: dict[str, dict[str, Any]] | None = None,
         available: bool = True,
     ) -> None:
+        import threading
+
         from services.writer_lock import InMemoryAtomicLeaseLock
 
         self._files: dict[str, dict[str, Any]] = copy.deepcopy(initial_files or {})
@@ -39,6 +41,26 @@ class InMemoryTestDriveTransport:
         self.fail_checkpoint_writes = False
         self.corrupt_next_write = False
         self.writer_lock = InMemoryAtomicLeaseLock()
+        self._fence_mutex = threading.Lock()
+        self._highwater_fencing_token = 0
+
+    @property
+    def highwater_fencing_token(self) -> int:
+        with self._fence_mutex:
+            return self._highwater_fencing_token
+
+    def _enforce_fencing_token(self, fencing_token: int | None) -> None:
+        if fencing_token is None:
+            return
+        from core.exceptions import ConcurrencyConflictError
+
+        with self._fence_mutex:
+            if fencing_token < self._highwater_fencing_token:
+                raise ConcurrencyConflictError(
+                    f"Stale fencing token {fencing_token} < persisted high-water "
+                    f"{self._highwater_fencing_token}; refusing mutation."
+                )
+            self._highwater_fencing_token = max(self._highwater_fencing_token, fencing_token)
 
     def _check_available(self) -> None:
         if not self.available:
@@ -53,8 +75,15 @@ class InMemoryTestDriveTransport:
             raise WriteVerificationError(f"Verification mismatch for {path}")
         return copy.deepcopy(self._files[path])
 
-    def write_json(self, path: str, payload: dict[str, Any]) -> None:
+    def write_json(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        *,
+        fencing_token: int | None = None,
+    ) -> None:
         self._check_available()
+        self._enforce_fencing_token(fencing_token)
         if self.fail_checkpoint_writes and "/Checkpoints/" in path:
             raise DriveUnavailableError(f"Simulated checkpoint write failure for {path}")
         stored = copy.deepcopy(payload)
@@ -71,9 +100,10 @@ class InMemoryTestDriveTransport:
         self._check_available()
         return sorted(p for p in self._files if p.startswith(prefix))
 
-    def delete(self, path: str) -> None:
+    def delete(self, path: str, *, fencing_token: int | None = None) -> None:
         """Remove a synthetic file (test transport only; used by governed rollback)."""
         self._check_available()
+        self._enforce_fencing_token(fencing_token)
         self._files.pop(path, None)
 
 
@@ -94,7 +124,44 @@ class LocalDirectoryDriveTransport:
             else self.root_dir / ".locks" / "consistency-writer.lock.json"
         )
         self.writer_lock = AtomicFileLeaseLock(resolved_lock)
+        self._highwater_path = resolved_lock.parent / "fencing-highwater.json"
         self._os = os
+
+    @property
+    def highwater_fencing_token(self) -> int:
+        if not self._highwater_path.is_file():
+            return 0
+        try:
+            raw = json.loads(self._highwater_path.read_text(encoding="utf-8"))
+            return int(raw.get("fencing_token", 0))
+        except (OSError, ValueError, json.JSONDecodeError):
+            return 0
+
+    def _enforce_fencing_token(self, fencing_token: int | None) -> None:
+        if fencing_token is None:
+            return
+        import uuid
+
+        from core.exceptions import ConcurrencyConflictError
+        from services.writer_lock import _atomic_replace
+
+        self._highwater_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.writer_lock._control_mutex():
+            current = self.highwater_fencing_token
+            if fencing_token < current:
+                raise ConcurrencyConflictError(
+                    f"Stale fencing token {fencing_token} < persisted high-water {current}; "
+                    "refusing mutation."
+                )
+            if fencing_token > current:
+                tmp = self._highwater_path.with_name(
+                    f".hw.{self._os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
+                )
+                tmp.write_text(
+                    json.dumps({"fencing_token": fencing_token}, sort_keys=True),
+                    encoding="utf-8",
+                )
+                _atomic_replace(tmp, self._highwater_path)
 
     def _resolve(self, path: str) -> Any:
         norm = path.strip().strip("/").replace("\\", "/")
@@ -110,14 +177,23 @@ class LocalDirectoryDriveTransport:
             raise FileNotFoundError(f"Drive record not found: {path}")
         return json.loads(target.read_text(encoding="utf-8"))
 
-    def write_json(self, path: str, payload: dict[str, Any]) -> None:
+    def write_json(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        *,
+        fencing_token: int | None = None,
+    ) -> None:
         import uuid
 
+        from services.writer_lock import _atomic_replace
+
+        self._enforce_fencing_token(fencing_token)
         target = self._resolve(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_name(f".{target.name}.{self._os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
         tmp.write_text(json.dumps(payload, sort_keys=True, indent=2), encoding="utf-8")
-        self._os.replace(tmp, target)
+        _atomic_replace(tmp, target)
 
     def exists(self, path: str) -> bool:
         return self._resolve(path).is_file()
@@ -133,7 +209,8 @@ class LocalDirectoryDriveTransport:
                 results.append(rel)
         return sorted(results)
 
-    def delete(self, path: str) -> None:
+    def delete(self, path: str, *, fencing_token: int | None = None) -> None:
+        self._enforce_fencing_token(fencing_token)
         target = self._resolve(path)
         if target.is_file():
             target.unlink(missing_ok=True)
@@ -451,8 +528,12 @@ class GovernedGDriveWriter:
                 )
                 self._write_executor(checkpoint_path, copy.deepcopy(current))
 
-            # 6. Atomic version re-check immediately before target write, then read-back verify.
+            # 6. Pre-commit lease ownership verification, version re-check, write, and read-back verify.
             try:
+                if active_lease is not None and self.writer_lock is not None:
+                    verify_fn = getattr(self.writer_lock, "verify_ownership", None)
+                    if callable(verify_fn):
+                        active_lease = verify_fn(active_lease)
                 if expected_version is not None:
                     latest = self.read_transport.read_json(path)
                     if latest.get("record_version") != expected_version:
@@ -499,7 +580,12 @@ class GovernedGDriveWriter:
                 raise
         finally:
             if active_lease is not None and self.writer_lock is not None:
-                self.writer_lock.release(active_lease.lease_id, holder=str(actor_id))
+                import contextlib
+
+                from core.exceptions import ConcurrencyConflictError
+
+                with contextlib.suppress(PermissionDeniedError, ConcurrencyConflictError, OSError):
+                    self.writer_lock.release(active_lease.lease_id, holder=str(actor_id))
 
         self._audit_event(
             actor_id=str(actor_id),
@@ -523,11 +609,15 @@ class GovernedGDriveWriter:
 
 
 class GDriveCliWriteExecutor:
-    """Governed CLI write executor invoked ONLY by GovernedGDriveWriter (never directly by agents).
+    """Governed CLI write executor invoked ONLY by the designated writer (never directly by agents).
 
     Uses subprocess argv lists (no shell interpolation), explicit timeouts, and temporary
     files cleaned up in `finally`. Updates existing mapped Drive file IDs in place or
     uploads new files into an explicitly configured parent folder ID.
+
+    When `authorized_writer_token` is configured (automatic when bound to
+    `SingleWriterDriveTransport`), direct invocations without the private capability token
+    fail closed with `PermissionDeniedError`.
     """
 
     def __init__(
@@ -537,15 +627,41 @@ class GDriveCliWriteExecutor:
         folder_id_map: dict[str, str] | None = None,
         timeout_seconds: int = 30,
         runner: Any = None,
+        authorized_writer_token: str | None = None,
     ) -> None:
         self.file_id_map = file_id_map
         self.folder_id_map = folder_id_map or {}
         self.timeout_seconds = timeout_seconds
         self._runner = runner or subprocess.run
+        self._authorized_writer_token = authorized_writer_token
 
-    def __call__(self, path: str, payload: dict[str, Any]) -> None:
+    def bind_writer_token(self, token: str) -> None:
+        """Bind this executor to a single `SingleWriterDriveTransport` instance."""
+        if self._authorized_writer_token is not None and self._authorized_writer_token != token:
+            raise PermissionDeniedError(
+                "GDriveCliWriteExecutor is already bound to another designated writer."
+            )
+        self._authorized_writer_token = token
+
+    def __call__(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        *,
+        _writer_token: str | None = None,
+    ) -> None:
+        import hmac
         import os
         import tempfile
+
+        if self._authorized_writer_token is not None and (
+            not _writer_token
+            or not hmac.compare_digest(_writer_token, self._authorized_writer_token)
+        ):
+            raise PermissionDeniedError(
+                "Direct GDriveCliWriteExecutor bypass denied; writes must route through "
+                "SingleWriterDriveTransport."
+            )
 
         norm_path = path.strip().strip("/")
         if not norm_path or ".." in norm_path.split("/"):
@@ -604,7 +720,143 @@ class GDriveCliWriteExecutor:
                     except json.JSONDecodeError:
                         pass
         except (subprocess.SubprocessError, OSError) as exc:
-            raise DriveUnavailableError(f"gdrive write invocation failed for {norm_path}: {exc}") from exc
+            raise DriveUnavailableError(
+                f"gdrive write invocation failed for {norm_path}: {exc}"
+            ) from exc
         finally:
             if tmp_path and os.path.exists(tmp_path):
                 os.unlink(tmp_path)
+
+
+class SingleWriterDriveTransport:
+    """Enforces the single-writer production topology over Google Drive CLI.
+
+    Architecture & boundaries:
+    - Google Drive CLI does NOT provide native multi-host atomic compare-and-swap (CAS).
+    - Production deployments MUST designate exactly one writer host (`role="writer"`)
+      backed by a mandatory `WriterLockBackend` (`AtomicFileLeaseLock` on that host or
+      an external distributed lock service implementing `WriterLockBackend`).
+    - All independent agents use `role="reader"` (read-only access to `read_transport`);
+      direct writes fail closed with `PermissionDeniedError`.
+    - When `write_executor` supports capability binding (`bind_writer_token`), this
+      transport binds a private random token so independent agents cannot bypass the
+      designated writer by calling the executor directly.
+    - When `writer_available` is `False`, mutations fail closed with `DriveUnavailableError`
+      (no uncoordinated fallback write is ever attempted).
+    """
+
+    def __init__(
+        self,
+        read_transport: DriveTransport,
+        *,
+        role: str = "reader",
+        write_executor: Any = None,
+        writer_lock: Any = None,
+        writer_available: bool = True,
+    ) -> None:
+        import secrets
+        import threading
+
+        if role not in {"writer", "reader"}:
+            raise ValueError(f"Invalid SingleWriterDriveTransport role: {role!r}")
+
+        self.read_transport = read_transport
+        self.role = role
+        self.writer_available = writer_available
+        self._fence_mutex = threading.Lock()
+        self._highwater_fencing_token = 0
+        self._writer_token: str | None = None
+        self._write_executor = write_executor
+        self.writer_lock = writer_lock
+
+        if self.role == "writer":
+            from core.exceptions import ConcurrencyConflictError
+
+            if self.writer_lock is None:
+                raise ConcurrencyConflictError(
+                    "SingleWriterDriveTransport(role='writer') requires an atomic WriterLockBackend."
+                )
+            if self._write_executor is None:
+                raise ValueError(
+                    "SingleWriterDriveTransport(role='writer') requires a write_executor."
+                )
+            token = secrets.token_hex(32)
+            self._writer_token = token
+            bind_fn = getattr(self._write_executor, "bind_writer_token", None)
+            if callable(bind_fn):
+                bind_fn(token)
+
+    @property
+    def highwater_fencing_token(self) -> int:
+        with self._fence_mutex:
+            return self._highwater_fencing_token
+
+    def read_json(self, path: str) -> dict[str, Any]:
+        return self.read_transport.read_json(path)
+
+    def exists(self, path: str) -> bool:
+        return self.read_transport.exists(path)
+
+    def list_paths(self, prefix: str) -> list[str]:
+        return self.read_transport.list_paths(prefix)
+
+    def write_json(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        *,
+        fencing_token: int | None = None,
+        lease: Any = None,
+    ) -> None:
+        from core.exceptions import ConcurrencyConflictError
+
+        if self.role != "writer":
+            raise PermissionDeniedError(
+                "Independent agent transport is read-only; route mutations through the "
+                "designated single-writer service."
+            )
+        if not self.writer_available:
+            raise DriveUnavailableError(
+                "Designated production writer is unavailable; refusing uncoordinated fallback write."
+            )
+
+        effective_token = fencing_token
+        if lease is not None:
+            verified = self.writer_lock.verify_ownership(lease)
+            effective_token = verified.fencing_token
+        if effective_token is None:
+            active = self.writer_lock.current_lease()
+            if active is None:
+                raise ConcurrencyConflictError(
+                    "SingleWriterDriveTransport requires an active lease and fencing token for writes."
+                )
+            effective_token = active.fencing_token
+
+        with self._fence_mutex:
+            if effective_token < self._highwater_fencing_token:
+                raise ConcurrencyConflictError(
+                    f"Stale fencing token {effective_token} < high-water "
+                    f"{self._highwater_fencing_token}; refusing write to {path}."
+                )
+            self._highwater_fencing_token = max(self._highwater_fencing_token, effective_token)
+
+        if self._writer_token is not None and isinstance(
+            self._write_executor, GDriveCliWriteExecutor
+        ):
+            self._write_executor(path, payload, _writer_token=self._writer_token)
+        else:
+            self._write_executor(path, payload)
+
+    def delete(self, path: str, *, fencing_token: int | None = None) -> None:
+        if self.role != "writer":
+            raise PermissionDeniedError(
+                "Independent agent transport is read-only; delete denied."
+            )
+        if not self.writer_available:
+            raise DriveUnavailableError(
+                "Designated production writer is unavailable; refusing uncoordinated delete."
+            )
+        delete_fn = getattr(self.read_transport, "delete", None)
+        if callable(delete_fn):
+            delete_fn(path, fencing_token=fencing_token)
+

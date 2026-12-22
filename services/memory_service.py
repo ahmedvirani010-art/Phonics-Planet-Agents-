@@ -179,6 +179,9 @@ class MemoryService:
         coordination_lock_path: Any = None,
         lease_ttl_seconds: float = 30.0,
         lock_wait_timeout_seconds: float = 0.0,
+        auto_renew_lease: bool = True,
+        lease_renew_interval_seconds: float | None = None,
+        transaction_timeout_seconds: float | None = None,
     ) -> None:
         self.transport = transport
         self._validator = validator or ValidationService()
@@ -213,6 +216,9 @@ class MemoryService:
             coordination_lock_path=coordination_lock_path,
             lease_ttl_seconds=lease_ttl_seconds,
             lock_wait_timeout_seconds=lock_wait_timeout_seconds,
+            auto_renew_lease=auto_renew_lease,
+            lease_renew_interval_seconds=lease_renew_interval_seconds,
+            transaction_timeout_seconds=transaction_timeout_seconds,
         )
         self.wiki._consistency = self.consistency
         self.graph._consistency = self.consistency

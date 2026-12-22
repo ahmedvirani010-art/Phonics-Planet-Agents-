@@ -32,3 +32,36 @@
   - Passing MEM-07 evaluation report (`all_gates_passed == True`)
   - Owner `APR-*` record (`scope="memory_rollout"`, `approved_by="owner"`) bound to `evaluation_report_hash`
 - **Rollback Procedure:** `RolloutController.rollback()` restores derived prefixes from snapshot, switches `active_retrieval_mode` back to `legacy`, verifies `compute_authoritative_checksum()` is unchanged (zero authoritative data loss), preserves all `AUD-*` records, and logs a `rolled_back` audit event.
+
+## 4. Production Single-Writer Topology, Failover & Recovery
+
+Because Google Drive via `gdrive` CLI does **not** provide native multi-host atomic compare-and-swap (CAS), multi-host deployments MUST enforce a designated single-writer topology (no multi-host atomicity is claimed over raw Drive CLI).
+
+```mermaid
+flowchart LR
+  A1[Independent Agent A] -->|role=reader| RD[GDriveCliTransport read-only]
+  A2[Independent Agent B] -->|role=reader| RD
+  A1 -->|mutation request| W[Designated Writer Host]
+  A2 -->|mutation request| W
+  W -->|SingleWriterDriveTransport role=writer| L[WriterLockBackend + Fencing]
+  L -->|capability-bound token| E[GDriveCliWriteExecutor]
+  E -->|governed update/upload| GD[(Google Drive OS)]
+```
+
+1. **Writer / Reader Separation:**
+   - Independent agents run with `SingleWriterDriveTransport(role="reader")`: reads succeed, and any direct `write_json` or `delete` fails closed with `PermissionDeniedError`.
+   - The designated writer host runs with `SingleWriterDriveTransport(role="writer", write_executor=..., writer_lock=...)`, which binds a private random capability token to `GDriveCliWriteExecutor` (`bind_writer_token()`) so bypassing the writer by calling the executor directly fails closed with `PermissionDeniedError`.
+   - Alternative multi-host coordination requires supplying an external distributed lock service implementing the `WriterLockBackend` protocol (`acquire`, `renew`, `release`, `verify_ownership`, `current_lease`).
+2. **Unavailable-Writer Behaviour (Fail-Closed):**
+   - When `writer_available=False` (or the writer host/lock backend is unreachable), reads continue through `read_transport`, while **all mutations fail closed** with `DriveUnavailableError`. No agent may fall back to an uncoordinated direct Drive CLI write.
+3. **Lease Renewal, Timeout & Fencing:**
+   - Long-running transactions auto-renew leases via `ManagedLeaseSession` heartbeat (`auto_renew_lease=True`, interval `ttl / 3`).
+   - Transactions exceeding `transaction_timeout_seconds` abort with `ConcurrencyConflictError` and roll back safely.
+   - Immediately prior to persisting changes and advancing `Memory-Epoch.json`, the coordinator verifies live lease ownership (`verify_ownership()`) and enforces strictly monotonic high-water fencing tokens at the persistence boundary (`.locks/fencing-highwater.json` for `LocalDirectoryDriveTransport`, `_highwater_fencing_token` on `InMemoryTestDriveTransport` and `SingleWriterDriveTransport`).
+   - If a stale writer attempts to commit or roll back after a newer writer has acquired a higher fencing token, the write/rollback is rejected and audited (`ROLLBACK_SKIPPED_STALE_FENCING_TOKEN`) without overwriting newer canonical data.
+4. **Failover & Recovery Procedure:**
+   - Confirm the previous writer process has stopped (or wait for its lease TTL to expire).
+   - On the same host, `AtomicFileLeaseLock._control_mutex()` automatically reclaims guards owned by a dead PID under a serialized `.reclaim` mutex while **never** evicting a live delayed process by age alone.
+   - Run `RolloutController.reconcile_memory_state()` to check for unclassified KB records, open conflicts, dangling edges, or invalid canonical references before reopening writes.
+   - Verify the latest `Memory-Epoch.json` and `AUD-*` audit trail; promote a replacement writer host with a higher fencing token before flipping `writer_available=True`.
+

@@ -1,67 +1,47 @@
-# PR #34 — Remediation & Architecture Integrity Audit Report
+# PR #34 — Final Remediation & Architecture Integrity Audit Report
 
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
-- **PR:** #34 (`feat/mem-06-08-learning-eval-governance` → `feat/mem-04-05-remediation-hybrid-retrieval`)
-- **Issues:** #20 (MEM-06), #21 (MEM-07), #22 (MEM-08) — **kept open pending owner acceptance**
-- **Decision:** **READY FOR RE-REVIEW** (all code-level P1/P2 findings remediated and tested; live Google Drive CAS and owner sign-offs remain explicit external gates)
+- **PR:** [#34](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/34) (`feat/mem-06-08-learning-eval-governance` → `feat/mem-04-05-remediation-hybrid-retrieval`)
+- **Issues:** #20 (MEM-06), #21 (MEM-07), #22 (MEM-08) — **all kept OPEN pending owner acceptance**
+- **Do Not Merge:** PR #34 remains open for owner review.
+- **Dataset Approval:** `tests/evaluation/datasets/memory_eval_v1.json` remains `"owner_reviewed": false`.
 
 ---
 
-## A. Remediation Report
+## A. Final Remediation Round Traceability (Findings 1–5)
 
-| Finding | Root Cause | Files Modified | Change Implemented | Remaining Limitation |
+| Finding ID | Requirement | Code References | Test Evidence | Status |
 |---|---|---|---|---|
-| **P1 — Classification-aware conflict detection** | `CrossAgentConsistencyCoordinator._detect_knowledge_conflicts()` compared against all records without checking caller clearance, risking restricted/owner-only ID leakage in `conflicting_record_ids`, `CHG-*`, `MemoryConflictError`, and audit events. | `services/consistency_service.py`, `tests/integration/test_mem_06_07_08_integration.py` | Filtered conflict comparisons by `reader` clearance (`can_read`); failed closed on unclassified records; routed hidden higher-classification conflicts opaquely to `owner` with zero restricted ID/content disclosure. | None in synthetic layer. |
-| **P1 — Lease renewal & owner verification** | Persisted writer lease lacked explicit renewal and owner-verified release helpers. | `services/consistency_service.py`, `tests/integration/test_mem_06_07_08_integration.py` | Added `renew_lease()` and `release_lease()` verifying both `lease_id` and `holder` (`PermissionDeniedError` on mismatch), alongside optional cross-process OS `fcntl.flock` and compensating rollback on commit failure. | Google Drive CLI lacks native multi-file atomic CAS; multi-host production writes require a single-writer orchestrator or external lock service. |
-| **P2 — Baseline owner authorization** | `run_memory_eval.py --update-baseline` checked `--approved-change-ref` but did not require `--approved-by owner`. | `scripts/evaluation/run_memory_eval.py` | Required both `--approved-change-ref` and `--approved-by owner` when overwriting an existing baseline file (exit 2 otherwise). | Formal GitHub branch protection / CODEOWNERS enforcement is an owner repo setting. |
-| **P2 — Canonical-ref reconciliation** | `RolloutController.reconcile_memory_state()` checked unclassified KB, dangling edges, and open conflicts, but not invalid canonical ID formats in `related_records`/`evidence_refs`. | `services/rollout_controller.py`, `tests/integration/test_mem_06_07_08_integration.py` | Added `invalid_canonical_refs` check using `CanonicalRegistry.validate_format()`. | Live Drive corpus scan requires owner-authorized runbook. |
+| **F1 — Lease expiry & fencing** | Auto-renewal for long-running transactions, transaction timeout, pre-commit ownership verification, persistence-boundary fencing-token enforcement, stale-writer commit & rollback protection. | `services/writer_lock.py` (`ManagedLeaseSession`, `verify_ownership`, `_atomic_replace`); `services/consistency_service.py` (`TransactionCompensationLog`, fenced `bump_epoch`, `execute_mutation`, `governed_write`, `governed_update`); `services/memory_service.py`; `integrations/google_drive/transport.py` (`_enforce_fencing_token`, `.locks/fencing-highwater.json`, `GovernedGDriveWriter`) | `test_long_running_transaction_auto_renews_lease_past_original_ttl`, `test_transaction_timeout_aborts_long_running_mutation`, `test_expired_writer_cannot_commit_after_newer_writer_acquires_lease`, `test_persistence_boundary_rejects_stale_fencing_token_directly` | Implemented & Tested |
+| **F2 — Control guard recovery** | Remove naive 5s age-based guard eviction; implement owner-aware liveness recovery (`guard_id` + `pid` + `hostname`), atomic `os.link` publication, serialized `.reclaim` mutex, and fencing-counter integrity. | `services/writer_lock.py` (`_control_mutex`, `_publish_guard_atomically`, `_try_reclaim_dead_guard`, `_unlink_guard_if_owner`, `_is_guard_owner_dead`) | `test_control_mutex_preserves_live_delayed_process_past_5s`, `test_control_mutex_reclaims_terminated_process_guard`, `test_control_mutex_simultaneous_recovery_preserves_fencing_counter_integrity` | Implemented & Tested |
+| **F3 — Production writer topology** | Single-writer architecture over Google Drive CLI, capability-token binding preventing direct executor bypass, fail-closed unavailable-writer behaviour, and documented failover/recovery. | `integrations/google_drive/transport.py` (`SingleWriterDriveTransport`, `GDriveCliWriteExecutor.bind_writer_token`); `docs/architecture/mem-06-08-design-and-runbook.md` (Section 4) | `test_single_writer_topology_blocks_independent_agent_bypass_and_unavailable_writer` | Implemented & Tested (Single-Writer Host; multi-host Drive CLI CAS not claimed) |
+| **F4 — Cross-platform QA** | Actual Windows CI runner executing full `pytest`, native Windows locking, concurrent writer tests, `MemoryService` initialization, and compensation tests. | `.github/workflows/memory-eval.yml` (`matrix.os: [ubuntu-latest, windows-latest]`); `tests/unit/test_windows_compatibility.py` (`test_native_platform_memory_service_and_compensation`) | Verified on GitHub Actions `verify (ubuntu-latest)` and `verify (windows-latest)` | Implemented & Pending Push Verification |
+| **F5 — Final regression & evidence** | Run PR #23/#24 regressions, `ruff`, repo schema validation, full `pytest`, MEM-07 eval, concurrency & security tests. | `docs/architecture/mem-06-08-remediation-audit.md`, `docs/architecture/mem-06-08-implementation-report.md` | Local QA: `ruff` PASS, `validate_repo.py` PASS (25 schemas, registry `1.4.0`), `pytest -q` **182 passed in 20.55s**, `run_memory_eval.py` **PASS 22/22** (`owner_reviewed=False`, hash `0f5a151ce7ee09e7`) | Implemented & Tested |
 
 ---
 
-## B. Architecture Integrity Report — `transport.write_json` Inventory
+## B. Prior Remediation Summary (Preserved)
 
-Every direct `transport.write_json` call site in `services/` and `integrations/`:
-
-| Service | Layer / Purpose | Governance Control |
-|---|---|---|
-| `services/memory_service.py` | `create_record`, `update_record`, `_save_checkpoint` | Protected-layer guard, `ActorPrincipal` authz, schema validation, optimistic version check, pre-update checkpoint, post-write verify, cache invalidation, audit |
-| `services/consistency_service.py` | `governed_write`, `bump_epoch`, writer lease, idempotency ledger | `ActorPrincipal` authz, `fcntl.flock` + writer lease, epoch check, payload/actor-bound idempotency, classification-aware conflict routing, compensating rollback, audit |
-| `services/observation_learning_service.py` | `OBS-*`, `PRM-*`, consumed approval ledger, promoted `KB-*`/`CHG-*` | `ActorPrincipal` authz, prompt-injection & secret scrubbing, dangling `evidence_refs` rejection, monotonic classification, idempotent capture, open-conflict re-check, hash-bound single-use `APR-*`, protected layers always stage `CHG-*` |
-| `services/graph_memory_service.py` | Entities, relationships, merge proposals, conflicts, merge locks, logs | Authenticated `GovernanceService`, lease locks, `execution_id`, checkpointed resume, post-merge integrity verification |
-| `services/knowledge_wiki_service.py` | Compiled wiki pages, staging proposals, history, run reports | Drive-verified source authenticity, staging-by-default (`auto_publish=False`), classification inheritance |
-| `services/memory_audit.py` | `10 - Governance/Audit Log/` | Append-only immutable JSON, secret redaction, read-back verify, `fail_closed=True` |
-| `services/memory_backup.py` | Snapshot restore on derived prefixes only | `owner_only=True` authz, protected layers rejected |
-| `services/rollout_controller.py` | `10 - Governance/Memory-Rollout-State.json` | State-machine transitions, reconciliation, MEM-07 report hash + owner `APR-*` binding |
-| `services/session_memory.py` | Optional persisted task working state | Agent-scoped working memory, TTL expiry, chain-of-thought rejection |
+- **MEM-06 (#20):** Observation capture, prompt-injection & secret scrubbing, monotonic classification inheritance, duplicate/contradiction detection (`CNF-*`), Level 2 vs Level 3 hash-bound single-use `APR-*`, protected-layer `CHG-*` staging, and transaction compensation.
+- **MEM-07 (#21):** 22-case synthetic golden dataset (`owner_reviewed: false`), composite-key regression comparator, deterministic hashing, verifiable owner `APR-*` baseline governance (`--approval-file`, `--audit-log-out`, `scope="evaluation_baseline_update"`).
+- **MEM-08 (#22):** Canonical IDs, redirects & superseded-instruction handoff guards, classification-aware conflict detection & opaque `resolve_conflict()`, audit completeness, non-destructive rollback preserving authoritative checksum, and `dataset_owner_reviewed` production rollout gate.
 
 ---
 
-## C. Acceptance Matrices (Issues #20, #21, #22)
+## C. Remaining Limitations & Open Owner Gates
 
-### Issue #20 — MEM-06
-- Versioned observation & promotion schemas (`observation.schema.json` `1.1.0`, `promotion-proposal.schema.json` `1.0.0`): **Pass**
-- Low-confidence/unsupported remain candidates, excluded from retrieval: **Pass**
-- Approval gates apply to material changes (L2 CoS vs L3 Owner hash-bound `APR-*`): **Pass**
-- Duplicate/conflict checks + open-conflict re-check before promotion: **Pass**
-- Rejected, approved, deferred, tamper & failed-promotion recovery preserve provenance: **Pass**
-
-### Issue #21 — MEM-07
-- Golden dataset (`memory_eval_v1.json`, 22 cases) & scoring documented: **Pass** (`owner_reviewed: false` pending owner sign-off)
-- Baseline & post-change reproducibility + dataset hash mismatch & missing case detection: **Pass**
-- Critical source attribution, temporal, abstention, conflict & permission hard gates: **Pass**
-- Unapproved baseline overwrite blocked without `--approved-change-ref` + `--approved-by owner`: **Pass**
-- CI workflow triggers on PR target branch `feat/mem-04-05-remediation-hybrid-retrieval`: **Pass**
-
-### Issue #22 — MEM-08
-- Canonical IDs, redirects & superseded-instruction handoff guard: **Pass**
-- Classification-aware conflict routing (zero `owner_only` ID/content leakage): **Pass**
-- Writer lease renewal/owner-verified release + cross-process `fcntl.flock` + compensating rollback: **Pass** (multi-host Drive CLI CAS explicitly documented as backend limit)
-- Audit trail (`actor`, `resource`, `source`, `timestamp`, `decision`, `epoch`): **Pass**
-- Non-destructive rollback preserving authoritative checksum & audit records: **Pass**
-- Production rollout gated on reconciliation + passing MEM-07 + owner `APR-*`: **Pass**
+1. **Multi-host Google Drive CLI atomicity:** Google Drive CLI has no native multi-file atomic transactions or server-side CAS. Multi-host production deployments must use either the single-writer host topology (`SingleWriterDriveTransport(role="writer")`) or an external distributed lock service implementing `WriterLockBackend`.
+2. **Dataset owner sign-off:** `tests/evaluation/datasets/memory_eval_v1.json` remains `"owner_reviewed": false`.
+3. **Live Drive production acceptance:** Synthetic and local tests do not prove live Google Drive production readiness; explicit owner `APR-*` (`scope="memory_rollout"`) bound to `evaluation_report_hash` is required before `pilot -> production`.
+4. **Issues #20, #21, #22 & PR #34:** Kept **OPEN** pending independent review and owner acceptance.
 
 ---
 
-## D. Verification Summary & Decision
-- `ruff check .`, `validate_repo.py`, `pytest -q`, and `run_memory_eval.py` executed on this commit (see PR comment/summary for exact output).
-- **Final PR Decision:** **READY FOR RE-REVIEW** (do not merge or close Issues #20–#22 until owner review & live Drive staging validation are complete).
+## D. Local Verification Evidence
+- `.venv/bin/ruff check .`: **PASS**
+- `.venv/bin/python scripts/validation/validate_repo.py`: **PASS** (25 schemas, registry `1.4.0`)
+- `.venv/bin/pytest -q`: **182 passed in 20.55s**
+- `.venv/bin/python scripts/evaluation/run_memory_eval.py`: **PASS (`22/22`, `owner_reviewed=False`, report hash `0f5a151ce7ee09e7`)**
+- **Previous push CI (`0c57d5a`, Ubuntu only):**
+  - https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/50954821777/job/157302816896 (**PASS**)
+  - https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/50954830784/job/157302845008 (**PASS**)

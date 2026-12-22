@@ -76,9 +76,9 @@ All three workstreams extend the existing shared services rather than introducin
 ## 5. Verification Evidence
 - `.venv/bin/ruff check .`: **All checks passed!**
 - `.venv/bin/python scripts/validation/validate_repo.py`: **Repository validation passed.** (25 schemas, registry `1.4.0`, `approval` `1.3.0`, `evaluation-report` `1.1.0`)
-- `.venv/bin/pytest -q`: **173 passed in 15.91s**
+- `.venv/bin/pytest -q`: **182 passed in 20.55s**
 - `.venv/bin/python scripts/evaluation/run_memory_eval.py`: **PASS (`22/22`, `owner_reviewed=False`, 0 regressions, all 8 hard gates green, report hash `0f5a151ce7ee09e7`)**
-- `.venv/bin/python scripts/evaluation/run_memory_eval.py --update-baseline` (without `--approval-file`): **Blocked (exit 2)**
+- **CI Matrix:** `.github/workflows/memory-eval.yml` runs on both `ubuntu-latest` and `windows-latest` (see `docs/architecture/mem-06-08-remediation-audit.md` for exact run URLs).
 - **Issues #20, #21, #22 & PR #34:** Kept **OPEN** (no auto-close, no merge).
 
 

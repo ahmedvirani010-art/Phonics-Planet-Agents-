@@ -273,10 +273,10 @@ def test_failed_epoch_persistence_rolls_back_create_update_and_promotion(
     # 1. Fail epoch write on create -> KB-000701 must NOT remain persisted
     orig_write = transport.write_json
 
-    def _fail_epoch(path: str, payload: dict[str, Any]) -> None:
+    def _fail_epoch(path: str, payload: dict[str, Any], *, fencing_token: int | None = None) -> None:
         if path == MEMORY_EPOCH_PATH:
             raise DriveMemoryError("Simulated epoch write failure")
-        return orig_write(path, payload)
+        return orig_write(path, payload, fencing_token=fencing_token)
 
     monkeypatch.setattr(transport, "write_json", _fail_epoch)
     with pytest.raises(DriveMemoryError, match="Simulated epoch write failure"):
@@ -444,3 +444,357 @@ def test_stale_epoch_rejection_on_coordinator():
     # Explicit coordinator reference sanity
     assert isinstance(mem.consistency, CrossAgentConsistencyCoordinator)
     assert os.getpid() > 0
+
+
+# --- Finding 1: Lease auto-renewal, timeout, pre-commit check & fencing enforcement ---
+
+
+def test_long_running_transaction_auto_renews_lease_past_original_ttl(tmp_path: Path):
+    """A transaction exceeding original TTL (2.5x) commits cleanly when auto_renew_lease=True."""
+    auth = ActorAuthenticator(secret=SECRET)
+    cos = auth.issue("agent-chief-of-staff")
+    transport = LocalDirectoryDriveTransport(tmp_path / "renew_drive")
+    mem = MemoryService(
+        transport,
+        authenticator=auth,
+        lease_ttl_seconds=0.25,
+        auto_renew_lease=True,
+        lease_renew_interval_seconds=0.06,
+    )
+    mem.create_record(
+        "02 - Shared Business Knowledge",
+        "knowledge",
+        _make_kb("KB-003001", "Initial record."),
+        actor=cos,
+    )
+
+    def _slow_mutation(tx: Any) -> str:
+        # Hold lease for >2.5x original TTL; heartbeat must keep it alive
+        time.sleep(0.65)
+        tx.write_json(
+            "02 - Shared Business Knowledge/KB-003002.json",
+            _make_kb("KB-003002", "Committed after automatic renewal."),
+        )
+        return "KB-003002"
+
+    res, new_epoch = mem.consistency.execute_mutation(
+        actor_id=cos.agent_id,
+        operation="slow_write",
+        resource_type="knowledge",
+        resource_id="KB-003002",
+        classification="internal",
+        fn=_slow_mutation,
+        advance_epoch=True,
+    )
+    assert res == "KB-003002"
+    assert new_epoch == 2
+    assert transport.exists("02 - Shared Business Knowledge/KB-003002.json")
+
+
+def test_transaction_timeout_aborts_long_running_mutation(tmp_path: Path):
+    """A mutation exceeding transaction_timeout_seconds is aborted and rolled back cleanly."""
+    auth = ActorAuthenticator(secret=SECRET)
+    cos = auth.issue("agent-chief-of-staff")
+    transport = LocalDirectoryDriveTransport(tmp_path / "timeout_drive")
+    mem = MemoryService(
+        transport,
+        authenticator=auth,
+        lease_ttl_seconds=1.0,
+        auto_renew_lease=True,
+        transaction_timeout_seconds=0.20,
+    )
+
+    def _too_slow(tx: Any) -> None:
+        time.sleep(0.40)
+        tx.write_json(
+            "02 - Shared Business Knowledge/KB-003009.json",
+            _make_kb("KB-003009", "Must never commit."),
+        )
+
+    with pytest.raises(ConcurrencyConflictError, match="maximum timeout"):
+        mem.consistency.execute_mutation(
+            actor_id=cos.agent_id,
+            operation="slow_write",
+            resource_type="knowledge",
+            resource_id="KB-003009",
+            classification="internal",
+            fn=_too_slow,
+            advance_epoch=True,
+        )
+    assert not transport.exists("02 - Shared Business Knowledge/KB-003009.json")
+    assert mem.consistency.current_epoch() == 0
+
+
+def test_expired_writer_cannot_commit_after_newer_writer_acquires_lease(tmp_path: Path):
+    """Expired writer A (token=1) cannot commit or roll back over newer writer B (token=2)."""
+    auth = ActorAuthenticator(secret=SECRET)
+    cos = auth.issue("agent-chief-of-staff")
+    transport = LocalDirectoryDriveTransport(tmp_path / "fenced_drive")
+    mem_a = MemoryService(
+        transport,
+        authenticator=auth,
+        lease_ttl_seconds=0.15,
+        auto_renew_lease=False,
+    )
+    mem_b = MemoryService(
+        transport,
+        authenticator=auth,
+        lease_ttl_seconds=5.0,
+        auto_renew_lease=True,
+    )
+    mem_b.create_record(
+        "02 - Shared Business Knowledge",
+        "knowledge",
+        _make_kb("KB-003010", "Initial v1."),
+        actor=cos,
+    )
+    assert mem_b.consistency.current_epoch() == 1
+
+    writer_a_paused = threading.Event()
+    writer_b_committed = threading.Event()
+    writer_a_error: list[BaseException] = []
+
+    def _writer_a() -> None:
+        try:
+            def _mut(tx: Any) -> None:
+                writer_a_paused.set()
+                assert writer_b_committed.wait(timeout=5.0)
+                # Attempt to overwrite B's newer commit using stale lease & fencing token
+                tx.write_json(
+                    "02 - Shared Business Knowledge/KB-003010.json",
+                    _make_kb("KB-003010", "STALE WRITER A OVERWRITE", version=2),
+                )
+
+            mem_a.consistency.execute_mutation(
+                actor_id=cos.agent_id,
+                operation="stale_write",
+                resource_type="knowledge",
+                resource_id="KB-003010",
+                classification="internal",
+                fn=_mut,
+                advance_epoch=True,
+            )
+        except BaseException as exc:  # noqa: BLE001
+            writer_a_error.append(exc)
+
+    t_a = threading.Thread(target=_writer_a)
+    t_a.start()
+    assert writer_a_paused.wait(timeout=5.0)
+    # Wait past Writer A's 0.15s lease TTL
+    time.sleep(0.25)
+
+    # Writer B legitimately acquires a newer lease (higher fencing token) and commits v2
+    kb_v1 = transport.read_json("02 - Shared Business Knowledge/KB-003010.json")
+    mem_b.update_record(
+        "02 - Shared Business Knowledge",
+        "knowledge",
+        "KB-003010",
+        {**kb_v1, "record_version": 2, "statement": "NEW WRITER B CANONICAL V2"},
+        expected_version=1,
+        actor=cos,
+    )
+    writer_b_committed.set()
+    t_a.join(timeout=5.0)
+
+    assert len(writer_a_error) == 1
+    assert isinstance(writer_a_error[0], ConcurrencyConflictError)
+    # Writer B's canonical v2 and epoch remain intact
+    final = transport.read_json("02 - Shared Business Knowledge/KB-003010.json")
+    assert final["record_version"] == 2
+    assert final["statement"] == "NEW WRITER B CANONICAL V2"
+    assert mem_b.consistency.current_epoch() == 2
+
+
+def test_persistence_boundary_rejects_stale_fencing_token_directly(tmp_path: Path):
+    """Both InMemoryTestDriveTransport and LocalDirectoryDriveTransport reject stale fencing tokens."""
+    for transport in (
+        InMemoryTestDriveTransport(),
+        LocalDirectoryDriveTransport(tmp_path / "hw_drive"),
+    ):
+        transport.write_json(
+            "02 - Shared Business Knowledge/KB-003020.json",
+            _make_kb("KB-003020", "Token 2 commit."),
+            fencing_token=2,
+        )
+        assert transport.highwater_fencing_token == 2
+        with pytest.raises(ConcurrencyConflictError, match="Stale fencing token"):
+            transport.write_json(
+                "02 - Shared Business Knowledge/KB-003020.json",
+                _make_kb("KB-003020", "Stale token 1 overwrite."),
+                fencing_token=1,
+            )
+        persisted = transport.read_json("02 - Shared Business Knowledge/KB-003020.json")
+        assert persisted["statement"] == "Token 2 commit."
+
+
+# --- Finding 2: Owner-aware control guard recovery ---
+
+
+def test_control_mutex_preserves_live_delayed_process_past_5s(tmp_path: Path):
+    """A live process holding a guard file older than 5 seconds MUST NOT lose ownership."""
+    lock_path = tmp_path / "live_guard.lock"
+    lock = AtomicFileLeaseLock(lock_path)
+
+    with lock._control_mutex(timeout_seconds=1.0):
+        # Backdate guard mtime by 15 seconds to simulate a live but delayed process
+        old_time = time.time() - 15.0
+        os.utime(lock._guard_path, (old_time, old_time))
+        original_guard = lock._guard_path.read_text(encoding="utf-8")
+
+        # Competing caller MUST respect live PID and fail with timeout instead of stealing guard
+        competing = AtomicFileLeaseLock(lock_path)
+        with (
+            pytest.raises(ConcurrencyConflictError, match="Timed out acquiring lock control guard"),
+            competing._control_mutex(timeout_seconds=0.15),
+        ):
+            pytest.fail("Competing caller must never steal a live process's control guard!")
+
+        # Original live holder still owns its exact guard file
+        assert lock._guard_path.is_file()
+        assert lock._guard_path.read_text(encoding="utf-8") == original_guard
+
+    assert not lock._guard_path.exists()
+
+
+def test_control_mutex_reclaims_terminated_process_guard(tmp_path: Path):
+    """If a process holding the control guard is killed, the next caller reclaims it cleanly."""
+    import json
+    import socket
+
+    lock_path = tmp_path / "dead_guard.lock"
+    lock = AtomicFileLeaseLock(lock_path)
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    # Seed a guard owned by a guaranteed dead PID on this host
+    dead_guard = {
+        "guard_id": "GRD-DEADPROCESS1",
+        "pid": 999999,
+        "hostname": socket.gethostname(),
+        "acquired_at": "2026-12-20T00:00:00Z",
+    }
+    lock._guard_path.write_text(json.dumps(dead_guard), encoding="utf-8")
+
+    with lock._control_mutex(timeout_seconds=1.0):
+        assert lock._guard_path.is_file()
+        live_data = json.loads(lock._guard_path.read_text(encoding="utf-8"))
+        assert live_data["pid"] == os.getpid()
+        assert live_data["guard_id"] != "GRD-DEADPROCESS1"
+
+    assert not lock._guard_path.exists()
+
+
+def test_control_mutex_simultaneous_recovery_preserves_fencing_counter_integrity(tmp_path: Path):
+    """6 simultaneous callers recovering a dead guard produce strictly monotonic unique fencing tokens."""
+    import json
+    import socket
+
+    lock_path = tmp_path / "race_guard.lock"
+    lock = AtomicFileLeaseLock(lock_path)
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    dead_guard = {
+        "guard_id": "GRD-DEADSIMUL001",
+        "pid": 999998,
+        "hostname": socket.gethostname(),
+        "acquired_at": "2026-12-20T00:00:00Z",
+    }
+    lock._guard_path.write_text(json.dumps(dead_guard), encoding="utf-8")
+
+    barrier = threading.Barrier(6)
+
+    def _acquire_and_release(idx: int) -> int:
+        local_lock = AtomicFileLeaseLock(lock_path)
+        barrier.wait(timeout=5.0)
+        lease = local_lock.acquire(f"recoverer-{idx}", ttl_seconds=5.0, wait_timeout_seconds=10.0)
+        token = lease.fencing_token
+        local_lock.release(lease.lease_id, holder=f"recoverer-{idx}")
+        return token
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        tokens = sorted(pool.map(_acquire_and_release, range(6)))
+
+    assert tokens == [1, 2, 3, 4, 5, 6]
+    assert not lock._guard_path.exists()
+    assert not lock._reclaim_path.exists()
+
+
+# --- Finding 3: Single-writer production topology ---
+
+
+def test_single_writer_topology_blocks_independent_agent_bypass_and_unavailable_writer(
+    tmp_path: Path,
+):
+    """Readers cannot write, executors cannot be bypassed directly, and unavailable writer fails closed."""
+    from types import SimpleNamespace
+
+    from integrations.google_drive.exceptions import DriveUnavailableError
+    from integrations.google_drive.transport import (
+        GDriveCliWriteExecutor,
+        SingleWriterDriveTransport,
+    )
+
+    calls: list[list[str]] = []
+
+    def _fake_runner(cmd: list[str], **_kwargs: Any) -> Any:
+        calls.append(cmd)
+        return SimpleNamespace(returncode=0, stdout="{}", stderr="")
+
+    base_read = InMemoryTestDriveTransport(
+        initial_files={"02 - Shared Business Knowledge/KB-004001.json": _make_kb("KB-004001", "v1")}
+    )
+    executor = GDriveCliWriteExecutor(
+        file_id_map={"02 - Shared Business Knowledge/KB-004001.json": "drive-file-4001"},
+        runner=_fake_runner,
+    )
+    lock = AtomicFileLeaseLock(tmp_path / "prod_writer.lock")
+
+    # 1. Independent agent reader transport can read but cannot write or delete
+    reader_transport = SingleWriterDriveTransport(base_read, role="reader")
+    assert reader_transport.read_json("02 - Shared Business Knowledge/KB-004001.json")["id"] == "KB-004001"
+    with pytest.raises(PermissionDeniedError, match="read-only"):
+        reader_transport.write_json(
+            "02 - Shared Business Knowledge/KB-004001.json",
+            _make_kb("KB-004001", "illegal reader write"),
+        )
+    with pytest.raises(PermissionDeniedError, match="read-only"):
+        reader_transport.delete("02 - Shared Business Knowledge/KB-004001.json")
+
+    # 2. Designated writer binds capability token; direct executor bypass is denied
+    writer_transport = SingleWriterDriveTransport(
+        base_read,
+        role="writer",
+        write_executor=executor,
+        writer_lock=lock,
+    )
+    with pytest.raises(PermissionDeniedError, match="bypass denied"):
+        executor(
+            "02 - Shared Business Knowledge/KB-004001.json",
+            _make_kb("KB-004001", "direct bypass"),
+        )
+
+    # 3. Writer without active lease fails closed
+    with pytest.raises(ConcurrencyConflictError, match="active lease"):
+        writer_transport.write_json(
+            "02 - Shared Business Knowledge/KB-004001.json",
+            _make_kb("KB-004001", "no lease"),
+        )
+
+    # 4. Writer with active lease succeeds and enforces monotonic fencing tokens
+    lease_1 = lock.acquire("prod-writer-host", ttl_seconds=10.0)
+    writer_transport.write_json(
+        "02 - Shared Business Knowledge/KB-004001.json",
+        _make_kb("KB-004001", "valid fenced write"),
+        lease=lease_1,
+    )
+    assert len(calls) == 1
+    assert writer_transport.highwater_fencing_token == lease_1.fencing_token
+
+    # Unavailable writer fails closed with DriveUnavailableError (no fallback write)
+    writer_transport.writer_available = False
+    with pytest.raises(DriveUnavailableError, match="unavailable"):
+        writer_transport.write_json(
+            "02 - Shared Business Knowledge/KB-004001.json",
+            _make_kb("KB-004001", "while unavailable"),
+            lease=lease_1,
+        )
+    assert len(calls) == 1
+    lock.release(lease_1.lease_id, holder="prod-writer-host")
+

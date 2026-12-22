@@ -8,7 +8,12 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    name: verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,11 +25,9 @@ jobs:
         run: ruff check .
       - name: Validate repository and JSON Schemas
         run: python scripts/validation/validate_repo.py
+      - name: Run cross-platform locking, Windows init, concurrency & compensation tests
+        run: pytest -v tests/unit/test_windows_compatibility.py tests/integration/test_coordinator_concurrency.py
       - name: Run full test suite
         run: pytest -q
       - name: Run MEM-07 retrieval evaluation and regression gate
-        run: |
-          python scripts/evaluation/run_memory_eval.py \
-            --dataset tests/evaluation/datasets/memory_eval_v1.json \
-            --baseline tests/evaluation/baselines/memory_eval_baseline_v1.json \
-            --failure-dir outputs/mem07-failures
+        run: python scripts/evaluation/run_memory_eval.py --dataset tests/evaluation/datasets/memory_eval_v1.json --baseline tests/evaluation/baselines/memory_eval_baseline_v1.json --failure-dir outputs/mem07-failures

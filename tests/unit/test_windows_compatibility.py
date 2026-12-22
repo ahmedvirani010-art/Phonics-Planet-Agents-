@@ -153,3 +153,68 @@ def test_atomic_file_lease_reclaims_dead_pid_and_expired_lease(tmp_path: Path):
 
     lock.release(reclaimed.lease_id, holder="live-agent")
     assert not lock_path.exists()
+
+
+def test_native_platform_memory_service_and_compensation(tmp_path: Path):
+    """Native unmocked locking, MemoryService init, and compensation (runs natively on Windows CI)."""
+    import json
+
+    from core.exceptions import DriveMemoryError
+    from services.consistency_service import MEMORY_EPOCH_PATH
+
+    auth = ActorAuthenticator(secret=b"windows-native-ci-secret-0123456789abcdef!")
+    cos = auth.issue("agent-chief-of-staff")
+    transport = LocalDirectoryDriveTransport(tmp_path / "native_drive")
+    mem = MemoryService(transport, authenticator=auth, lock_wait_timeout_seconds=10.0)
+
+    kb_v1: dict[str, Any] = {
+        "id": "KB-000401",
+        "schema_version": "1.1.0",
+        "title": "Native Cross-Platform KB",
+        "status": "active",
+        "created_at": "2026-12-20T00:00:00Z",
+        "updated_at": "2026-12-20T00:00:00Z",
+        "created_by": "agent-chief-of-staff",
+        "owner": "agent-chief-of-staff",
+        "approval_status": "approved",
+        "validation_status": "validated",
+        "related_records": [],
+        "evidence_refs": [],
+        "record_version": 1,
+        "category": "product_intelligence",
+        "statement": "Native locking and compensation work cleanly.",
+        "confidence_level": "high",
+        "next_review_date": "2027-01-01",
+        "classification": "internal",
+    }
+    res = mem.create_record("02 - Shared Business Knowledge", "knowledge", kb_v1, actor=cos)
+    assert res.verified is True
+    assert mem.consistency.current_epoch() == 1
+
+    # Verify compensation reverts v2 back to v1 on simulated epoch failure
+    orig_write = transport.write_json
+
+    def _fail_epoch(path: str, payload: dict[str, Any], *, fencing_token: int | None = None) -> None:
+        if path == MEMORY_EPOCH_PATH:
+            raise DriveMemoryError("Simulated native epoch failure")
+        return orig_write(path, payload, fencing_token=fencing_token)
+
+    transport.write_json = _fail_epoch  # type: ignore[method-assign]
+    with pytest.raises(DriveMemoryError, match="Simulated native epoch failure"):
+        mem.update_record(
+            "02 - Shared Business Knowledge",
+            "knowledge",
+            "KB-000401",
+            {**kb_v1, "record_version": 2, "statement": "Should roll back cleanly."},
+            expected_version=1,
+            actor=cos,
+        )
+    transport.write_json = orig_write  # type: ignore[method-assign]
+    persisted = json.loads(
+        (tmp_path / "native_drive" / "02 - Shared Business Knowledge" / "KB-000401.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert persisted["record_version"] == 1
+    assert mem.consistency.current_epoch() == 1
+

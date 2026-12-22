@@ -32,7 +32,12 @@ from core.identity import ActorPrincipal
 from services.memory_authz import WRITE_ACTION
 from services.memory_service import SHARED_KNOWLEDGE_PREFIX, MemoryService
 from services.observation_learning_service import _has_contradiction
-from services.writer_lock import AtomicFileLeaseLock, LeaseRecord, WriterLockBackend
+from services.writer_lock import (
+    AtomicFileLeaseLock,
+    LeaseRecord,
+    ManagedLeaseSession,
+    WriterLockBackend,
+)
 
 MEMORY_EPOCH_PATH = "10 - Governance/Memory-Epoch.json"
 IDEMPOTENCY_PREFIX = "10 - Governance/Idempotency"
@@ -57,11 +62,44 @@ def _record_payload_hash(record: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-class TransactionCompensationLog:
-    """Tracks pre-mutation file states so partial failures restore exact prior state."""
+def _write_json_fenced(
+    transport: Any, path: str, payload: dict[str, Any], fencing_token: int | None
+) -> None:
+    if fencing_token is None:
+        transport.write_json(path, payload)
+        return
+    try:
+        transport.write_json(path, payload, fencing_token=fencing_token)
+    except TypeError:
+        transport.write_json(path, payload)
 
-    def __init__(self, transport: Any) -> None:
+
+def _delete_fenced(transport: Any, path: str, fencing_token: int | None) -> None:
+    delete_fn = getattr(transport, "delete", None)
+    if not callable(delete_fn):
+        return
+    if fencing_token is None:
+        delete_fn(path)
+        return
+    try:
+        delete_fn(path, fencing_token=fencing_token)
+    except TypeError:
+        delete_fn(path)
+
+
+class TransactionCompensationLog:
+    """Tracks pre-mutation file states so partial failures restore exact prior state safely."""
+
+    def __init__(
+        self,
+        transport: Any,
+        *,
+        fencing_token: int | None = None,
+        session: ManagedLeaseSession | None = None,
+    ) -> None:
         self._transport = transport
+        self._fencing_token = fencing_token
+        self._session = session
         self._pre_images: dict[str, dict[str, Any] | None] = {}
         self._order: list[str] = []
 
@@ -76,36 +114,47 @@ class TransactionCompensationLog:
         self._order.append(path)
 
     def write_json(self, path: str, payload: dict[str, Any]) -> None:
-        """Capture pre-image on first touch and write `payload`."""
+        """Verify active lease ownership if attached, capture pre-image, and write fenced."""
+        if self._session is not None:
+            self._session.verify_before_commit()
         self.capture_pre_image(path)
-        self._transport.write_json(path, payload)
+        _write_json_fenced(self._transport, path, payload, self._fencing_token)
 
-    def rollback(self) -> None:
-        """Restore all touched paths in reverse order to their exact pre-transaction state."""
-        delete_fn = getattr(self._transport, "delete", None)
+    def rollback(self) -> bool:
+        """Restore touched paths in reverse order; returns True if stale fencing blocked rollback."""
+        skipped_stale = False
         for path in reversed(self._order):
             prior = self._pre_images[path]
-            if prior is None:
-                if callable(delete_fn) and self._transport.exists(path):
-                    delete_fn(path)
-            else:
-                self._transport.write_json(path, copy.deepcopy(prior))
+            try:
+                if prior is None:
+                    if self._transport.exists(path):
+                        _delete_fenced(self._transport, path, self._fencing_token)
+                else:
+                    _write_json_fenced(
+                        self._transport, path, copy.deepcopy(prior), self._fencing_token
+                    )
+            except ConcurrencyConflictError:
+                # Never overwrite a newer writer's committed state during stale rollback.
+                skipped_stale = True
+        return skipped_stale
 
 
 class CrossAgentConsistencyCoordinator:
-    """Enforces cross-agent write consistency, atomic locking, epoch freshness, and audit.
+    """Enforces cross-agent write consistency, atomic locking, fencing, epoch freshness, and audit.
 
     Concurrency & locking guarantees:
     - Mandatory atomic `WriterLockBackend` is required for every governed write.
     - Uses `AtomicFileLeaseLock` (`os.open` with `O_CREAT | O_EXCL`, Windows- and POSIX-safe)
-      when `coordination_lock_path` or `LocalDirectoryDriveTransport` is used, or
-      `InMemoryAtomicLeaseLock` when `InMemoryTestDriveTransport` is used in synthetic tests.
+      with owner-aware control guard recovery, heartbeat lease renewal (`ManagedLeaseSession`),
+      transaction timeout enforcement, pre-commit ownership checks, and persistence-boundary
+      fencing tokens.
     - Never treats read-then-write JSON checks on Drive as atomic locking: if a transport
       does not supply an atomic `WriterLockBackend` and no `coordination_lock_path` /
       `writer_lock` is configured, governed writes fail closed with `ConcurrencyConflictError`.
     - Because Google Drive via CLI lacks native multi-host atomic compare-and-swap (CAS),
-      multi-host production deployments must route writes through a single-writer host using
-      `AtomicFileLeaseLock` or an external distributed lock backend implementing `WriterLockBackend`.
+      multi-host production deployments must route writes through a single-writer host
+      (`SingleWriterDriveTransport(role="writer")`) or an external distributed lock backend
+      implementing `WriterLockBackend`.
     """
 
     def __init__(
@@ -116,6 +165,9 @@ class CrossAgentConsistencyCoordinator:
         coordination_lock_path: Path | None = None,
         lease_ttl_seconds: float = DEFAULT_LEASE_TTL_SECONDS,
         lock_wait_timeout_seconds: float = 0.0,
+        auto_renew_lease: bool = True,
+        lease_renew_interval_seconds: float | None = None,
+        transaction_timeout_seconds: float | None = None,
     ) -> None:
         self.memory = memory_service
         self.coordination_lock_path = (
@@ -123,6 +175,9 @@ class CrossAgentConsistencyCoordinator:
         )
         self.lease_ttl_seconds = lease_ttl_seconds
         self.lock_wait_timeout_seconds = lock_wait_timeout_seconds
+        self.auto_renew_lease = auto_renew_lease
+        self.lease_renew_interval_seconds = lease_renew_interval_seconds
+        self.transaction_timeout_seconds = transaction_timeout_seconds
         self._writer_lock: WriterLockBackend | None = self._resolve_lock_backend(writer_lock)
         self._local = threading.local()
 
@@ -156,14 +211,14 @@ class CrossAgentConsistencyCoordinator:
         actor_id: str,
         *,
         wait_timeout_seconds: float | None = None,
-    ) -> Iterator[LeaseRecord]:
-        """Acquire mandatory atomic writer lock with re-entrancy for nested coordinator steps."""
-        active_lease: LeaseRecord | None = getattr(self._local, "active_lease", None)
+    ) -> Iterator[ManagedLeaseSession]:
+        """Acquire mandatory atomic writer lock with renewal session and re-entrancy."""
+        active_session: ManagedLeaseSession | None = getattr(self._local, "active_session", None)
         active_depth: int = getattr(self._local, "active_depth", 0)
-        if active_lease is not None and active_depth > 0:
+        if active_session is not None and active_depth > 0:
             self._local.active_depth = active_depth + 1
             try:
-                yield active_lease
+                yield active_session
             finally:
                 self._local.active_depth -= 1
             return
@@ -179,14 +234,24 @@ class CrossAgentConsistencyCoordinator:
             ttl_seconds=self.lease_ttl_seconds,
             wait_timeout_seconds=timeout,
         )
+        session = ManagedLeaseSession(
+            backend,
+            lease,
+            ttl_seconds=self.lease_ttl_seconds,
+            renew_interval_seconds=self.lease_renew_interval_seconds,
+            transaction_timeout_seconds=self.transaction_timeout_seconds,
+            auto_renew=self.auto_renew_lease,
+        )
+        self._local.active_session = session
         self._local.active_lease = lease
         self._local.active_depth = 1
         try:
-            yield lease
+            yield session
         finally:
             self._local.active_depth = 0
             self._local.active_lease = None
-            backend.release(lease.lease_id, holder=actor_id)
+            self._local.active_session = None
+            session.release_safely()
 
     def acquire_lease(
         self,
@@ -240,23 +305,32 @@ class CrossAgentConsistencyCoordinator:
         reason: str,
         record_id: str = "",
         expected_current_epoch: int | None = None,
+        fencing_token: int | None = None,
     ) -> int:
-        current = self.current_epoch()
+        current = 0
+        persisted_token = 0
+        if self.memory.transport.exists(MEMORY_EPOCH_PATH):
+            raw = self.memory.transport.read_json(MEMORY_EPOCH_PATH)
+            current = int(raw.get("epoch", 0))
+            persisted_token = int(raw.get("fencing_token", 0))
         if expected_current_epoch is not None and current != expected_current_epoch:
             raise ConcurrencyConflictError(
                 f"Epoch changed concurrently during commit: expected {expected_current_epoch}, found {current}"
             )
+        if fencing_token is not None and fencing_token < persisted_token:
+            raise ConcurrencyConflictError(
+                f"Stale fencing token {fencing_token} < persisted epoch token {persisted_token}"
+            )
         new_epoch = current + 1
-        self.memory.transport.write_json(
-            MEMORY_EPOCH_PATH,
-            {
-                "epoch": new_epoch,
-                "updated_at": _utc_now_iso(),
-                "updated_by": actor_id,
-                "reason": reason,
-                "record_id": record_id,
-            },
-        )
+        epoch_payload: dict[str, Any] = {
+            "epoch": new_epoch,
+            "updated_at": _utc_now_iso(),
+            "updated_by": actor_id,
+            "reason": reason,
+            "record_id": record_id,
+            "fencing_token": fencing_token if fencing_token is not None else persisted_token,
+        }
+        _write_json_fenced(self.memory.transport, MEMORY_EPOCH_PATH, epoch_payload, fencing_token)
         persisted = self.memory.transport.read_json(MEMORY_EPOCH_PATH)
         if int(persisted.get("epoch", -1)) != new_epoch:
             raise DriveMemoryError(f"Epoch write verification failed: expected {new_epoch}")
@@ -359,7 +433,7 @@ class CrossAgentConsistencyCoordinator:
     ) -> tuple[Any, int]:
         """Execute a multi-step durable mutation under mandatory writer lock & compensation."""
         is_outermost = getattr(self._local, "active_depth", 0) == 0
-        with self._acquire_writer_coordination(actor_id):
+        with self._acquire_writer_coordination(actor_id) as session:
             cur_epoch = self.current_epoch()
             if expected_consistency_epoch is not None and expected_consistency_epoch < cur_epoch:
                 self._audit(
@@ -378,21 +452,32 @@ class CrossAgentConsistencyCoordinator:
                     "re-retrieve canonical memory before mutating."
                 )
 
-            tx = TransactionCompensationLog(self.memory.transport)
+            tx = TransactionCompensationLog(
+                self.memory.transport,
+                fencing_token=session.fencing_token,
+                session=session,
+            )
             try:
                 result = fn(tx)
+                session.verify_before_commit()
                 if advance_epoch and is_outermost:
                     new_epoch = self.bump_epoch(
                         actor_id=actor_id,
                         reason=f"{operation}:{resource_type}",
                         record_id=resource_id,
                         expected_current_epoch=cur_epoch,
+                        fencing_token=session.fencing_token,
                     )
                 else:
                     new_epoch = self.current_epoch()
                     self.memory._invalidate_cache(f"{operation}:{resource_id}")
             except Exception as exc:
-                tx.rollback()
+                skipped_stale = tx.rollback()
+                reason_code = (
+                    "ROLLBACK_SKIPPED_STALE_FENCING_TOKEN"
+                    if skipped_stale
+                    else f"MUTATION_FAILED:{type(exc).__name__}"
+                )
                 self._audit(
                     actor_id=actor_id,
                     operation=operation,
@@ -400,7 +485,7 @@ class CrossAgentConsistencyCoordinator:
                     resource_id=resource_id,
                     classification=classification,
                     result="error",
-                    reason_code=f"MUTATION_FAILED:{type(exc).__name__}",
+                    reason_code=reason_code,
                     decision="failed",
                     source_provenance=source_provenance,
                     epoch=cur_epoch,
@@ -482,7 +567,7 @@ class CrossAgentConsistencyCoordinator:
         payload_hash = _record_payload_hash(record)
         is_outermost = getattr(self._local, "active_depth", 0) == 0
 
-        with self._acquire_writer_coordination(principal.agent_id):
+        with self._acquire_writer_coordination(principal.agent_id) as session:
             if safe_key:
                 idem_path = f"{IDEMPOTENCY_PREFIX}/{safe_key}.json"
                 if self.memory.transport.exists(idem_path):
@@ -632,7 +717,11 @@ class CrossAgentConsistencyCoordinator:
                         f"Write for {rid} conflicts with existing authoritative records{detail}"
                     )
 
-            tx = TransactionCompensationLog(self.memory.transport)
+            tx = TransactionCompensationLog(
+                self.memory.transport,
+                fencing_token=session.fencing_token,
+                session=session,
+            )
             try:
                 write_res = self.memory._persist_new_record(
                     layer,
@@ -642,12 +731,14 @@ class CrossAgentConsistencyCoordinator:
                     validated_cls=validated_cls,
                     tx=tx,
                 )
+                session.verify_before_commit()
                 if advance_epoch and is_outermost:
                     new_epoch = self.bump_epoch(
                         actor_id=principal.agent_id,
                         reason=f"write:{schema_name}",
                         record_id=rid,
                         expected_current_epoch=cur_epoch,
+                        fencing_token=session.fencing_token,
                     )
                 else:
                     new_epoch = cur_epoch
@@ -669,7 +760,12 @@ class CrossAgentConsistencyCoordinator:
                         },
                     )
             except Exception as exc:
-                tx.rollback()
+                skipped_stale = tx.rollback()
+                reason_code = (
+                    "ROLLBACK_SKIPPED_STALE_FENCING_TOKEN"
+                    if skipped_stale
+                    else f"WRITE_FAILED:{type(exc).__name__}"
+                )
                 self._audit(
                     actor_id=principal.agent_id,
                     operation="governed_write",
@@ -677,7 +773,7 @@ class CrossAgentConsistencyCoordinator:
                     resource_id=rid,
                     classification=cls,
                     result="error",
-                    reason_code=f"WRITE_FAILED:{type(exc).__name__}",
+                    reason_code=reason_code,
                     decision="failed",
                     source_provenance=f"{layer}/{rid}.json",
                     epoch=cur_epoch,
@@ -766,7 +862,7 @@ class CrossAgentConsistencyCoordinator:
         payload_hash = _record_payload_hash(updated_record)
         is_outermost = getattr(self._local, "active_depth", 0) == 0
 
-        with self._acquire_writer_coordination(principal.agent_id):
+        with self._acquire_writer_coordination(principal.agent_id) as session:
             if safe_key:
                 idem_path = f"{IDEMPOTENCY_PREFIX}/{safe_key}.json"
                 if self.memory.transport.exists(idem_path):
@@ -835,7 +931,11 @@ class CrossAgentConsistencyCoordinator:
                         f"Update for {record_id} conflicts with existing authoritative records{detail}"
                     )
 
-            tx = TransactionCompensationLog(self.memory.transport)
+            tx = TransactionCompensationLog(
+                self.memory.transport,
+                fencing_token=session.fencing_token,
+                session=session,
+            )
             try:
                 write_res = self.memory._persist_updated_record(
                     layer,
@@ -847,12 +947,14 @@ class CrossAgentConsistencyCoordinator:
                     action=action,
                     tx=tx,
                 )
+                session.verify_before_commit()
                 if advance_epoch and is_outermost:
                     new_epoch = self.bump_epoch(
                         actor_id=principal.agent_id,
                         reason=f"update:{schema_name}",
                         record_id=record_id,
                         expected_current_epoch=cur_epoch,
+                        fencing_token=session.fencing_token,
                     )
                 else:
                     new_epoch = cur_epoch
@@ -875,7 +977,12 @@ class CrossAgentConsistencyCoordinator:
                         },
                     )
             except Exception as exc:
-                tx.rollback()
+                skipped_stale = tx.rollback()
+                reason_code = (
+                    "ROLLBACK_SKIPPED_STALE_FENCING_TOKEN"
+                    if skipped_stale
+                    else f"UPDATE_FAILED:{type(exc).__name__}"
+                )
                 self._audit(
                     actor_id=principal.agent_id,
                     operation="governed_update",
@@ -883,7 +990,7 @@ class CrossAgentConsistencyCoordinator:
                     resource_id=record_id,
                     classification=cls,
                     result="error",
-                    reason_code=f"UPDATE_FAILED:{type(exc).__name__}",
+                    reason_code=reason_code,
                     decision="failed",
                     source_provenance=f"{layer}/{record_id}.json",
                     epoch=cur_epoch,
