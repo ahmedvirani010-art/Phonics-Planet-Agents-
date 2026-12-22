@@ -108,3 +108,11 @@ def test_retrieval_leaves_stored_records_unchanged(phase_mode: str) -> None:
     assert "KB-000001" in ids
     after = {p: svc.transport.read_json(p) for p in svc.transport.list_paths(f"{KB_DIR}/")}
     assert json.dumps(after, sort_keys=True) == json.dumps(before, sort_keys=True)
+
+
+@pytest.mark.parametrize("caller", [OWNER, CI])
+def test_hybrid_denies_unclassified_and_disputed_records(caller: Any) -> None:
+    svc, _ = _seeded()
+    request = RetrievalRequest(knowledge_ids=["KB-000001", "KB-000002", "KB-000003"])
+    results = HybridRetrievalService(svc).retrieve(request, caller=caller).results
+    assert {r.record_id for r in results} == {"KB-000001"}

@@ -499,27 +499,7 @@ class MemoryService:
         *,
         include_review_items: bool = False,
     ) -> list[dict[str, Any]]:
-        if kid.startswith("PAGE-"):
-            try:
-                page = self.wiki.get_knowledge_page(
-                    kid,
-                    caller=self.authz.system_reader
-                    if reader is self.authz.system_reader
-                    else reader.agent_id,
-                )
-            except FileNotFoundError:
-                return []
-            if not self.authz.can_read(reader, self.wiki._live_classification(page)):
-                return []
-            if not include_review_items and page.get("status") in {
-                "proposed",
-                "disputed",
-                "superseded",
-                "archived",
-            }:
-                return []
-            return [page]
-
+        """Read authorized `KB-*` records; callers handle `PAGE-*` ids themselves."""
         results: list[dict[str, Any]] = []
         target_suffix = f"/{DrivePathBuilder.normalize(kid)}.json"
         for path in self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX):
