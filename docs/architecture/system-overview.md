@@ -166,7 +166,7 @@ flowchart TB
 
 Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record.
 
-[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change approved or validated knowledge and decisions. An update must match the schema of the record it replaces.
+[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change approved or validated knowledge and decisions. The record ID prefix fixes the schema.
 
 `GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
 

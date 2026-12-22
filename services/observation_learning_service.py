@@ -145,6 +145,11 @@ def proposal_payload_hash(proposal: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _content_hash(proposal: dict[str, Any]) -> str:
+    """What an owner approved, independent of the record version."""
+    return proposal_payload_hash({**proposal, "record_version": 0})
+
+
 class ObservationLearningService(ListenerMixin):
     """Lifecycle-managed pipeline: observation -> candidate -> review -> durable promotion."""
 
@@ -899,6 +904,7 @@ class ObservationLearningService(ListenerMixin):
                     {
                         "approval_id": verified_approval_id,
                         "proposal_id": proposal_id,
+                        "content_hash": _content_hash(proposal),
                         "consumed_at": _utc_now_iso(),
                         "consumed_by": principal.agent_id,
                     },
@@ -1003,8 +1009,10 @@ class ObservationLearningService(ListenerMixin):
             if proposal.get("required_authority") == "owner":
                 # Only review_promotion writes this, after verifying the signature.
                 used = f"{CONSUMED_APPROVALS_PREFIX}/{proposal['approval_id']}.json"
-                if not self.transport.exists(used) or (
-                    self.transport.read_json(used).get("proposal_id") != proposal_id
+                marker = self.transport.read_json(used) if self.transport.exists(used) else {}
+                if (marker.get("proposal_id"), marker.get("content_hash")) != (
+                    proposal_id,
+                    _content_hash(proposal),
                 ):
                     raise ObservationPromotionError(
                         f"Cannot promote {proposal_id}: owner approval was never verified"

@@ -10,9 +10,14 @@ import copy
 
 import pytest
 
-from core.exceptions import GovernanceViolationError, PermissionDeniedError
+from core.exceptions import (
+    GovernanceViolationError,
+    PermissionDeniedError,
+    SchemaValidationError,
+)
 from services.approval_service import OWNER_APPROVAL_KEY_ENV, sign_approval
 from services.governance_service import AGENT_ACTION_ALLOWLIST, GovernanceService
+from services.memory_service import DrivePathBuilder
 from services.observation_learning_service import ObservationPromotionError, proposal_payload_hash
 from tests.fixtures.memory import COS, P, make_stack
 from tests.fixtures.records import NOW, OWNER_KEY, make_valid_records, signed
@@ -217,12 +222,13 @@ def test_specialist_cannot_add_settled_knowledge(claim: dict) -> None:
 
 
 def test_record_cannot_be_replaced_by_another_type() -> None:
+    """The ID decides the schema."""
     layer = "03 - Active Initiatives"
     initiative = make_valid_records()["initiative"]
     path = f"{layer}/{initiative['id']}.json"
     transport, memory, _ = make_stack(initial_files={path: initiative})
     other = {**make_valid_records()["agent-handoff"], "id": initiative["id"], "record_version": 2}
-    with pytest.raises(Exception, match="(?i)schema|valid"):
+    with pytest.raises(Exception, match="cannot be written as schema"):
         memory.update_record(
             layer, "agent-handoff", initiative["id"], other, initiative["record_version"],
             actor=COS,
@@ -236,6 +242,8 @@ def test_record_cannot_be_replaced_by_another_type() -> None:
         "./01 - Business Constitution",
         "02 - Shared Business Knowledge/./Knowledge Graph/Entities",
         "02 - Shared Business Knowledge//Knowledge Graph/Entities",
+        "01 - Business Constitution\\.",
+        "02 - Shared Business Knowledge/.\\Knowledge Graph/Entities",
     ],
 )
 def test_dot_and_empty_segments_are_refused(layer: str) -> None:
@@ -261,3 +269,58 @@ def test_append_only_actions_never_update(action: str, path: str) -> None:
     governance.authorize_write("agent-customer-intelligence", action, path)
     with pytest.raises(GovernanceViolationError):
         governance.authorize_write("agent-customer-intelligence", action, path, update=True)
+
+
+@pytest.mark.parametrize("schema", ["_base", "provenance", "entity"])
+@pytest.mark.parametrize(
+    ("folder", "kind", "action"),
+    [
+        (DELIVERABLES, "quality-review", "create_deliverable_draft"),
+        (KNOWLEDGE, "knowledge", "append_provisional_evidence"),
+    ],
+)
+def test_a_looser_schema_name_is_refused(schema: str, folder: str, kind: str, action: str) -> None:
+    record = make_valid_records()[kind]
+    transport, memory, _ = make_stack()
+    # A strict schema refuses the fields first; a loose one reaches the ID rule.
+    with pytest.raises((PermissionDeniedError, SchemaValidationError)):
+        memory.create_record(
+            folder, schema, record, actor=P("agent-product-innovation"), action=action
+        )
+    assert transport.list_paths(folder) == []
+
+
+def test_record_that_fails_its_schema_can_be_repaired() -> None:
+    good = make_valid_records()["knowledge"]
+    broken = {k: v for k, v in good.items() if k != "next_review_date"}
+    path = f"{KNOWLEDGE}/{good['id']}.json"
+    transport, memory, _ = make_stack(initial_files={path: broken})
+    memory.update_record(
+        KNOWLEDGE,
+        "knowledge",
+        good["id"],
+        {**good, "record_version": broken["record_version"] + 1},
+        broken["record_version"],
+        actor=COS,
+    )
+    assert transport.read_json(path)["next_review_date"] == good["next_review_date"]
+
+
+@pytest.mark.parametrize("path", ["01 - Business Constitution\\.", ".\\10 - Governance"])
+def test_backslash_paths_are_refused(path: str) -> None:
+    with pytest.raises(ValueError, match="Invalid Drive path segment"):
+        DrivePathBuilder.normalize(path)
+
+
+def test_owner_approval_does_not_carry_over_to_swapped_content() -> None:
+    record = approved_proposal()
+    marker = {"proposal_id": record["id"], "content_hash": "0" * 64}
+    transport, memory, _ = make_stack(
+        initial_files={
+            f"{PROMOTIONS}/{record['id']}.json": record,
+            f"05 - Decisions and Approvals/Consumed Approvals/{record['approval_id']}.json": marker,
+        }
+    )
+    with pytest.raises(ObservationPromotionError, match="never verified"):
+        memory.learning.promote_approved_proposal(record["id"], actor=COS)
+    assert transport.list_paths(KNOWLEDGE) == []

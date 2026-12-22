@@ -309,7 +309,7 @@ class GovernanceService:
 
     def _may_write(self, agent_id: str, action: str, resource: str) -> bool:
         path = resource.strip().strip("/")
-        if any(part.strip() in {"", ".", ".."} for part in path.split("/")):
+        if "\\" in path or any(part.strip() in {"", ".", ".."} for part in path.split("/")):
             return False
         role = "qa_skill" if agent_id == QA_SKILL_ID else "specialists"
         for layer, roles in self.policy.contract["drive_layers"].items():

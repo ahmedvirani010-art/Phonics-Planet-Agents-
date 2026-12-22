@@ -60,7 +60,7 @@ class DrivePathBuilder:
     @classmethod
     def normalize(cls, segment: str) -> str:
         cleaned = segment.strip().strip("/")
-        if not cleaned or any(part.strip() in {"", ".", ".."} for part in cleaned.split("/")):
+        if not cleaned or "\\" in cleaned or any(part.strip() in {"", ".", ".."} for part in cleaned.split("/")):
             raise ValueError(f"Invalid Drive path segment: {segment!r}")
         return cleaned
 
@@ -975,8 +975,6 @@ class MemoryService:
         path = DrivePathBuilder.record_path(layer, record_id)
         current = self.transport.read_json(path)
         check_record_write(principal.agent_id, path, schema_name, updated_record, current)
-        # The caller names the schema: it must be the schema of what is being replaced.
-        self._validator.validate_record(current, schema_name)
         current_cls = self._validate_write_classification(current.get("classification"))
         new_cls = self._validate_write_classification(updated_record.get("classification"))
         if current_cls is not None:
