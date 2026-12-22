@@ -490,11 +490,11 @@ class Scan:
                 if not (meta.get("owner") or meta.get("allowed_agents")):
                     self.finding("unclear-ownership", path, "low",
                                  "Skill declares neither owner nor allowed_agents.", [path])
-            elif path.startswith((".agents/", "workflows/", "governance/")):
-                if not re.search(r"(?mi)^\W*(owner|orchestrator|maintainer)\W*[:=]",
-                                 self.text.get(path, "")):
-                    self.finding("unclear-ownership", path, "low",
-                                 "No owner, orchestrator or maintainer declared.", [path])
+            elif path.startswith((".agents/", "workflows/", "governance/")) and not re.search(
+                r"(?mi)^\W*(owner|orchestrator|maintainer)\W*[:=]", self.text.get(path, "")
+            ):
+                self.finding("unclear-ownership", path, "low",
+                             "No owner, orchestrator or maintainer declared.", [path])
 
     def run(self) -> None:
         self.scan_python()
