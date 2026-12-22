@@ -164,3 +164,24 @@ def test_json_report_is_stable(repo: Path, tmp_path: Path) -> None:
     assert str(repo) not in first.decode()
     report = json.loads(first)
     assert report["passed"] and report["summary"]["high"] == 0
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "rule"),
+    [
+        (EXCEPTIONS, b"a: [\n", "PP105"),
+        (EXCEPTIONS, b"- 1\n", "PP105"),
+        ("schemas/schema-versions.yaml", b"a: [\n", "PP105"),
+        ("pyproject.toml", b"[[[\n", "PP105"),
+        ("workflows/end-to-end-product-pipeline.yaml", b"a: [\n", "PP101"),
+        ("services/bad.py", b"\xff\xfe", "PP306"),
+    ],
+)
+def test_broken_input_is_a_finding_not_a_crash(
+    repo: Path, name: str, content: bytes, rule: str
+) -> None:
+    (repo / name).write_bytes(content)
+    write(repo, "services/leak.py", f"TOKEN = '{FAKE_TOKEN}'\n")
+    assert rule in {f.rule for f in collect(repo)}
+    assert hits(repo, "PP001") == ["services/leak.py"]
+    assert main(["--root", str(repo)]) == 1

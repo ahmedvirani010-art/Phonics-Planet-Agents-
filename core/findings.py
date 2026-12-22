@@ -19,6 +19,7 @@ RULES: dict[str, tuple[str, str]] = {
     "PP102": ("high", "Fix the JSON syntax."),
     "PP103": ("high", "Make the schema valid Draft 2020-12 with resolvable $ref."),
     "PP104": ("high", "Give every schema its own $id."),
+    "PP105": ("high", "Fix the input named in the message, then run again."),
     "PP201": ("high", "Fix the agent definition or the agent registry policy."),
     "PP202": ("high", "Fix the pipeline definition."),
     "PP203": ("high", "Fix the skill definition or reference."),

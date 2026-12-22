@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -57,18 +58,28 @@ _INVENTORY = {
 }
 
 
+def _evidence(item: dict) -> tuple[str, int | None]:
+    """Split "path:line" evidence; the line is optional."""
+    path, _, line = item["evidence"][0].rpartition(":")
+    if path and line.isdigit():
+        return path, int(line)
+    return item["evidence"][0], None
+
+
 def check_references(root: Path, reports: dict) -> list[Finding]:
     """Unresolved references outside historical files, and calls to deprecated schemas."""
     found = []
     for item in reports["findings.json"]:
         if item["class"] != "unresolved-reference" or item["severity"] == "info":
             continue
-        path, _, line = item["evidence"][0].rpartition(":")
+        if item["detail"].startswith("Unparseable YAML"):
+            continue  # reported as PP101
+        path, line = _evidence(item)
         if item["detail"].startswith("Syntax error"):
-            found.append(finding("PP306", path, f"{item['detail']} in {path}", line=int(line)))
+            found.append(finding("PP306", path, f"{item['detail']} in {path}", line=line))
             continue
         message = f"Unresolved reference {item['subject']} at {', '.join(item['evidence'])}"
-        found.append(finding("PP301", path, message, line=int(line)))
+        found.append(finding("PP301", path, message, line=line))
     if not (root / "schemas" / "schema-versions.yaml").is_file():
         return found
     deprecated = {
@@ -120,6 +131,11 @@ def _split(message: str) -> list[str]:
 def _check_data_files(root: Path, files: list[str]) -> list[Finding]:
     found = []
     for name in files:
+        if name.endswith(".py"):
+            try:
+                (root / name).read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                found.append(finding("PP306", name, f"Unreadable Python file {name}: {exc}"))
         if name.endswith((".yaml", ".yml")):
             try:
                 yaml.safe_load((root / name).read_text(encoding="utf-8"))
@@ -201,6 +217,39 @@ def _apply_exceptions(root: Path, found: list[Finding]) -> list[Finding]:
     return marked + [_located(root, "PP204", e, EXCEPTIONS) for e in errors]
 
 
+def _inventory_findings(reports: dict) -> list[Finding]:
+    found = []
+    for item in reports["findings.json"]:
+        rule = _INVENTORY.get(item["class"])
+        if rule is None:
+            continue
+        path, line = _evidence(item)
+        found.append(
+            finding(
+                rule,
+                path,
+                f"{item['subject']}: {item['detail']}",
+                line=line,
+                severity=item["severity"],
+                subject=item["subject"],
+            )
+        )
+    return found
+
+
+def _stage(
+    root: Path, found: list[Finding], name: str, check: Callable[[], list[Finding]], fallback: str = "."
+) -> bool:
+    """Add a check's findings. A check that raises becomes a finding, not a traceback."""
+    try:
+        found += check()
+    except Exception as exc:  # noqa: BLE001 - one bad input must not hide the other checks
+        message = f"Check '{name}' could not run: {type(exc).__name__}: {exc}"
+        found.append(_located(root, "PP105", message, fallback))
+        return False
+    return True
+
+
 def collect(root: Path = REPO_ROOT) -> list[Finding]:
     """Every finding, in a stable order."""
     root = root.resolve()
@@ -209,33 +258,29 @@ def collect(root: Path = REPO_ROOT) -> list[Finding]:
         for f in list_files(root)
         if not {".git", ".venv", "node_modules"} & set(f.split("/"))
     ]
-    found = _check_data_files(root, files)
-    reports = build(root)
-    found += _check_components(root, reports)
-    found += check_references(root, reports)
-    found += [_located(root, "PP303", e, "docs") for e in check_docs(root)]
-    found += check_secrets(root, files)
-    found += check_imports(root, files)
-    found += check_removed_names(root, files)
-    found += check_test_reach(files, reports["graph.json"])
-    for item in reports["findings.json"]:
-        rule = _INVENTORY.get(item["class"])
-        if rule is None:
-            continue
-        path, _, line = item["evidence"][0].rpartition(":")
-        if not path or not line.isdigit():
-            path, line = item["evidence"][0], ""
-        found.append(
-            finding(
-                rule,
-                path,
-                f"{item['subject']}: {item['detail']}",
-                line=int(line) if line else None,
-                severity=item["severity"],
-                subject=item["subject"],
-            )
-        )
-    return sorted(_apply_exceptions(root, found), key=Finding.sort_key)
+    found: list[Finding] = []
+    reports: dict = {}
+
+    def scan() -> list[Finding]:
+        reports.update(build(root))
+        return []
+
+    _stage(root, found, "data files", lambda: _check_data_files(root, files))
+    if _stage(root, found, "inventory", scan):
+        _stage(root, found, "components", lambda: _check_components(root, reports))
+        _stage(root, found, "references", lambda: check_references(root, reports))
+        _stage(root, found, "test reach", lambda: check_test_reach(files, reports["graph.json"]))
+        _stage(root, found, "inventory findings", lambda: _inventory_findings(reports))
+    _stage(root, found, "docs", lambda: [_located(root, "PP303", e, "docs") for e in check_docs(root)])
+    _stage(root, found, "secrets", lambda: check_secrets(root, files))
+    _stage(root, found, "imports", lambda: check_imports(root, files), "pyproject.toml")
+    _stage(root, found, "removed names", lambda: check_removed_names(root, files))
+    waived: list[Finding] = []
+    if _stage(root, waived, "exceptions", lambda: _apply_exceptions(root, found)):
+        found = waived
+    else:
+        found += waived
+    return sorted(found, key=Finding.sort_key)
 
 
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:
