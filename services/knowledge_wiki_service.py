@@ -138,6 +138,7 @@ class KnowledgeWikiService(ListenerMixin):
         runs_prefix: str = COMPILATION_RUNS_PREFIX,
         agent_clearances: dict[str, str] | None = None,
         auto_publish_policy_approved: bool = False,
+        consistency_coordinator: Any = None,
     ) -> None:
         self.transport = transport
         self.taxonomy = taxonomy or MemoryTaxonomy.from_yaml()
@@ -145,6 +146,7 @@ class KnowledgeWikiService(ListenerMixin):
         self.authz = authorizer or MemoryAuthorizer(
             taxonomy=self.taxonomy, clearances=agent_clearances
         )
+        self._consistency = consistency_coordinator
         self.pages_prefix = pages_prefix.strip("/")
         self.history_prefix = history_prefix.strip("/")
         self.proposals_prefix = proposals_prefix.strip("/")
@@ -158,6 +160,36 @@ class KnowledgeWikiService(ListenerMixin):
             self.runs_prefix,
             "02 - Shared Business Knowledge/Knowledge Graph",
         )
+
+    def _run_locked(
+        self,
+        *,
+        actor_id: str,
+        operation: str,
+        resource_type: str,
+        resource_id: str,
+        classification: str,
+        fn: Any,
+        advance_epoch: bool = False,
+    ) -> Any:
+        if self._consistency is not None:
+            result, _ = self._consistency.execute_mutation(
+                actor_id=actor_id,
+                operation=operation,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                classification=classification,
+                fn=lambda _tx: fn(),
+                advance_epoch=advance_epoch,
+            )
+            return result
+        lock = getattr(self.transport, "writer_lock", None)
+        lease = lock.acquire(actor_id) if lock is not None else None
+        try:
+            return fn()
+        finally:
+            if lease is not None and lock is not None:
+                lock.release(lease.lease_id, holder=actor_id)
 
     def build_page_id(self, page_type: str, source_record_id: str) -> str:
         """Return a deterministic canonical page ID for a (page_type, source_record_id) pair."""
@@ -574,26 +606,36 @@ class KnowledgeWikiService(ListenerMixin):
             raise MemoryConflictError("Source classification changed; recompile before publishing")
 
         now_iso = format_iso_utc(now or datetime.now(UTC))
-        if current is not None:
-            self.transport.write_json(
-                self._history_path(page_id, int(current.get("record_version", 1))), current
+        def _publish() -> dict[str, Any]:
+            if current is not None:
+                self.transport.write_json(
+                    self._history_path(page_id, int(current.get("record_version", 1))), current
+                )
+            page = dict(proposal)
+            page.update(
+                {
+                    "status": "active",
+                    "validation_status": "validated",
+                    "approval_status": "approved",
+                    "published_by": principal.agent_id,
+                    "published_at": now_iso,
+                    "updated_at": now_iso,
+                }
             )
-        page = dict(proposal)
-        page.update(
-            {
-                "status": "active",
-                "validation_status": "validated",
-                "approval_status": "approved",
-                "published_by": principal.agent_id,
-                "published_at": now_iso,
-                "updated_at": now_iso,
-            }
+            self._validator.validate_record(page, "knowledge-page")
+            self.transport.write_json(path, page)
+            self._recompute_backlinks()
+            self._notify("wiki_published")
+            return page
+
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="publish_proposed_page",
+            resource_type="knowledge-page",
+            resource_id=page_id,
+            classification=cls,
+            fn=_publish,
         )
-        self._validator.validate_record(page, "knowledge-page")
-        self.transport.write_json(path, page)
-        self._recompute_backlinks()
-        self._notify("wiki_published")
-        return page
 
     def mark_missing_sources_stale(
         self,
@@ -608,21 +650,31 @@ class KnowledgeWikiService(ListenerMixin):
         )
         reader = Reader(principal.agent_id, True)
         now_iso = format_iso_utc(now or datetime.now(UTC))
-        stale_ids: list[str] = []
-        for path in self.transport.list_paths(f"{self.pages_prefix}/"):
-            page = self.transport.read_json(path)
-            if not self.authz.can_read(reader, self._live_classification(page)):
-                continue
-            src_ids = set(page.get("source_fingerprints", {}).keys())
-            if src_ids and not src_ids.issubset(existing_source_ids):
-                if page.get("status") != "stale":
-                    page["status"] = "stale"
-                    page["updated_at"] = now_iso
-                    self.transport.write_json(path, page)
-                stale_ids.append(page["id"])
-        if stale_ids:
-            self._notify("wiki_stale")
-        return stale_ids
+        def _mark() -> list[str]:
+            stale_ids: list[str] = []
+            for path in self.transport.list_paths(f"{self.pages_prefix}/"):
+                page = self.transport.read_json(path)
+                if not self.authz.can_read(reader, self._live_classification(page)):
+                    continue
+                src_ids = set(page.get("source_fingerprints", {}).keys())
+                if src_ids and not src_ids.issubset(existing_source_ids):
+                    if page.get("status") != "stale":
+                        page["status"] = "stale"
+                        page["updated_at"] = now_iso
+                        self.transport.write_json(path, page)
+                    stale_ids.append(page["id"])
+            if stale_ids:
+                self._notify("wiki_stale")
+            return stale_ids
+
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="mark_missing_sources_stale",
+            resource_type="knowledge-page",
+            resource_id="batch",
+            classification="internal",
+            fn=_mark,
+        )
 
     def _recompute_backlinks(self) -> None:
         paths = self.transport.list_paths(f"{self.pages_prefix}/")

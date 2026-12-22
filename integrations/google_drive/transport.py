@@ -31,11 +31,14 @@ class InMemoryTestDriveTransport:
         initial_files: dict[str, dict[str, Any]] | None = None,
         available: bool = True,
     ) -> None:
+        from services.writer_lock import InMemoryAtomicLeaseLock
+
         self._files: dict[str, dict[str, Any]] = copy.deepcopy(initial_files or {})
         self.available = available
         self.fail_next_verify = False
         self.fail_checkpoint_writes = False
         self.corrupt_next_write = False
+        self.writer_lock = InMemoryAtomicLeaseLock()
 
     def _check_available(self) -> None:
         if not self.available:
@@ -72,6 +75,68 @@ class InMemoryTestDriveTransport:
         """Remove a synthetic file (test transport only; used by governed rollback)."""
         self._check_available()
         self._files.pop(path, None)
+
+
+class LocalDirectoryDriveTransport:
+    """Cross-platform filesystem-backed DriveTransport for local staging & multiprocess tests."""
+
+    def __init__(self, root_dir: Any, *, lock_path: Any = None) -> None:
+        import os
+        from pathlib import Path
+
+        from services.writer_lock import AtomicFileLeaseLock
+
+        self.root_dir = Path(root_dir).resolve()
+        self.root_dir.mkdir(parents=True, exist_ok=True)
+        resolved_lock = (
+            Path(lock_path).resolve()
+            if lock_path is not None
+            else self.root_dir / ".locks" / "consistency-writer.lock.json"
+        )
+        self.writer_lock = AtomicFileLeaseLock(resolved_lock)
+        self._os = os
+
+    def _resolve(self, path: str) -> Any:
+        norm = path.strip().strip("/").replace("\\", "/")
+        if not norm or ".." in norm.split("/"):
+            raise ValueError(f"Invalid transport path: {path!r}")
+        target = (self.root_dir / norm).resolve()
+        target.relative_to(self.root_dir)
+        return target
+
+    def read_json(self, path: str) -> dict[str, Any]:
+        target = self._resolve(path)
+        if not target.is_file():
+            raise FileNotFoundError(f"Drive record not found: {path}")
+        return json.loads(target.read_text(encoding="utf-8"))
+
+    def write_json(self, path: str, payload: dict[str, Any]) -> None:
+        import uuid
+
+        target = self._resolve(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f".{target.name}.{self._os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+        tmp.write_text(json.dumps(payload, sort_keys=True, indent=2), encoding="utf-8")
+        self._os.replace(tmp, target)
+
+    def exists(self, path: str) -> bool:
+        return self._resolve(path).is_file()
+
+    def list_paths(self, prefix: str) -> list[str]:
+        norm_prefix = prefix.strip().lstrip("/").replace("\\", "/")
+        results: list[str] = []
+        for file_path in self.root_dir.rglob("*.json"):
+            rel = file_path.relative_to(self.root_dir).as_posix()
+            if rel.startswith(".locks/") or "/." in f"/{rel}":
+                continue
+            if rel.startswith(norm_prefix):
+                results.append(rel)
+        return sorted(results)
+
+    def delete(self, path: str) -> None:
+        target = self._resolve(path)
+        if target.is_file():
+            target.unlink(missing_ok=True)
 
 
 class GDriveCliTransport:
@@ -132,6 +197,8 @@ class GovernedGDriveWriter:
         validator: Any = None,
         approvals: Any = None,
         audit_logger: Any = None,
+        writer_lock: Any = None,
+        require_writer_lock: bool = False,
         checkpoint_prefix: str = "07 - Agent Working Memory/Checkpoints",
     ) -> None:
         self.read_transport = read_transport
@@ -140,6 +207,10 @@ class GovernedGDriveWriter:
         self._validator = validator
         self._approvals = approvals
         self._audit = audit_logger
+        self.writer_lock = (
+            writer_lock if writer_lock is not None else getattr(read_transport, "writer_lock", None)
+        )
+        self._require_writer_lock = require_writer_lock
         self._checkpoint_prefix = checkpoint_prefix.strip().strip("/")
 
     def _audit_event(
@@ -298,108 +369,137 @@ class GovernedGDriveWriter:
                 )
                 raise PermissionDeniedError(str(exc)) from exc
 
-        # 4. Verify expected version for updates and capture checkpoint (after approval passes).
-        checkpoint_path: str | None = None
-        if expected_version is not None:
-            if not self.read_transport.exists(path):
-                self._audit_event(
-                    actor_id=str(actor_id),
-                    operation="governed_write",
-                    resource_type=schema_name,
-                    resource_id=rec_id,
-                    classification=classification,
-                    result="error",
-                    reason_code="target_not_found",
-                    source_reference=path,
-                    correlation_id=correlation_id,
-                    record_version=expected_version,
-                )
-                raise FileNotFoundError(f"Target record not found for update: {path}")
-            current = self.read_transport.read_json(path)
-            if current.get("record_version") != expected_version:
-                self._audit_event(
-                    actor_id=str(actor_id),
-                    operation="governed_write",
-                    resource_type=schema_name,
-                    resource_id=rec_id,
-                    classification=classification,
-                    result="denied",
-                    reason_code="version_conflict",
-                    source_reference=path,
-                    correlation_id=correlation_id,
-                    record_version=current.get("record_version"),
-                )
-                from core.exceptions import ConcurrencyConflictError
-
-                raise ConcurrencyConflictError(
-                    f"Version conflict on {path}: expected v{expected_version}, "
-                    f"found v{current.get('record_version')}"
-                )
-            if payload.get("record_version") != expected_version + 1:
-                self._audit_event(
-                    actor_id=str(actor_id),
-                    operation="governed_write",
-                    resource_type=schema_name,
-                    resource_id=rec_id,
-                    classification=classification,
-                    result="denied",
-                    reason_code="invalid_version_increment",
-                    source_reference=path,
-                    correlation_id=correlation_id,
-                    record_version=payload.get("record_version"),
-                )
-                raise ValueError(
-                    f"Updated record must increment record_version to {expected_version + 1}"
-                )
-            checkpoint_path = f"{self._checkpoint_prefix}/pre-update-{rec_id}-v{expected_version}.json"
-            self._write_executor(checkpoint_path, copy.deepcopy(current))
-
-        # 5. Atomic version re-check immediately before target write, then read-back verify.
-        try:
-            if expected_version is not None:
-                latest = self.read_transport.read_json(path)
-                if latest.get("record_version") != expected_version:
-                    from core.exceptions import ConcurrencyConflictError
-
-                    raise ConcurrencyConflictError(
-                        f"Concurrent modification detected on {path}: expected v{expected_version}, "
-                        f"found v{latest.get('record_version')}"
-                    )
-            self._write_executor(path, copy.deepcopy(payload))
-            persisted = self.read_transport.read_json(path)
-            if (
-                persisted.get("id") != rec_id
-                or persisted.get("record_version") != payload.get("record_version")
-                or persisted != payload
-            ):
-                raise WriteVerificationError(
-                    f"Post-write verification failed for {path}: persisted content differs"
-                )
-        except Exception as exc:
+        # 4. Acquire atomic writer lock (mandatory when require_writer_lock=True).
+        if self._require_writer_lock and self.writer_lock is None:
             from core.exceptions import ConcurrencyConflictError
 
-            if isinstance(exc, ConcurrencyConflictError):
-                reason = "version_conflict"
-                res_status = "denied"
-            elif isinstance(exc, WriteVerificationError):
-                reason = "write_verification_failed"
-                res_status = "error"
-            else:
-                reason = "write_execution_failed"
-                res_status = "error"
             self._audit_event(
                 actor_id=str(actor_id),
                 operation="governed_write",
                 resource_type=schema_name,
                 resource_id=rec_id,
                 classification=classification,
-                result=res_status,
-                reason_code=reason,
+                result="denied",
+                reason_code="writer_lock_required",
                 source_reference=path,
                 correlation_id=correlation_id,
                 record_version=payload.get("record_version"),
             )
-            raise
+            raise ConcurrencyConflictError(
+                "Governed write requires an atomic WriterLockBackend; read-only Drive transport lacks atomic CAS."
+            )
+
+        active_lease = (
+            self.writer_lock.acquire(str(actor_id)) if self.writer_lock is not None else None
+        )
+        checkpoint_path: str | None = None
+        try:
+            # 5. Verify expected version for updates and capture checkpoint under lock.
+            if expected_version is not None:
+                if not self.read_transport.exists(path):
+                    self._audit_event(
+                        actor_id=str(actor_id),
+                        operation="governed_write",
+                        resource_type=schema_name,
+                        resource_id=rec_id,
+                        classification=classification,
+                        result="error",
+                        reason_code="target_not_found",
+                        source_reference=path,
+                        correlation_id=correlation_id,
+                        record_version=expected_version,
+                    )
+                    raise FileNotFoundError(f"Target record not found for update: {path}")
+                current = self.read_transport.read_json(path)
+                if current.get("record_version") != expected_version:
+                    self._audit_event(
+                        actor_id=str(actor_id),
+                        operation="governed_write",
+                        resource_type=schema_name,
+                        resource_id=rec_id,
+                        classification=classification,
+                        result="denied",
+                        reason_code="version_conflict",
+                        source_reference=path,
+                        correlation_id=correlation_id,
+                        record_version=current.get("record_version"),
+                    )
+                    from core.exceptions import ConcurrencyConflictError
+
+                    raise ConcurrencyConflictError(
+                        f"Version conflict on {path}: expected v{expected_version}, "
+                        f"found v{current.get('record_version')}"
+                    )
+                if payload.get("record_version") != expected_version + 1:
+                    self._audit_event(
+                        actor_id=str(actor_id),
+                        operation="governed_write",
+                        resource_type=schema_name,
+                        resource_id=rec_id,
+                        classification=classification,
+                        result="denied",
+                        reason_code="invalid_version_increment",
+                        source_reference=path,
+                        correlation_id=correlation_id,
+                        record_version=payload.get("record_version"),
+                    )
+                    raise ValueError(
+                        f"Updated record must increment record_version to {expected_version + 1}"
+                    )
+                checkpoint_path = (
+                    f"{self._checkpoint_prefix}/pre-update-{rec_id}-v{expected_version}.json"
+                )
+                self._write_executor(checkpoint_path, copy.deepcopy(current))
+
+            # 6. Atomic version re-check immediately before target write, then read-back verify.
+            try:
+                if expected_version is not None:
+                    latest = self.read_transport.read_json(path)
+                    if latest.get("record_version") != expected_version:
+                        from core.exceptions import ConcurrencyConflictError
+
+                        raise ConcurrencyConflictError(
+                            f"Concurrent modification detected on {path}: expected v{expected_version}, "
+                            f"found v{latest.get('record_version')}"
+                        )
+                self._write_executor(path, copy.deepcopy(payload))
+                persisted = self.read_transport.read_json(path)
+                if (
+                    persisted.get("id") != rec_id
+                    or persisted.get("record_version") != payload.get("record_version")
+                    or persisted != payload
+                ):
+                    raise WriteVerificationError(
+                        f"Post-write verification failed for {path}: persisted content differs"
+                    )
+            except Exception as exc:
+                from core.exceptions import ConcurrencyConflictError
+
+                if isinstance(exc, ConcurrencyConflictError):
+                    reason = "version_conflict"
+                    res_status = "denied"
+                elif isinstance(exc, WriteVerificationError):
+                    reason = "write_verification_failed"
+                    res_status = "error"
+                else:
+                    reason = "write_execution_failed"
+                    res_status = "error"
+                self._audit_event(
+                    actor_id=str(actor_id),
+                    operation="governed_write",
+                    resource_type=schema_name,
+                    resource_id=rec_id,
+                    classification=classification,
+                    result=res_status,
+                    reason_code=reason,
+                    source_reference=path,
+                    correlation_id=correlation_id,
+                    record_version=payload.get("record_version"),
+                )
+                raise
+        finally:
+            if active_lease is not None and self.writer_lock is not None:
+                self.writer_lock.release(active_lease.lease_id, holder=str(actor_id))
 
         self._audit_event(
             actor_id=str(actor_id),

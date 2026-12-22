@@ -65,7 +65,18 @@ def test_rollout_gates_and_zero_data_loss_rollback():
         "report_id": "EVR-MEMORY_EVAL_V1",
         "report_hash": "a" * 64,
         "all_gates_passed": True,
+        "dataset_owner_reviewed": True,
     }
+
+    # Blocked when dataset has not been owner-reviewed
+    with pytest.raises(RolloutGateError, match="owner_reviewed=false"):
+        ctrl.transition_phase(
+            "production",
+            actor=owner,
+            reason="Unreviewed dataset",
+            evaluation_report={**eval_report, "dataset_owner_reviewed": False},
+            approval_record=_make_rollout_apr("a" * 64),
+        )
 
     # Blocked for non-owner
     with pytest.raises(RolloutGateError, match="owner"):

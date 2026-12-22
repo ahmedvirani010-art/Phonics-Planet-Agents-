@@ -28,6 +28,8 @@
     "case_results": { "type": "array", "items": { "type": "object" } },
     "failures": { "type": "array", "items": { "type": "object" } },
     "limitations": { "type": "array", "items": { "type": "string" } },
-    "remediation_owners": { "type": "object" }
+    "remediation_owners": { "type": "object" },
+    "dataset_owner_reviewed": { "type": "boolean" },
+    "baseline_approval": { "type": ["object", "null"] }
   }
 }

@@ -175,6 +175,10 @@ class MemoryService:
         audit_logger: MemoryAuditLogger | None = None,
         session_store: SessionMemoryStore | None = None,
         strict_auth: bool = False,
+        writer_lock: Any = None,
+        coordination_lock_path: Any = None,
+        lease_ttl_seconds: float = 30.0,
+        lock_wait_timeout_seconds: float = 0.0,
     ) -> None:
         self.transport = transport
         self._validator = validator or ValidationService()
@@ -203,7 +207,15 @@ class MemoryService:
         from services.consistency_service import CrossAgentConsistencyCoordinator
         from services.observation_learning_service import ObservationLearningService
 
-        self.consistency = CrossAgentConsistencyCoordinator(self)
+        self.consistency = CrossAgentConsistencyCoordinator(
+            self,
+            writer_lock=writer_lock,
+            coordination_lock_path=coordination_lock_path,
+            lease_ttl_seconds=lease_ttl_seconds,
+            lock_wait_timeout_seconds=lock_wait_timeout_seconds,
+        )
+        self.wiki._consistency = self.consistency
+        self.graph._consistency = self.consistency
         self.learning = ObservationLearningService(
             transport,
             validator=self._validator,
@@ -881,10 +893,15 @@ class MemoryService:
 
     # --- Checkpoint & verification helpers ---
 
-    def _save_checkpoint(self, checkpoint_id: str, state: dict[str, Any]) -> str:
+    def _save_checkpoint(
+        self, checkpoint_id: str, state: dict[str, Any], *, tx: Any = None
+    ) -> str:
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
         try:
-            self.transport.write_json(path, state)
+            if tx is not None:
+                tx.write_json(path, state)
+            else:
+                self.transport.write_json(path, state)
         except DriveMemoryError as exc:
             raise CheckpointError(f"Failed to save checkpoint '{checkpoint_id}': {exc}") from exc
         return path
@@ -898,13 +915,24 @@ class MemoryService:
     ) -> str:
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
         principal = self.authz.authorize_write(actor, action=WRITE_ACTION, resource=path)
-        saved = self._save_checkpoint(checkpoint_id, state)
+        cls = str(state.get("classification") or "internal")
+        saved, _ = self.consistency.execute_mutation(
+            actor_id=principal.agent_id,
+            operation="save_checkpoint",
+            resource_type="checkpoint",
+            resource_id=checkpoint_id,
+            classification=cls,
+            fn=lambda tx: self._save_checkpoint(checkpoint_id, state, tx=tx),
+            advance_epoch=False,
+            audit_on_commit=False,
+            source_provenance=path,
+        )
         self._audit(
             actor_id=principal.agent_id,
             operation="save_checkpoint",
             resource_type="checkpoint",
             resource_id=checkpoint_id,
-            classification=str(state.get("classification") or "internal"),
+            classification=cls,
             result="allowed",
             reason_code="saved",
             source_reference=saved,
@@ -974,50 +1002,44 @@ class MemoryService:
             return None
         return self.authz.taxonomy.normalize_classification(value)
 
-    def create_record(
+    def _build_write_result(
+        self,
+        *,
+        path: str,
+        record_id: str,
+        record_version: int,
+        checkpoint_path: str | None = None,
+    ) -> WriteResult:
+        return WriteResult(
+            path=path,
+            record_id=record_id,
+            record_version=record_version,
+            verified=True,
+            checkpoint_path=checkpoint_path,
+        )
+
+    def _persist_new_record(
         self,
         layer: str,
         schema_name: str,
         record: dict[str, Any],
         *,
-        actor: ActorPrincipal,
-        action: str = WRITE_ACTION,
-        sync_epoch: bool = True,
+        principal: ActorPrincipal,
+        validated_cls: str | None,
+        tx: Any,
     ) -> WriteResult:
-        if DrivePathBuilder.is_protected_layer(layer):
-            self._audit(
-                actor_id=getattr(actor, "agent_id", None),
-                operation="create_record",
-                resource_type=schema_name,
-                resource_id=str(record.get("id", "<missing>")),
-                classification=str(record.get("classification") or "owner_only"),
-                result="denied",
-                reason_code="protected_layer_denied",
-                source_reference=layer,
-            )
-            raise PermissionDeniedError(f"Direct create prohibited in protected layer: {layer}")
-        path = DrivePathBuilder.record_path(layer, record["id"])
-        cls = self._validate_write_classification(record.get("classification"))
-        self.authz.authorize_write(actor, action=action, resource=path, classification=cls)
         self._validator.validate_record(record, schema_name)
+        path = DrivePathBuilder.record_path(layer, record["id"])
         if self.transport.exists(path):
             raise ConcurrencyConflictError(f"Record already exists: {path}")
-        self.transport.write_json(path, record)
+        tx.write_json(path, record)
         verified = self.verify_write(path, record["id"], record["record_version"], record)
-        if sync_epoch:
-            self.consistency.bump_epoch(
-                actor_id=actor.agent_id,
-                reason=f"create:{schema_name}",
-                record_id=str(record["id"]),
-            )
-        else:
-            self._invalidate_cache(f"record_created:{record['id']}")
         self._audit(
-            actor_id=actor.agent_id,
+            actor_id=principal.agent_id,
             operation="create_record",
             resource_type=schema_name,
             resource_id=str(record["id"]),
-            classification=cls or "internal",
+            classification=validated_cls or "internal",
             result="allowed",
             reason_code="verified",
             source_reference=path,
@@ -1030,7 +1052,7 @@ class MemoryService:
             verified=verified,
         )
 
-    def update_record(
+    def _persist_updated_record(
         self,
         layer: str,
         schema_name: str,
@@ -1038,32 +1060,11 @@ class MemoryService:
         updated_record: dict[str, Any],
         expected_version: int,
         *,
-        actor: ActorPrincipal,
-        action: str = WRITE_ACTION,
-        sync_epoch: bool = True,
+        principal: ActorPrincipal,
+        action: str,
+        tx: Any,
     ) -> WriteResult:
-        if DrivePathBuilder.is_protected_layer(layer):
-            self._audit(
-                actor_id=getattr(actor, "agent_id", None),
-                operation="update_record",
-                resource_type=schema_name,
-                resource_id=record_id,
-                classification=str(updated_record.get("classification") or "owner_only"),
-                result="denied",
-                reason_code="protected_layer_denied",
-                source_reference=layer,
-            )
-            raise PermissionDeniedError(
-                f"Direct overwrite prohibited in protected layer '{layer}'; "
-                "submit CHG-* via 11 - Staging and Review."
-            )
-        if updated_record.get("id") != record_id:
-            raise ValueError(
-                f"Updated record id '{updated_record.get('id')}' does not match target '{record_id}'"
-            )
-
         path = DrivePathBuilder.record_path(layer, record_id)
-        principal = self.authz.authorize_write(actor, action=action, resource=path)
         current = self.transport.read_json(path)
         current_cls = self._validate_write_classification(current.get("classification"))
         new_cls = self._validate_write_classification(updated_record.get("classification"))
@@ -1100,23 +1101,15 @@ class MemoryService:
 
         # Save recoverable checkpoint before overwrite; abort safely if checkpoint fails.
         checkpoint_path = self._save_checkpoint(
-            f"pre-update-{record_id}-v{expected_version}", current
+            f"pre-update-{record_id}-v{expected_version}", current, tx=tx
         )
-        self.transport.write_json(path, updated_record)
+        tx.write_json(path, updated_record)
         verified = self.verify_write(
             path,
             record_id,
             updated_record["record_version"],
             updated_record,
         )
-        if sync_epoch:
-            self.consistency.bump_epoch(
-                actor_id=principal.agent_id,
-                reason=f"update:{schema_name}",
-                record_id=record_id,
-            )
-        else:
-            self._invalidate_cache(f"record_updated:{record_id}")
         self._audit(
             actor_id=principal.agent_id,
             operation="update_record",
@@ -1134,6 +1127,79 @@ class MemoryService:
             record_version=updated_record["record_version"],
             verified=verified,
             checkpoint_path=checkpoint_path,
+        )
+
+    def create_record(
+        self,
+        layer: str,
+        schema_name: str,
+        record: dict[str, Any],
+        *,
+        actor: ActorPrincipal,
+        action: str = WRITE_ACTION,
+        sync_epoch: bool = True,
+        expected_consistency_epoch: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> WriteResult:
+        outcome = self.consistency.governed_write(
+            layer=layer,
+            schema_name=schema_name,
+            record=record,
+            actor=actor,
+            action=action,
+            expected_consistency_epoch=expected_consistency_epoch,
+            route_conflicts_for_review=False,
+            idempotency_key=idempotency_key,
+            advance_epoch=sync_epoch,
+        )
+        return outcome["write_result"]
+
+    def update_record(
+        self,
+        layer: str,
+        schema_name: str,
+        record_id: str,
+        updated_record: dict[str, Any],
+        expected_version: int,
+        *,
+        actor: ActorPrincipal,
+        action: str = WRITE_ACTION,
+        sync_epoch: bool = True,
+        expected_consistency_epoch: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> WriteResult:
+        outcome = self.consistency.governed_update(
+            layer=layer,
+            schema_name=schema_name,
+            record_id=record_id,
+            updated_record=updated_record,
+            expected_version=expected_version,
+            actor=actor,
+            action=action,
+            expected_consistency_epoch=expected_consistency_epoch,
+            idempotency_key=idempotency_key,
+            advance_epoch=sync_epoch,
+        )
+        return outcome["write_result"]
+
+    def resolve_conflict(
+        self,
+        conflict_id: str,
+        *,
+        actor: ActorPrincipal,
+        resolution_notes: str,
+        winning_record_id: str | None = None,
+        superseded_record_ids: list[str] | None = None,
+        expected_consistency_epoch: int | None = None,
+    ) -> dict[str, Any]:
+        """Resolve a conflict record via CrossAgentConsistencyCoordinator."""
+        return self.consistency.resolve_conflict(
+            conflict_id,
+            actor=actor,
+            resolution_notes=resolution_notes,
+            winning_record_id=winning_record_id,
+            superseded_record_ids=superseded_record_ids,
+            expected_consistency_epoch=expected_consistency_epoch,
         )
 
     def retrieve_hybrid(

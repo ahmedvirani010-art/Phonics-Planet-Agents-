@@ -45,7 +45,8 @@
         "entity_merge",
         "wiki_publish",
         "observation_promotion",
-        "memory_rollout"
+        "memory_rollout",
+        "evaluation_baseline_update"
       ]
     },
     "authority_tier": {

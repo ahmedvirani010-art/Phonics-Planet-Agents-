@@ -155,6 +155,45 @@ class ObservationLearningService(ListenerMixin):
         self.duplicate_similarity_threshold = duplicate_similarity_threshold
         self._listeners: list[Any] = []
 
+    def _run_coordinated(
+        self,
+        *,
+        actor_id: str,
+        operation: str,
+        resource_type: str,
+        resource_id: str,
+        classification: str,
+        fn: Any,
+        advance_epoch: bool = False,
+        expected_consistency_epoch: int | None = None,
+    ) -> Any:
+        from services.consistency_service import TransactionCompensationLog
+
+        if self._consistency is not None:
+            result, _ = self._consistency.execute_mutation(
+                actor_id=actor_id,
+                operation=operation,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                classification=classification,
+                fn=fn,
+                expected_consistency_epoch=expected_consistency_epoch,
+                advance_epoch=advance_epoch,
+            )
+            return result
+
+        lock = getattr(self.transport, "writer_lock", None)
+        lease = lock.acquire(actor_id) if lock is not None else None
+        tx = TransactionCompensationLog(self.transport)
+        try:
+            return fn(tx)
+        except Exception:
+            tx.rollback()
+            raise
+        finally:
+            if lease is not None and lock is not None:
+                lock.release(lease.lease_id, holder=actor_id)
+
     def _audit(
         self,
         *,
@@ -331,87 +370,98 @@ class ObservationLearningService(ListenerMixin):
             )
 
         fingerprint = canonical_fingerprint({"text": _normalize_text(clean_summary)})
-        for existing in self._list_observations():
-            if (
-                existing.get("source_task_id") == source_task_id
-                and existing.get("source_run_id") == source_run_id
-                and existing.get("statement_fingerprint") == fingerprint
-            ):
-                self._audit(
-                    actor_id=principal.agent_id,
-                    operation="capture_observation",
-                    resource_type="observation",
-                    resource_id=str(existing["id"]),
-                    classification=str(existing["classification"]),
-                    result="allowed",
-                    reason_code="IDEMPOTENT_REPLAY",
-                    source_reference=source_task_id,
-                    record_version=int(existing["record_version"]),
-                    decision="allowed",
-                )
-                return existing
+        def _persist_capture(tx: Any) -> dict[str, Any]:
+            for existing in self._list_observations():
+                if (
+                    existing.get("source_task_id") == source_task_id
+                    and existing.get("source_run_id") == source_run_id
+                    and existing.get("statement_fingerprint") == fingerprint
+                ):
+                    self._audit(
+                        actor_id=principal.agent_id,
+                        operation="capture_observation",
+                        resource_type="observation",
+                        resource_id=str(existing["id"]),
+                        classification=str(existing["classification"]),
+                        result="allowed",
+                        reason_code="IDEMPOTENT_REPLAY",
+                        source_reference=source_task_id,
+                        record_version=int(existing["record_version"]),
+                        decision="allowed",
+                    )
+                    return existing
 
-        now = _utc_now_iso()
-        obs_id = observation_id or self._next_id("OBS", OBSERVATIONS_PREFIX)
-        path = self._obs_path(obs_id)
-        if self.transport.exists(path):
-            raise ObservationPromotionError(f"Observation already exists: {obs_id}")
+            now = _utc_now_iso()
+            obs_id = observation_id or self._next_id("OBS", OBSERVATIONS_PREFIX)
+            path = self._obs_path(obs_id)
+            if self.transport.exists(path):
+                raise ObservationPromotionError(f"Observation already exists: {obs_id}")
 
-        record: dict[str, Any] = {
-            "id": obs_id,
-            "schema_version": "1.1.0",
-            "title": clean_title[:200],
-            "status": "captured",
-            "created_at": now,
-            "updated_at": now,
-            "created_by": principal.agent_id,
-            "owner": principal.agent_id,
-            "approval_status": "not_required",
-            "validation_status": "captured",
-            "related_records": list(related_records or []),
-            "evidence_refs": refs,
-            "record_version": 1,
-            "observation_type": observation_type,
-            "summary": clean_summary,
-            "source_task_id": source_task_id,
-            "source_run_id": source_run_id,
-            "source_agent": principal.agent_id,
-            "observed_at": now,
-            "confidence": float(confidence),
-            "classification": effective_cls,
-            "promotion_state": "captured",
-            "target_layer": target_layer,
-            "materiality": materiality,
-            "replication_count": 1,
-            "provenance": list(provenance or []),
-            "duplicate_of": None,
-            "conflict_ids": [],
-            "statement_fingerprint": fingerprint,
-            "promoted_record_id": None,
-            "deferred_until": None,
-        }
-        if proposed_memory_category is not None:
-            record["proposed_memory_category"] = proposed_memory_category
-        self._validator.validate_record(record, "observation")
-        self.transport.write_json(path, record)
-        persisted = self.transport.read_json(path)
-        if persisted.get("id") != obs_id:
-            raise DriveMemoryError(f"Observation write verification failed for {obs_id}")
+            record: dict[str, Any] = {
+                "id": obs_id,
+                "schema_version": "1.1.0",
+                "title": clean_title[:200],
+                "status": "captured",
+                "created_at": now,
+                "updated_at": now,
+                "created_by": principal.agent_id,
+                "owner": principal.agent_id,
+                "approval_status": "not_required",
+                "validation_status": "captured",
+                "related_records": list(related_records or []),
+                "evidence_refs": refs,
+                "record_version": 1,
+                "observation_type": observation_type,
+                "summary": clean_summary,
+                "source_task_id": source_task_id,
+                "source_run_id": source_run_id,
+                "source_agent": principal.agent_id,
+                "observed_at": now,
+                "confidence": float(confidence),
+                "classification": effective_cls,
+                "promotion_state": "captured",
+                "target_layer": target_layer,
+                "materiality": materiality,
+                "replication_count": 1,
+                "provenance": list(provenance or []),
+                "duplicate_of": None,
+                "conflict_ids": [],
+                "statement_fingerprint": fingerprint,
+                "promoted_record_id": None,
+                "deferred_until": None,
+            }
+            if proposed_memory_category is not None:
+                record["proposed_memory_category"] = proposed_memory_category
+            self._validator.validate_record(record, "observation")
+            tx.write_json(path, record)
+            persisted = self.transport.read_json(path)
+            if persisted.get("id") != obs_id:
+                raise DriveMemoryError(f"Observation write verification failed for {obs_id}")
 
-        self._notify("observation_captured")
-        self._audit(
+            self._notify("observation_captured")
+            self._audit(
+                actor_id=principal.agent_id,
+                operation="capture_observation",
+                resource_type="observation",
+                resource_id=obs_id,
+                classification=effective_cls,
+                result="allowed",
+                reason_code="CAPTURED",
+                source_reference=source_task_id,
+                record_version=1,
+                decision="allowed",
+            )
+            return persisted
+
+        return self._run_coordinated(
             actor_id=principal.agent_id,
             operation="capture_observation",
             resource_type="observation",
-            resource_id=obs_id,
+            resource_id=observation_id or source_task_id,
             classification=effective_cls,
-            result="allowed",
-            reason_code="CAPTURED",
-            source_reference=source_task_id,
-            record_version=1,
-            decision="allowed",
+            fn=_persist_capture,
+            advance_epoch=False,
         )
-        return persisted
 
     # --- Stage 2: Dedupe, conflict check, confidence floor, and candidate staging ---
 
@@ -432,250 +482,274 @@ class ObservationLearningService(ListenerMixin):
         if not self.transport.exists(obs_path):
             raise FileNotFoundError(f"Observation not found: {observation_id}")
 
-        obs = self.transport.read_json(obs_path)
+        initial_obs = self.transport.read_json(obs_path)
         reader = self.authz.reader(principal)
-        if not self.authz.can_read(reader, obs["classification"]):
+        if not self.authz.can_read(reader, initial_obs["classification"]):
             raise PermissionDeniedError(f"Access denied to observation {observation_id}")
 
-        summary = str(obs["summary"])
-        now = _utc_now_iso()
+        def _evaluate_tx(tx: Any) -> dict[str, Any]:
+            obs = self.transport.read_json(obs_path)
+            summary = str(obs["summary"])
+            now = _utc_now_iso()
 
-        # Optionally enrich lookup candidates via MEM-05 HybridRetrievalService
-        durable_statements = self._list_existing_durable_statements(reader)
-        if retrieval_service is not None:
-            from services.memory_service import RetrievalRequest
+            # Optionally enrich lookup candidates via MEM-05 HybridRetrievalService
+            durable_statements = self._list_existing_durable_statements(reader)
+            if retrieval_service is not None:
+                from services.memory_service import RetrievalRequest
 
-            resp = retrieval_service.retrieve(
-                RetrievalRequest(query=summary, max_results=10), caller=principal
+                resp = retrieval_service.retrieve(
+                    RetrievalRequest(query=summary, max_results=10), caller=principal
+                )
+                seen_ids = {rid for rid, _, _ in durable_statements}
+                for item in resp.results:
+                    if item.record_id not in seen_ids and item.source_layer in {
+                        "knowledge",
+                        "decision",
+                        "wiki",
+                    }:
+                        durable_statements.append(
+                            (
+                                item.record_id,
+                                item.source_layer,
+                                f"{item.title} {item.summary}".strip(),
+                            )
+                        )
+
+            # 1. Duplicate check against existing durable records & prior observations
+            duplicate_of: str | None = None
+            for rid, _, text in durable_statements:
+                if _text_similarity(summary, text) >= self.duplicate_similarity_threshold:
+                    duplicate_of = rid
+                    break
+
+            prior_replications = 1
+            for other in self._list_observations():
+                if other["id"] == observation_id:
+                    continue
+                if other.get("promotion_state") in {"rejected"}:
+                    continue
+                if (
+                    _text_similarity(summary, str(other.get("summary", "")))
+                    >= self.duplicate_similarity_threshold
+                ):
+                    if duplicate_of is None:
+                        duplicate_of = other["id"]
+                    if other.get("source_task_id") != obs.get("source_task_id"):
+                        prior_replications += 1
+
+            # 2. Contradiction / conflict check against durable records
+            conflict_ids: list[str] = list(obs.get("conflict_ids", []))
+            conflicting_targets: list[str] = []
+            for rid, _, text in durable_statements:
+                if _has_contradiction(summary, text):
+                    conflicting_targets.append(rid)
+                    if self._graph is not None:
+                        cnf_id = f"CNF-{uuid.uuid4().hex[:8].upper()}"
+                        tx.capture_pre_image(
+                            f"02 - Shared Business Knowledge/Knowledge Graph/Conflicts/{cnf_id}.json"
+                        )
+                        self._graph.record_conflict(
+                            conflict_id=cnf_id,
+                            target_id=rid,
+                            competing_claim_ids=[observation_id, rid],
+                            summary=f"Observation {observation_id} conflicts with durable record {rid}.",
+                            actor=principal,
+                        )
+                        conflict_ids.append(cnf_id)
+
+            updated_obs = dict(obs)
+            updated_obs["updated_at"] = now
+            updated_obs["record_version"] = int(obs["record_version"]) + 1
+            updated_obs["replication_count"] = max(
+                int(obs.get("replication_count", 1)), prior_replications
             )
-            seen_ids = {rid for rid, _, _ in durable_statements}
-            for item in resp.results:
-                if item.record_id not in seen_ids and item.source_layer in {
-                    "knowledge",
-                    "decision",
-                    "wiki",
-                }:
-                    durable_statements.append(
-                        (item.record_id, item.source_layer, f"{item.title} {item.summary}".strip())
-                    )
+            updated_obs["conflict_ids"] = list(dict.fromkeys(conflict_ids))
 
-        # 1. Duplicate check against existing durable records & prior observations
-        duplicate_of: str | None = None
-        for rid, _, text in durable_statements:
-            if _text_similarity(summary, text) >= self.duplicate_similarity_threshold:
-                duplicate_of = rid
-                break
-
-        prior_replications = 1
-        for other in self._list_observations():
-            if other["id"] == observation_id:
-                continue
-            if other.get("promotion_state") in {"rejected"}:
-                continue
-            if _text_similarity(summary, str(other.get("summary", ""))) >= self.duplicate_similarity_threshold:
-                if duplicate_of is None:
-                    duplicate_of = other["id"]
-                if other.get("source_task_id") != obs.get("source_task_id"):
-                    prior_replications += 1
-
-        # 2. Contradiction / conflict check against durable records
-        conflict_ids: list[str] = list(obs.get("conflict_ids", []))
-        conflicting_targets: list[str] = []
-        for rid, _, text in durable_statements:
-            if _has_contradiction(summary, text):
-                conflicting_targets.append(rid)
-                if self._graph is not None:
-                    cnf_id = f"CNF-{uuid.uuid4().hex[:8].upper()}"
-                    self._graph.record_conflict(
-                        conflict_id=cnf_id,
-                        target_id=rid,
-                        competing_claim_ids=[observation_id, rid],
-                        summary=f"Observation {observation_id} conflicts with durable record {rid}.",
-                        actor=principal,
-                    )
-                    conflict_ids.append(cnf_id)
-
-        updated_obs = dict(obs)
-        updated_obs["updated_at"] = now
-        updated_obs["record_version"] = int(obs["record_version"]) + 1
-        updated_obs["replication_count"] = max(int(obs.get("replication_count", 1)), prior_replications)
-        updated_obs["conflict_ids"] = list(dict.fromkeys(conflict_ids))
-
-        # Low-confidence, unsupported, or unresolved_question stays candidate (never authoritative)
-        has_evidence = len(obs.get("evidence_refs", [])) > 0
-        meets_confidence = float(obs["confidence"]) >= self.min_confidence_for_promotion
-        is_rule = (
-            obs.get("materiality") in {"material_business_rule", "strategy_or_governance"}
-            or obs.get("observation_type") in {"process_improvement", "recurring_preference"}
-        )
-        meets_replication = (not is_rule) or (
-            updated_obs["replication_count"] >= self.min_replications_for_rule
-        )
-
-        # Duplicate against durable record (not a conflict) -> mark duplicate & skip staging
-        if duplicate_of and duplicate_of.startswith(("KB-", "DEC-", "PAGE-")) and not conflicting_targets:
-            updated_obs["promotion_state"] = "duplicate"
-            updated_obs["status"] = "duplicate"
-            updated_obs["duplicate_of"] = duplicate_of
-            self._validator.validate_record(updated_obs, "observation")
-            self.transport.write_json(obs_path, updated_obs)
-            self._audit(
-                actor_id=principal.agent_id,
-                operation="evaluate_observation",
-                resource_type="observation",
-                resource_id=observation_id,
-                classification=updated_obs["classification"],
-                result="allowed",
-                reason_code="DUPLICATE_DETECTED",
-                source_reference=duplicate_of,
-                record_version=updated_obs["record_version"],
-                decision="deferred",
+            has_evidence = len(obs.get("evidence_refs", [])) > 0
+            meets_confidence = float(obs["confidence"]) >= self.min_confidence_for_promotion
+            is_rule = (
+                obs.get("materiality") in {"material_business_rule", "strategy_or_governance"}
+                or obs.get("observation_type") in {"process_improvement", "recurring_preference"}
             )
-            return {
-                "outcome": "duplicate",
-                "observation": updated_obs,
-                "proposal": None,
-                "duplicate_of": duplicate_of,
-                "conflict_ids": updated_obs["conflict_ids"],
+            meets_replication = (not is_rule) or (
+                updated_obs["replication_count"] >= self.min_replications_for_rule
+            )
+
+            if (
+                duplicate_of
+                and duplicate_of.startswith(("KB-", "DEC-", "PAGE-"))
+                and not conflicting_targets
+            ):
+                updated_obs["promotion_state"] = "duplicate"
+                updated_obs["status"] = "duplicate"
+                updated_obs["duplicate_of"] = duplicate_of
+                self._validator.validate_record(updated_obs, "observation")
+                tx.write_json(obs_path, updated_obs)
+                self._audit(
+                    actor_id=principal.agent_id,
+                    operation="evaluate_observation",
+                    resource_type="observation",
+                    resource_id=observation_id,
+                    classification=updated_obs["classification"],
+                    result="allowed",
+                    reason_code="DUPLICATE_DETECTED",
+                    source_reference=duplicate_of,
+                    record_version=updated_obs["record_version"],
+                    decision="deferred",
+                )
+                return {
+                    "outcome": "duplicate",
+                    "observation": updated_obs,
+                    "proposal": None,
+                    "duplicate_of": duplicate_of,
+                    "conflict_ids": updated_obs["conflict_ids"],
+                }
+
+            if conflicting_targets:
+                updated_obs["promotion_state"] = "candidate"
+                updated_obs["status"] = "candidate"
+                updated_obs["validation_status"] = "disputed"
+                self._validator.validate_record(updated_obs, "observation")
+                tx.write_json(obs_path, updated_obs)
+                self._audit(
+                    actor_id=principal.agent_id,
+                    operation="evaluate_observation",
+                    resource_type="observation",
+                    resource_id=observation_id,
+                    classification=updated_obs["classification"],
+                    result="denied",
+                    reason_code="CONFLICT_BLOCKED",
+                    source_reference=",".join(conflicting_targets),
+                    record_version=updated_obs["record_version"],
+                    decision="routed_for_review",
+                )
+                return {
+                    "outcome": "conflict",
+                    "observation": updated_obs,
+                    "proposal": None,
+                    "conflicting_targets": conflicting_targets,
+                    "conflict_ids": updated_obs["conflict_ids"],
+                }
+
+            if (
+                obs["observation_type"] == "unresolved_question"
+                or not meets_confidence
+                or not has_evidence
+                or not meets_replication
+            ):
+                updated_obs["promotion_state"] = "candidate"
+                updated_obs["status"] = "candidate"
+                updated_obs["validation_status"] = "provisional"
+                self._validator.validate_record(updated_obs, "observation")
+                tx.write_json(obs_path, updated_obs)
+                reason = (
+                    "UNRESOLVED_QUESTION"
+                    if obs["observation_type"] == "unresolved_question"
+                    else "LOW_CONFIDENCE"
+                    if not meets_confidence
+                    else "MISSING_EVIDENCE"
+                    if not has_evidence
+                    else "INSUFFICIENT_REPLICATION"
+                )
+                self._audit(
+                    actor_id=principal.agent_id,
+                    operation="evaluate_observation",
+                    resource_type="observation",
+                    resource_id=observation_id,
+                    classification=updated_obs["classification"],
+                    result="allowed",
+                    reason_code=reason,
+                    record_version=updated_obs["record_version"],
+                    decision="deferred",
+                )
+                return {
+                    "outcome": "candidate",
+                    "reason": reason,
+                    "observation": updated_obs,
+                    "proposal": None,
+                }
+
+            target_layer = str(obs["target_layer"])
+            required_authority = self._required_authority_for(
+                updated_obs, target_layer, updated_obs["classification"]
+            )
+            prm_id = self._next_id("PRM", PROMOTIONS_PREFIX)
+            payload = proposed_payload or {
+                "category": "product_intelligence",
+                "statement": obs["summary"],
+                "confidence_level": "high" if float(obs["confidence"]) >= 0.85 else "medium",
+                "validation_status": "validated",
+                "next_review_date": "2027-03-31",
+                "classification": obs["classification"],
             }
+            proposal: dict[str, Any] = {
+                "id": prm_id,
+                "schema_version": "1.0.0",
+                "title": f"Promote {observation_id}: {obs['title']}"[:200],
+                "status": "proposed",
+                "created_at": now,
+                "updated_at": now,
+                "created_by": principal.agent_id,
+                "owner": required_authority,
+                "approval_status": "pending",
+                "validation_status": "under_review",
+                "related_records": [observation_id, *obs.get("related_records", [])],
+                "evidence_refs": list(obs.get("evidence_refs", [])),
+                "record_version": 1,
+                "observation_ids": [observation_id],
+                "target_record_type": target_record_type,
+                "target_layer": target_layer,
+                "proposed_payload": payload,
+                "classification": obs["classification"],
+                "required_authority": required_authority,
+                "materiality": obs.get("materiality", "routine"),
+                "duplicate_check_summary": (
+                    f"Checked {len(durable_statements)} accessible durable record(s); no duplicate found."
+                ),
+                "conflict_check_summary": (
+                    f"Checked {len(durable_statements)} durable record(s) with source-authority precedence; no conflict detected."
+                ),
+                "payload_hash": "",
+                "approval_id": None,
+                "promoted_record_id": None,
+                "deferred_until": None,
+            }
+            proposal["payload_hash"] = proposal_payload_hash(proposal)
+            self._validator.validate_record(proposal, "promotion-proposal")
+            tx.write_json(self._prm_path(prm_id), proposal)
 
-        # Conflict detected -> block auto-promotion and keep as candidate for review
-        if conflicting_targets:
-            updated_obs["promotion_state"] = "candidate"
-            updated_obs["status"] = "candidate"
-            updated_obs["validation_status"] = "disputed"
+            updated_obs["promotion_state"] = "under_review"
+            updated_obs["status"] = "under_review"
             self._validator.validate_record(updated_obs, "observation")
-            self.transport.write_json(obs_path, updated_obs)
+            tx.write_json(obs_path, updated_obs)
+            self._notify("observation_staged")
             self._audit(
                 actor_id=principal.agent_id,
-                operation="evaluate_observation",
-                resource_type="observation",
-                resource_id=observation_id,
-                classification=updated_obs["classification"],
-                result="denied",
-                reason_code="CONFLICT_BLOCKED",
-                source_reference=",".join(conflicting_targets),
-                record_version=updated_obs["record_version"],
+                operation="stage_promotion",
+                resource_type="promotion_proposal",
+                resource_id=prm_id,
+                classification=proposal["classification"],
+                result="allowed",
+                reason_code="STAGED_FOR_REVIEW",
+                source_reference=observation_id,
+                record_version=1,
                 decision="routed_for_review",
             )
             return {
-                "outcome": "conflict",
+                "outcome": "staged",
                 "observation": updated_obs,
-                "proposal": None,
-                "conflicting_targets": conflicting_targets,
-                "conflict_ids": updated_obs["conflict_ids"],
+                "proposal": proposal,
             }
 
-        if (
-            obs["observation_type"] == "unresolved_question"
-            or not meets_confidence
-            or not has_evidence
-            or not meets_replication
-        ):
-            updated_obs["promotion_state"] = "candidate"
-            updated_obs["status"] = "candidate"
-            updated_obs["validation_status"] = "provisional"
-            self._validator.validate_record(updated_obs, "observation")
-            self.transport.write_json(obs_path, updated_obs)
-            reason = (
-                "UNRESOLVED_QUESTION"
-                if obs["observation_type"] == "unresolved_question"
-                else "LOW_CONFIDENCE"
-                if not meets_confidence
-                else "MISSING_EVIDENCE"
-                if not has_evidence
-                else "INSUFFICIENT_REPLICATION"
-            )
-            self._audit(
-                actor_id=principal.agent_id,
-                operation="evaluate_observation",
-                resource_type="observation",
-                resource_id=observation_id,
-                classification=updated_obs["classification"],
-                result="allowed",
-                reason_code=reason,
-                record_version=updated_obs["record_version"],
-                decision="deferred",
-            )
-            return {
-                "outcome": "candidate",
-                "reason": reason,
-                "observation": updated_obs,
-                "proposal": None,
-            }
-
-        # Eligible -> stage a PRM-* promotion proposal for review
-        target_layer = str(obs["target_layer"])
-        required_authority = self._required_authority_for(
-            updated_obs, target_layer, updated_obs["classification"]
-        )
-        prm_id = self._next_id("PRM", PROMOTIONS_PREFIX)
-        payload = proposed_payload or {
-            "category": "product_intelligence",
-            "statement": obs["summary"],
-            "confidence_level": "high" if float(obs["confidence"]) >= 0.85 else "medium",
-            "validation_status": "validated",
-            "next_review_date": "2027-03-31",
-            "classification": obs["classification"],
-        }
-        proposal: dict[str, Any] = {
-            "id": prm_id,
-            "schema_version": "1.0.0",
-            "title": f"Promote {observation_id}: {obs['title']}"[:200],
-            "status": "proposed",
-            "created_at": now,
-            "updated_at": now,
-            "created_by": principal.agent_id,
-            "owner": required_authority,
-            "approval_status": "pending",
-            "validation_status": "under_review",
-            "related_records": [observation_id, *obs.get("related_records", [])],
-            "evidence_refs": list(obs.get("evidence_refs", [])),
-            "record_version": 1,
-            "observation_ids": [observation_id],
-            "target_record_type": target_record_type,
-            "target_layer": target_layer,
-            "proposed_payload": payload,
-            "classification": obs["classification"],
-            "required_authority": required_authority,
-            "materiality": obs.get("materiality", "routine"),
-            "duplicate_check_summary": (
-                f"Checked {len(durable_statements)} accessible durable record(s); no duplicate found."
-            ),
-            "conflict_check_summary": (
-                f"Checked {len(durable_statements)} durable record(s) with source-authority precedence; no conflict detected."
-            ),
-            "payload_hash": "",
-            "approval_id": None,
-            "promoted_record_id": None,
-            "deferred_until": None,
-        }
-        proposal["payload_hash"] = proposal_payload_hash(proposal)
-        self._validator.validate_record(proposal, "promotion-proposal")
-        self.transport.write_json(self._prm_path(prm_id), proposal)
-
-        updated_obs["promotion_state"] = "under_review"
-        updated_obs["status"] = "under_review"
-        self._validator.validate_record(updated_obs, "observation")
-        self.transport.write_json(obs_path, updated_obs)
-        self._notify("observation_staged")
-        self._audit(
+        return self._run_coordinated(
             actor_id=principal.agent_id,
-            operation="stage_promotion",
-            resource_type="promotion_proposal",
-            resource_id=prm_id,
-            classification=proposal["classification"],
-            result="allowed",
-            reason_code="STAGED_FOR_REVIEW",
-            source_reference=observation_id,
-            record_version=1,
-            decision="routed_for_review",
+            operation="evaluate_observation",
+            resource_type="observation",
+            resource_id=observation_id,
+            classification=str(initial_obs["classification"]),
+            fn=_evaluate_tx,
+            advance_epoch=False,
         )
-        return {
-            "outcome": "staged",
-            "observation": updated_obs,
-            "proposal": proposal,
-        }
 
     # --- Stage 3: Human / delegated review gate (approve / reject / defer) ---
 
@@ -695,9 +769,9 @@ class ObservationLearningService(ListenerMixin):
         prm_path = self._prm_path(proposal_id)
         if not self.transport.exists(prm_path):
             raise FileNotFoundError(f"Promotion proposal not found: {proposal_id}")
-        proposal = self.transport.read_json(prm_path)
+        initial_proposal = self.transport.read_json(prm_path)
 
-        required_authority = str(proposal["required_authority"])
+        required_authority = str(initial_proposal["required_authority"])
         if principal.agent_id not in {"owner", "agent-chief-of-staff"}:
             raise PermissionDeniedError(
                 f"Agent '{principal.agent_id}' cannot review promotion proposals (requires {required_authority})"
@@ -707,97 +781,112 @@ class ObservationLearningService(ListenerMixin):
                 f"Promotion proposal {proposal_id} is material/protected and requires owner approval"
             )
 
-        verified_approval_id: str | None = None
-        if decision == "approved" and required_authority == "owner":
-            expected_hash = proposal_payload_hash(proposal)
-            if proposal.get("payload_hash") != expected_hash:
-                raise ObservationPromotionError(
-                    f"Promotion proposal {proposal_id} payload hash mismatch; re-stage before approving"
-                )
-            if approval_record and approval_record.get("id"):
-                early_consumed = f"{CONSUMED_APPROVALS_PREFIX}/{approval_record['id']}.json"
-                if self.transport.exists(early_consumed):
+        def _review_tx(tx: Any) -> dict[str, Any]:
+            proposal = self.transport.read_json(prm_path)
+            verified_approval_id: str | None = None
+            if decision == "approved" and required_authority == "owner":
+                expected_hash = proposal_payload_hash(proposal)
+                if proposal.get("payload_hash") != expected_hash:
                     raise ObservationPromotionError(
-                        f"Approval replay rejected: {approval_record['id']} has already been consumed"
+                        f"Promotion proposal {proposal_id} payload hash mismatch; re-stage before approving"
                     )
-            try:
-                verified = self._approvals.verify_approval(
-                    approval_record,
-                    required_scope="observation_promotion",
-                    target_record_id=proposal_id,
-                    target_version=int(proposal["record_version"]),
-                    required_authority="owner",
-                    required_payload_hash=expected_hash,
-                    now=now,
+                if approval_record and approval_record.get("id"):
+                    early_consumed = f"{CONSUMED_APPROVALS_PREFIX}/{approval_record['id']}.json"
+                    if self.transport.exists(early_consumed):
+                        raise ObservationPromotionError(
+                            f"Approval replay rejected: {approval_record['id']} has already been consumed"
+                        )
+                try:
+                    verified = self._approvals.verify_approval(
+                        approval_record,
+                        required_scope="observation_promotion",
+                        target_record_id=proposal_id,
+                        target_version=int(proposal["record_version"]),
+                        required_authority="owner",
+                        required_payload_hash=expected_hash,
+                        now=now,
+                    )
+                except ApprovalError as exc:
+                    raise ObservationPromotionError(str(exc)) from exc
+                verified_approval_id = str(verified["id"])
+                consumed_path = f"{CONSUMED_APPROVALS_PREFIX}/{verified_approval_id}.json"
+                if self.transport.exists(consumed_path):
+                    raise ObservationPromotionError(
+                        f"Approval replay rejected: {verified_approval_id} has already been consumed"
+                    )
+                tx.write_json(
+                    consumed_path,
+                    {
+                        "approval_id": verified_approval_id,
+                        "proposal_id": proposal_id,
+                        "consumed_at": _utc_now_iso(),
+                        "consumed_by": principal.agent_id,
+                    },
                 )
-            except ApprovalError as exc:
-                raise ObservationPromotionError(str(exc)) from exc
-            verified_approval_id = str(verified["id"])
-            consumed_path = f"{CONSUMED_APPROVALS_PREFIX}/{verified_approval_id}.json"
-            if self.transport.exists(consumed_path):
-                raise ObservationPromotionError(
-                    f"Approval replay rejected: {verified_approval_id} has already been consumed"
-                )
-            self.transport.write_json(
-                consumed_path,
-                {
-                    "approval_id": verified_approval_id,
-                    "proposal_id": proposal_id,
-                    "consumed_at": _utc_now_iso(),
-                    "consumed_by": principal.agent_id,
-                },
+
+            ts = _utc_now_iso()
+            updated = dict(proposal)
+            updated["status"] = decision
+            updated["approval_status"] = decision
+            updated["validation_status"] = (
+                "validated"
+                if decision == "approved"
+                else "rejected"
+                if decision == "rejected"
+                else "under_review"
             )
+            updated["reviewer"] = principal.agent_id
+            updated["review_decision_notes"] = redact_secrets(notes)
+            updated["approval_id"] = verified_approval_id
+            updated["deferred_until"] = deferred_until
+            updated["updated_at"] = ts
+            updated["record_version"] = int(proposal["record_version"]) + 1
+            updated["payload_hash"] = proposal_payload_hash(updated)
+            self._validator.validate_record(updated, "promotion-proposal")
+            tx.write_json(prm_path, updated)
 
-        ts = _utc_now_iso()
-        updated = dict(proposal)
-        updated["status"] = decision
-        updated["approval_status"] = decision
-        updated["validation_status"] = (
-            "validated" if decision == "approved" else "rejected" if decision == "rejected" else "under_review"
-        )
-        updated["reviewer"] = principal.agent_id
-        updated["review_decision_notes"] = redact_secrets(notes)
-        updated["approval_id"] = verified_approval_id
-        updated["deferred_until"] = deferred_until
-        updated["updated_at"] = ts
-        updated["record_version"] = int(proposal["record_version"]) + 1
-        updated["payload_hash"] = proposal_payload_hash(updated)
-        self._validator.validate_record(updated, "promotion-proposal")
-        self.transport.write_json(prm_path, updated)
+            for obs_id in proposal["observation_ids"]:
+                obs_path = self._obs_path(obs_id)
+                if self.transport.exists(obs_path):
+                    obs = self.transport.read_json(obs_path)
+                    obs["promotion_state"] = decision
+                    obs["status"] = decision
+                    obs["reviewer"] = principal.agent_id
+                    obs["review_decision_notes"] = redact_secrets(notes)
+                    obs["deferred_until"] = deferred_until
+                    obs["updated_at"] = ts
+                    obs["record_version"] = int(obs["record_version"]) + 1
+                    if decision == "rejected":
+                        obs["validation_status"] = "rejected"
+                    self._validator.validate_record(obs, "observation")
+                    tx.write_json(obs_path, obs)
 
-        # Propagate decision state to linked observations while preserving full provenance
-        for obs_id in proposal["observation_ids"]:
-            obs_path = self._obs_path(obs_id)
-            if self.transport.exists(obs_path):
-                obs = self.transport.read_json(obs_path)
-                obs["promotion_state"] = decision
-                obs["status"] = decision
-                obs["reviewer"] = principal.agent_id
-                obs["review_decision_notes"] = redact_secrets(notes)
-                obs["deferred_until"] = deferred_until
-                obs["updated_at"] = ts
-                obs["record_version"] = int(obs["record_version"]) + 1
-                if decision == "rejected":
-                    obs["validation_status"] = "rejected"
-                self._validator.validate_record(obs, "observation")
-                self.transport.write_json(obs_path, obs)
+            self._notify(f"promotion_{decision}")
+            self._audit(
+                actor_id=principal.agent_id,
+                operation="review_promotion",
+                resource_type="promotion_proposal",
+                resource_id=proposal_id,
+                classification=updated["classification"],
+                result="allowed",
+                reason_code=f"PROMOTION_{decision.upper()}",
+                source_reference=",".join(proposal["observation_ids"]),
+                record_version=updated["record_version"],
+                decision=decision,
+                reviewer_id=principal.agent_id,
+                approval_id=verified_approval_id or "",
+            )
+            return updated
 
-        self._notify(f"promotion_{decision}")
-        self._audit(
+        return self._run_coordinated(
             actor_id=principal.agent_id,
             operation="review_promotion",
             resource_type="promotion_proposal",
             resource_id=proposal_id,
-            classification=updated["classification"],
-            result="allowed",
-            reason_code=f"PROMOTION_{decision.upper()}",
-            source_reference=",".join(proposal["observation_ids"]),
-            record_version=updated["record_version"],
-            decision=decision,
-            reviewer_id=principal.agent_id,
-            approval_id=verified_approval_id or "",
+            classification=str(initial_proposal["classification"]),
+            fn=_review_tx,
+            advance_epoch=False,
         )
-        return updated
 
     # --- Stage 4: Promote approved proposal to durable memory ---
 
@@ -806,163 +895,181 @@ class ObservationLearningService(ListenerMixin):
         proposal_id: str,
         *,
         actor: ActorPrincipal,
+        expected_consistency_epoch: int | None = None,
     ) -> dict[str, Any]:
-        """Promote an approved PRM-* proposal into durable memory with full provenance."""
+        """Promote an approved PRM-* proposal into durable memory with full provenance & compensation."""
         principal = self.authz.authorize_write(
             actor, action=WRITE_ACTION, resource=SHARED_KNOWLEDGE_PREFIX
         )
         prm_path = self._prm_path(proposal_id)
         if not self.transport.exists(prm_path):
             raise FileNotFoundError(f"Promotion proposal not found: {proposal_id}")
-        proposal = self.transport.read_json(prm_path)
+        initial_proposal = self.transport.read_json(prm_path)
 
-        if proposal.get("status") != "approved":
-            raise ObservationPromotionError(
-                f"Cannot promote {proposal_id}: status is '{proposal.get('status')}', expected 'approved'"
-            )
-        if proposal.get("payload_hash") != proposal_payload_hash(proposal):
-            raise ObservationPromotionError(
-                f"Cannot promote {proposal_id}: payload hash mismatch (stale or modified proposal)"
-            )
-        if proposal.get("required_authority") == "owner" and not proposal.get("approval_id"):
-            raise ObservationPromotionError(
-                f"Cannot promote {proposal_id}: missing verified owner approval_id"
-            )
+        def _promote_tx(tx: Any) -> dict[str, Any]:
+            proposal = self.transport.read_json(prm_path)
+            if proposal.get("status") != "approved":
+                raise ObservationPromotionError(
+                    f"Cannot promote {proposal_id}: status is '{proposal.get('status')}', expected 'approved'"
+                )
+            if proposal.get("payload_hash") != proposal_payload_hash(proposal):
+                raise ObservationPromotionError(
+                    f"Cannot promote {proposal_id}: payload hash mismatch (stale or modified proposal)"
+                )
+            if proposal.get("required_authority") == "owner" and not proposal.get("approval_id"):
+                raise ObservationPromotionError(
+                    f"Cannot promote {proposal_id}: missing verified owner approval_id"
+                )
 
-        ts = _utc_now_iso()
-        target_type = str(proposal["target_record_type"])
-        obs_records = [
-            self.transport.read_json(self._obs_path(oid))
-            for oid in proposal["observation_ids"]
-            if self.transport.exists(self._obs_path(oid))
-        ]
-        for obs in obs_records:
-            for cnf_id in obs.get("conflict_ids", []):
-                cnf_path = f"02 - Shared Business Knowledge/Knowledge Graph/Conflicts/{cnf_id}.json"
-                if self.transport.exists(cnf_path):
-                    cnf = self.transport.read_json(cnf_path)
-                    if cnf.get("status") in {"open", "under_review", "escalated"}:
-                        raise ObservationPromotionError(
-                            f"Cannot promote {proposal_id}: unresolved conflict {cnf_id} on {obs['id']}"
+            ts = _utc_now_iso()
+            target_type = str(proposal["target_record_type"])
+            obs_records = [
+                self.transport.read_json(self._obs_path(oid))
+                for oid in proposal["observation_ids"]
+                if self.transport.exists(self._obs_path(oid))
+            ]
+            for obs in obs_records:
+                for cnf_id in obs.get("conflict_ids", []):
+                    cnf_path = f"02 - Shared Business Knowledge/Knowledge Graph/Conflicts/{cnf_id}.json"
+                    if self.transport.exists(cnf_path):
+                        cnf = self.transport.read_json(cnf_path)
+                        if cnf.get("status") in {"open", "under_review", "escalated"}:
+                            raise ObservationPromotionError(
+                                f"Cannot promote {proposal_id}: unresolved conflict {cnf_id} on {obs['id']}"
+                            )
+            # Never write directly to protected layers; always emit a CHG-* proposal instead.
+            if target_type == "change_proposal" or self._is_protected_target(
+                str(proposal["target_layer"])
+            ):
+                chg_id = self._next_id("CHG", STAGING_PREFIX)
+                chg_rec: dict[str, Any] = {
+                    "id": chg_id,
+                    "schema_version": "1.0.0",
+                    "title": proposal["title"],
+                    "status": "proposed",
+                    "created_at": ts,
+                    "updated_at": ts,
+                    "created_by": principal.agent_id,
+                    "owner": "owner",
+                    "approval_status": "pending",
+                    "validation_status": "under_review",
+                    "related_records": [proposal_id, *proposal["observation_ids"]],
+                    "evidence_refs": list(proposal.get("evidence_refs", [])),
+                    "record_version": 1,
+                    "affected_layer": proposal["target_layer"],
+                    "target_file_id": str(
+                        proposal["proposed_payload"].get("target_file_id", "pending")
+                    ),
+                    "current_version": int(proposal["proposed_payload"].get("current_version", 1)),
+                    "existing_information": str(
+                        proposal["proposed_payload"].get("existing_information", "See target record.")
+                    ),
+                    "proposed_replacement": str(
+                        proposal["proposed_payload"].get(
+                            "proposed_replacement",
+                            proposal["proposed_payload"].get("statement", ""),
                         )
-        # Never write directly to protected layers; always emit a CHG-* proposal instead.
-        if target_type == "change_proposal" or self._is_protected_target(str(proposal["target_layer"])):
-            chg_id = self._next_id("CHG", STAGING_PREFIX)
-            chg_rec: dict[str, Any] = {
-                "id": chg_id,
-                "schema_version": "1.0.0",
-                "title": proposal["title"],
-                "status": "proposed",
-                "created_at": ts,
-                "updated_at": ts,
-                "created_by": principal.agent_id,
-                "owner": "owner",
-                "approval_status": "pending",
-                "validation_status": "under_review",
-                "related_records": [proposal_id, *proposal["observation_ids"]],
-                "evidence_refs": list(proposal.get("evidence_refs", [])),
-                "record_version": 1,
-                "affected_layer": proposal["target_layer"],
-                "target_file_id": str(proposal["proposed_payload"].get("target_file_id", "pending")),
-                "current_version": int(proposal["proposed_payload"].get("current_version", 1)),
-                "existing_information": str(
-                    proposal["proposed_payload"].get("existing_information", "See target record.")
-                ),
-                "proposed_replacement": str(
-                    proposal["proposed_payload"].get("proposed_replacement", proposal["proposed_payload"].get("statement", ""))
-                ),
-                "reason": f"Promoted from {proposal_id} ({', '.join(proposal['observation_ids'])})",
-                "required_authority": "owner",
+                    ),
+                    "reason": f"Promoted from {proposal_id} ({', '.join(proposal['observation_ids'])})",
+                    "required_authority": "owner",
+                }
+                self._validator.validate_record(chg_rec, "change-proposal")
+                out_path = f"{STAGING_PREFIX}/{chg_id}.json"
+                tx.write_json(out_path, chg_rec)
+                promoted_id = chg_id
+                promoted_rec = chg_rec
+            else:
+                kb_id = self._next_id("KB", SHARED_KNOWLEDGE_PREFIX)
+                src_obs = obs_records[0] if obs_records else {}
+                payload = dict(proposal["proposed_payload"])
+                kb_rec: dict[str, Any] = {
+                    "id": kb_id,
+                    "schema_version": "1.1.0",
+                    "title": proposal["title"][:200],
+                    "status": "active",
+                    "created_at": ts,
+                    "updated_at": ts,
+                    "created_by": principal.agent_id,
+                    "owner": str(proposal["required_authority"]),
+                    "approval_status": "approved",
+                    "validation_status": str(payload.get("validation_status", "validated")),
+                    "related_records": [proposal_id, *proposal["observation_ids"]],
+                    "evidence_refs": list(proposal.get("evidence_refs", [])),
+                    "record_version": 1,
+                    "category": str(payload.get("category", "product_intelligence")),
+                    "statement": str(payload.get("statement", src_obs.get("summary", ""))),
+                    "confidence_level": str(payload.get("confidence_level", "medium")),
+                    "next_review_date": str(payload.get("next_review_date", "2027-03-31")),
+                    "classification": str(proposal["classification"]),
+                    "provenance": [
+                        {
+                            "source_record_id": obs_id,
+                            "source_task_id": src_obs.get("source_task_id", ""),
+                            "source_run_id": src_obs.get("source_run_id", ""),
+                            "source_agent": src_obs.get("source_agent", ""),
+                            "promotion_proposal_id": proposal_id,
+                            "reviewer": proposal.get("reviewer"),
+                            "approval_id": proposal.get("approval_id"),
+                            "recorded_at": ts,
+                        }
+                        for obs_id in proposal["observation_ids"]
+                    ],
+                }
+                self._validator.validate_record(kb_rec, "knowledge")
+                out_path = f"{SHARED_KNOWLEDGE_PREFIX}/{kb_id}.json"
+                tx.write_json(out_path, kb_rec)
+                promoted_id = kb_id
+                promoted_rec = kb_rec
+
+            # Mark proposal & observations as promoted inside the same compensated transaction
+            proposal["status"] = "promoted"
+            proposal["promoted_record_id"] = promoted_id
+            proposal["updated_at"] = ts
+            proposal["record_version"] = int(proposal["record_version"]) + 1
+            proposal["payload_hash"] = proposal_payload_hash(proposal)
+            self._validator.validate_record(proposal, "promotion-proposal")
+            tx.write_json(prm_path, proposal)
+
+            for obs in obs_records:
+                obs["promotion_state"] = "promoted"
+                obs["status"] = "promoted"
+                obs["promoted_record_id"] = promoted_id
+                obs["updated_at"] = ts
+                obs["record_version"] = int(obs["record_version"]) + 1
+                self._validator.validate_record(obs, "observation")
+                tx.write_json(self._obs_path(obs["id"]), obs)
+
+            return {
+                "promoted_record_id": promoted_id,
+                "promoted_record": promoted_rec,
+                "proposal": proposal,
             }
-            self._validator.validate_record(chg_rec, "change-proposal")
-            out_path = f"{STAGING_PREFIX}/{chg_id}.json"
-            self.transport.write_json(out_path, chg_rec)
-            promoted_id = chg_id
-            promoted_rec = chg_rec
-        else:
-            kb_id = self._next_id("KB", SHARED_KNOWLEDGE_PREFIX)
-            src_obs = obs_records[0] if obs_records else {}
-            payload = dict(proposal["proposed_payload"])
-            kb_rec: dict[str, Any] = {
-                "id": kb_id,
-                "schema_version": "1.1.0",
-                "title": proposal["title"][:200],
-                "status": "active",
-                "created_at": ts,
-                "updated_at": ts,
-                "created_by": principal.agent_id,
-                "owner": str(proposal["required_authority"]),
-                "approval_status": "approved",
-                "validation_status": str(payload.get("validation_status", "validated")),
-                "related_records": [proposal_id, *proposal["observation_ids"]],
-                "evidence_refs": list(proposal.get("evidence_refs", [])),
-                "record_version": 1,
-                "category": str(payload.get("category", "product_intelligence")),
-                "statement": str(payload.get("statement", src_obs.get("summary", ""))),
-                "confidence_level": str(payload.get("confidence_level", "medium")),
-                "next_review_date": str(payload.get("next_review_date", "2027-03-31")),
-                "classification": str(proposal["classification"]),
-                "provenance": [
-                    {
-                        "source_record_id": obs_id,
-                        "source_task_id": src_obs.get("source_task_id", ""),
-                        "source_run_id": src_obs.get("source_run_id", ""),
-                        "source_agent": src_obs.get("source_agent", ""),
-                        "promotion_proposal_id": proposal_id,
-                        "reviewer": proposal.get("reviewer"),
-                        "approval_id": proposal.get("approval_id"),
-                        "recorded_at": ts,
-                    }
-                    for obs_id in proposal["observation_ids"]
-                ],
-            }
-            self._validator.validate_record(kb_rec, "knowledge")
-            out_path = f"{SHARED_KNOWLEDGE_PREFIX}/{kb_id}.json"
-            self.transport.write_json(out_path, kb_rec)
-            promoted_id = kb_id
-            promoted_rec = kb_rec
 
-        # Mark proposal & observations as promoted
-        proposal["status"] = "promoted"
-        proposal["promoted_record_id"] = promoted_id
-        proposal["updated_at"] = ts
-        proposal["record_version"] = int(proposal["record_version"]) + 1
-        proposal["payload_hash"] = proposal_payload_hash(proposal)
-        self._validator.validate_record(proposal, "promotion-proposal")
-        self.transport.write_json(prm_path, proposal)
-
-        for obs in obs_records:
-            obs["promotion_state"] = "promoted"
-            obs["status"] = "promoted"
-            obs["promoted_record_id"] = promoted_id
-            obs["updated_at"] = ts
-            obs["record_version"] = int(obs["record_version"]) + 1
-            self._validator.validate_record(obs, "observation")
-            self.transport.write_json(self._obs_path(obs["id"]), obs)
-
-        if self._consistency is not None:
-            self._consistency.bump_epoch(
-                actor_id=principal.agent_id,
-                reason="observation_promoted",
-                record_id=promoted_id,
-            )
+        outcome = self._run_coordinated(
+            actor_id=principal.agent_id,
+            operation="promote_observation",
+            resource_type="promotion_proposal",
+            resource_id=proposal_id,
+            classification=str(initial_proposal["classification"]),
+            fn=_promote_tx,
+            advance_epoch=True,
+            expected_consistency_epoch=expected_consistency_epoch,
+        )
+        promoted_id = str(outcome["promoted_record_id"])
+        final_proposal = outcome["proposal"]
         self._notify("observation_promoted")
         self._audit(
             actor_id=principal.agent_id,
             operation="promote_observation",
             resource_type="knowledge" if promoted_id.startswith("KB-") else "change_proposal",
             resource_id=promoted_id,
-            classification=proposal["classification"],
+            classification=final_proposal["classification"],
             result="allowed",
             reason_code="PROMOTED",
-            source_reference=f"{proposal_id}:{','.join(proposal['observation_ids'])}",
+            source_reference=f"{proposal_id}:{','.join(final_proposal['observation_ids'])}",
             record_version=1,
             decision="approved",
-            reviewer_id=str(proposal.get("reviewer") or ""),
-            approval_id=str(proposal.get("approval_id") or ""),
+            reviewer_id=str(final_proposal.get("reviewer") or ""),
+            approval_id=str(final_proposal.get("approval_id") or ""),
         )
-        return {
-            "promoted_record_id": promoted_id,
-            "promoted_record": promoted_rec,
-            "proposal": proposal,
-        }
+        return outcome

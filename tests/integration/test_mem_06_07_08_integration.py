@@ -3,11 +3,7 @@
 from __future__ import annotations
 
 import copy
-import fcntl
 import json
-import subprocess
-import sys
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -20,10 +16,7 @@ from core.exceptions import (
 )
 from core.identity import ActorAuthenticator
 from integrations.google_drive.transport import InMemoryTestDriveTransport
-from services.consistency_service import (
-    WRITER_LEASE_PATH,
-    CrossAgentConsistencyCoordinator,
-)
+from services.consistency_service import CrossAgentConsistencyCoordinator
 from services.memory_audit import DriveAuditLogger
 from services.memory_evaluation_suite import compare_against_baseline
 from services.memory_service import MemoryService
@@ -74,58 +67,19 @@ def test_writer_lease_blocks_competing_service_instance():
     cos = auth.issue("agent-chief-of-staff")
     coord_b = CrossAgentConsistencyCoordinator(mem_b)
 
-    # Simulate an active lease held by service instance A
-    future_exp = (datetime.now(UTC) + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
-    transport.write_json(
-        WRITER_LEASE_PATH,
-        {
-            "lease_id": "LEASE-ACTIVE-A",
-            "holder": "agent-chief-of-staff-A",
-            "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-            "expires_at": future_exp,
-        },
-    )
+    lease = mem_a.consistency.acquire_lease(actor_id="agent-chief-of-staff-A", ttl_seconds=60.0)
     assert mem_a.transport is transport
-    with pytest.raises(ConcurrencyConflictError, match="lease held"):
-        coord_b.governed_write(
-            layer="02 - Shared Business Knowledge",
-            schema_name="knowledge",
-            record=_make_kb("KB-000101", "Separate instance write should block."),
-            actor=cos,
-            expected_consistency_epoch=0,
-        )
-
-
-def test_cross_process_flock_serializes_concurrent_writers(tmp_path: Path):
-    lock_file = tmp_path / "writer.lock"
-    state_file = tmp_path / "counter.json"
-    state_file.write_text(json.dumps({"epoch": 0}), encoding="utf-8")
-
-    script = (
-        "import fcntl, json, sys, time\n"
-        "from pathlib import Path\n"
-        "lock_p, state_p = Path(sys.argv[1]), Path(sys.argv[2])\n"
-        "with lock_p.open('a+') as lf:\n"
-        "    fcntl.flock(lf.fileno(), fcntl.LOCK_EX)\n"
-        "    data = json.loads(state_p.read_text())\n"
-        "    time.sleep(0.05)\n"
-        "    data['epoch'] += 1\n"
-        "    state_p.write_text(json.dumps(data))\n"
-        "    fcntl.flock(lf.fileno(), fcntl.LOCK_UN)\n"
-    )
-    procs = [
-        subprocess.Popen([sys.executable, "-c", script, str(lock_file), str(state_file)])
-        for _ in range(4)
-    ]
-    for p in procs:
-        assert p.wait(timeout=10) == 0
-
-    final = json.loads(state_file.read_text(encoding="utf-8"))
-    assert final["epoch"] == 4
-    # Confirm lock is released
-    with lock_file.open("a+") as lf:
-        fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+    try:
+        with pytest.raises(ConcurrencyConflictError, match="lease held"):
+            coord_b.governed_write(
+                layer="02 - Shared Business Knowledge",
+                schema_name="knowledge",
+                record=_make_kb("KB-000101", "Separate instance write should block."),
+                actor=cos,
+                expected_consistency_epoch=0,
+            )
+    finally:
+        mem_a.consistency.release_lease(lease.lease_id, actor_id="agent-chief-of-staff-A")
 
 
 def test_idempotency_actor_payload_binding_and_path_traversal():
@@ -313,30 +267,71 @@ def test_classification_aware_conflict_detection_hides_owner_only_ids():
 
 
 def test_lease_renewal_and_owner_only_release():
-    transport, _auth, _audit, mem_a, _mem_b = _setup_shared()
+    _transport, _auth, _audit, mem_a, _mem_b = _setup_shared()
     coord = CrossAgentConsistencyCoordinator(mem_a)
-    future_exp = (datetime.now(UTC) + timedelta(minutes=2)).isoformat().replace("+00:00", "Z")
+    lease = coord.acquire_lease(actor_id="agent-chief-of-staff", ttl_seconds=60.0)
+
+    with pytest.raises(PermissionDeniedError, match="another writer"):
+        coord.renew_lease(lease.lease_id, actor_id="agent-customer-intelligence")
+
+    with pytest.raises(PermissionDeniedError, match="another writer"):
+        coord.release_lease(lease.lease_id, actor_id="agent-customer-intelligence")
+
+    renewed = coord.renew_lease(
+        lease.lease_id, actor_id="agent-chief-of-staff", extend_seconds=120.0
+    )
+    assert renewed["lease_id"] == lease.lease_id
+
+    coord.release_lease(lease.lease_id, actor_id="agent-chief-of-staff")
+    # Re-acquiring succeeds immediately after release
+    next_lease = coord.acquire_lease(actor_id="agent-customer-intelligence", ttl_seconds=10.0)
+    coord.release_lease(next_lease.lease_id, actor_id="agent-customer-intelligence")
+
+
+def test_governed_resolve_conflict_hides_restricted_records():
+    transport, auth, audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    owner = auth.issue("owner")
+
+    kb_pub = _make_kb("KB-000610", "CVC lessons must always use sound boxes.")
+    kb_res = _make_kb("KB-000611", "CVC lessons must never use sound boxes.")
+    kb_res["classification"] = "owner_only"
+    transport.write_json("02 - Shared Business Knowledge/KB-000610.json", kb_pub)
+    transport.write_json("02 - Shared Business Knowledge/KB-000611.json", kb_res)
     transport.write_json(
-        WRITER_LEASE_PATH,
+        "02 - Shared Business Knowledge/Knowledge Graph/Conflicts/CNF-000610.json",
         {
-            "lease_id": "LEASE-OWNER-A",
-            "holder": "agent-chief-of-staff",
-            "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-            "expires_at": future_exp,
+            "conflict_id": "CNF-000610",
+            "target_id": "KB-000610",
+            "competing_claim_ids": ["KB-000610", "KB-000611"],
+            "summary": "Conflicting policy note.",
+            "status": "open",
+            "detected_at": "2026-12-20T00:00:00Z",
+            "resolved_at": None,
         },
     )
 
-    with pytest.raises(PermissionDeniedError, match="another writer"):
-        coord.renew_lease("LEASE-OWNER-A", actor_id="agent-customer-intelligence")
+    # CoS gets opaque denial without leaking KB-000611
+    with pytest.raises(PermissionDeniedError) as exc_info:
+        mem_a.resolve_conflict(
+            "CNF-000610",
+            actor=cos,
+            resolution_notes="Attempt resolution without clearance",
+        )
+    assert "KB-000611" not in str(exc_info.value)
 
-    with pytest.raises(PermissionDeniedError, match="another writer"):
-        coord.release_lease("LEASE-OWNER-A", actor_id="agent-customer-intelligence")
-
-    renewed = coord.renew_lease("LEASE-OWNER-A", actor_id="agent-chief-of-staff", extend_seconds=60)
-    assert renewed["lease_id"] == "LEASE-OWNER-A"
-
-    coord.release_lease("LEASE-OWNER-A", actor_id="agent-chief-of-staff")
-    assert not transport.exists(WRITER_LEASE_PATH)
+    # Owner resolves conflict cleanly, supersedes KB-000611, advances epoch, and audits
+    out = mem_a.resolve_conflict(
+        "CNF-000610",
+        actor=owner,
+        resolution_notes="Owner confirmed KB-000610 is canonical.",
+        winning_record_id="KB-000610",
+        superseded_record_ids=["KB-000611"],
+    )
+    assert out["status"] == "resolved"
+    assert out["conflict"]["status"] == "resolved"
+    assert transport.read_json("02 - Shared Business Knowledge/KB-000611.json")["status"] == "superseded"
+    assert any(e.operation == "resolve_conflict" and e.result == "allowed" for e in audit.list_events())
 
 
 def test_reconciliation_detects_invalid_canonical_references():

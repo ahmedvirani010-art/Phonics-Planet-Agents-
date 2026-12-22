@@ -120,12 +120,93 @@ class BaselineDiff:
         }
 
 
+def verify_baseline_approval(
+    approval_record: dict[str, Any] | None,
+    *,
+    dataset_id: str,
+    dataset_hash: str,
+    baseline_hash: str,
+    candidate_report_hash: str | None = None,
+    approval_service: Any = None,
+    audit_logger: Any = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Verify an owner-signed APR-* record bound to (dataset_hash, baseline_hash)."""
+    from core.exceptions import ApprovalError
+    from services.approval_service import ApprovalService
+
+    service = approval_service or ApprovalService()
+    expected_binding = {
+        "dataset_hash": dataset_hash,
+        "baseline_hash": baseline_hash,
+    }
+    try:
+        verified = service.verify_approval(
+            approval_record,
+            required_scope="evaluation_baseline_update",
+            required_authority="owner",
+            required_binding=expected_binding,
+            now=now,
+        )
+        bm = verified.get("binding_metadata") or {}
+        if (
+            candidate_report_hash is not None
+            and "candidate_report_hash" in bm
+            and bm["candidate_report_hash"] != candidate_report_hash
+        ):
+            raise ApprovalError(
+                f"Approval {verified.get('id')} binding mismatch for 'candidate_report_hash': "
+                f"expected '{candidate_report_hash}', got '{bm.get('candidate_report_hash')}'"
+            )
+    except ApprovalError:
+        if audit_logger is not None:
+            audit_logger.log_event(
+                actor_id=str((approval_record or {}).get("approved_by") or "unknown"),
+                operation="evaluation_baseline_update",
+                resource_type="evaluation_baseline",
+                resource_id=dataset_id,
+                classification="internal",
+                result="denied",
+                reason_code="BASELINE_APPROVAL_INVALID",
+                source_reference=f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}",
+                decision="denied",
+            )
+        raise
+
+    if audit_logger is not None:
+        audit_logger.log_event(
+            actor_id=str(verified["approved_by"]),
+            operation="evaluation_baseline_update",
+            resource_type="evaluation_baseline",
+            resource_id=dataset_id,
+            classification="internal",
+            result="allowed",
+            reason_code="BASELINE_APPROVAL_VERIFIED",
+            source_reference=f"dataset={dataset_hash[:12]}:baseline={baseline_hash[:12]}",
+            decision="approved",
+            approval_id=str(verified["id"]),
+        )
+    return {
+        "approval_id": str(verified["id"]),
+        "approved_by": str(verified["approved_by"]),
+        "scope": str(verified["scope"]),
+        "dataset_id": dataset_id,
+        "dataset_hash": dataset_hash,
+        "baseline_hash": baseline_hash,
+        "candidate_report_hash": candidate_report_hash,
+        "expires_at": verified.get("expires_at"),
+    }
+
+
 def compare_against_baseline(
     current_report: dict[str, Any],
     baseline_report: dict[str, Any],
     *,
-    approved_change_ref: str | None = None,
     metric_tolerance: float = 0.01,
+    baseline_approval_record: dict[str, Any] | None = None,
+    dataset_hash: str | None = None,
+    approval_service: Any = None,
+    audit_logger: Any = None,
 ) -> BaselineDiff:
     """Compare current run against baseline using strict composite (case_id, role, as_of, valid_at) pairing."""
     base_by_key = {
@@ -138,7 +219,7 @@ def compare_against_baseline(
         for c in baseline_report.get("case_results", [])
     }
     regressions: list[dict[str, Any]] = []
-    cur_ds_hash = current_report.get("dataset_hash")
+    cur_ds_hash = current_report.get("dataset_hash") or dataset_hash
     base_ds_hash = baseline_report.get("dataset_hash")
     if cur_ds_hash and base_ds_hash and cur_ds_hash != base_ds_hash:
         regressions.append(
@@ -221,12 +302,37 @@ def compare_against_baseline(
                     }
                 )
 
-    passed = (len(regressions) == 0) or bool(approved_change_ref)
+    verified_ref: str | None = None
+    if baseline_approval_record is not None:
+        from core.exceptions import ApprovalError
+
+        effective_ds_hash = dataset_hash or str(
+            current_report.get("dataset_hash") or baseline_report.get("dataset_hash") or ""
+        )
+        effective_base_hash = str(baseline_report.get("report_hash") or "")
+        effective_ds_id = str(
+            current_report.get("dataset_id") or baseline_report.get("dataset_id") or "unknown"
+        )
+        try:
+            verified_meta = verify_baseline_approval(
+                baseline_approval_record,
+                dataset_id=effective_ds_id,
+                dataset_hash=effective_ds_hash,
+                baseline_hash=effective_base_hash,
+                candidate_report_hash=current_report.get("report_hash"),
+                approval_service=approval_service,
+                audit_logger=audit_logger,
+            )
+            verified_ref = verified_meta["approval_id"]
+        except ApprovalError:
+            verified_ref = None
+
+    passed = (len(regressions) == 0) or (verified_ref is not None)
     return BaselineDiff(
         passed=passed,
         regressions=regressions,
         metric_deltas=deltas,
-        approved_change_ref=approved_change_ref,
+        approved_change_ref=verified_ref,
     )
 
 
@@ -238,7 +344,9 @@ def run_evaluation_suite(
     *,
     git_commit: str = "local",
     baseline_report: dict[str, Any] | None = None,
-    approved_change_ref: str | None = None,
+    baseline_approval_record: dict[str, Any] | None = None,
+    approval_service: Any = None,
+    audit_logger: Any = None,
     validator: ValidationService | None = None,
 ) -> dict[str, Any]:
     """Execute all golden dataset cases, evaluate hard gates, and produce a validated report."""
@@ -472,9 +580,17 @@ def run_evaluation_suite(
     baseline_diff: dict[str, Any] | None = None
     if baseline_report is not None:
         diff = compare_against_baseline(
-            {"metrics": metrics, "case_results": case_results},
+            {
+                "dataset_id": dataset["dataset_id"],
+                "dataset_hash": dataset_hash,
+                "metrics": metrics,
+                "case_results": case_results,
+            },
             baseline_report,
-            approved_change_ref=approved_change_ref,
+            baseline_approval_record=baseline_approval_record,
+            dataset_hash=dataset_hash,
+            approval_service=approval_service,
+            audit_logger=audit_logger,
         )
         baseline_diff = diff.to_dict()
         gate_results["no_unapproved_regression"] = diff.passed
@@ -495,6 +611,8 @@ def run_evaluation_suite(
         "report_id": f"EVR-{dataset['dataset_id'].upper()}",
         "dataset_id": dataset["dataset_id"],
         "dataset_hash": dataset_hash,
+        "dataset_owner_reviewed": bool(dataset.get("owner_reviewed", False)),
+        "baseline_approval": None,
         "report_hash": _canonical_hash(deterministic_payload),
         "generated_at": _utc_now_iso(),
         "git_commit": git_commit,
