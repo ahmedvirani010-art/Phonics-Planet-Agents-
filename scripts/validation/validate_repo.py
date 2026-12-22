@@ -51,7 +51,9 @@ def validate_repository(root: Path = REPO_ROOT) -> list[str]:
     registry: AgentRegistry | None = None
     if agents_dir.is_dir():
         try:
-            registry = AgentRegistry.from_directory(agents_dir)
+            registry = AgentRegistry.from_directory(
+                agents_dir, policy_path=root / "governance" / "agent-registry-policy.yaml"
+            )
         except RegistryError as exc:
             errors.append(str(exc))
 
