@@ -17,6 +17,7 @@ from core.exceptions import (
     WriteVerificationError,
 )
 from core.identity import ActorAuthenticator, ActorPrincipal
+from core.timeutil import format_iso_utc
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.graph_memory_service import GraphMemoryService, GraphTraversalResult, ResolutionResult
@@ -25,7 +26,7 @@ from services.memory_audit import AppendOnlyMemoryAuditLogger
 from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, MemoryAuthorizer
 from services.memory_cache import MemoryCache
 from services.memory_interfaces import MemoryAuditLogger, SessionMemoryStore
-from services.memory_taxonomy import ORPHAN_MARKER, format_iso_utc
+from services.memory_taxonomy import ORPHAN_MARKER
 from services.session_memory import InMemorySessionStore
 from services.validation_service import ValidationService
 

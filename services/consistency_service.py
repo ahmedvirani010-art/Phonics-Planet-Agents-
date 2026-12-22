@@ -16,7 +16,6 @@ import threading
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +29,7 @@ from core.exceptions import (
     StaleContextError,
 )
 from core.identity import ActorPrincipal
+from core.timeutil import utc_now_iso as _utc_now_iso
 from services.memory_authz import WRITE_ACTION
 from services.memory_service import SHARED_KNOWLEDGE_PREFIX, MemoryService
 from services.memory_taxonomy import ORPHAN_MARKER
@@ -46,10 +46,6 @@ IDEMPOTENCY_PREFIX = "10 - Governance/Idempotency"
 STAGING_PREFIX = "11 - Staging and Review"
 CONFLICTS_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Conflicts"
 DEFAULT_LEASE_TTL_SECONDS = 30.0
-
-
-def _utc_now_iso() -> str:
-    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _sanitize_key(key: str) -> str:

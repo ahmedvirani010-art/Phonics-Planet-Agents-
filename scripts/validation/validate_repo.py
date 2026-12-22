@@ -1,10 +1,17 @@
-"""Repository-wide validation for YAML configs, agents, workflows, schemas, and secret leaks."""
+"""Repository integrity gate. Exits 1 on any critical or high finding.
+
+Usage:
+    python scripts/validation/validate_repo.py [--format text|json] [--out FILE]
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
+from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
@@ -13,6 +20,13 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.agent_registry import AgentRegistry
+from core.code_integrity import (
+    check_imports,
+    check_removed_names,
+    check_schema_ids,
+    check_secrets,
+    check_test_reach,
+)
 from core.component_integrity import (
     check_exceptions,
     check_skill_mentions,
@@ -23,116 +37,254 @@ from core.component_integrity import (
 from core.config import REPO_ROOT
 from core.doc_integrity import check_docs
 from core.exceptions import RegistryError, WorkflowError
+from core.findings import SEVERITIES, Finding, finding
 from core.workflow_engine import WorkflowEngine
-from scripts.validation.system_inventory import build
+from scripts.validation.system_inventory import build, list_files
 from services.validation_service import ValidationService
 
-SECRET_PATTERNS = (
-    re.compile(r"AIza[0-9A-Za-z\-_]{35}"),
-    re.compile(r"ghp_[0-9A-Za-z]{36}"),
-    re.compile(r"sk-[0-9A-Za-z]{20,}"),
-    re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-)
+PIPELINE = "workflows/end-to-end-product-pipeline.yaml"
+EXCEPTIONS = "governance/integrity-exceptions.yaml"
+_LOCATION = re.compile(r"([\w.\-/]+\.(?:py|md|yaml|yml|json|toml))(?::(\d+))?")
+# Inventory class -> rule.
+_INVENTORY = {
+    "unreachable": "PP401",
+    "duplicate-code": "PP402",
+    "duplicate-file": "PP403",
+    "orphan": "PP404",
+    "duplicate-prose": "PP406",
+    "unclear-ownership": "PP407",
+    "undefined-tool": "PP408",
+}
 
 
-def check_references(root: Path, reports: dict) -> list[str]:
+def check_references(root: Path, reports: dict) -> list[Finding]:
     """Unresolved references outside historical files, and calls to deprecated schemas."""
-    errors = [
-        f"Unresolved reference {f['subject']} at {', '.join(f['evidence'])}"
-        for f in reports["findings.json"]
-        if f["class"] == "unresolved-reference" and f["severity"] != "info"
-    ]
+    found = []
+    for item in reports["findings.json"]:
+        if item["class"] != "unresolved-reference" or item["severity"] == "info":
+            continue
+        path, _, line = item["evidence"][0].rpartition(":")
+        if item["detail"].startswith("Syntax error"):
+            found.append(finding("PP306", path, f"{item['detail']} in {path}", line=int(line)))
+            continue
+        message = f"Unresolved reference {item['subject']} at {', '.join(item['evidence'])}"
+        found.append(finding("PP301", path, message, line=int(line)))
     if not (root / "schemas" / "schema-versions.yaml").is_file():
-        return errors
+        return found
     deprecated = {
         f"schemas/{name}.schema.json"
         for name, meta in schema_entries(root).items()
         if meta.get("status") == "deprecated"
     }
-    errors += [
-        f"Deprecated schema {e['target']} is used at {e['source']}:{e['line']}"
+    found += [
+        finding(
+            "PP302",
+            e["source"],
+            f"Deprecated schema {e['target']} is used at {e['source']}:{e['line']}",
+            line=e["line"],
+        )
         for e in reports["graph.json"]
         if e["target"] in deprecated
         and e["kind"] == "schema-validate"
         and not e["source"].startswith("tests/")
     ]
-    return errors
+    return found
+
+
+def _located(root: Path, rule: str, message: str, fallback: str) -> Finding:
+    """Take the file and line from a check's message when it names one."""
+    message = message.replace("\\", "/")  # Windows paths
+    for prefix in (root.resolve().as_posix(), root.as_posix()):
+        message = message.replace(prefix + "/", "")
+    for match in _LOCATION.finditer(message):
+        if (root / match[1]).is_file():
+            line = int(match[2]) if match[2] else None
+            return finding(rule, match[1], message, line=line)
+    agent = re.search(r"[Aa]gent[- ]'?(?:agent-)?([a-z]+(?:-[a-z]+)+)", message)
+    if rule == "PP201" and agent and (root / "agents" / agent[1]).is_dir():
+        return finding(rule, f"agents/{agent[1]}", message)
+    return finding(rule, fallback, message)
+
+
+def _split(message: str) -> list[str]:
+    """One entry per problem; indented lines belong to the line above."""
+    entries: list[str] = []
+    for line in message.splitlines():
+        if entries and line[:1] in {" ", "\t"}:
+            entries[-1] += "\n" + line
+        elif line:
+            entries.append(line)
+    return entries
+
+
+def _check_data_files(root: Path, files: list[str]) -> list[Finding]:
+    found = []
+    for name in files:
+        if name.endswith((".yaml", ".yml")):
+            try:
+                yaml.safe_load((root / name).read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+                found.append(finding("PP101", name, f"Invalid YAML {name}: {exc}"))
+    schemas_dir = root / "schemas"
+    if not schemas_dir.is_dir():
+        return found
+    broken = []
+    for path in sorted(schemas_dir.glob("*.schema.json")):
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            where = path.relative_to(root).as_posix()
+            broken.append(finding("PP102", where, f"Invalid JSON Schema {where}: {exc}"))
+    found += broken + check_schema_ids(root)
+    if not broken:
+        try:
+            errors = ValidationService(schemas_dir=schemas_dir).validate_all_schemas()
+        except Exception as exc:  # noqa: BLE001 - a bad schema must be reported, not crash
+            errors = [f"Schemas could not be loaded: {type(exc).__name__}: {exc}"]
+        found += [_located(root, "PP103", e, "schemas") for e in errors]
+    return found
+
+
+def _check_components(root: Path, reports: dict) -> list[Finding]:
+    """Agents, pipeline, skills and exceptions, then what the exceptions waive."""
+    found: list[Finding] = []
+    registry: AgentRegistry | None = None
+    if (root / "agents").is_dir():
+        try:
+            registry = AgentRegistry.from_directory(
+                root / "agents",
+                policy_path=root / "governance" / "agent-registry-policy.yaml",
+            )
+        except RegistryError as exc:
+            found += [_located(root, "PP201", e, "agents") for e in _split(str(exc))]
+            found.append(
+                finding(
+                    "PP201",
+                    "agents",
+                    "Pipeline, skill and exception checks were skipped: agent registry is invalid",
+                )
+            )
+    if registry is None:
+        return found
+    if (root / PIPELINE).is_file():
+        try:
+            WorkflowEngine(registry=registry).load_and_validate(root / PIPELINE)
+        except WorkflowError as exc:
+            found += [_located(root, "PP202", e, PIPELINE) for e in _split(str(exc))]
+    skills, skill_errors = load_skills(root)
+    skill_errors += check_skills(skills, registry)
+    skill_errors += check_skill_mentions(root, skills, registry)
+    return found + [_located(root, "PP203", e, "skills") for e in skill_errors]
+
+
+def _apply_exceptions(root: Path, found: list[Finding]) -> list[Finding]:
+    """Mark waived findings and report bad, expired or unused exceptions."""
+    if not (root / EXCEPTIONS).is_file() or any(f.rule == "PP201" for f in found):
+        return found
+    skills, _ = load_skills(root)
+    unreachable = frozenset(f.subject for f in found if f.rule == "PP401")
+    waivable = frozenset(f"{f.rule}:{f.subject}" for f in found if f.severity == "medium")
+    errors, waived = check_exceptions(root, skills, unreachable=unreachable, findings=waivable)
+
+    def is_waived(f: Finding) -> bool:
+        if f.severity not in {"medium", "low"}:
+            return False
+        if ("finding", f"{f.rule}:{f.subject}") in waived:
+            return True
+        if f.rule == "PP401":
+            return ("no-runtime-caller", f.subject) in waived
+        if f.rule == "PP404" and f.subject.startswith("skills/"):
+            return ("unused-skill", f.subject.split("/")[-2]) in waived
+        return False
+
+    marked = [replace(f, waived=True) if is_waived(f) else f for f in found]
+    return marked + [_located(root, "PP204", e, EXCEPTIONS) for e in errors]
+
+
+def collect(root: Path = REPO_ROOT) -> list[Finding]:
+    """Every finding, in a stable order."""
+    root = root.resolve()
+    files = [
+        f
+        for f in list_files(root)
+        if not {".git", ".venv", "node_modules"} & set(f.split("/"))
+    ]
+    found = _check_data_files(root, files)
+    reports = build(root)
+    found += _check_components(root, reports)
+    found += check_references(root, reports)
+    found += [_located(root, "PP303", e, "docs") for e in check_docs(root)]
+    found += check_secrets(root, files)
+    found += check_imports(root, files)
+    found += check_removed_names(root, files)
+    found += check_test_reach(files, reports["graph.json"])
+    for item in reports["findings.json"]:
+        rule = _INVENTORY.get(item["class"])
+        if rule is None:
+            continue
+        path, _, line = item["evidence"][0].rpartition(":")
+        if not path or not line.isdigit():
+            path, line = item["evidence"][0], ""
+        found.append(
+            finding(
+                rule,
+                path,
+                f"{item['subject']}: {item['detail']}",
+                line=int(line) if line else None,
+                severity=item["severity"],
+                subject=item["subject"],
+            )
+        )
+    return sorted(_apply_exceptions(root, found), key=Finding.sort_key)
 
 
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:
-    errors: list[str] = []
+    """Messages of the findings that fail the gate."""
+    return [f.message for f in collect(root) if f.blocking]
 
-    for yaml_path in sorted(root.rglob("*.yaml")):
-        if ".venv" in yaml_path.parts or "node_modules" in yaml_path.parts:
+
+def render(findings: list[Finding], fmt: str) -> str:
+    counts = Counter(f.severity for f in findings if not f.waived)
+    summary = {s: counts[s] for s in SEVERITIES}
+    waived = sum(f.waived for f in findings)
+    failed = any(f.blocking for f in findings)
+    if fmt == "json":
+        report = {
+            "passed": not failed,
+            "summary": summary,
+            "waived": waived,
+            "findings": [f.to_dict() for f in findings],
+        }
+        return json.dumps(report, indent=2, sort_keys=True)
+    lines = []
+    for f in findings:
+        if f.waived or f.severity not in {"critical", "high", "medium"}:
             continue
-        try:
-            yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError) as exc:
-            errors.append(f"Invalid YAML {yaml_path}: {exc}")
+        where = f"{f.path}:{f.line}" if f.line else f.path
+        label = "ERROR" if f.blocking else "WARNING"
+        message = f.message.removeprefix(f"{f.path}: ")
+        lines.append(f"{label}: {f.rule} {f.severity} {where}: {message}")
+        lines.append(f"  fix: {f.remediation}")
+    lines.append(", ".join(f"{s}={n}" for s, n in summary.items()) + f", waived={waived}")
+    lines.append("Repository validation failed." if failed else "Repository validation passed.")
+    return "\n".join(lines)
 
-    schemas_dir = root / "schemas"
-    if schemas_dir.is_dir():
-        for json_path in sorted(schemas_dir.glob("*.schema.json")):
-            try:
-                json.loads(json_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
-                errors.append(f"Invalid JSON Schema {json_path}: {exc}")
-        if not errors:
-            errors.extend(ValidationService(schemas_dir=schemas_dir).validate_all_schemas())
 
-    agents_dir = root / "agents"
-    registry: AgentRegistry | None = None
-    if agents_dir.is_dir():
-        try:
-            registry = AgentRegistry.from_directory(
-                agents_dir, policy_path=root / "governance" / "agent-registry-policy.yaml"
-            )
-        except RegistryError as exc:
-            errors.append(str(exc))
-
-    pipeline_path = root / "workflows" / "end-to-end-product-pipeline.yaml"
-    if pipeline_path.is_file() and registry is not None:
-        try:
-            WorkflowEngine(registry=registry).load_and_validate(pipeline_path)
-        except WorkflowError as exc:
-            errors.append(str(exc))
-
-    findings = build(root)
-    if registry is not None:
-        skills, skill_errors = load_skills(root)
-        errors += skill_errors
-        errors += check_skills(skills, registry)
-        errors += check_skill_mentions(root, skills, registry)
-        unreachable = frozenset(
-            f["subject"] for f in findings["findings.json"] if f["class"] == "unreachable"
-        )
-        errors += check_exceptions(root, skills, unreachable=unreachable)
-    errors += check_references(root, findings)
-    errors += check_docs(root)
-
-    for file_path in sorted(root.rglob("*")):
-        if not file_path.is_file():
-            continue
-        if any(
-            part in {".git", ".venv", "__pycache__", "node_modules"}
-            for part in file_path.parts
-        ):
-            continue
-        try:
-            content = file_path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        for pat in SECRET_PATTERNS:
-            if pat.search(content):
-                errors.append(f"Potential secret detected in {file_path}")
-
-    return errors
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--out", type=Path, help="write the report to a file")
+    parser.add_argument("--root", type=Path, default=REPO_ROOT)
+    args = parser.parse_args(argv)
+    findings = collect(args.root)
+    report = render(findings, args.format)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(report + "\n", encoding="utf-8", newline="\n")
+    else:
+        print(report)
+    return 1 if any(f.blocking for f in findings) else 0
 
 
 if __name__ == "__main__":
-    issues = validate_repository()
-    if issues:
-        for issue in issues:
-            print(f"ERROR: {issue}")
-        raise SystemExit(1)
-    print("Repository validation passed.")
+    raise SystemExit(main())

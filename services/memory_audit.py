@@ -5,13 +5,9 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
 from core.logging import get_logger, redact_secrets
-
-
-def _utc_now_iso() -> str:
-    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+from core.timeutil import utc_now_iso as _utc_now_iso
 
 
 @dataclass(frozen=True)

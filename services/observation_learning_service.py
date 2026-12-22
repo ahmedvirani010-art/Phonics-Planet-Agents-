@@ -11,7 +11,7 @@ import json
 import re
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from difflib import SequenceMatcher
 from typing import Any, Literal
 
@@ -24,6 +24,7 @@ from core.exceptions import (
 )
 from core.identity import ActorAuthenticator, ActorPrincipal
 from core.logging import redact_secrets
+from core.timeutil import utc_now_iso as _utc_now_iso
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.graph_memory_service import GraphMemoryService
@@ -62,10 +63,6 @@ NEGATION_PAIRS: tuple[tuple[str, str], ...] = (
 )
 
 ReviewDecision = Literal["approved", "rejected", "deferred"]
-
-
-def _utc_now_iso() -> str:
-    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _normalize_text(text: str) -> str:

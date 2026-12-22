@@ -23,7 +23,16 @@ class DriveTransport(Protocol):
     def list_paths(self, prefix: str) -> list[str]: ...
 
 
-class InMemoryTestDriveTransport:
+class _FencingHighWater:
+    """Read access to the highest fencing token a transport has accepted."""
+
+    @property
+    def highwater_fencing_token(self) -> int:
+        with self._fence_mutex:
+            return self._highwater_fencing_token
+
+
+class InMemoryTestDriveTransport(_FencingHighWater):
     """Isolated synthetic Drive transport for unit and integration testing."""
 
     def __init__(
@@ -43,11 +52,6 @@ class InMemoryTestDriveTransport:
         self.writer_lock = InMemoryAtomicLeaseLock()
         self._fence_mutex = threading.Lock()
         self._highwater_fencing_token = 0
-
-    @property
-    def highwater_fencing_token(self) -> int:
-        with self._fence_mutex:
-            return self._highwater_fencing_token
 
     def _enforce_fencing_token(self, fencing_token: int | None) -> None:
         if fencing_token is None:
@@ -728,7 +732,7 @@ class GDriveCliWriteExecutor:
                 os.unlink(tmp_path)
 
 
-class SingleWriterDriveTransport:
+class SingleWriterDriveTransport(_FencingHighWater):
     """Enforces the single-writer production topology over Google Drive CLI.
 
     Architecture & boundaries:
@@ -785,11 +789,6 @@ class SingleWriterDriveTransport:
             bind_fn = getattr(self._write_executor, "bind_writer_token", None)
             if callable(bind_fn):
                 bind_fn(token)
-
-    @property
-    def highwater_fencing_token(self) -> int:
-        with self._fence_mutex:
-            return self._highwater_fencing_token
 
     def read_json(self, path: str) -> dict[str, Any]:
         return self.read_transport.read_json(path)

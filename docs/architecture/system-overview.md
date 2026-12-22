@@ -70,6 +70,9 @@ flowchart TB
 | `core/agent_integrity.py` | Agent rules from [`agent-registry-policy.yaml`](../../governance/agent-registry-policy.yaml) |
 | `core/component_integrity.py` | Skill, pipeline-contract and exception checks |
 | `core/doc_integrity.py` | Documentation checks |
+| `core/code_integrity.py` | Secret, dependency, duplicate-ID, removed-name and test-reach checks |
+| `core/findings.py` | Validator findings and rule table |
+| `core/timeutil.py` | UTC timestamp format |
 | `core/workflow_engine.py` | Loads and checks pipeline definitions. It does not execute them |
 | `core/identity.py` | Signed actor identity |
 | `core/execution_context.py` | Context passed between services |
@@ -120,7 +123,7 @@ flowchart TB
 | `services/handoff_service.py` | Handoff validation. No runtime caller |
 | `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
 | `integrations/plugins/registry.py` | Plugin manifest loading. No runtime caller |
-| `scripts/validation/validate_repo.py` | Repository validator |
+| `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |
 | `scripts/validation/system_inventory.py` | Inventory and reference graph |
 | `scripts/evaluation/run_memory_eval.py` | Evaluation gate run by CI |
 | `scripts/evaluation/sign_approval.py` | Owner signs an approval record |
@@ -181,7 +184,7 @@ flowchart TB
 
 ## 10. Ownership and exceptions
 
-The owner holds material decisions. Change classes and approvers are in [change control](../../governance/change-control.md). Validator exceptions live in [`integrity-exceptions.yaml`](../../governance/integrity-exceptions.yaml), each with an owner, a reason and a review date. CI fails after that date.
+The owner holds material decisions. Change classes and approvers are in [change control](../../governance/change-control.md). Validator exceptions live in [`integrity-exceptions.yaml`](../../governance/integrity-exceptions.yaml), each with an owner, a reason and a review date. CI fails after that date. Only medium and low findings can be waived. Rule IDs are in [`findings.py`](../../core/findings.py).
 
 ## 11. Not enforced or not finished
 
@@ -192,5 +195,4 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
 | Anonymous reads are not denied by default | [#54](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/54) |
-| Validator is not yet a full integrity gate | [#29](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/29) |
 | Integrated failure-path tests are incomplete | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

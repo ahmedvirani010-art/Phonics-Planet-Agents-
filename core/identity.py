@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from core.exceptions import GovernanceViolationError
+from core.timeutil import format_iso_utc as _iso
 
 KNOWN_PRINCIPALS: frozenset[str] = frozenset(
     {
@@ -31,10 +32,6 @@ KNOWN_PRINCIPALS: frozenset[str] = frozenset(
         "skill-educational-quality-assurance",
     }
 )
-
-
-def _iso(dt: datetime) -> str:
-    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _parse(value: str) -> datetime:

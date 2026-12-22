@@ -17,6 +17,7 @@ import yaml
 
 from core.agent_integrity import is_str_list, read_mapping
 from core.exceptions import RegistryError
+from core.findings import RULES, WAIVABLE
 
 if TYPE_CHECKING:
     from core.agent_registry import AgentRegistry
@@ -38,7 +39,8 @@ STAGE_KEYS = frozenset({
     "coordinated_by",
 })
 HALT_ROUTE = "halt_and_mark_owner_action_required"
-EXCEPTION_KINDS = ("unused-skill", "no-runtime-caller", "unused-plugin", "declarative-workflow-steps")
+EXCEPTION_KINDS = ("unused-skill", "no-runtime-caller", "unused-plugin", "declarative-workflow-steps",
+                   "finding")
 _SKILL_MENTION = re.compile(
     r"(?:[Ii]nvoke `([a-z]+(?:-[a-z]+)+)`|`([a-z]+(?:-[a-z]+)+)` skill\b)"
 )
@@ -257,12 +259,18 @@ def check_exceptions(
     skills: Mapping[str, Any],
     *,
     unreachable: frozenset[str],
+    findings: frozenset[str] = frozenset(),
     today: dt.date | None = None,
-) -> list[str]:
-    """Unused skills and plugins need an exception; every exception must still apply."""
+) -> tuple[list[str], set[tuple[str, str]]]:
+    """Return the errors and the (kind, subject) pairs that validly waive something.
+
+    Unused skills and plugins need an exception; every exception must still apply.
+    """
     today = today or dt.datetime.now(dt.UTC).date()
     data = read_mapping(root / "governance" / "integrity-exceptions.yaml")
     warnings = _warnings(root, skills, unreachable)
+    warnings["finding"] = set(findings)
+    waived: set[tuple[str, str]] = set()
     errors: list[str] = []
     covered: dict[str, set[str]] = {kind: set() for kind in EXCEPTION_KINDS}
     for entry in data.get("exceptions") or ():
@@ -271,6 +279,12 @@ def check_exceptions(
         if kind not in EXCEPTION_KINDS:
             errors.append(f"{label} has an unknown kind")
             continue
+        if kind == "finding":
+            rule = str(entry.get("rule"))
+            if rule not in RULES or RULES[rule][0] not in WAIVABLE:
+                errors.append(f"{label} cannot waive rule '{rule}'")
+                continue
+            subject = f"{rule}:{subject}"
         review_by = entry.get("review_by")
         if not entry.get("reason") or not entry.get("owner") or type(review_by) is not dt.date:
             errors.append(f"{label} needs reason, owner and a review_by date")
@@ -279,8 +293,10 @@ def check_exceptions(
             errors.append(f"{label} expired on {review_by}")
         if subject not in warnings[kind]:
             errors.append(f"{label} matches nothing; remove it")
+        elif review_by >= today:
+            waived.add((kind, subject))
         covered[kind].add(subject)
     for kind in ("unused-skill", "unused-plugin"):
         for subject in sorted(warnings[kind] - covered[kind]):
             errors.append(f"{kind} '{subject}' has no exception")
-    return errors
+    return errors, waived

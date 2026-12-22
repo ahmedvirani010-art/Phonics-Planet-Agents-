@@ -22,6 +22,7 @@ from core.exceptions import (
     SchemaValidationError,
 )
 from core.identity import ActorPrincipal, Reader
+from core.timeutil import format_iso_utc
 from integrations.google_drive.transport import DriveTransport
 from services.memory_authz import WRITE_ACTION, Listener, ListenerMixin, MemoryAuthorizer
 from services.memory_taxonomy import (
@@ -29,7 +30,6 @@ from services.memory_taxonomy import (
     INFERRED_DERIVATIONS,
     MemoryTaxonomy,
     canonical_fingerprint,
-    format_iso_utc,
     is_in_half_open_interval,
     parse_iso_datetime,
     provenance_errors,

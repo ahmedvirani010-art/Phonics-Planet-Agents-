@@ -28,7 +28,9 @@ from tests.fixtures.records import make_valid_records
 
 PIPELINE = "workflows/end-to-end-product-pipeline.yaml"
 EXCEPTIONS = "governance/integrity-exceptions.yaml"
-UNREACHABLE = frozenset({"services/handoff_service.py"})
+UNREACHABLE = frozenset(
+    {"services/handoff_service.py", "services/retrieval_evaluation.py"}
+)
 TODAY = dt.date(2027, 1, 1)
 
 
@@ -50,7 +52,7 @@ def component_errors(repo: Path, today: dt.date = TODAY) -> str:
     skills, errors = load_skills(repo)
     errors += check_skills(skills, reg)
     errors += check_skill_mentions(repo, skills, reg)
-    errors += check_exceptions(repo, skills, unreachable=UNREACHABLE, today=today)
+    errors += check_exceptions(repo, skills, unreachable=UNREACHABLE, today=today)[0]
     return "\n".join(errors)
 
 
@@ -210,6 +212,6 @@ def test_broken_links_and_deprecated_schema_calls_are_rejected(tmp_path: Path):
     (tmp_path / "services" / "use.py").write_text(
         'def f(v, record):\n    v.validate_record(record, "old")\n', encoding="utf-8"
     )
-    errors = "\n".join(check_references(tmp_path, build(tmp_path)))
+    errors = "\n".join(f.message for f in check_references(tmp_path, build(tmp_path)))
     assert "docs/gone.md" in errors
     assert "Deprecated schema schemas/old.schema.json is used" in errors

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from core.exceptions import ApprovalError, PermissionDeniedError, RolloutGateError
 from core.identity import ActorPrincipal
+from core.timeutil import utc_now_iso as _utc_now_iso
 from services.memory_backup import (
     ALLOWED_DERIVED_PREFIXES,
     compute_authoritative_checksum,
@@ -33,10 +34,6 @@ ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "production": frozenset({"rolled_back"}),
     "rolled_back": frozenset({"shadow", "legacy"}),
 }
-
-
-def _utc_now_iso() -> str:
-    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 @dataclass(frozen=True)

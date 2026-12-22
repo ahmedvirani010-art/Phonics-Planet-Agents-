@@ -29,6 +29,7 @@ from core.exceptions import (
     PermissionDeniedError,
 )
 from core.identity import ActorPrincipal, Reader
+from core.timeutil import format_iso_utc
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.memory_authz import (
@@ -41,7 +42,6 @@ from services.memory_authz import (
 from services.memory_taxonomy import (
     MemoryTaxonomy,
     canonical_fingerprint,
-    format_iso_utc,
     intervals_overlap,
     is_in_half_open_interval,
     parse_iso_datetime,

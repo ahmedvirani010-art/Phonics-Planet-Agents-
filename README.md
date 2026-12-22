@@ -39,6 +39,20 @@ pip install -e ".[dev]"
 pytest && python scripts/validation/validate_repo.py && ruff check .
 ```
 
+## Integrity Gate
+
+```bash
+python scripts/validation/validate_repo.py
+```
+
+Exits 1 on any critical or high finding. Medium findings print as warnings. Each line is `LEVEL: RULE severity path:line: message`, then the fix.
+
+```bash
+python scripts/validation/validate_repo.py --format json --out /tmp/integrity.json
+```
+
+JSON holds `passed`, `summary`, `waived` and `findings` (`rule`, `severity`, `path`, `line`, `message`, `remediation`, `waived`). Rules are in [`core/findings.py`](./core/findings.py); exceptions in [`governance/integrity-exceptions.yaml`](./governance/integrity-exceptions.yaml).
+
 ## System Inventory
 
 ```bash

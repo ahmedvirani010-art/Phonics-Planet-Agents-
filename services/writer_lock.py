@@ -38,14 +38,11 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from core.exceptions import ConcurrencyConflictError, PermissionDeniedError
+from core.timeutil import format_iso_utc as _format_utc
 
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-def _format_utc(dt: datetime) -> str:
-    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _atomic_replace(src: Path, dst: Path, *, retries: int = 8) -> None:
