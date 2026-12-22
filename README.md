@@ -31,4 +31,12 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 .venv/bin/pytest
 ```
 
+## System Inventory
+
+```bash
+python scripts/validation/system_inventory.py --out outputs/system-inventory
+```
+
+Writes `inventory.json`, `graph.json` and `findings.json`. Findings are review leads, not deletion approval. See the [integrity audit](./docs/architecture/sys-01-system-integrity-audit.md).
+
 See [`AGENTS.md`](./AGENTS.md) for the canonical 8-level instruction precedence hierarchy and [`governance/technical-guardrails.md`](./governance/technical-guardrails.md) for non-negotiable guardrails.

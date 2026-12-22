@@ -25,6 +25,8 @@ jobs:
         run: ruff check .
       - name: Validate repository and JSON Schemas
         run: python scripts/validation/validate_repo.py
+      - name: Generate system inventory (report only)
+        run: python scripts/validation/system_inventory.py --out outputs/system-inventory
       - name: Run cross-platform locking, Windows init, concurrency & compensation tests
         run: pytest -v tests/unit/test_windows_compatibility.py tests/integration/test_coordinator_concurrency.py
       - name: Run full test suite
