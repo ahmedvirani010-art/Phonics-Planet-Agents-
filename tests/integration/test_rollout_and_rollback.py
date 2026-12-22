@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from core.exceptions import RolloutGateError
+from core.exceptions import ObservationPromotionError, RolloutGateError
 from core.identity import ActorAuthenticator
 from integrations.google_drive.transport import InMemoryTestDriveTransport
 from services.memory_evaluation_suite import compute_report_hash
@@ -218,3 +218,42 @@ def test_retrieve_follows_rollout_phase():
     assert hasattr(mem.retrieve(request, caller=cos), "results")
     ctrl.transition_phase("rolled_back", actor=owner, reason="r")
     assert hasattr(mem.retrieve(request, caller=cos), "items")
+
+
+def test_rollback_preserves_promotion_review_state():
+    mem, transport, ctrl, owner, cos = _setup_ctrl()
+    seed_source(
+        transport,
+        "EVD-000001",
+        "08 - Research and Evidence/Raw Research/EVD-000001.json",
+        classification="internal",
+    )
+    proposals = []
+    for n, summary in enumerate(
+        ("Teachers like decodable readers.", "Short vowel games suit small groups."), start=1
+    ):
+        obs = mem.learning.capture_observation(
+            actor=cos,
+            observation_type="new_fact",
+            title=f"Note {n}",
+            summary=summary,
+            source_task_id=f"TASK-{n:06d}",
+            source_run_id="RUN",
+            confidence=0.9,
+            evidence_refs=["EVD-000001"],
+        )
+        proposals.append(mem.learning.evaluate_candidate(obs["id"], actor=cos)["proposal"]["id"])
+    promoted, rejected = proposals
+    mem.learning.review_promotion(promoted, decision="approved", actor=cos, notes="ok")
+    snap, checksum = ctrl.capture_pre_rollout_snapshot()
+    ctrl.transition_phase("shadow", actor=cos, reason="r")
+    mem.learning.promote_approved_proposal(promoted, actor=cos)
+    mem.learning.review_promotion(rejected, decision="rejected", actor=owner, notes="No.")
+
+    ctrl.rollback(snap, expected_authoritative_checksum=checksum, actor=owner, reason="r")
+
+    with pytest.raises(ObservationPromotionError, match="promoted"):
+        mem.learning.promote_approved_proposal(promoted, actor=cos)
+    with pytest.raises(ObservationPromotionError, match="rejected"):
+        mem.learning.review_promotion(rejected, decision="approved", actor=cos, notes="Yes.")
+    assert len(transport.list_paths("02 - Shared Business Knowledge/KB-")) == 1

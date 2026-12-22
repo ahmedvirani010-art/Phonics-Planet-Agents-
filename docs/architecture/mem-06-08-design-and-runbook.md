@@ -34,7 +34,7 @@
   - Clean `reconcile_memory_state()` (0 unclassified KB records, 0 dangling edges, 0 open conflicts)
   - Passing MEM-07 evaluation report (`all_gates_passed == True`)
   - Owner `APR-*` record (`scope="memory_rollout"`, `approved_by="owner"`) bound to `evaluation_report_hash`
-- **Rollback Procedure:** `RolloutController.rollback()` restores derived prefixes from snapshot under the writer lock and compensates if any step fails. It keeps conflict records and records newer than the snapshot (except `proposed` compiled wiki pages), verifies the authoritative checksum is unchanged by the restore, reports drift since the snapshot, sets `active_retrieval_mode` to `legacy`, and logs a `rolled_back` audit event.
+- **Rollback Procedure:** `RolloutController.rollback()` restores derived prefixes from snapshot under the writer lock and compensates if any step fails. It keeps the current state of conflict records and promotion proposals, and records newer than the snapshot (except `proposed` compiled wiki pages), verifies the authoritative checksum is unchanged by the restore, reports drift since the snapshot, sets `active_retrieval_mode` to `legacy`, and logs a `rolled_back` audit event.
 - **Drive CLI delete limitation:** the CLI writer cannot delete. Failed operations audit `ROLLBACK_INCOMPLETE_ORPHANED_RECORD`; rollback reports `restore_stats.undeleted`. Remove those files by hand.
 
 ## 4. Production Single-Writer Topology, Failover & Recovery

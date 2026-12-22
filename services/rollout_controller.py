@@ -19,7 +19,12 @@ from services.memory_service import MemoryService
 
 ROLLOUT_STATE_PATH = "10 - Governance/Memory-Rollout-State.json"
 WIKI_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki/"
-CONFLICTS_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Conflicts/"
+# Review decisions live here; reverting them would undo owner rejections or allow
+# an already promoted proposal to be promoted twice.
+REVIEW_STATE_PREFIXES: tuple[str, ...] = (
+    "02 - Shared Business Knowledge/Knowledge Graph/Conflicts/",
+    "11 - Staging and Review/Observation Promotions/",
+)
 
 ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "legacy": frozenset({"shadow", "rolled_back"}),
@@ -289,10 +294,12 @@ class RolloutController:
                 for prefix in ALLOWED_DERIVED_PREFIXES:
                     norm = prefix.strip().strip("/")
                     for path in self.memory.transport.list_paths(f"{norm}/"):
-                        is_conflict = path.startswith(CONFLICTS_PREFIX)
-                        if path in snapshot and not is_conflict:
+                        is_review_state = path.startswith(REVIEW_STATE_PREFIXES)
+                        if path in snapshot and not is_review_state:
                             continue
                         cur = self.memory.transport.read_json(path)
+                        if cur == snapshot.get(path):
+                            continue
                         # Only unreviewed compiled wiki output is discarded.
                         if path.startswith(WIKI_PREFIX) and cur.get("status") == "proposed":
                             continue
