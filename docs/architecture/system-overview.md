@@ -195,4 +195,4 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
 | Anonymous reads are not denied by default | [#54](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/54) |
-| Integrated failure-path tests are incomplete | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |
+| Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

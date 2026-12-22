@@ -37,6 +37,69 @@ def base_envelope(
 
 def make_valid_records() -> dict[str, dict[str, Any]]:
     """Return one valid synthetic record for every concrete schema family."""
+    records = make_valid_records_base()
+    records.update(_make_operational_records())
+    return records
+
+
+def _make_operational_records() -> dict[str, dict[str, Any]]:
+    return {
+        "observation": {
+            **base_envelope("OBS-000001", "captured", "agent-customer-intelligence"),
+            "observation_type": "correction",
+            "summary": "Parents ask for larger print.",
+            "source_task_id": "TASK-000001",
+            "source_run_id": "RUN-000001",
+            "source_agent": "agent-customer-intelligence",
+            "observed_at": NOW_ISO,
+            "confidence": 0.8,
+            "classification": "internal",
+            "promotion_state": "captured",
+            "target_layer": "02 - Shared Business Knowledge",
+        },
+        "promotion-proposal": {
+            **base_envelope("PRM-000001", "proposed", "agent-chief-of-staff"),
+            "observation_ids": ["OBS-000001"],
+            "target_record_type": "knowledge",
+            "target_layer": "02 - Shared Business Knowledge",
+            "proposed_payload": {},
+            "classification": "internal",
+            "required_authority": "owner",
+            "duplicate_check_summary": "No duplicate.",
+            "conflict_check_summary": "No conflict.",
+            "payload_hash": "a" * 64,
+        },
+        "rollout-state": {
+            **base_envelope("ROL-000001", "legacy", "agent-chief-of-staff"),
+            "phase": "legacy",
+            "consistency_epoch": 0,
+            "active_retrieval_mode": "legacy",
+            "reconciliation_status": "pending",
+            "transition_history": [],
+        },
+        "evaluation-dataset": {
+            "dataset_id": "synthetic",
+            "dataset_version": "1.0.0",
+            "synthetic_only": True,
+            "owner_reviewed": False,
+            "corpus": {},
+            "cases": [{"case_id": "C1", "category": "exact", "role": "owner", "query": "q"}],
+        },
+        "evaluation-report": {
+            "report_id": "EVR-1",
+            "dataset_id": "synthetic",
+            "dataset_hash": "a" * 64,
+            "generated_at": NOW_ISO,
+            "metrics": {},
+            "gate_results": {},
+            "all_gates_passed": True,
+            "failures": [],
+            "limitations": [],
+        },
+    }
+
+
+def make_valid_records_base() -> dict[str, dict[str, Any]]:
     return {
         "agent-handoff": {
             **base_envelope("HOF-000001", "submitted", "agent-customer-intelligence"),

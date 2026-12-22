@@ -18,4 +18,5 @@
 | [SYS-02 change record](./architecture/sys-02-legacy-removal.md) | historical |
 | [SYS-03 change record](./architecture/sys-03-agent-integrity.md) | historical |
 | [SYS-04 change record](./architecture/sys-04-reference-integrity.md) | historical |
+| [SYS-06 test coverage](./architecture/sys-06-test-coverage.md) | current |
 | [Memory PRD, issues 15 to 17](./prd/memory-architecture-prd-issues-15-17.md) | historical |
