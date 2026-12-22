@@ -98,13 +98,32 @@ def _has_contradiction(text_a: str, text_b: str) -> bool:
         return False
 
     for pos, neg in NEGATION_PAIRS:
-        if (f" {pos} " in la and f" {neg} " in lb) or (f" {neg} " in la and f" {pos} " in lb):
+        neg_a, neg_b = f" {neg} " in la, f" {neg} " in lb
+        # Strip the negative phrase first so "must not" does not also count as "must".
+        pos_a = f" {pos} " in la.replace(f" {neg} ", " ")
+        pos_b = f" {pos} " in lb.replace(f" {neg} ", " ")
+        if (pos_a and neg_b) or (neg_a and pos_b):
             return True
 
     # Detect conflicting explicit dollar/numeric amounts on shared topic statements
     prices_a = set(re.findall(r"\$\d+(?:\.\d+)?", text_a))
     prices_b = set(re.findall(r"\$\d+(?:\.\d+)?", text_b))
     return bool(prices_a and prices_b and prices_a != prices_b)
+
+
+def _sanitize_payload(value: Any, source: str) -> Any:
+    """Screen and redact every string in a caller-supplied promotion payload."""
+    if isinstance(value, str):
+        return redact_secrets(inspect_external_content(value, source))
+    if isinstance(value, dict):
+        return {k: _sanitize_payload(v, source) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_sanitize_payload(v, source) for v in value]
+    return value
+
+
+def _payload_statement(payload: dict[str, Any]) -> str:
+    return str(payload.get("statement") or payload.get("proposed_replacement") or "")
 
 
 def proposal_payload_hash(proposal: dict[str, Any]) -> str:
@@ -489,8 +508,25 @@ class ObservationLearningService(ListenerMixin):
 
         def _evaluate_tx(tx: Any) -> dict[str, Any]:
             obs = self.transport.read_json(obs_path)
+            state = str(obs.get("promotion_state", ""))
+            if state in {"under_review", "approved", "rejected", "promoted"}:
+                raise ObservationPromotionError(
+                    f"Cannot re-evaluate {observation_id}: promotion_state is '{state}'"
+                )
             summary = str(obs["summary"])
             now = _utc_now_iso()
+
+            payload = {
+                "category": obs.get("proposed_memory_category") or "product_intelligence",
+                "statement": summary,
+                "confidence_level": "high" if float(obs["confidence"]) >= 0.85 else "medium",
+                "validation_status": "validated",
+                "next_review_date": "2027-03-31",
+                "classification": obs["classification"],
+                **_sanitize_payload(proposed_payload or {}, f"promotion:{observation_id}"),
+            }
+            # Check the text that would actually be persisted, not only the observation.
+            checked_texts = list(dict.fromkeys(t for t in (summary, _payload_statement(payload)) if t))
 
             # Optionally enrich lookup candidates via MEM-05 HybridRetrievalService
             durable_statements = self._list_existing_durable_statements(reader)
@@ -518,7 +554,10 @@ class ObservationLearningService(ListenerMixin):
             # 1. Duplicate check against existing durable records & prior observations
             duplicate_of: str | None = None
             for rid, _, text in durable_statements:
-                if _text_similarity(summary, text) >= self.duplicate_similarity_threshold:
+                if any(
+                    _text_similarity(t, text) >= self.duplicate_similarity_threshold
+                    for t in checked_texts
+                ):
                     duplicate_of = rid
                     break
 
@@ -541,7 +580,7 @@ class ObservationLearningService(ListenerMixin):
             conflict_ids: list[str] = list(obs.get("conflict_ids", []))
             conflicting_targets: list[str] = []
             for rid, _, text in durable_statements:
-                if _has_contradiction(summary, text):
+                if any(_has_contradiction(t, text) for t in checked_texts):
                     conflicting_targets.append(rid)
                     if self._graph is not None:
                         cnf_id = f"CNF-{uuid.uuid4().hex[:8].upper()}"
@@ -674,14 +713,6 @@ class ObservationLearningService(ListenerMixin):
                 updated_obs, target_layer, updated_obs["classification"]
             )
             prm_id = self._next_id("PRM", PROMOTIONS_PREFIX)
-            payload = proposed_payload or {
-                "category": "product_intelligence",
-                "statement": obs["summary"],
-                "confidence_level": "high" if float(obs["confidence"]) >= 0.85 else "medium",
-                "validation_status": "validated",
-                "next_review_date": "2027-03-31",
-                "classification": obs["classification"],
-            }
             proposal: dict[str, Any] = {
                 "id": prm_id,
                 "schema_version": "1.0.0",
@@ -783,6 +814,20 @@ class ObservationLearningService(ListenerMixin):
 
         def _review_tx(tx: Any) -> dict[str, Any]:
             proposal = self.transport.read_json(prm_path)
+            if (
+                approval_record
+                and approval_record.get("id")
+                and self.transport.exists(
+                    f"{CONSUMED_APPROVALS_PREFIX}/{approval_record['id']}.json"
+                )
+            ):
+                raise ObservationPromotionError(
+                    f"Approval replay rejected: {approval_record['id']} has already been consumed"
+                )
+            if proposal.get("status") not in {"proposed", "deferred"}:
+                raise ObservationPromotionError(
+                    f"Cannot review {proposal_id}: status is '{proposal.get('status')}'"
+                )
             verified_approval_id: str | None = None
             if decision == "approved" and required_authority == "owner":
                 expected_hash = proposal_payload_hash(proposal)
@@ -790,12 +835,6 @@ class ObservationLearningService(ListenerMixin):
                     raise ObservationPromotionError(
                         f"Promotion proposal {proposal_id} payload hash mismatch; re-stage before approving"
                     )
-                if approval_record and approval_record.get("id"):
-                    early_consumed = f"{CONSUMED_APPROVALS_PREFIX}/{approval_record['id']}.json"
-                    if self.transport.exists(early_consumed):
-                        raise ObservationPromotionError(
-                            f"Approval replay rejected: {approval_record['id']} has already been consumed"
-                        )
                 try:
                     verified = self._approvals.verify_approval(
                         approval_record,
@@ -982,6 +1021,13 @@ class ObservationLearningService(ListenerMixin):
                 kb_id = self._next_id("KB", SHARED_KNOWLEDGE_PREFIX)
                 src_obs = obs_records[0] if obs_records else {}
                 payload = dict(proposal["proposed_payload"])
+                statement = str(payload.get("statement", src_obs.get("summary", "")))
+                # Durable memory may have changed since review; never name the other record.
+                for _, _, text in self._list_existing_durable_statements(self.authz.system_reader):
+                    if _has_contradiction(statement, text):
+                        raise ObservationPromotionError(
+                            f"Cannot promote {proposal_id}: conflict with durable memory"
+                        )
                 kb_rec: dict[str, Any] = {
                     "id": kb_id,
                     "schema_version": "1.1.0",

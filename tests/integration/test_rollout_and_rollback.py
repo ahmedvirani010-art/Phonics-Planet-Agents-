@@ -9,7 +9,8 @@ import pytest
 from core.exceptions import RolloutGateError
 from core.identity import ActorAuthenticator
 from integrations.google_drive.transport import InMemoryTestDriveTransport
-from services.memory_service import MemoryService
+from services.memory_evaluation_suite import compute_report_hash
+from services.memory_service import MemoryService, RetrievalRequest
 from services.rollout_controller import RolloutController
 from tests.fixtures.memory import seed_source
 
@@ -39,6 +40,21 @@ def _make_rollout_apr(report_hash: str) -> dict:
     }
 
 
+def _eval_report() -> dict:
+    report = {
+        "report_id": "EVR-MEMORY_EVAL_V1",
+        "dataset_id": "memory_eval_v1",
+        "dataset_hash": "d" * 64,
+        "metrics": {"passed_cases": 1},
+        "gate_results": {"zero_unauthorized_retrieval": True},
+        "case_results": [],
+        "all_gates_passed": True,
+        "dataset_owner_reviewed": True,
+    }
+    report["report_hash"] = compute_report_hash(report)
+    return report
+
+
 def test_rollout_gates_and_zero_data_loss_rollback():
     auth = ActorAuthenticator(secret=b"mem08-rollout-test-secret-0123456789abc!")
     transport = InMemoryTestDriveTransport()
@@ -61,12 +77,8 @@ def test_rollout_gates_and_zero_data_loss_rollback():
     s2 = ctrl.transition_phase("pilot", actor=cos, reason="Start pilot")
     assert s2["phase"] == "pilot"
 
-    eval_report = {
-        "report_id": "EVR-MEMORY_EVAL_V1",
-        "report_hash": "a" * 64,
-        "all_gates_passed": True,
-        "dataset_owner_reviewed": True,
-    }
+    eval_report = _eval_report()
+    report_hash = eval_report["report_hash"]
 
     # Blocked when dataset has not been owner-reviewed
     with pytest.raises(RolloutGateError, match="owner_reviewed=false"):
@@ -75,7 +87,7 @@ def test_rollout_gates_and_zero_data_loss_rollback():
             actor=owner,
             reason="Unreviewed dataset",
             evaluation_report={**eval_report, "dataset_owner_reviewed": False},
-            approval_record=_make_rollout_apr("a" * 64),
+            approval_record=_make_rollout_apr(report_hash),
         )
 
     # Blocked for non-owner
@@ -85,7 +97,7 @@ def test_rollout_gates_and_zero_data_loss_rollback():
             actor=cos,
             reason="Try prod",
             evaluation_report=eval_report,
-            approval_record=_make_rollout_apr("a" * 64),
+            approval_record=_make_rollout_apr(report_hash),
         )
 
     # Blocked without owner approval record
@@ -103,7 +115,7 @@ def test_rollout_gates_and_zero_data_loss_rollback():
         actor=owner,
         reason="Owner approved pilot exit",
         evaluation_report=eval_report,
-        approval_record=_make_rollout_apr("a" * 64),
+        approval_record=_make_rollout_apr(report_hash),
     )
     assert prod["phase"] == "production"
     assert prod["active_retrieval_mode"] == "hybrid"
@@ -130,3 +142,79 @@ def test_rollout_gates_and_zero_data_loss_rollback():
     assert not transport.exists("02 - Shared Business Knowledge/Compiled Wiki/PAGE-BAD.json")
     assert valid_newer_path in rb["skipped_newer_records"]
     assert transport.exists(valid_newer_path)
+
+
+def _setup_ctrl():
+    auth = ActorAuthenticator(secret=b"mem08-rollout-test-secret-0123456789abc!")
+    transport = InMemoryTestDriveTransport()
+    mem = MemoryService(transport, authenticator=auth)
+    return mem, transport, RolloutController(mem), auth.issue("owner"), auth.issue("agent-chief-of-staff")
+
+
+def test_rollback_succeeds_after_authoritative_writes_and_keeps_conflicts():
+    _mem, transport, ctrl, owner, cos = _setup_ctrl()
+    snap, checksum = ctrl.capture_pre_rollout_snapshot()
+    ctrl.transition_phase("shadow", actor=cos, reason="r")
+    observation = "06 - Performance and Learning/Observations/OBS-000001.json"
+    conflict = "02 - Shared Business Knowledge/Knowledge Graph/Conflicts/CNF-OPEN.json"
+    transport.write_json(observation, {"id": "OBS-000001", "status": "captured"})
+    transport.write_json(conflict, {"conflict_id": "CNF-OPEN", "status": "open"})
+
+    result = ctrl.rollback(snap, expected_authoritative_checksum=checksum, actor=owner, reason="r")
+
+    assert result["state"]["phase"] == "rolled_back"
+    assert result["authoritative_drift_since_snapshot"] is True
+    assert transport.exists(observation)
+    assert transport.exists(conflict)
+    assert conflict in result["skipped_newer_records"]
+
+
+def test_failed_rollback_restores_derived_data(monkeypatch):
+    _mem, transport, ctrl, owner, cos = _setup_ctrl()
+    snap, checksum = ctrl.capture_pre_rollout_snapshot()
+    ctrl.transition_phase("shadow", actor=cos, reason="r")
+    page = "02 - Shared Business Knowledge/Compiled Wiki/PAGE-BAD.json"
+    transport.write_json(page, {"id": "PAGE-BAD", "status": "proposed"})
+
+    def _boom(*_args, **_kwargs):
+        raise RolloutGateError("state write failed")
+
+    monkeypatch.setattr(ctrl, "transition_phase", _boom)
+    with pytest.raises(RolloutGateError):
+        ctrl.rollback(snap, expected_authoritative_checksum=checksum, actor=owner, reason="r")
+    assert transport.exists(page)
+
+
+@pytest.mark.parametrize("tamper", ["hash", "reviewed", "gate"])
+def test_production_gate_rejects_tampered_report(tamper):
+    _mem, _transport, ctrl, owner, cos = _setup_ctrl()
+    ctrl.transition_phase("shadow", actor=cos, reason="r")
+    ctrl.transition_phase("pilot", actor=cos, reason="r")
+    report = _eval_report()
+    if tamper == "hash":
+        report["metrics"] = {"passed_cases": 99}
+    elif tamper == "reviewed":
+        del report["dataset_owner_reviewed"]
+    else:
+        report["gate_results"] = {"zero_unauthorized_retrieval": False}
+        report["report_hash"] = compute_report_hash(report)
+    with pytest.raises(RolloutGateError):
+        ctrl.transition_phase(
+            "production",
+            actor=owner,
+            reason="r",
+            evaluation_report=report,
+            approval_record=_make_rollout_apr(report["report_hash"]),
+        )
+
+
+def test_retrieve_follows_rollout_phase():
+    mem, _transport, ctrl, owner, cos = _setup_ctrl()
+    request = RetrievalRequest(query="vowel")
+    assert hasattr(mem.retrieve(request, caller=cos), "items")
+    ctrl.transition_phase("shadow", actor=cos, reason="r")
+    assert hasattr(mem.retrieve(request, caller=cos), "items")
+    ctrl.transition_phase("pilot", actor=cos, reason="r")
+    assert hasattr(mem.retrieve(request, caller=cos), "results")
+    ctrl.transition_phase("rolled_back", actor=owner, reason="r")
+    assert hasattr(mem.retrieve(request, caller=cos), "items")

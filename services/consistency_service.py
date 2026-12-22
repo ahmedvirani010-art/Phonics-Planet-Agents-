@@ -23,6 +23,7 @@ from typing import Any
 from core.exceptions import (
     ConcurrencyConflictError,
     DriveMemoryError,
+    DriveUnavailableError,
     MemoryConflictError,
     PermissionDeniedError,
     SchemaValidationError,
@@ -102,6 +103,7 @@ class TransactionCompensationLog:
         self._session = session
         self._pre_images: dict[str, dict[str, Any] | None] = {}
         self._order: list[str] = []
+        self.orphaned_paths: list[str] = []
 
     def capture_pre_image(self, path: str) -> None:
         """Record the existing JSON at `path` (or None if absent) before first mutation."""
@@ -120,6 +122,13 @@ class TransactionCompensationLog:
         self.capture_pre_image(path)
         _write_json_fenced(self._transport, path, payload, self._fencing_token)
 
+    def delete(self, path: str) -> None:
+        """Verify ownership, capture the pre-image, and delete fenced."""
+        if self._session is not None:
+            self._session.verify_before_commit()
+        self.capture_pre_image(path)
+        _delete_fenced(self._transport, path, self._fencing_token)
+
     def rollback(self) -> bool:
         """Restore touched paths in reverse order; returns True if stale fencing blocked rollback."""
         skipped_stale = False
@@ -136,6 +145,9 @@ class TransactionCompensationLog:
             except ConcurrencyConflictError:
                 # Never overwrite a newer writer's committed state during stale rollback.
                 skipped_stale = True
+            except DriveUnavailableError:
+                # Keep compensating the rest; this one needs manual cleanup.
+                self.orphaned_paths.append(path)
         return skipped_stale
 
 
@@ -478,6 +490,8 @@ class CrossAgentConsistencyCoordinator:
                     if skipped_stale
                     else f"MUTATION_FAILED:{type(exc).__name__}"
                 )
+                if tx.orphaned_paths:
+                    reason_code = "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
                 self._audit(
                     actor_id=actor_id,
                     operation=operation,
@@ -487,7 +501,7 @@ class CrossAgentConsistencyCoordinator:
                     result="error",
                     reason_code=reason_code,
                     decision="failed",
-                    source_provenance=source_provenance,
+                    source_provenance=",".join(tx.orphaned_paths) or source_provenance,
                     epoch=cur_epoch,
                 )
                 raise
@@ -766,6 +780,8 @@ class CrossAgentConsistencyCoordinator:
                     if skipped_stale
                     else f"WRITE_FAILED:{type(exc).__name__}"
                 )
+                if tx.orphaned_paths:
+                    reason_code = "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
                 self._audit(
                     actor_id=principal.agent_id,
                     operation="governed_write",
@@ -775,7 +791,7 @@ class CrossAgentConsistencyCoordinator:
                     result="error",
                     reason_code=reason_code,
                     decision="failed",
-                    source_provenance=f"{layer}/{rid}.json",
+                    source_provenance=",".join(tx.orphaned_paths) or f"{layer}/{rid}.json",
                     epoch=cur_epoch,
                 )
                 raise
@@ -983,6 +999,8 @@ class CrossAgentConsistencyCoordinator:
                     if skipped_stale
                     else f"UPDATE_FAILED:{type(exc).__name__}"
                 )
+                if tx.orphaned_paths:
+                    reason_code = "ROLLBACK_INCOMPLETE_ORPHANED_RECORD"
                 self._audit(
                     actor_id=principal.agent_id,
                     operation="governed_update",
@@ -992,7 +1010,7 @@ class CrossAgentConsistencyCoordinator:
                     result="error",
                     reason_code=reason_code,
                     decision="failed",
-                    source_provenance=f"{layer}/{record_id}.json",
+                    source_provenance=",".join(tx.orphaned_paths) or f"{layer}/{record_id}.json",
                     epoch=cur_epoch,
                 )
                 raise
@@ -1068,6 +1086,14 @@ class CrossAgentConsistencyCoordinator:
             if conflict.get("status") == "resolved":
                 return conflict
 
+            claimed = {
+                str(conflict.get("target_id", "")),
+                *(str(cid) for cid in conflict.get("competing_claim_ids", [])),
+            }
+            named_ids = [*([winning_record_id] if winning_record_id else []), *(superseded_record_ids or [])]
+            if any(rid not in claimed for rid in named_ids):
+                raise PermissionDeniedError("Winner and superseded records must belong to the conflict.")
+
             involved_ids = list(
                 dict.fromkeys(
                     [
@@ -1085,6 +1111,10 @@ class CrossAgentConsistencyCoordinator:
                     continue
                 rpath, rdoc = _locate_record(rid)
                 if rdoc is None or rpath is None:
+                    named = rid in {winning_record_id, *(superseded_record_ids or [])}
+                    if named or rid.startswith(("KB-", "OBS-", "DEC-", "ENT-")):
+                        # Same opaque error as a clearance failure: existence is not disclosed.
+                        raise PermissionDeniedError("An involved record is unavailable.")
                     continue
                 rcls = rdoc.get("classification")
                 if not rcls or not self.memory.authz.can_read(reader, rcls):

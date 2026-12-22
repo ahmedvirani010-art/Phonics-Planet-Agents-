@@ -1,5 +1,7 @@
 # PR #34 — Final Remediation & Architecture Integrity Audit Report
 
+> **Status correction:** issues #20, #21 and #22 were closed on 2026-12-21. Statements below that they are open are out of date. Test counts below predate the PR #34 review fixes.
+
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
 - **PR:** [#34](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/34) (`feat/mem-06-08-learning-eval-governance` → `feat/mem-04-05-remediation-hybrid-retrieval`)
 - **Issues:** #20 (MEM-06), #21 (MEM-07), #22 (MEM-08) — **all kept OPEN pending owner acceptance**

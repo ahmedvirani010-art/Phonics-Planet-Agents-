@@ -1,5 +1,7 @@
 # MEM-06 to MEM-08 Consolidated Implementation & Verification Report
 
+> **Status correction:** issues #20, #21 and #22 were closed on 2026-12-21. Statements below that they are open are out of date. Test counts below predate the PR #34 review fixes.
+
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
 - **Branch:** `feat/mem-06-08-learning-eval-governance`
 - **Issues Referenced:** [#20 MEM-06](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/20), [#21 MEM-07](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/21), [#22 MEM-08](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/22)
@@ -13,7 +15,7 @@ All three workstreams extend the existing shared services rather than introducin
 - `MemoryAuthorizer`, `ActorAuthenticator`, `ApprovalService`, `GovernanceService`
 - `DriveAuditLogger` / `AppendOnlyMemoryAuditLogger`
 - `MemoryCache` & `services/memory_backup.py`
-- Draft 2020-12 JSON Schemas & `ValidationService` (now **25 schemas**, registry `1.3.0`)
+- Draft 2020-12 JSON Schemas & `ValidationService` (now **25 schemas**, registry `1.4.0`)
 
 ## 2. Workstream Summary
 

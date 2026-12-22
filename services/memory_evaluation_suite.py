@@ -32,6 +32,23 @@ def _canonical_hash(obj: Any) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def compute_report_hash(report: dict[str, Any]) -> str:
+    """Hash the deterministic part of an evaluation report (latency excluded)."""
+    return _canonical_hash(
+        {
+            "dataset_id": report["dataset_id"],
+            "dataset_hash": report["dataset_hash"],
+            "metrics": {
+                k: v
+                for k, v in report["metrics"].items()
+                if k not in {"median_latency_ms", "p95_latency_ms"}
+            },
+            "gate_results": report["gate_results"],
+            "case_results": report["case_results"],
+        }
+    )
+
+
 def case_composite_key(case: dict[str, Any]) -> tuple[str, str, str, str]:
     """Composite key preserving scope so distinct (role, as_of, valid_at) never cross-pair."""
     return (
@@ -638,11 +655,7 @@ def run_evaluation_suite(
     deterministic_payload = {
         "dataset_id": dataset["dataset_id"],
         "dataset_hash": dataset_hash,
-        "metrics": {
-            k: v
-            for k, v in metrics.items()
-            if k not in {"median_latency_ms", "p95_latency_ms"}
-        },
+        "metrics": metrics,
         "gate_results": gate_results,
         "case_results": case_results,
     }
@@ -652,7 +665,7 @@ def run_evaluation_suite(
         "dataset_hash": dataset_hash,
         "dataset_owner_reviewed": bool(dataset.get("owner_reviewed", False)),
         "baseline_approval": None,
-        "report_hash": _canonical_hash(deterministic_payload),
+        "report_hash": compute_report_hash(deterministic_payload),
         "generated_at": _utc_now_iso(),
         "git_commit": git_commit,
         "metrics": metrics,

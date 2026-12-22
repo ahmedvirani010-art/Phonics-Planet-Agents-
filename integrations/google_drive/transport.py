@@ -857,6 +857,9 @@ class SingleWriterDriveTransport:
                 "Designated production writer is unavailable; refusing uncoordinated delete."
             )
         delete_fn = getattr(self.read_transport, "delete", None)
-        if callable(delete_fn):
-            delete_fn(path, fencing_token=fencing_token)
+        if not callable(delete_fn):
+            raise DriveUnavailableError(
+                f"Writer backend cannot delete; remove manually: {path}"
+            )
+        delete_fn(path, fencing_token=fencing_token)
 

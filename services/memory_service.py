@@ -1208,6 +1208,19 @@ class MemoryService:
             expected_consistency_epoch=expected_consistency_epoch,
         )
 
+    def retrieve(self, request: RetrievalRequest, *, caller: Any = None) -> Any:
+        """Serve retrieval according to the rollout state.
+
+        `pilot` and `production` use hybrid retrieval; every other state, including
+        no state, uses the legacy path. The two paths return different response types.
+        """
+        from services.rollout_controller import RolloutController
+
+        mode = RolloutController(self).get_state().get("active_retrieval_mode")
+        if mode == "hybrid":
+            return self.retrieve_hybrid(request, caller=caller)
+        return self.retrieve_context(request, caller=caller)
+
     def retrieve_hybrid(
         self,
         request: RetrievalRequest,

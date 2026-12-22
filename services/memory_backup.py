@@ -7,7 +7,7 @@ import hashlib
 import json
 from typing import Any
 
-from core.exceptions import PermissionDeniedError
+from core.exceptions import DriveUnavailableError, PermissionDeniedError
 from core.identity import ActorPrincipal
 from integrations.google_drive.transport import DriveTransport
 from services.memory_authz import WRITE_ACTION, MemoryAuthorizer
@@ -70,7 +70,8 @@ def restore_snapshot(
     actor: ActorPrincipal,
     authorizer: MemoryAuthorizer,
     prefixes: list[str] | tuple[str, ...] = ALLOWED_DERIVED_PREFIXES,
-) -> dict[str, int]:
+    writer: Any = None,
+) -> dict[str, Any]:
     """Restore derived prefixes to a prior snapshot; requires verified owner authorization."""
     authorizer.authorize_write(
         actor,
@@ -86,21 +87,27 @@ def restore_snapshot(
                 f"Snapshot contains path outside allowed derived prefixes: {path}"
             )
 
+    target = writer if writer is not None else transport
     deleted = 0
-    delete_fn = getattr(transport, "delete", None)
+    undeleted: list[str] = []
+    delete_fn = getattr(target, "delete", None)
     if callable(delete_fn):
         for p in norm_prefixes:
             for existing in list(transport.list_paths(f"{p}/")):
                 if existing not in snapshot:
-                    delete_fn(existing)
+                    try:
+                        delete_fn(existing)
+                    except DriveUnavailableError:
+                        undeleted.append(existing)
+                        continue
                     deleted += 1
 
     restored = 0
     for path, payload in snapshot.items():
-        transport.write_json(path, copy.deepcopy(payload))
+        target.write_json(path, copy.deepcopy(payload))
         restored += 1
 
-    return {"restored": restored, "deleted": deleted}
+    return {"restored": restored, "deleted": deleted, "undeleted": undeleted}
 
 
 def compute_authoritative_checksum(

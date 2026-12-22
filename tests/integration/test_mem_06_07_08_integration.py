@@ -405,3 +405,67 @@ def test_memory_service_and_promotion_advance_shared_epoch():
     assert mem_a.consistency.current_epoch() == 4
 
 
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{}, {"superseded_record_ids": ["KB-000999"]}, {"winning_record_id": "KB-000999"}],
+)
+def test_resolve_conflict_rejects_missing_or_unrelated_records(extra):
+    transport, auth, _audit, mem_a, _mem_b = _setup_shared()
+    path = "02 - Shared Business Knowledge/Knowledge Graph/Conflicts/CNF-000700.json"
+    target = "KB-000700" if not extra else "KB-000701"
+    if extra:
+        transport.write_json(
+            "02 - Shared Business Knowledge/KB-000701.json", _make_kb("KB-000701", "Real.")
+        )
+    transport.write_json(
+        path,
+        {
+            "conflict_id": "CNF-000700",
+            "target_id": target,
+            "competing_claim_ids": ["CLM-1", "CLM-2"],
+            "summary": "s",
+            "status": "open",
+            "detected_at": "2026-12-20T00:00:00Z",
+            "resolved_at": None,
+        },
+    )
+    with pytest.raises(PermissionDeniedError):
+        mem_a.resolve_conflict(
+            "CNF-000700", actor=auth.issue("owner"), resolution_notes="n", **extra
+        )
+    assert transport.read_json(path)["status"] == "open"
+
+
+def test_single_writer_delete_fails_loudly_and_rollback_reports_orphan(tmp_path):
+    from core.exceptions import DriveUnavailableError
+    from integrations.google_drive.transport import SingleWriterDriveTransport
+    from services.consistency_service import TransactionCompensationLog
+    from services.writer_lock import AtomicFileLeaseLock
+
+    class _NoDelete:
+        def __init__(self):
+            self.files = {}
+
+        def exists(self, path):
+            return path in self.files
+
+        def read_json(self, path):
+            return self.files[path]
+
+    backend = _NoDelete()
+    writer = SingleWriterDriveTransport(
+        backend,
+        role="writer",
+        write_executor=backend.files.__setitem__,
+        writer_lock=AtomicFileLeaseLock(tmp_path / "lock.json"),
+    )
+    lease = writer.writer_lock.acquire("owner")
+    tx = TransactionCompensationLog(writer, fencing_token=lease.fencing_token)
+    tx.write_json("X/a.json", {"id": "a"})
+
+    with pytest.raises(DriveUnavailableError, match="cannot delete"):
+        writer.delete("X/a.json", fencing_token=lease.fencing_token)
+    tx.rollback()
+    assert tx.orphaned_paths == ["X/a.json"]

@@ -14,9 +14,12 @@ from services.memory_backup import (
     restore_snapshot,
     snapshot_prefixes,
 )
+from services.memory_evaluation_suite import compute_report_hash
 from services.memory_service import MemoryService
 
 ROLLOUT_STATE_PATH = "10 - Governance/Memory-Rollout-State.json"
+WIKI_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki/"
+CONFLICTS_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Conflicts/"
 
 ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "legacy": frozenset({"shadow", "rolled_back"}),
@@ -175,7 +178,22 @@ class RolloutController:
                 raise RolloutGateError(
                     "Cannot promote to production: passing MEM-07 evaluation report required"
                 )
-            if evaluation_report.get("dataset_owner_reviewed") is False:
+            gates = evaluation_report.get("gate_results")
+            if not gates or not all(gates.values()):
+                raise RolloutGateError(
+                    "Cannot promote to production: evaluation report has failing or missing gates"
+                )
+            try:
+                recomputed = compute_report_hash(evaluation_report)
+            except KeyError as exc:
+                raise RolloutGateError(
+                    f"Cannot promote to production: evaluation report is missing {exc}"
+                ) from exc
+            if recomputed != evaluation_report.get("report_hash"):
+                raise RolloutGateError(
+                    "Cannot promote to production: evaluation report hash does not match contents"
+                )
+            if evaluation_report.get("dataset_owner_reviewed") is not True:
                 raise RolloutGateError(
                     "Cannot promote to production: evaluation dataset has not been owner-reviewed (owner_reviewed=false)"
                 )
@@ -263,43 +281,59 @@ class RolloutController:
         force_overwrite: bool = False,
     ) -> dict[str, Any]:
         """Restore derived prefixes & revert retrieval path to legacy with zero authoritative data loss."""
-        def _do_rollback() -> dict[str, Any]:
+        def _do_rollback(tx: Any) -> dict[str, Any]:
+            checksum_before = compute_authoritative_checksum(self.memory.transport)
             skipped_newer: list[str] = []
             effective_snapshot = dict(snapshot)
             if not force_overwrite:
                 for prefix in ALLOWED_DERIVED_PREFIXES:
                     norm = prefix.strip().strip("/")
                     for path in self.memory.transport.list_paths(f"{norm}/"):
-                        if path not in snapshot:
-                            cur = self.memory.transport.read_json(path)
-                            if cur.get("status") in {"active", "approved", "validated"}:
-                                skipped_newer.append(path)
-                                effective_snapshot[path] = cur
+                        is_conflict = path.startswith(CONFLICTS_PREFIX)
+                        if path in snapshot and not is_conflict:
+                            continue
+                        cur = self.memory.transport.read_json(path)
+                        # Only unreviewed compiled wiki output is discarded.
+                        if path.startswith(WIKI_PREFIX) and cur.get("status") == "proposed":
+                            continue
+                        skipped_newer.append(path)
+                        effective_snapshot[path] = cur
             restore_stats = restore_snapshot(
                 self.memory.transport,
                 effective_snapshot,
                 actor=actor,
                 authorizer=self.memory.authz,
                 prefixes=ALLOWED_DERIVED_PREFIXES,
+                writer=tx,
             )
             actual_checksum = compute_authoritative_checksum(self.memory.transport)
-            if actual_checksum != expected_authoritative_checksum:
+            if actual_checksum != checksum_before:
                 raise RolloutGateError(
                     "Authoritative data checksum changed during rollback! Immediate owner investigation required."
                 )
             state = self.transition_phase("rolled_back", actor=actor, reason=reason)
-            self.memory._invalidate_cache("rollout_rollback")
-            self._audit(actor.agent_id, "rollback", state, "rolled_back", "")
             return {
                 "state": state,
                 "restore_stats": restore_stats,
                 "skipped_newer_records": sorted(skipped_newer),
                 "authoritative_checksum_verified": True,
                 "authoritative_checksum": actual_checksum,
+                "authoritative_drift_since_snapshot": actual_checksum
+                != expected_authoritative_checksum,
             }
 
-        with self.memory.consistency._acquire_writer_coordination(actor.agent_id):
-            return _do_rollback()
+        result, _ = self.memory.consistency.execute_mutation(
+            actor_id=actor.agent_id,
+            operation="rollback",
+            resource_type="rollout_state",
+            resource_id="ROL-000001",
+            classification="internal",
+            fn=_do_rollback,
+            advance_epoch=False,
+        )
+        self.memory._invalidate_cache("rollout_rollback")
+        self._audit(actor.agent_id, "rollback", result["state"], "rolled_back", "")
+        return result
 
     def _audit(
         self, actor_id: str, operation: str, state: dict[str, Any], decision: str, approval_id: str
