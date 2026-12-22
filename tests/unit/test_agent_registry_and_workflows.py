@@ -185,3 +185,30 @@ def test_handoff_service_validates_schema_and_blocks_unauthorized_handoffs():
     del bad_hof["exit_test"]
     with pytest.raises(SchemaValidationError):
         svc.validate_handoff(bad_hof)
+
+
+def test_implementation_cannot_bypass_educational_qa():
+    stages = [
+        {"stage": "4_product_specification", "owner": "agent-product-innovation"},
+        {
+            "stage": "5_independent_educational_qa",
+            "owner": "skill-educational-quality-assurance",
+            "depends_on": ["4_product_specification"],
+            "on_fail": "return_to_4",
+        },
+        {"stage": "9_owner_approval", "owner": "owner", "depends_on": ["4_product_specification"]},
+        {
+            "stage": "10_authorized_implementation",
+            "owner": "agent-chief-of-staff",
+            "depends_on": ["9_owner_approval"],
+        },
+    ]
+    with pytest.raises(WorkflowError, match="cannot bypass '5_independent_educational_qa'"):
+        WorkflowEngine().validate_definition(
+            {
+                "id": "skip-qa",
+                "name": "Skip QA",
+                "orchestrator": "agent-chief-of-staff",
+                "stages": stages,
+            }
+        )

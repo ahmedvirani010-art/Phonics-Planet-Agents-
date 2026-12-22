@@ -119,6 +119,7 @@ flowchart TB
 |---|---|
 | `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit |
 | `services/approval_service.py` | Approval record verification, including the owner signature |
+| `services/write_guard.py` | Which records only their service may write, and what a record may claim |
 | `services/content_safety.py` | Prompt-injection detection |
 | `services/handoff_service.py` | Handoff validation. No runtime caller |
 | `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
@@ -164,6 +165,8 @@ flowchart TB
 ```
 
 Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record.
+
+[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change approved or validated knowledge and decisions. An update must match the schema of the record it replaces.
 
 `GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
 

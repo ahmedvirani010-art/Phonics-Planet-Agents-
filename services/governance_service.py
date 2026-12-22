@@ -159,7 +159,9 @@ CONTRACT_WRITE_VERBS: dict[str, tuple[str, str]] = {
     "create_qa_report": ("create_qa_report", ""),
 }
 # These add new records. They never change an existing one.
-APPEND_ONLY_ACTIONS: frozenset[str] = frozenset({"append_provisional_evidence"})
+APPEND_ONLY_ACTIONS: frozenset[str] = frozenset(
+    {"append_provisional_evidence", "record_observation"}
+)
 # Built only through governed services, never by a provisional append.
 CURATED_FOLDERS: tuple[str, ...] = (
     "02 - Shared Business Knowledge/Knowledge Graph",
@@ -307,7 +309,7 @@ class GovernanceService:
 
     def _may_write(self, agent_id: str, action: str, resource: str) -> bool:
         path = resource.strip().strip("/")
-        if ".." in path.split("/"):
+        if any(part.strip() in {"", ".", ".."} for part in path.split("/")):
             return False
         role = "qa_skill" if agent_id == QA_SKILL_ID else "specialists"
         for layer, roles in self.policy.contract["drive_layers"].items():

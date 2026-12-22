@@ -1000,6 +1000,15 @@ class ObservationLearningService(ListenerMixin):
                 raise ObservationPromotionError(
                     f"Cannot promote {proposal_id}: missing verified owner approval_id"
                 )
+            if proposal.get("required_authority") == "owner":
+                # Only review_promotion writes this, after verifying the signature.
+                used = f"{CONSUMED_APPROVALS_PREFIX}/{proposal['approval_id']}.json"
+                if not self.transport.exists(used) or (
+                    self.transport.read_json(used).get("proposal_id") != proposal_id
+                ):
+                    raise ObservationPromotionError(
+                        f"Cannot promote {proposal_id}: owner approval was never verified"
+                    )
 
             ts = _utc_now_iso()
             target_type = str(proposal["target_record_type"])

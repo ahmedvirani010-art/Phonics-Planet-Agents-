@@ -13,7 +13,8 @@ import pytest
 from core.exceptions import GovernanceViolationError, PermissionDeniedError
 from services.approval_service import OWNER_APPROVAL_KEY_ENV, sign_approval
 from services.governance_service import AGENT_ACTION_ALLOWLIST, GovernanceService
-from tests.fixtures.memory import P, make_stack
+from services.observation_learning_service import ObservationPromotionError, proposal_payload_hash
+from tests.fixtures.memory import COS, P, make_stack
 from tests.fixtures.records import NOW, OWNER_KEY, make_valid_records, signed
 
 SPECIALISTS = sorted(set(AGENT_ACTION_ALLOWLIST) - {"agent-chief-of-staff"})
@@ -85,7 +86,9 @@ def test_no_action_name_opens_a_forbidden_folder(agent: str, folder: str) -> Non
     transport, memory, _ = make_stack()
     before = transport.list_paths(folder)
     for action in sorted(AGENT_ACTION_ALLOWLIST[agent]):
+        # Unsettled, so only the folder rule can refuse it.
         record = copy.deepcopy(make_valid_records()["knowledge"])
+        record.update(validation_status="captured", approval_status="pending")
         with pytest.raises(PermissionDeniedError):
             memory.create_record(folder, "knowledge", record, actor=P(agent), action=action)
     assert transport.list_paths(folder) == before
@@ -125,3 +128,131 @@ def test_append_permission_cannot_overwrite(folder: str, schema: str) -> None:
             action="append_provisional_evidence",
         )
     assert transport.read_json(path) == record
+
+
+PROMOTIONS = "11 - Staging and Review/Observation Promotions"
+DELIVERABLES = "09 - Business Deliverables"
+
+
+def approved_proposal() -> dict:
+    record = {
+        "id": "PRM-000901",
+        "schema_version": "1.0.0",
+        "record_version": 1,
+        "title": "Forged",
+        "observation_ids": ["OBS-000901"],
+        "target_record_type": "knowledge",
+        "target_layer": KNOWLEDGE,
+        "proposed_payload": {"statement": "forged"},
+        "required_authority": "owner",
+        "status": "approved",
+        "reviewer": "owner",
+        "approval_id": "APR-000000",
+        "approval_status": "approved",
+        "validation_status": "validated",
+        "classification": "internal",
+        "created_by": "agent-chief-of-staff",
+        "evidence_refs": [],
+        "owner": "owner",
+        "related_records": [],
+        "duplicate_check_summary": "none",
+        "conflict_check_summary": "none",
+        "created_at": "2026-12-01T00:00:00Z",
+        "updated_at": "2026-12-01T00:00:00Z",
+    }
+    record["payload_hash"] = proposal_payload_hash(record)
+    return record
+
+
+@pytest.mark.parametrize("agent", ["agent-product-innovation", "agent-chief-of-staff"])
+def test_nobody_hand_writes_a_promotion_proposal(agent: str) -> None:
+    transport, memory, _ = make_stack()
+    with pytest.raises(PermissionDeniedError, match="owning service"):
+        memory.create_record(
+            PROMOTIONS, "promotion-proposal", approved_proposal(), actor=P(agent),
+            action="propose_diff",
+        )
+    assert transport.list_paths(PROMOTIONS) == []
+
+
+def test_planted_approved_proposal_is_not_promoted() -> None:
+    record = approved_proposal()
+    transport, memory, _ = make_stack(initial_files={f"{PROMOTIONS}/{record['id']}.json": record})
+    with pytest.raises(ObservationPromotionError, match="never verified"):
+        memory.learning.promote_approved_proposal(record["id"], actor=COS)
+    assert transport.list_paths(KNOWLEDGE) == []
+
+
+@pytest.mark.parametrize("agent", ["agent-product-innovation", "agent-chief-of-staff"])
+def test_educational_qa_verdict_cannot_be_overturned(agent: str) -> None:
+    qa = {
+        **make_valid_records()["quality-review"],
+        "review_type": "educational_qa",
+        "verdict": "fail",
+    }
+    path = f"{DELIVERABLES}/{qa['id']}.json"
+    transport, memory, _ = make_stack(initial_files={path: qa})
+    action = "create_deliverable_draft" if agent != "agent-chief-of-staff" else "write_drive_governed"
+    changed = {**qa, "verdict": "pass", "record_version": qa["record_version"] + 1}
+    with pytest.raises(PermissionDeniedError):
+        memory.update_record(
+            DELIVERABLES, "quality-review", qa["id"], changed, qa["record_version"],
+            actor=P(agent), action=action,
+        )
+    assert transport.read_json(path) == qa
+
+
+@pytest.mark.parametrize(
+    "claim", [{"validation_status": "authoritative"}, {"approval_status": "approved"}]
+)
+def test_specialist_cannot_add_settled_knowledge(claim: dict) -> None:
+    record = {**make_valid_records()["knowledge"], "validation_status": "captured", **claim}
+    transport, memory, _ = make_stack()
+    with pytest.raises(PermissionDeniedError, match="approved or validated"):
+        memory.create_record(
+            KNOWLEDGE, "knowledge", record, actor=P("agent-product-innovation"),
+            action="append_provisional_evidence",
+        )
+    assert transport.list_paths(KNOWLEDGE) == []
+
+
+def test_record_cannot_be_replaced_by_another_type() -> None:
+    layer = "03 - Active Initiatives"
+    initiative = make_valid_records()["initiative"]
+    path = f"{layer}/{initiative['id']}.json"
+    transport, memory, _ = make_stack(initial_files={path: initiative})
+    other = {**make_valid_records()["agent-handoff"], "id": initiative["id"], "record_version": 2}
+    with pytest.raises(Exception, match="(?i)schema|valid"):
+        memory.update_record(
+            layer, "agent-handoff", initiative["id"], other, initiative["record_version"],
+            actor=COS,
+        )
+    assert transport.read_json(path) == initiative
+
+
+@pytest.mark.parametrize(
+    "layer",
+    [
+        "./01 - Business Constitution",
+        "02 - Shared Business Knowledge/./Knowledge Graph/Entities",
+        "02 - Shared Business Knowledge//Knowledge Graph/Entities",
+    ],
+)
+def test_dot_and_empty_segments_are_refused(layer: str) -> None:
+    transport, memory, _ = make_stack()
+    before = transport.list_paths("")
+    with pytest.raises((ValueError, PermissionDeniedError)):
+        memory.create_record(
+            layer, "knowledge", make_valid_records()["knowledge"],
+            actor=P("agent-product-innovation"), action="propose_diff",
+        )
+    assert transport.list_paths("") == before
+
+
+@pytest.mark.parametrize("action", ["append_provisional_evidence", "record_observation"])
+def test_append_only_actions_never_update(action: str) -> None:
+    governance = GovernanceService()
+    path = "06 - Performance and Learning/Observations/OBS-000001.json"
+    governance.authorize_write("agent-customer-intelligence", action, path)
+    with pytest.raises(GovernanceViolationError):
+        governance.authorize_write("agent-customer-intelligence", action, path, update=True)

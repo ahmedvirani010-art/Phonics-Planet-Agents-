@@ -60,6 +60,8 @@ CASES = {
     "unknown target": (COS, "TOOLS.yaml", "      - agent-seo-marketplace\n", "      - agent-ghost\n", "unknown orchestration target 'agent-ghost'"),
     "unlisted report": (COS, "TOOLS.yaml", "      - agent-seo-marketplace\n", "", "does not list active direct report"),
     "retired target": (SEO, "IDENTITY.md", "status: active", "status: retired", "delegates to retired agent"),
+    "not a direct report": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: agent-customer-intelligence", "which is not a direct report"),
+    "delegation cycle": (SEO, "TOOLS.yaml", "authorized_tools:\n", "authorized_tools:\n  subagent_orchestration:\n    permissions: [delegate_task]\n    targets: [agent-seo-marketplace]\n", "Delegation cycle"),
     # authority
     "unknown tool": (SEO, "TOOLS.yaml", "  google_docs:", "  payment_gateway:", "tool 'payment_gateway' is not allowed"),
     "escalated verb": (SEO, "TOOLS.yaml", "[read, create_draft_reports_and_listings]", "[read, publish]", "unauthorized permission 'publish'"),
