@@ -11,6 +11,7 @@ from integrations.google_drive.transport import InMemoryTestDriveTransport
 from services.memory_service import MemoryService, RetrievalRequest
 from services.retrieval_ranker import compute_recency_score, validate_weights
 from services.retrieval_semantic import LocalTfIdfSemanticRetriever
+from services.rollout_controller import RolloutController
 from tests.fixtures.records import make_valid_records
 
 
@@ -109,6 +110,10 @@ def test_local_tfidf_semantic_retriever_and_memory_service_bridge():
         }
     )
     mem = MemoryService(transport, authenticator=auth)
+    rollout = RolloutController(mem)
+    cos = auth.issue("agent-chief-of-staff")
+    rollout.transition_phase("shadow", actor=cos, reason="test")
+    rollout.transition_phase("pilot", actor=cos, reason="test")
     resp = mem.retrieve_hybrid(
         RetrievalRequest(query="sounding out consonant vowel"),
         caller=ci,

@@ -86,6 +86,10 @@
     },
     "binding_metadata": {
       "type": "object"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   }
 }

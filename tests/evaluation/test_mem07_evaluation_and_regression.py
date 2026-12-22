@@ -19,8 +19,17 @@ from services.memory_evaluation_suite import (
     load_evaluation_dataset,
     render_evaluation_report_md,
     run_evaluation_suite,
+    sign_approval,
     verify_baseline_approval,
 )
+
+SIGNING_KEY = "test-owner-approval-key-0123456789abcdef"
+
+
+@pytest.fixture(autouse=True)
+def _owner_signing_key(monkeypatch):
+    monkeypatch.setenv("PP_OWNER_APPROVAL_KEY", SIGNING_KEY)
+
 
 DATASET_PATH = Path("tests/evaluation/datasets/memory_eval_v1.json")
 BASELINE_PATH = Path("tests/evaluation/baselines/memory_eval_baseline_v1.json")
@@ -40,7 +49,7 @@ def _make_baseline_apr(
     binding = {"dataset_hash": dataset_hash, "baseline_hash": baseline_hash}
     if candidate_report_hash is not None:
         binding["candidate_report_hash"] = candidate_report_hash
-    return {
+    record = {
         "id": "APR-000701",
         "schema_version": "1.2.0",
         "title": "Approve MEM-07 baseline update",
@@ -61,6 +70,8 @@ def _make_baseline_apr(
         "expires_at": (now + expires_delta).isoformat().replace("+00:00", "Z"),
         "binding_metadata": binding,
     }
+    record["signature"] = sign_approval(record, SIGNING_KEY)
+    return record
 
 
 def test_golden_dataset_valid_and_reproducible_zero_regression():
@@ -431,3 +442,26 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
     assert updated["baseline_approval"]["candidate_report_hash"] == expected_candidate_hash
 
 
+
+
+@pytest.mark.parametrize("attack", ["unsigned", "edited", "wrong_key", "no_key"])
+def test_baseline_approval_requires_owner_signature(attack, monkeypatch):
+    apr = _make_baseline_apr(
+        dataset_hash="a" * 64, baseline_hash="b" * 64, candidate_report_hash="c" * 64
+    )
+    if attack == "unsigned":
+        del apr["signature"]
+    elif attack == "edited":
+        apr["title"] = "Edited after signing"
+    elif attack == "wrong_key":
+        apr["signature"] = sign_approval(apr, "not-the-owner-key-0123456789abcdefgh")
+    else:
+        monkeypatch.delenv("PP_OWNER_APPROVAL_KEY")
+    with pytest.raises(ApprovalError, match="signature|PP_OWNER_APPROVAL_KEY"):
+        verify_baseline_approval(
+            apr,
+            dataset_id="memory_eval_v1",
+            dataset_hash="a" * 64,
+            baseline_hash="b" * 64,
+            candidate_report_hash="c" * 64,
+        )

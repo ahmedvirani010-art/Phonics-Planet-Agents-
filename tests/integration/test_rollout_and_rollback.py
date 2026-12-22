@@ -185,13 +185,18 @@ def test_failed_rollback_restores_derived_data(monkeypatch):
     assert transport.exists(page)
 
 
-@pytest.mark.parametrize("tamper", ["hash", "reviewed", "gate"])
+@pytest.mark.parametrize("tamper", ["hash", "reviewed", "gate", "flipped_flag"])
 def test_production_gate_rejects_tampered_report(tamper):
     _mem, _transport, ctrl, owner, cos = _setup_ctrl()
     ctrl.transition_phase("shadow", actor=cos, reason="r")
     ctrl.transition_phase("pilot", actor=cos, reason="r")
     report = _eval_report()
-    if tamper == "hash":
+    if tamper == "flipped_flag":
+        # Hashed (and owner-approved) as unreviewed, then edited to claim review.
+        report["dataset_owner_reviewed"] = False
+        report["report_hash"] = compute_report_hash(report)
+        report["dataset_owner_reviewed"] = True
+    elif tamper == "hash":
         report["metrics"] = {"passed_cases": 99}
     elif tamper == "reviewed":
         del report["dataset_owner_reviewed"]
@@ -257,3 +262,13 @@ def test_rollback_preserves_promotion_review_state():
     with pytest.raises(ObservationPromotionError, match="rejected"):
         mem.learning.review_promotion(rejected, decision="approved", actor=cos, notes="Yes.")
     assert len(transport.list_paths("02 - Shared Business Knowledge/KB-")) == 1
+
+
+def test_retrieve_hybrid_is_blocked_outside_hybrid_phases():
+    mem, _transport, ctrl, _owner, cos = _setup_ctrl()
+    request = RetrievalRequest(query="vowel")
+    with pytest.raises(RolloutGateError, match="pilot"):
+        mem.retrieve_hybrid(request, caller=cos)
+    ctrl.transition_phase("shadow", actor=cos, reason="r")
+    ctrl.transition_phase("pilot", actor=cos, reason="r")
+    assert hasattr(mem.retrieve_hybrid(request, caller=cos), "results")

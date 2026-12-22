@@ -7,8 +7,10 @@ into isolated InMemoryTestDriveTransport instances (zero live Drive access).
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import math
+import os
 import statistics
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -45,6 +47,7 @@ def compute_report_hash(report: dict[str, Any]) -> str:
             },
             "gate_results": report["gate_results"],
             "case_results": report["case_results"],
+            "dataset_owner_reviewed": bool(report.get("dataset_owner_reviewed", False)),
         }
     )
 
@@ -137,6 +140,33 @@ class BaselineDiff:
         }
 
 
+OWNER_APPROVAL_KEY_ENV = "PP_OWNER_APPROVAL_KEY"
+
+
+def sign_approval(record: dict[str, Any], key: str) -> str:
+    """HMAC-SHA256 over every approval field except the signature itself."""
+    if len(key) < 32:
+        raise ValueError(f"{OWNER_APPROVAL_KEY_ENV} must be at least 32 characters")
+    body = {k: v for k, v in record.items() if k != "signature"}
+    encoded = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hmac.new(key.encode("utf-8"), encoded, hashlib.sha256).hexdigest()
+
+
+def _require_owner_signature(record: dict[str, Any]) -> None:
+    from core.exceptions import ApprovalError
+
+    key = os.environ.get(OWNER_APPROVAL_KEY_ENV, "")
+    if len(key) < 32:
+        raise ApprovalError(
+            f"Cannot verify approval: {OWNER_APPROVAL_KEY_ENV} is unset or too short"
+        )
+    signature = record.get("signature")
+    if not isinstance(signature, str) or not hmac.compare_digest(
+        signature.encode("utf-8"), sign_approval(record, key).encode("utf-8")
+    ):
+        raise ApprovalError(f"Approval {record.get('id')} has a missing or invalid signature")
+
+
 def verify_baseline_approval(
     approval_record: dict[str, Any] | None,
     *,
@@ -188,6 +218,7 @@ def verify_baseline_approval(
             required_binding=expected_binding,
             now=now,
         )
+        _require_owner_signature(verified)
         bm = verified.get("binding_metadata") or {}
         bound_candidate = bm.get("candidate_report_hash")
         if not isinstance(bound_candidate, str) or bound_candidate != clean_candidate_hash:
@@ -633,12 +664,13 @@ def run_evaluation_suite(
             },
             "gate_results": dict(gate_results),
             "case_results": case_results,
+            "dataset_owner_reviewed": bool(dataset.get("owner_reviewed", False)),
         }
         baseline_diff_obj = compare_against_baseline(
             {
                 "dataset_id": dataset["dataset_id"],
                 "dataset_hash": dataset_hash,
-                "report_hash": _canonical_hash(candidate_payload),
+                "report_hash": compute_report_hash(candidate_payload),
                 "metrics": metrics,
                 "case_results": case_results,
             },
@@ -658,6 +690,7 @@ def run_evaluation_suite(
         "metrics": metrics,
         "gate_results": gate_results,
         "case_results": case_results,
+        "dataset_owner_reviewed": bool(dataset.get("owner_reviewed", False)),
     }
     report: dict[str, Any] = {
         "report_id": f"EVR-{dataset['dataset_id'].upper()}",

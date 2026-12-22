@@ -183,6 +183,10 @@ class RolloutController:
                 raise RolloutGateError(
                     "Cannot promote to production: passing MEM-07 evaluation report required"
                 )
+            if evaluation_report.get("dataset_owner_reviewed") is not True:
+                raise RolloutGateError(
+                    "Cannot promote to production: evaluation dataset has not been owner-reviewed (owner_reviewed=false)"
+                )
             gates = evaluation_report.get("gate_results")
             if not gates or not all(gates.values()):
                 raise RolloutGateError(
@@ -197,10 +201,6 @@ class RolloutController:
             if recomputed != evaluation_report.get("report_hash"):
                 raise RolloutGateError(
                     "Cannot promote to production: evaluation report hash does not match contents"
-                )
-            if evaluation_report.get("dataset_owner_reviewed") is not True:
-                raise RolloutGateError(
-                    "Cannot promote to production: evaluation dataset has not been owner-reviewed (owner_reviewed=false)"
                 )
             eval_id = str(evaluation_report["report_id"])
             eval_hash = str(evaluation_report["report_hash"])

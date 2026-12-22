@@ -13,6 +13,7 @@ from core.exceptions import (
     ConcurrencyConflictError,
     DriveMemoryError,
     PermissionDeniedError,
+    RolloutGateError,
     WriteVerificationError,
 )
 from core.identity import ActorAuthenticator, ActorPrincipal
@@ -1228,8 +1229,18 @@ class MemoryService:
         caller: Any = None,
         semantic_retriever: Any = None,
     ) -> Any:
-        """Delegate task-aware 9-stage hybrid retrieval (MEM-05) to HybridRetrievalService."""
+        """Delegate task-aware 9-stage hybrid retrieval (MEM-05) to HybridRetrievalService.
+
+        Raises `RolloutGateError` unless the rollout phase is `pilot` or `production`.
+        """
         from services.retrieval_service import HybridRetrievalService
+        from services.rollout_controller import RolloutController
+
+        state = RolloutController(self).get_state()
+        if state.get("active_retrieval_mode") != "hybrid":
+            raise RolloutGateError(
+                f"Hybrid retrieval requires phase pilot or production, not '{state.get('phase')}'"
+            )
 
         return HybridRetrievalService(
             self, semantic_retriever=semantic_retriever, cache=self.cache

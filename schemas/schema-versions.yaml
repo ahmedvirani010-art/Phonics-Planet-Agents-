@@ -12,9 +12,9 @@ schemas:
     compatibility: backward_compatible
     notes: Structured HOF-* handoff contract between agents.
   approval:
-    version: "1.3.0"
+    version: "1.4.0"
     compatibility: backward_compatible
-    notes: Added evaluation_baseline_update owner-only scope for MEM-07 baseline governance.
+    notes: Added optional owner signature, required for MEM-07 baseline updates.
   change-proposal:
     version: "1.0.0"
     compatibility: backward_compatible
