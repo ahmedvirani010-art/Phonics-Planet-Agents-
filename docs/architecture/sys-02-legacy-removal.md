@@ -13,9 +13,9 @@ Retrieval carried an older API, an unused flag, and three facade modules that on
 | `MemoryService.get_context()` | 3 tests. No production caller. | Removed |
 | `RetrievalRequest.include_legacy_kb` | None set it. | Removed |
 | `_read_legacy_kb()` | `retrieve_context()`, `get_context()`, hybrid retrieval | Renamed `_read_knowledge_records()`. It is the reader of authoritative `KB-*` records, not legacy logic. |
-| `scripts/governance/enforcer.py` | Tests only | Removed. Audit logging moved to `GovernanceService.inspect_external_research()`. |
-| `scripts/validation/schema_validator.py` | Tests only | Removed |
-| `integrations/google_drive/drive_memory.py` | Tests only | Removed |
+| `enforcer.py` (governance script) | Tests only | Removed. Audit logging moved to `GovernanceService.inspect_external_research()`. |
+| `schema_validator.py` (validation script) | Tests only | Removed |
+| `drive_memory.py` (Drive integration) | Tests only | Removed |
 | `validate_repo.extract_frontmatter()` | None | Removed |
 
 ## 2. Change and affected files
