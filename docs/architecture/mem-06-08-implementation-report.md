@@ -2,13 +2,13 @@
 
 - **PR:** [#34](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/34), `feat/mem-06-08-learning-eval-governance` into `feat/mem-04-05-remediation-hybrid-retrieval`. Open, not merged.
 - **Depends on:** [PR #24](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/24), also open.
-- **Verified commit:** `d924773`. Commits after it change documents only.
+- **Verified commit:** `e17b58f`. Commits after it change documents only.
 
 ## Status at a glance
 
 | Question | Answer |
 |---|---|
-| Does the code pass its tests? | Yes: 276 tests on Ubuntu and Windows |
+| Does the code pass its tests? | Yes: 295 tests on Ubuntu and Windows |
 | Does the synthetic evaluation pass? | Yes: 22 of 22, on invented data |
 | Has the owner reviewed the dataset? | **No.** `owner_reviewed` is `false` |
 | Has the owner approved the pilot exit criteria? | **No approval is recorded** |
@@ -55,7 +55,7 @@ All three workstreams extend the existing shared services rather than introducin
 
 ## 3. Stale-writer fencing
 
-**Finding.** Up to commit `e4a31f6` an expired writer could still change Google Drive after failover. The earlier claim that this was prevented held only for the test transports. On that commit, 30 of the first 35 tests written for `test_writer_fencing.py` failed.
+**Finding.** Up to commit `e4a31f6` an expired writer could still change Google Drive after failover. The earlier claim that this was prevented held only for the test transports. The independent reviewer ran the first committed version of `test_writer_fencing.py` (`cde29f5`) against that commit: 37 of 42 tests failed. One missing import was stubbed, which by itself causes 2 of those failures.
 
 | Scenario | Before | Now |
 |---|---|---|
@@ -72,7 +72,13 @@ All three workstreams extend the existing shared services rather than introducin
 
 **Also corrected.** The earlier report said every durable write path took the lock. Wiki compile, merge proposals and merge application did not. On the production writer they either failed or used another writer's lease. They now take the lock. Audit events for denials, and checkpoints, failed on the production writer for the same reason and now work.
 
-**Independent review.** A separate read-only reviewer attacked commit `39e0261`. Ordinary expiry and takeover held, including 848 writes by two real processes with random pauses and kills. It broke two edge cases (a reset token counter, and nested work after a lost lease) and found that graph and wiki writes were wrongly refused with an external or same-path lock. It also found weaker spots: unreadable lock files treated as empty, heartbeats shortening the write window, partial rollback after a lock-file error, and five gaps in the tests. All of these are fixed in `d924773`, each with a test.
+**Independent review**
+
+A separate read-only reviewer, with no part in the implementation, attacked the fix twice.
+
+- **First pass, on `39e0261`:** ordinary expiry and takeover held. It broke two edge cases (a reset token counter, and nested work after a lost lease), found one regression with external locks, and found weaker spots and test gaps.
+- **Second pass, on `18fba36`:** two processes with random pauses and kills made 964 writes, none by a writer without the lease and none out of order. It found that some of the first fixes were incomplete. The most serious: an audit event made a thread forget that its lease was lost, so a stale write could land. It also found damaged lock files reclaimed too early, audited reads competing with the writer, and several false statements in this report and the runbook.
+- **Now:** those findings are fixed in `e17b58f`, each with a test, or listed as limits below. The reviewer has not yet rechecked `e17b58f`.
 
 ### Limits that remain
 1. **Drive cannot reject a stale upload.** One already sent cannot be recalled. The [runbook](./mem-06-08-design-and-runbook.md), section 4, lists the remaining cases: a suspended machine, an orphaned `gdrive` process, a late apply after a timeout, and clock differences.
@@ -81,21 +87,24 @@ All three workstreams extend the existing shared services rather than introducin
 4. **Rollback after a lost lease is skipped** on the production writer, even if nobody took over. It is audited and needs a manual check.
 5. **Some writes still take no lease, so the production writer refuses them:** persistent session memory, and `restore_snapshot` when called without a transaction. The rollout controller passes one.
 6. **The production writer cannot delete.** The CLI transport has no delete, so delete fencing is shown only on a stand-in.
-7. **A deleted counter file** restarts token numbering. The thread that held the old lease is still refused; a different thread reusing that number is not.
+7. **A deleted counter file** restarts token numbering. The thread that held the old lease is still refused; a different thread reusing that number is not. A *damaged* counter blocks all writes until repaired.
 8. **A leftover guard file** from another host blocks all writes until someone removes it. See the runbook.
 9. **Trusted code can bypass the lock** by passing the writer's private token to the executor directly. Fencing protects against stale writers, not hostile code in the same process.
-10. **The `gdrive` command was never run.** Tests use a stand-in for it.
+10. **A damaged lock file** is taken over after 60 seconds. That outlasts an upload at the default timeout, not at a longer one.
+11. **One transport per process.** Two objects sharing a lease can end each other's write window, and a lock service used through two client objects needs a shared `lock_key`.
+12. **A long lock-file outage during a rollback** leaves that file as it was mid-change. It is audited, with the misleading reason `STALE_FENCING_TOKEN`, and needs a manual check.
+13. **The `gdrive` command was never run.** Tests use a stand-in for it.
 
 ## 4. Changed files in this remediation
 
 | File | Change |
 |---|---|
 | `integrations/google_drive/transport.py` | Lease checks for write and delete, write window, bound executor, lease passed by the governed writer |
-| `services/writer_lock.py` | Write window, no shortening on renewal, per-thread lease tracking, wrapper for external locks, unreadable lock state is an error |
+| `services/writer_lock.py` | Write window, no shortening on renewal, lease ownership tracking, wrapper for external locks, unreadable or damaged lock state no longer frees the lock early |
 | `services/consistency_service.py` | Wraps an external lock; rollback retries once if Drive or the lock file is briefly unavailable |
 | `services/knowledge_wiki_service.py`, `services/graph_memory_service.py` | Compile, publish and merge steps take the lock |
-| `services/memory_audit.py` | Events outside a write take a short lease |
-| `tests/integration/test_writer_fencing.py` | New: 67 adversarial tests |
+| `services/memory_audit.py` | Events are appended as new files without a lease |
+| `tests/integration/test_writer_fencing.py` | New: 86 adversarial tests |
 | `tests/unit/test_final_remediation.py` | One existing test edited: it called an unbound executor, which is now refused, so it binds one. Its assertions are unchanged |
 | `docs/architecture/mem-06-08-*.md` | This report, the runbook, and a history note on the older audit |
 
@@ -103,14 +112,16 @@ No schema, dataset, baseline or CI file changed.
 
 ## 5. Test evidence
 
-| Check | Result at `d924773` |
+| Check | Result at `e17b58f` |
 |---|---|
 | `ruff check .` | Pass |
 | `validate_repo.py` | Pass: 25 schemas, registry `1.4.0`, `approval` `1.4.0`, `evaluation-report` `1.1.0` |
-| `pytest -q` | 276 passed (209 at `e4a31f6`) |
+| `pytest -q` | 295 passed (209 at `e4a31f6`) |
 | `run_memory_eval.py` | 22 of 22, 8 of 8 gates, no regression, report hash `fc126cab977d8a91` |
-| CI, Ubuntu and Windows | [Pass](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/51228525855) |
-| Removing each new safeguard, 34 cases | A test fails each time. One lease check is doubled on purpose; that case removes both |
+| CI, Ubuntu and Windows | [Pass](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/51231312587) |
+| Removing each new safeguard, 45 cases | A test fails each time. The cases are listed below |
+
+**Safeguards removed one at a time:** `token-not-current`, `no-own-lease-match`, `borrow-lease`, `lease-check-and-window`, `token-lease-mismatch`, `high-water`, `no-window`, `no-close-write`, `no-close-delete`, `no-window-delete`, `delete-unfenced`, `no-send-mutex`, `oserror-raw`, `unbound-executor`, `timeout-unknown`, `governed-no-lease`, `governed-own-lock`, `renew-shortens`, `dead-pid-window`, `external-close`, `external-window-shortens`, `nested-hides-loss`, `nested-not-reused`, `unreadable-is-empty`, `damaged-counter`, `lock-key-path`, `coordinator-untracked`, `rollback-no-retry`, `audit-uses-lease`, `append-overwrites`, `append-any-path`, `close-oserror`, `governed-untracked`, `send-mutex-not-reentrant`, `forget-only-own-thread`, `window-set-late`, `refused-window-stays`, `damaged-lock-early`, `bad-utf8-raises`, `fork-keeps-lease`, `service-error-raw`, `wiki-unlocked`, `publish-unlocked`, `merge-unlocked`, `apply-unlocked`. One lease check is doubled on purpose, so `lease-check-and-window` removes both.
 
 Earlier documents and the PR text quoted 149 and 182 tests, registry `1.3.0`, `approval` `1.3.0` and hash `0f5a151ce7ee09e7`. Those belong to older commits.
 
