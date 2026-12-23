@@ -35,6 +35,13 @@ class PipelineRunResult:
     block_reason: str | None = None
 
 
+_NOT_PUBLISHABLE = frozenset(
+    {
+        "blocked", "owner_action_required", "awaiting_approval", "completed",
+        "performance_review", "cancelled", "rejected", "deferred",
+    }
+)
+
 class WorkflowRunner:
     """Executes workflows/end-to-end-product-pipeline.yaml with trusted principals and independent Drive gates."""
 
@@ -66,17 +73,22 @@ class WorkflowRunner:
         for path, _doc in self.drive.policy.split_deliverables(initiative_id)[1]:
             self.drive.verify_deliverable_qa(path, review_type="deliverable_qa")
 
-    def _stopped_status(self, initiative_id: str) -> str | None:
-        """The status that forbids further work, if the initiative has one."""
+    def _initiative_status(self, initiative_id: str) -> str | None:
         for path in self.drive.transport.list_paths("03 - Active Initiatives"):
             if path.endswith(f"/{initiative_id}.json"):
-                status = self.drive.transport.read_json(path).get("status")
-                if status in {"cancelled", "rejected", "deferred"}:
-                    return str(status)
+                return self.drive.transport.read_json(path).get("status")
         return None
+
+    def _stopped_status(self, initiative_id: str) -> str | None:
+        """The status that forbids further work, if the initiative has one."""
+        status = self._initiative_status(initiative_id)
+        return status if status in {"cancelled", "rejected", "deferred"} else None
 
     def _verify_approved_target(self, initiative_id: str, target_path: str) -> None:
         """What the owner approved must be this initiative's own content, and must have passed QA."""
+        status = self._initiative_status(initiative_id)
+        if status is None or status in _NOT_PUBLISHABLE:
+            raise PermissionDeniedError(f"{initiative_id} is '{status}'; nothing may be published for it")
         specs, others = self.drive.policy.split_deliverables(initiative_id)
         if target_path in dict(specs):
             self.drive.verify_deliverable_qa(target_path, review_type="educational_qa")

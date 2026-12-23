@@ -274,7 +274,9 @@ def test_status_cannot_skip_steps(client) -> None:
 
 
 ALLOWED = {
-    "own-knowledge": (PI, KNOWLEDGE, "knowledge", rec("knowledge", **FRESH), "append_provisional_evidence"),
+    "own-knowledge": (
+        PI, KNOWLEDGE, "knowledge", rec("knowledge", created_by=PI, **FRESH), "append_provisional_evidence",
+    ),
     "own-draft": (
         PI, SPECS, "deliverable", rec("deliverable", created_by=PI, owner=PI), "create_deliverable_draft",
     ),

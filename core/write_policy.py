@@ -180,6 +180,10 @@ class WritePolicy:
             # Recovery writes name no schema. The record ID still fixes it.
             source = record or existing or {}
             schema_name = SCHEMA_BY_ID_PREFIX.get(str(source.get("id", "")).split("-")[0])
+        if agent_id != "owner":
+            _check_identity(path, record, existing)
+            if existing is not None and not cleared_for(agent_id, existing):
+                raise PermissionDeniedError(f"'{agent_id}' is not cleared to change '{path}'")
         self._check_layer(
             agent_id, path, record, existing, schema_name, assigned_initiatives, assigned_tasks
         )
@@ -458,10 +462,7 @@ class WritePolicy:
                 continue
             is_spec = (
                 prefix == "SPEC"
-                or (
-                    prefix not in {"LIST", "AEO", "MKT"}
-                    and doc.get("deliverable_type") == "product_specification"
-                )
+                or doc.get("deliverable_type") == "product_specification"
                 or within(path, f"{DELIVERABLES}/Product Specifications")
             )
             (specs if is_spec else others).append((path, doc))
@@ -470,6 +471,13 @@ class WritePolicy:
     def check_completion(self, initiative_id: str, updated_initiative: dict[str, Any]) -> None:
         """Enforce educational QA based on initiative_type and educational deliverables (AUD-002, AUD-009)."""
         prod_deliverables, gtm = self.split_deliverables(initiative_id)
+        for _, doc in gtm:
+            if str(doc.get("id", "")).split("-")[0] in {"LIST", "AEO", "MKT"} and (
+                "introduced_educational_claims" not in doc
+            ):
+                raise PermissionDeniedError(
+                    f"{doc['id']} does not say whether it introduces educational claims"
+                )
         gtm_with_claims = [
             (path, doc) for path, doc in gtm if doc.get("introduced_educational_claims")
         ]
@@ -517,19 +525,8 @@ def _check_owner_records(
             raise PermissionDeniedError("Only the owner may write or reword an owner instruction.")
     if schema_name == "approval" and existing is not None and before.get("status") != "pending":
         raise PermissionDeniedError("Only the owner may change a decided approval.")
-    if (
-        schema_name == "decision"
-        and before.get("approving_authority") == "owner"
-        and "approved" in {before.get("status"), before.get("approval_status")}
-    ):
-        raise PermissionDeniedError("Only the owner may change an owner-approved decision.")
-    if (
-        schema_name == "change-proposal"
-        and "owner" in {before.get("required_authority"), record.get("required_authority")}
-        and "approved" in {record.get("status"), record.get("approval_status")}
-        and "approved" not in {before.get("status"), before.get("approval_status")}
-    ):
-        raise PermissionDeniedError("Only the owner may approve this change proposal.")
+    if schema_name in _RESERVED_BY:
+        _check_reserved(schema_name, record, before)
     if schema_name == "initiative" and existing is not None:
         was_educational = (
             before.get("initiative_type", "educational_product") not in _NON_EDUCATIONAL_TYPES
@@ -546,17 +543,92 @@ def _check_owner_records(
             raise PermissionDeniedError(f"'{agent_id}' cannot create a deliverable for another agent.")
         if existing is not None and record.get("created_by") != before.get("created_by"):
             raise PermissionDeniedError("The author of a deliverable cannot be changed.")
-        if agent_id != CHIEF_OF_STAFF and (
-            (record.get("status") in {"qa_passed", "accepted"} and record.get("status") != before.get("status"))
-            or record.get("reviewed_by") != before.get("reviewed_by")
-        ):
-            raise PermissionDeniedError(f"'{agent_id}' cannot review or accept a deliverable.")
+        if existing is not None and _initiative_links(before) - _initiative_links(record):
+            raise PermissionDeniedError("Only the owner may move a deliverable off its initiative.")
+        if agent_id != CHIEF_OF_STAFF:
+            _check_review_marks(agent_id, record, before)
     order = CLASSIFICATION_ORDER
     if before.get("classification") in order and (
         record.get("classification") not in order
         or order.index(record["classification"]) < order.index(before["classification"])
     ):
         raise PermissionDeniedError("Declassification requires the owner")
+
+
+def cleared_for(agent_id: str, record: dict[str, Any]) -> bool:
+    """Same clearance table as MemoryService. Records from before classification stay readable."""
+    label = record.get("classification")
+    if label is None:
+        return True
+    from services.memory_taxonomy import AGENT_MAX_CLASSIFICATION  # services imports this module
+
+    order = CLASSIFICATION_ORDER
+    limit = AGENT_MAX_CLASSIFICATION.get(agent_id)
+    return label in order and limit in order and order.index(label) <= order.index(limit)
+
+
+def _check_identity(path: str, record: dict[str, Any] | None, existing: dict[str, Any] | None) -> None:
+    """A record file only ever holds the record its name says, so no other content can erase it."""
+    if record is None or "/Checkpoints/" in path:
+        return
+    stem = path.rsplit("/", 1)[-1].removesuffix(".json")
+    named = stem if stem.split("-")[0] in SCHEMA_BY_ID_PREFIX else None
+    held = (existing or {}).get("id")
+    if held and record.get("id") != held:
+        raise PermissionDeniedError(f"'{record.get('id')}' cannot replace '{held}'.")
+    if named and record.get("id") != named:
+        raise PermissionDeniedError(f"'{record.get('id')}' cannot be stored as '{path}'.")
+
+
+def _initiative_links(record: dict[str, Any]) -> set[str]:
+    links = [record.get("initiative_id"), *(record.get("related_records") or [])]
+    return {str(item) for item in links if str(item).startswith("INIT-")}
+
+
+_REVIEW_FIELDS = frozenset({"status", "reviewed_by", "updated_at", "record_version"})
+
+
+def _check_review_marks(agent_id: str, record: dict[str, Any], before: dict[str, Any]) -> None:
+    """Acceptance belongs to the content that was reviewed, and only a reviewer grants it."""
+    status, mark = record.get("status"), record.get("reviewed_by")
+    if (status in {"qa_passed", "accepted"} and status != before.get("status")) or (
+        mark is not None and mark != before.get("reviewed_by")
+    ):
+        raise PermissionDeniedError(f"'{agent_id}' cannot review or accept a deliverable.")
+    reviewed = before.get("reviewed_by") is not None or before.get("status") in {"qa_passed", "accepted"}
+    changed = {k for k in {*before, *record} if before.get(k) != record.get(k)} - _REVIEW_FIELDS
+    if reviewed and changed and (mark is not None or status not in {"draft", "submitted_for_review"}):
+        raise PermissionDeniedError(
+            "Changed content loses its review: set it to draft or submitted_for_review without reviewed_by."
+        )
+
+
+# The field naming who decides, per record type.
+_RESERVED_BY = {"decision": "approving_authority", "change-proposal": "required_authority"}
+
+
+def _check_reserved(schema_name: str, record: dict[str, Any], before: dict[str, Any]) -> None:
+    """What the owner decides stays the owner's: before approval, after it and after rejection."""
+    field = _RESERVED_BY[schema_name]
+    if "owner" not in {before.get(field), record.get(field)}:
+        return
+    if before.get(field) == "owner" and record.get(field) != "owner":
+        raise PermissionDeniedError("Only the owner may hand over an owner-reserved record.")
+    was = {before.get("status"), before.get("approval_status")}
+    now = {record.get("status"), record.get("approval_status")}
+    changed = {k for k in {*before, *record} if before.get(k) != record.get(k)}
+    if "approved" in was:
+        applying = (
+            schema_name == "change-proposal"
+            and record.get("status") == "applied"
+            and not changed - _REVIEW_FIELDS
+        )
+        if not applying:
+            raise PermissionDeniedError(f"Only the owner may change an approved {schema_name}.")
+    elif was & {"rejected", "applied"}:
+        raise PermissionDeniedError(f"Only the owner may reopen a decided {schema_name}.")
+    elif now & {"approved", "applied"}:
+        raise PermissionDeniedError(f"Only the owner may approve this {schema_name}.")
 
 
 def _check_record(
@@ -597,8 +669,10 @@ def _check_record(
         _check_owner_records(agent_id, schema_name, record, existing)
     if agent_id in _TRUSTED or (agent_id == QA_AGENT and schema_name == "quality-review"):
         return
-    author_field = {"agent-handoff": "from_agent", "evidence": "created_by"}.get(schema_name)
-    if existing is not None and author_field and existing.get(author_field) != agent_id:
+    author_field = {
+        "agent-handoff": "from_agent", "evidence": "created_by", "knowledge": "created_by",
+    }.get(schema_name)
+    if author_field and existing is not None and existing.get(author_field) != agent_id:
         raise PermissionDeniedError(f"'{agent_id}' may not change another agent's {schema_name}.")
     # Retrieval ranks whatever sits here as a decision.
     if path.startswith(_DECISION_FOLDER) and schema_name not in _DECISION_SCHEMAS:
@@ -620,3 +694,5 @@ def _check_record(
         raise PermissionDeniedError(
             f"'{agent_id}' may not create or change approved or validated {schema_name}."
         )
+    if author_field and record.get(author_field) != agent_id:
+        raise PermissionDeniedError(f"'{agent_id}' may not sign a {schema_name} as another agent.")

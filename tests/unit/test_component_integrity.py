@@ -166,6 +166,14 @@ PIPELINE_CASES = {
     "missing optional": ("optional_depends_on: [7_aeo_assessment]", "optional_depends_on: [99_x]", "optionally depends on missing stage"),
     "claim qa bypassed": ("depends_on: [5_independent_educational_qa, 8b_gtm_educational_claim_qa, 8c_cos_deliverable_qa]", "depends_on: [5_independent_educational_qa, 6_seo_assessment, 8_marketing_preparation]", "cannot bypass '8b_gtm"),
     "claim qa self-owned": ("8b_gtm_educational_claim_qa\n    owner: skill-educational-quality-assurance", "8b_gtm_educational_claim_qa\n    owner: agent-faceless-marketing", "must be owned by"),
+    "ungated release": (
+        "stage: 2_opportunity_assessment", "stage: 1b_release_listing\n    owner: agent-chief-of-staff\n    inputs: []\n  - stage: 2_opportunity_assessment",
+        "does not follow owner approval",
+    ),
+    "ungated upload": (
+        "stage: 2_opportunity_assessment", "stage: 1b_upload_listing\n    owner: agent-chief-of-staff\n    inputs: []\n  - stage: 2_opportunity_assessment",
+        "does not follow owner approval",
+    ),
     "cycle": ("inputs: []\n", "inputs: []\n    depends_on: [2_opportunity_assessment]\n", "Circular workflow dependency"),
 }
 

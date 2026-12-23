@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from core.agent_registry import AgentRegistry
 
 LIFECYCLES = ("active", "deprecated")
-_EXTERNAL_STAGE = re.compile(r"(?:^|_)(?:publish|post|spend|purchase|buy|push|live|implementation)(?:_|$)")
+_EXTERNAL_STAGE = re.compile(r"(?:^|_)(?:publish|post|release|upload|spend|purchase|buy|push|live|implementation)(?:_|$)")
 MANDATORY_GATES = {
     "5_independent_educational_qa": "mandatory_pass_verdict",
     "8b_gtm_educational_claim_qa": "mandatory_pass_verdict_on_introduced_educational_claims",

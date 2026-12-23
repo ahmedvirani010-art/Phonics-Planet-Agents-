@@ -32,14 +32,19 @@ from core.exceptions import (
     PermissionDeniedError,
     WriteVerificationError,
 )
-from core.write_policy import CHECKPOINTS, CLASSIFICATION_ORDER, WORKING_MEMORY, WritePolicy, within
+from core.write_policy import (
+    CHECKPOINTS,
+    WORKING_MEMORY,
+    WritePolicy,
+    cleared_for,
+    within,
+)
 from integrations.google_drive.transport import Availability
 from scripts.governance.enforcer import (
     ExecutionPrincipal,
     GovernanceEnforcer,
 )
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
-from services.memory_taxonomy import AGENT_MAX_CLASSIFICATION
 from services.writer_lock import blocking_fd_lock
 
 
@@ -456,13 +461,7 @@ class DriveMemoryClient:
 
     @staticmethod
     def _is_cleared(agent_id: str, record: dict[str, Any]) -> bool:
-        """Same clearance table as MemoryService. Records from before classification stay readable."""
-        label = record.get("classification")
-        if label is None:
-            return True
-        order = CLASSIFICATION_ORDER
-        limit = AGENT_MAX_CLASSIFICATION.get(agent_id)
-        return label in order and limit in order and order.index(label) <= order.index(limit)
+        return cleared_for(agent_id, record)
 
     def _cleared(self, agent_id: str, record: dict[str, Any]) -> dict[str, Any]:
         if not self._is_cleared(agent_id, record):
@@ -537,10 +536,12 @@ class DriveMemoryClient:
             ]
             if init_paths:
                 initiative = self.transport.read_json(init_paths[0])
+                if not self._is_cleared(agent_id, initiative):
+                    initiative = None
             for p in self.transport.list_paths("03 - Active Initiatives"):
                 if "/TASK-" in p and p.endswith(".json"):
                     task = self.transport.read_json(p)
-                    if task.get("initiative_id") == initiative_id:
+                    if task.get("initiative_id") == initiative_id and self._is_cleared(agent_id, task):
                         tasks.append(task)
 
         knowledge_items: list[dict[str, Any]] = []
@@ -852,14 +853,16 @@ class DriveMemoryClient:
         )
 
     def get_pending_approvals(self, principal: ExecutionPrincipal) -> list[dict[str, Any]]:
-        self._authorize(principal, "read_drive", resource="05 - Decisions and Approvals/Owner Approval Queue")
+        verified = self._authorize(
+            principal, "read_drive", resource="05 - Decisions and Approvals/Owner Approval Queue"
+        )
         paths = self.transport.list_paths("05 - Decisions and Approvals/Owner Approval Queue")
         pending = []
         for p in paths:
             if not p.endswith(".json"):
                 continue
             rec = self.transport.read_json(p)
-            if rec.get("status") == "pending":
+            if rec.get("status") == "pending" and self._is_cleared(verified.agent_id, rec):
                 pending.append(rec)
         return pending
 
@@ -883,5 +886,5 @@ class DriveMemoryClient:
         principal: ExecutionPrincipal,
     ) -> dict[str, Any]:
         path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
-        self._authorize(principal, "load_checkpoint", resource=path)
-        return self.transport.read_json(path)
+        verified = self._authorize(principal, "load_checkpoint", resource=path)
+        return self._cleared(verified.agent_id, self.transport.read_json(path))

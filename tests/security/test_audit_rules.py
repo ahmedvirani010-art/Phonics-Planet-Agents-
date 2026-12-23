@@ -194,3 +194,151 @@ def test_record_id_must_match_its_file_and_the_record_it_replaces() -> None:
         policy().check(
             COS, path, record=record, existing={**record, "id": "SPEC-000777"}, schema_name="deliverable"
         )
+
+
+# --- Second audit recheck ---
+
+DECISIONS = "05 - Decisions and Approvals/Decision Ledger"
+STAGING = "11 - Staging and Review"
+
+
+@pytest.mark.parametrize("name", ["QA-000002", "DEC-000001", "INST-000001", "INIT-000001"])
+def test_content_without_the_records_id_cannot_erase_it(name: str) -> None:
+    path = f"{QA_FOLDER}/{name}.json"
+    for agent in (COS, PI):
+        for existing in ({"id": name}, None):
+            with pytest.raises(PermissionDeniedError, match="cannot (replace|be stored)"):
+                policy().check(agent, path, record={"record_version": 1}, existing=existing)
+
+
+def decision(**changes: Any) -> dict[str, Any]:
+    return {**RECORDS["decision"], "approving_authority": "owner", "status": "proposed",
+            "approval_status": "pending", **changes}
+
+
+def write_as_cos(schema: str, folder: str, before: dict[str, Any], after: dict[str, Any]) -> None:
+    policy().check(COS, f"{folder}/{before['id']}.json", record=after, existing=before, schema_name=schema)
+
+
+@pytest.mark.parametrize(
+    ("before", "change"),
+    [
+        ({}, {"status": "approved"}),
+        ({}, {"approving_authority": COS}),
+        ({"status": "rejected"}, {"status": "approved"}),
+        ({"status": "rejected"}, {"rationale": "again"}),
+        ({"status": "approved"}, {"rationale": "other"}),
+    ],
+)
+def test_owner_reserved_decision_stays_with_the_owner(before: dict, change: dict) -> None:
+    old = decision(**before)
+    with pytest.raises(PermissionDeniedError, match="Only the owner|cannot mark owner-reserved"):
+        write_as_cos("decision", DECISIONS, old, {**old, **change})
+
+
+def proposal(**changes: Any) -> dict[str, Any]:
+    return {**RECORDS["change-proposal"], "required_authority": "owner", "status": "proposed",
+            "approval_status": "pending", **changes}
+
+
+@pytest.mark.parametrize(
+    ("before", "change"),
+    [
+        ({}, {"required_authority": COS}),
+        ({}, {"status": "applied"}),
+        ({"status": "approved"}, {"reason": "other"}),
+    ],
+)
+def test_owner_reserved_proposal_stays_with_the_owner(before: dict, change: dict) -> None:
+    old = proposal(**before)
+    with pytest.raises(PermissionDeniedError, match="Only the owner"):
+        write_as_cos("change-proposal", STAGING, old, {**old, **change})
+
+
+def test_an_owner_approved_proposal_can_still_be_applied() -> None:
+    old = proposal(status="approved")
+    write_as_cos("change-proposal", STAGING, old, {**old, "status": "applied"})
+
+
+def spec_record(**changes: Any) -> dict[str, Any]:
+    return {**RECORDS["deliverable"], "created_by": PI, "owner": PI, **changes}
+
+
+def write_spec(agent: str, before: dict[str, Any], after: dict[str, Any]) -> None:
+    policy().check(agent, f"{SPECS}/{before['id']}.json", record=after, existing=before,
+                   schema_name="deliverable")
+
+
+@pytest.mark.parametrize("agent", [PI, COS])
+def test_a_deliverable_cannot_leave_its_initiative(agent: str) -> None:
+    before = spec_record(created_by=agent, owner=agent)
+    with pytest.raises(PermissionDeniedError, match="off its initiative"):
+        write_spec(agent, before, {**before, "initiative_id": "INIT-000999"})
+
+
+def test_changed_content_loses_its_review_and_can_be_resubmitted() -> None:
+    before = spec_record(status="accepted", reviewed_by="owner")
+    with pytest.raises(PermissionDeniedError, match="loses its review"):
+        write_spec(PI, before, {**before, "summary": "swapped"})
+    again = {k: v for k, v in before.items() if k != "reviewed_by"}
+    write_spec(PI, before, {**again, "summary": "revised", "status": "submitted_for_review"})
+
+
+def test_specification_and_claims_are_judged_by_content_not_id() -> None:
+    mkt = spec_record(id="MKT-000001", deliverable_type="product_specification")
+    listing = spec_record(id="LIST-000001", deliverable_type="listing_draft")
+    listing.pop("introduced_educational_claims", None)
+    files = {f"09 - Business Deliverables/Marketing/{mkt['id']}.json": mkt,
+             f"09 - Business Deliverables/Listing Recommendations/{listing['id']}.json": listing}
+    specs, others = policy(files).split_deliverables(mkt["initiative_id"])
+    assert [doc["id"] for _, doc in specs] == ["MKT-000001"] and len(others) == 1
+    with pytest.raises(PermissionDeniedError, match="does not say"):
+        policy(files).check_completion(mkt["initiative_id"], RECORDS["initiative"])
+
+
+def secret_records() -> dict[str, Any]:
+    hidden = {"classification": "owner_only"}
+    return {
+        f"{CHECKPOINTS}/pre-update-X.json": {**hidden, "id": "X"},
+        "05 - Decisions and Approvals/Owner Approval Queue/APR-000001.json": {
+            **approval(status="pending"), **hidden},
+        "00 - Master Index and Context/Master-Memory-Index.json": {"schema_version": "1"},
+        f"{WORK}/INIT-000001.json": {**RECORDS["initiative"], **hidden},
+        f"{DECISIONS}/DEC-000001.json": {**decision(status="approved"), **hidden},
+        "02 - Shared Business Knowledge/KB-000001.json": {**RECORDS["knowledge"], **hidden},
+    }
+
+
+def test_drive_client_reads_do_not_leak_owner_only_records() -> None:
+    client = DriveMemoryClient(InMemoryTestDriveTransport(initial_files=secret_records()))
+    seo = client.enforcer.auth_authority.issue_principal(SEO)
+    with pytest.raises(PermissionDeniedError, match="not cleared"):
+        client.load_checkpoint("pre-update-X", seo)
+    with pytest.raises(PermissionDeniedError, match="not cleared"):
+        client.read_path("02 - Shared Business Knowledge/KB-000001.json", seo)
+    assert client.get_pending_approvals(seo) == []
+    found = client.get_context(seo, initiative_id="INIT-000001", knowledge_ids=["KB-000001"])
+    assert not found["initiative"] and not found["applicable_decisions"]
+    assert "KB-000001" not in str(found)
+
+
+def test_uncleared_agent_cannot_overwrite_a_record_it_cannot_read() -> None:
+    old = {**RECORDS["knowledge"], "classification": "owner_only"}
+    with pytest.raises(PermissionDeniedError, match="not cleared"):
+        policy().check(SEO, f"02 - Shared Business Knowledge/{old['id']}.json", record=old, existing=old)
+
+
+@pytest.mark.parametrize(
+    ("schema", "folder"),
+    [("evidence", "08 - Research and Evidence"), ("knowledge", "02 - Shared Business Knowledge")],
+)
+def test_specialist_cannot_sign_or_edit_as_another_agent(schema: str, folder: str) -> None:
+    agent = "agent-customer-intelligence"
+    other = {**RECORDS[schema], "created_by": COS, "validation_status": "provisional"}
+    other.pop("approval_status", None)
+    path = f"{folder}/{other['id']}.json"
+    with pytest.raises(PermissionDeniedError, match="as another agent|not authorized"):
+        policy().check(agent, path, record=other, schema_name=schema)
+    mine = {**other, "created_by": agent}
+    with pytest.raises(PermissionDeniedError, match="another agent's|not authorized"):
+        policy().check(agent, path, record=mine, existing=other, schema_name=schema)

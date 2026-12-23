@@ -9,6 +9,7 @@ from __future__ import annotations
 import shutil
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -21,6 +22,7 @@ from core.exceptions import (
     ConcurrencyConflictError,
     DriveUnavailableError,
     GovernanceViolationError,
+    PermissionDeniedError,
     SchemaValidationError,
     WorkflowError,
     WriteVerificationError,
@@ -73,6 +75,7 @@ class Run:
         record = {
             **make_valid_records()["deliverable"],
             "id": record_id,
+            "deliverable_type": "listing_draft" if folder == LISTINGS else "product_specification",
             "created_by": owner,
             "owner": owner,
             "initiative_id": "INIT-000001",
@@ -275,7 +278,12 @@ def approve_other(run: Run, path: str, listing: dict) -> dict:
 )
 def test_approved_listing_without_qa_is_not_published(folder: str, changes: dict) -> None:
     run = Run()
-    listing = {**make_valid_records()["deliverable"], "id": "LIST-000002", **changes}
+    listing = {
+        **make_valid_records()["deliverable"],
+        "id": "LIST-000002",
+        "deliverable_type": "listing_draft",
+        **changes,
+    }
     result = run.go(**approve_other(run, f"{folder}/LIST-000002.json", listing))
     assert result.blocked_at == "10_authorized_implementation"
     assert run.published == 0
@@ -387,3 +395,15 @@ def test_runner_refuses_an_invalid_pipeline(tmp_path, old: str, new: str, messag
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
     with pytest.raises(WorkflowError, match=message):
         WorkflowRunner(DriveMemoryClient(InMemoryTestDriveTransport()), pipeline_path=path)
+
+
+@pytest.mark.parametrize(
+    "status", ["blocked", "owner_action_required", "awaiting_approval", "completed", None]
+)
+def test_nothing_is_published_for_work_that_is_not_under_way(tmp_path: Path, status: str | None) -> None:
+    drive = InMemoryTestDriveTransport(initial_files={})
+    if status:
+        drive.write_json("03 - Active Initiatives/INIT-000001.json", {"status": status})
+    runner = WorkflowRunner(DriveMemoryClient(drive))
+    with pytest.raises(PermissionDeniedError, match="nothing may be published"):
+        runner._verify_approved_target("INIT-000001", f"{LISTINGS}/LIST-000001.json")
