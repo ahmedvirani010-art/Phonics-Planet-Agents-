@@ -872,7 +872,8 @@ class SingleWriterDriveTransport:
             raise PermissionDeniedError("Independent agent transport is read-only; write denied.")
         if not self.writer_available:
             raise DriveUnavailableError("Designated production writer is unavailable.")
-        if not re.search(r"(^|[/-])AUD-[0-9A-F]+\.json$", path):
+        # The whole path must match, so no other spelling reaches an existing file.
+        if not re.fullmatch(r"10 - Governance/Audit Log/([0-9TZ]+-)?AUD-[0-9A-F]+\.json", path):
             raise PermissionDeniedError(f"'{path}' is not an audit event; take a lease to write it.")
         if self.exists(path):
             raise PermissionDeniedError(f"'{path}' already exists; appending cannot replace it.")

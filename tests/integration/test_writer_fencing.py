@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import signal
 import subprocess
 import sys
 import textwrap
@@ -22,6 +23,7 @@ from typing import Any
 
 import pytest
 
+import services.writer_lock as writer_lock_module
 from core.exceptions import (
     ConcurrencyConflictError,
     DriveUnavailableError,
@@ -45,6 +47,7 @@ from services.writer_lock import (
 )
 
 REPO = Path(__file__).resolve().parents[2]
+AUDIT = "10 - Governance/Audit Log"
 PATH = "02 - Shared Business Knowledge/KB-005001.json"
 FOLDERS = {PATH.rsplit("/", 1)[0]: "folder-kb"}
 OLD, NEW = {"by": "OLD"}, {"by": "NEW"}
@@ -894,18 +897,22 @@ def test_audit_event_neither_waits_for_nor_blocks_the_current_writer(lock: Any) 
     )
     assert time.monotonic() - started < 2
     assert lock.verify_ownership(rival).lease_id == rival.lease_id
-    drive.files["AUD-1.json"] = NEW
+    drive.files[f"{AUDIT}/AUD-1.json"] = NEW
     with pytest.raises(PermissionDeniedError, match="already exists"):
-        host.append_new("AUD-1.json", OLD)
-    with pytest.raises(PermissionDeniedError, match="not an audit event"):
-        host.append_new(PATH, OLD)
+        host.append_new(f"{AUDIT}/AUD-1.json", OLD)
+    for path in (
+        PATH, f"/{AUDIT}/AUD-1.json", f" {AUDIT}/AUD-1.json", f"{AUDIT}/AUD-1.json\n",
+        "01 - Business Constitution/AUD-1.json", f"{AUDIT}/KB-AUD-1.json", f"{AUDIT}//AUD-1.json",
+    ):
+        with pytest.raises(PermissionDeniedError, match="not an audit event"):
+            host.append_new(path, OLD)
     with pytest.raises(PermissionDeniedError):
-        SingleWriterDriveTransport(drive, role="reader").append_new("AUD-2.json", OLD)
+        SingleWriterDriveTransport(drive, role="reader").append_new(f"{AUDIT}/AUD-2.json", OLD)
     host.writer_available = False
     with pytest.raises(DriveUnavailableError):
-        host.append_new("AUD-2.json", OLD)
-    assert drive.files["AUD-1.json"] == NEW
-    assert PATH not in drive.files and "AUD-2.json" not in drive.files
+        host.append_new(f"{AUDIT}/AUD-2.json", OLD)
+    assert drive.files[f"{AUDIT}/AUD-1.json"] == NEW
+    assert PATH not in drive.files and f"{AUDIT}/AUD-2.json" not in drive.files
 
 
 # --- Write window ---
@@ -1032,7 +1039,24 @@ def test_lease_released_by_another_thread_is_not_a_lost_lease(lock: Any) -> None
         assert lock.current_lease() is not None
 
 
-@pytest.mark.parametrize("content", [b"", b"garbage", b"\xff\xfe\xfa"])
+def damaged_lease(expires_at: str) -> bytes:
+    """A lock file that is complete except for an expiry nobody can compare."""
+    lease = InMemoryAtomicLeaseLock().acquire("old").to_dict()
+    return json.dumps({**lease, "expires_at": expires_at}).encode()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"",
+        b"garbage",
+        b"\xff\xfe\xfa",
+        damaged_lease(""),
+        damaged_lease("soon"),
+        damaged_lease("2020-01-01T00:00:00"),
+    ],
+    ids=["empty", "garbage", "bytes", "no-expiry", "bad-expiry", "no-timezone"],
+)
 def test_damaged_lock_file_is_reclaimed_only_after_an_upload_must_have_ended(
     tmp_path: Path, content: bytes
 ) -> None:
@@ -1093,7 +1117,73 @@ def test_unreachable_lock_service_is_reported_as_unavailable() -> None:
 def test_forked_child_does_not_own_its_parents_lease(lock: Any) -> None:
     lock.acquire("me", ttl_seconds=30)
     assert held_leases(lock)
-    child = os.fork()
-    if child == 0:
-        os._exit(1 if held_leases(lock) else 0)
+    with writer_lock_module._HELD_MUTEX:  # must not stay locked in the child
+        child = os.fork()
+        if child == 0:
+            signal.alarm(5)
+            os._exit(1 if held_leases(lock) else 0)
     assert os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]) == 0
+
+
+def test_refused_release_by_another_thread_does_not_hide_the_loss(lock: Any) -> None:
+    lease = lock.acquire("me", ttl_seconds=0.05)
+    time.sleep(0.1)
+    in_other_thread(lambda: lock.acquire("rival", ttl_seconds=30))
+
+    def late_cleanup() -> bool:
+        with pytest.raises(PermissionDeniedError):
+            lock.release(lease.lease_id, holder="me")
+        return True
+
+    assert in_other_thread(late_cleanup)
+    with pytest.raises(ConcurrencyConflictError, match="was lost"), writer_lease(lock, "me"):
+        pytest.fail("ran under a new lease")
+
+
+def test_window_opened_during_a_heartbeat_keeps_its_length() -> None:
+    backend = ShorteningLock()
+    lock = TrackedLeaseLock(backend)
+    lease = lock.acquire("me", ttl_seconds=3)
+    real, calls = backend.renew, []
+
+    def renew(lease_id: str, *, holder: str, ttl_seconds: float = 30.0) -> Any:
+        if not calls:  # the heartbeat is on its way; the window opens and lands first
+            calls.append(1)
+            lock.open_write_window(lease, seconds=35)
+        return real(lease_id, holder=holder, ttl_seconds=ttl_seconds)
+
+    backend.renew = renew
+    lock.renew(lease.lease_id, holder="me", ttl_seconds=3)
+    left = datetime.fromisoformat(lock.current_lease().expires_at) - datetime.now(UTC)
+    assert left.total_seconds() > 30
+
+
+def test_two_lock_services_may_use_the_same_lease_id() -> None:
+    first, second = TrackedLeaseLock(ShorteningLock()), TrackedLeaseLock(ShorteningLock())
+    lease = first.acquire("me")
+    twin = replace(second.acquire("me"), lease_id=lease.lease_id)
+    second._backend._lease = twin
+    second._backend.release = lambda *_args, **_kwargs: None
+    writer_lock_module._remember(second, twin)
+    second.release(lease.lease_id, holder="me")
+    assert [item.lease_id for item in held_leases(first)] == [lease.lease_id]
+
+
+def test_heartbeat_records_an_unreachable_lock_service(lock: Any, monkeypatch: Any) -> None:
+    def down(*_args: Any, **_kwargs: Any) -> Any:
+        raise DriveUnavailableError("down")
+
+    lease = lock.acquire("me", ttl_seconds=30)
+    monkeypatch.setattr(lock, "renew", down)
+    session = ManagedLeaseSession(lock, lease, ttl_seconds=30, renew_interval_seconds=0.01)
+    time.sleep(0.3)
+    monkeypatch.undo()  # the service is back, but the heartbeat has already stopped
+    with pytest.raises(ConcurrencyConflictError, match="down"):
+        session.verify_before_commit()
+    session.stop()
+
+
+def test_unusable_lock_folder_is_reported_as_unavailable(tmp_path: Path) -> None:
+    (tmp_path / "file").write_text("x", encoding="utf-8")
+    with pytest.raises(DriveUnavailableError, match="unusable"):
+        AtomicFileLeaseLock(tmp_path / "file" / "writer.lock").acquire("me")
