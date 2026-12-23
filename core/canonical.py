@@ -19,7 +19,8 @@ def normalize_drive_path(path: str) -> str:
     """Normalize a Drive-relative path and reject traversal or malformed segments."""
     if not path or not isinstance(path, str):
         raise PermissionDeniedError("Drive path must be a non-empty string")
-    if "\\" in path or "\x00" in path:
+    # Also refuses invisible characters, which would make two folders look the same.
+    if "\\" in path or not path.isprintable():
         raise PermissionDeniedError(f"Invalid characters in Drive path: {path}")
     parts = [p for p in path.strip("/").split("/") if p != ""]
     if not parts or any(p in {".", ".."} for p in parts):

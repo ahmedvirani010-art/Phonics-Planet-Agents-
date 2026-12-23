@@ -60,6 +60,14 @@ _ASSIGNED_SECRET = re.compile(
     |private_?key|token)["']?\s*(?::\s*\w+\s*)?[:=]\s*
     (?:b?(?P<quoted>"[^"\s]{8,}"|'[^'\s]{8,}')|(?P<bare>[^\s"'#,(){}\[\]]{8,})\s*(?:\#.*)?$)"""
 )
+# In prose and tests only values that look random count, so examples and fixtures pass.
+_RANDOM_SECRET = re.compile(
+    r"""(?ix)["']?\b[\w.-]*(?:
+    (?:password|passwd)["']?\s*[:=,]\s*["'`]?(?=\S*[0-9])(?=\S*[a-z])(?P<phrase>[^\s"'`(){}\[\]<>$*]{14,})
+    |(?:secret|key|token|credential)s?["']?\s*[:=,]\s*["'`]?
+     (?=(?:[a-z+/_=]*[0-9]){4})(?=\S*[a-z])(?P<value>[a-z0-9+/_=]{24,}))"""
+)
+_URL_PASSWORD = re.compile(r"\b[a-z][a-z0-9+]*://[^\s:/@]+:(?P<value>[^\s@/]{6,})@")
 _PLACEHOLDER = re.compile(r"\$\{|^<|\*\*\*|REDACTED|^PP_[A-Z_]+$")
 _CONFIG_SUFFIXES = {".yaml", ".yml", ".json", ".toml", ".ini", ".cfg", ".env", ".sh"}
 _DISTRIBUTIONS = {"yaml": "pyyaml"}
@@ -80,8 +88,12 @@ def _text(path: Path) -> str | None:
 
 
 def _assigns_secret(name: str, line: str) -> bool:
-    """Tests hold made-up secrets; only the key formats above are checked there."""
+    """Tests hold made-up secrets, so there only a value that looks random counts."""
     suffix = posixpath.splitext(name)[1]
+    for pattern in (_RANDOM_SECRET, _URL_PASSWORD):
+        hit = pattern.search(line)
+        if hit and not any(_PLACEHOLDER.search(v) for v in hit.groups() if v):
+            return True
     if name.startswith("tests/") or suffix not in _CONFIG_SUFFIXES | {".py"}:
         return False
     match = _ASSIGNED_SECRET.search(line)

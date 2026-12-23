@@ -231,13 +231,13 @@ def test_rem005_and_rem011_lifecycle_and_independent_qa_gate():
     }
     drive.create_record("03 - Active Initiatives/Product Development", "initiative", init_rec, principal=cos)
 
-    # Illegal lifecycle skip: identified -> completed
+    # Illegal lifecycle skip: identified -> in_progress (completion is refused earlier, by QA)
     with pytest.raises(ValueError, match="Invalid initiative lifecycle transition"):
         drive.update_record(
             "03 - Active Initiatives/Product Development",
             "initiative",
             "INIT-000103",
-            {**init_rec, "status": "completed", "record_version": 2},
+            {**init_rec, "status": "in_progress", "record_version": 2},
             expected_version=1,
             principal=cos,
         )

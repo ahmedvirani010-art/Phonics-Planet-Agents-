@@ -570,3 +570,70 @@ def test_orphaned_observation_is_not_replayed_or_promotable(tmp_path):
     assert retried["id"] == "OBS-000002"
     with pytest.raises(ObservationPromotionError, match="rolled back"):
         mem.learning.evaluate_candidate("OBS-000001", actor=cos)
+
+
+def test_chief_of_staff_cannot_supersede_the_owners_knowledge():
+    transport, auth, _audit, mem_a, _mem_b = _setup_shared()
+    layer = "02 - Shared Business Knowledge"
+    owned = {**_make_kb("KB-000801", "Owner rule."), "validation_status": "authoritative"}
+    transport.write_json(f"{layer}/KB-000801.json", owned)
+    transport.write_json(f"{layer}/KB-000802.json", _make_kb("KB-000802", "Other."))
+    conflict = f"{layer}/Knowledge Graph/Conflicts/CNF-000800.json"
+    transport.write_json(
+        conflict,
+        {
+            "conflict_id": "CNF-000800",
+            "target_id": "KB-000801",
+            "competing_claim_ids": ["KB-000801", "KB-000802"],
+            "summary": "s",
+            "status": "open",
+            "detected_at": "2026-12-20T00:00:00Z",
+            "resolved_at": None,
+        },
+    )
+    call = {"resolution_notes": "n", "winning_record_id": "KB-000802", "superseded_record_ids": ["KB-000801"]}
+    with pytest.raises(PermissionDeniedError, match="Only 'owner'"):
+        mem_a.resolve_conflict("CNF-000800", actor=auth.issue("agent-chief-of-staff"), **call)
+    assert transport.read_json(f"{layer}/KB-000801.json") == owned
+    assert transport.read_json(conflict)["status"] == "open"
+    mem_a.resolve_conflict("CNF-000800", actor=auth.issue("owner"), **call)
+    assert transport.read_json(f"{layer}/KB-000801.json")["status"] == "superseded"
+
+
+@pytest.mark.parametrize("claim", [{"validation_status": "authoritative"}, {"category": "owner_policy"}])
+def test_promotion_cannot_make_owner_level_knowledge_without_the_owner(claim):
+    from services.observation_learning_service import proposal_payload_hash
+
+    transport, auth, _audit, mem_a, _mem_b = _setup_shared()
+    cos = auth.issue("agent-chief-of-staff")
+    obs = mem_a.learning.capture_observation(
+        actor=auth.issue("agent-customer-intelligence"),
+        observation_type="new_fact",
+        title="Blending strip note",
+        summary="Elkonin sound boxes help segment CVC phonemes cleanly.",
+        source_task_id="TASK-000091",
+        source_run_id="RUN-91",
+        confidence=0.90,
+        evidence_refs=["EVD-000001"],
+    )
+    prm = mem_a.learning.evaluate_candidate(obs["id"], actor=cos)["proposal"]
+    mem_a.learning.review_promotion(prm["id"], decision="approved", actor=cos, notes="ok")
+    path = next(p for p in transport.list_paths("11 - Staging and Review") if prm["id"] in p)
+    stored = transport.read_json(path)
+    stored["proposed_payload"] = {**stored["proposed_payload"], **claim}
+    stored["payload_hash"] = proposal_payload_hash(stored)
+    transport.write_json(path, stored)
+    before = transport.list_paths("02 - Shared Business Knowledge")
+    with pytest.raises(PermissionDeniedError, match="Only 'owner'"):
+        mem_a.learning.promote_approved_proposal(prm["id"], actor=cos)
+    assert transport.list_paths("02 - Shared Business Knowledge") == before
+
+
+def test_a_lease_cannot_block_writers_for_long():
+    from datetime import UTC, datetime
+
+    _transport, _auth, _audit, mem_a, _mem_b = _setup_shared()
+    lease = mem_a.consistency.acquire_lease(actor_id="nobody", ttl_seconds=10**9)
+    left = datetime.fromisoformat(lease.expires_at) - datetime.now(UTC)
+    assert left.total_seconds() <= 300
+    mem_a.consistency.release_lease(lease.lease_id, actor_id="nobody")

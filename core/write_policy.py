@@ -109,6 +109,14 @@ _APPROVED_INITIATIVE = frozenset(
 _DECISION_FOLDER = "05 - Decisions and Approvals/"
 _DECISION_SCHEMAS = frozenset({"decision", "approval", "change-proposal"})
 _WORK_SCHEMAS = frozenset({"initiative", "task"})
+_DONE_INITIATIVE = frozenset({"completed", "performance_review"})
+_NON_EDUCATIONAL_TYPES = frozenset({"operations", "analytics", "technical_governance"})
+CLASSIFICATION_ORDER = ("public", "internal", "restricted", "owner_only")
+DELIVERABLES = "09 - Business Deliverables"
+# What the Chief of Staff may change while triaging an owner's instruction.
+_TRIAGE_FIELDS = frozenset(
+    {"status", "target_initiative_id", "related_records", "updated_at", "record_version"}
+)
 
 
 def _settled_values(schema_name: str, record: dict[str, Any]) -> dict[str, Any]:
@@ -183,6 +191,13 @@ class WritePolicy:
             )
         if record is not None and schema_name is not None:
             _check_record(agent_id, path, schema_name, record, existing)
+            # Covers creation and recovery writes too, not only a normal update.
+            if (
+                schema_name == "initiative"
+                and record.get("status") in _DONE_INITIATIVE
+                and (existing or {}).get("status") not in _DONE_INITIATIVE
+            ):
+                self.check_completion(str(record["id"]), record)
             accepted = FOLDER_SCHEMAS.get(path.split("/")[0])
             if accepted is not None and schema_name not in accepted:
                 raise PermissionDeniedError(f"'{path}' does not accept {schema_name} records.")
@@ -431,28 +446,39 @@ class WritePolicy:
                 matches.append((path, doc))
         return matches
 
+    def split_deliverables(
+        self, initiative_id: str
+    ) -> tuple[list[tuple[str, dict[str, Any]]], list[tuple[str, dict[str, Any]]]]:
+        """An initiative's product specifications and its other content, whatever folder they use."""
+        specs: list[tuple[str, dict[str, Any]]] = []
+        others: list[tuple[str, dict[str, Any]]] = []
+        for path, doc in self.find_initiative_deliverables(DELIVERABLES, initiative_id):
+            prefix = str(doc.get("id", "")).split("-")[0]
+            if SCHEMA_BY_ID_PREFIX.get(prefix, "deliverable") != "deliverable":
+                continue
+            is_spec = (
+                prefix == "SPEC"
+                or (
+                    prefix not in {"LIST", "AEO", "MKT"}
+                    and doc.get("deliverable_type") == "product_specification"
+                )
+                or within(path, f"{DELIVERABLES}/Product Specifications")
+            )
+            (specs if is_spec else others).append((path, doc))
+        return specs, others
+
     def check_completion(self, initiative_id: str, updated_initiative: dict[str, Any]) -> None:
         """Enforce educational QA based on initiative_type and educational deliverables (AUD-002, AUD-009)."""
-        prod_deliverables = self.find_initiative_deliverables(
-            "09 - Business Deliverables/Product Specifications", initiative_id
-        )
-        gtm_with_claims: list[tuple[str, dict[str, Any]]] = []
-        for gtm_folder in (
-            "09 - Business Deliverables/Listing Recommendations",
-            "09 - Business Deliverables/Marketing Content",
-            "09 - Business Deliverables/AEO Content",
-        ):
-            for gp, gtm_doc in self.find_initiative_deliverables(gtm_folder, initiative_id):
-                claims = gtm_doc.get("introduced_educational_claims") or []
-                if claims:
-                    gtm_with_claims.append((gp, gtm_doc))
+        prod_deliverables, gtm = self.split_deliverables(initiative_id)
+        gtm_with_claims = [
+            (path, doc) for path, doc in gtm if doc.get("introduced_educational_claims")
+        ]
 
         initiative_type = updated_initiative.get("initiative_type", "educational_product")
         requires_eqa = updated_initiative.get("requires_educational_qa")
-        non_educational_types = {"operations", "analytics", "technical_governance"}
 
         if (
-            initiative_type in non_educational_types
+            initiative_type in _NON_EDUCATIONAL_TYPES
             and requires_eqa is False
             and not prod_deliverables
             and not gtm_with_claims
@@ -480,6 +506,59 @@ def check_handoff_route(sender: str, from_agent: str, to_agent: str) -> None:
         )
 
 
+def _check_owner_records(
+    agent_id: str, schema_name: str, record: dict[str, Any], existing: dict[str, Any] | None
+) -> None:
+    """What nobody but the owner may create, rewrite, or undo."""
+    before = existing or {}
+    if schema_name == "owner-instruction":
+        changed = {k for k in {*before, *record} if before.get(k) != record.get(k)}
+        if agent_id != CHIEF_OF_STAFF or existing is None or changed - _TRIAGE_FIELDS:
+            raise PermissionDeniedError("Only the owner may write or reword an owner instruction.")
+    if schema_name == "approval" and existing is not None and before.get("status") != "pending":
+        raise PermissionDeniedError("Only the owner may change a decided approval.")
+    if (
+        schema_name == "decision"
+        and before.get("approving_authority") == "owner"
+        and "approved" in {before.get("status"), before.get("approval_status")}
+    ):
+        raise PermissionDeniedError("Only the owner may change an owner-approved decision.")
+    if (
+        schema_name == "change-proposal"
+        and "owner" in {before.get("required_authority"), record.get("required_authority")}
+        and "approved" in {record.get("status"), record.get("approval_status")}
+        and "approved" not in {before.get("status"), before.get("approval_status")}
+    ):
+        raise PermissionDeniedError("Only the owner may approve this change proposal.")
+    if schema_name == "initiative" and existing is not None:
+        was_educational = (
+            before.get("initiative_type", "educational_product") not in _NON_EDUCATIONAL_TYPES
+            or before.get("requires_educational_qa") is not False
+        )
+        now_exempt = (
+            record.get("initiative_type") in _NON_EDUCATIONAL_TYPES
+            and record.get("requires_educational_qa") is False
+        )
+        if was_educational and now_exempt:
+            raise PermissionDeniedError("Only the owner may exempt an initiative from educational QA.")
+    if schema_name == "deliverable":
+        if existing is None and record.get("created_by") != agent_id:
+            raise PermissionDeniedError(f"'{agent_id}' cannot create a deliverable for another agent.")
+        if existing is not None and record.get("created_by") != before.get("created_by"):
+            raise PermissionDeniedError("The author of a deliverable cannot be changed.")
+        if agent_id != CHIEF_OF_STAFF and (
+            (record.get("status") in {"qa_passed", "accepted"} and record.get("status") != before.get("status"))
+            or record.get("reviewed_by") != before.get("reviewed_by")
+        ):
+            raise PermissionDeniedError(f"'{agent_id}' cannot review or accept a deliverable.")
+    order = CLASSIFICATION_ORDER
+    if before.get("classification") in order and (
+        record.get("classification") not in order
+        or order.index(record["classification"]) < order.index(before["classification"])
+    ):
+        raise PermissionDeniedError("Declassification requires the owner")
+
+
 def _check_record(
     agent_id: str,
     path: str,
@@ -494,6 +573,10 @@ def _check_record(
         raise PermissionDeniedError(
             f"'{record_id}' cannot be written as schema '{schema_name}'."
         )
+    if path.rsplit("/", 1)[-1] != f"{record_id}.json" and "/Checkpoints/" not in path:
+        raise PermissionDeniedError(f"'{record_id}' cannot be stored as '{path}'.")
+    if existing is not None and existing.get("id") not in (None, record_id):
+        raise PermissionDeniedError(f"'{record_id}' cannot replace '{existing['id']}'.")
     if schema_name in SERVICE_OWNED_SCHEMAS or path.startswith(SERVICE_OWNED_PREFIXES):
         raise PermissionDeniedError(f"'{path}' is written only by its owning service.")
     if schema_name == "agent-handoff":
@@ -502,14 +585,21 @@ def _check_record(
         )
     versions = [item for item in (existing, record) if item is not None]
     if schema_name == "quality-review":
-        if any(item.get("review_type") == "educational_qa" for item in versions):
+        if any(item.get("review_type") != "deliverable_qa" for item in versions):
             allowed = {QA_AGENT, "owner"}
         else:
             allowed = {QA_AGENT, *_TRUSTED}
         if agent_id not in allowed:
             raise PermissionDeniedError(f"'{agent_id}' may not write this quality review.")
+        if agent_id != "owner" and any(item.get("reviewer") != agent_id for item in versions):
+            raise PermissionDeniedError(f"'{agent_id}' is not the reviewer of '{record_id}'.")
+    if agent_id != "owner":
+        _check_owner_records(agent_id, schema_name, record, existing)
     if agent_id in _TRUSTED or (agent_id == QA_AGENT and schema_name == "quality-review"):
         return
+    author_field = {"agent-handoff": "from_agent", "evidence": "created_by"}.get(schema_name)
+    if existing is not None and author_field and existing.get(author_field) != agent_id:
+        raise PermissionDeniedError(f"'{agent_id}' may not change another agent's {schema_name}.")
     # Retrieval ranks whatever sits here as a decision.
     if path.startswith(_DECISION_FOLDER) and schema_name not in _DECISION_SCHEMAS:
         raise PermissionDeniedError(f"'{agent_id}' may not write a {schema_name} to '{path}'.")

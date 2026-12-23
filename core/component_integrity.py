@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from core.agent_registry import AgentRegistry
 
 LIFECYCLES = ("active", "deprecated")
+_EXTERNAL_STAGE = re.compile(r"(?:^|_)(?:publish|post|spend|purchase|buy|push|live|implementation)(?:_|$)")
 MANDATORY_GATES = {
     "5_independent_educational_qa": "mandatory_pass_verdict",
     "8b_gtm_educational_claim_qa": "mandatory_pass_verdict_on_introduced_educational_claims",
@@ -236,6 +237,10 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
     used_gates = set()
     for name, stage in stages.items():
         where = f"Stage '{name}'"
+        if _EXTERNAL_STAGE.search(name) and not any(
+            stages[s].get("gate") == MANDATORY_GATES["9_owner_approval"] for s in ancestors(name)
+        ):
+            errors.append(f"{where} acts outside the system but does not follow owner approval")
         for key in sorted(set(stage) - STAGE_KEYS):
             errors.append(f"{where} has unknown key '{key}'")
         required = MANDATORY_GATES.get(name)

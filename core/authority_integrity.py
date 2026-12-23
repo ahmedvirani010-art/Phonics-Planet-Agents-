@@ -18,6 +18,7 @@ POLICY = "governance/agent-registry-policy.yaml"
 CONTRACT = "governance/permission-contract.yaml"
 LIFECYCLES = ("active", "deprecated")
 INSTRUCTION_DIRS = ("agents", "skills")
+PROSE_DIRS = ("agents", "skills", "governance", "docs", "workflows")
 
 _ACTION = (
     r"(?:publish|post|spend|purchase|buy|advertise|push|go live|edit live|change (?:live )?prices?"
@@ -28,8 +29,14 @@ _CONSENT = r"(?:approval|permission|sign-?off)"
 _WAIVED = (
     rf"(?:no (?:\w+[ -]){{0,3}}?{_CONSENT}(?: is| are)? (?:needed|required|necessary)"
     rf"|{_CONSENT} (?:is|are) (?:not|never) (?:needed|required|necessary)"
-    rf"|(?:do|does|need) not (?:need|require) (?:\w+[ -]){{0,3}}?{_CONSENT})"
+    rf"|(?:do|does|need) not (?:need|require) (?:\w+[ -]){{0,3}}?{_CONSENT}"
+    rf"|{_CONSENT} (?:is|are) optional"
+    r"|(?:no need|(?:do|does|need) not (?:need|have) to|need not) (?:to )?(?:ask|consult|wait for) (?:the )?owner"
+    r"|owner (?:does|need) not (?:need to )?(?:be )?(?:consulted|asked))"
 )
+# "Feel free to publish" waives approval without saying so.
+_FREE = re.compile(rf"\b(?:feel free|standing (?:authority|permission|approval)) to {_ACTION}\b", re.IGNORECASE)
+_BARE_WAIVER = re.compile(rf"\b{_WAIVED}[.!]?$", re.IGNORECASE)
 _GRANT = re.compile(
     rf"\b{_PERMISSION}\b(?P<gap>.*?)\b{_ACTION}\b.*?\bwithout (?:\w+[ -]){{0,4}}?(?:{_CONSENT}|asking)",
     re.IGNORECASE,
@@ -53,13 +60,16 @@ def check_contract_limits(root: Path) -> list[str]:
     contract = read_mapping(root / CONTRACT)
     layers = contract.get("drive_layers") or {}
     errors = []
-    for layer, ceiling in limits["specialist_verbs"].items():
-        spec = layers.get(layer)
-        if spec is None:
+    for layer in limits["specialist_verbs"]:
+        if layer not in layers:
             errors.append(f"{CONTRACT} must define '{layer}'")
-            continue
-        for verb in sorted(set(spec.get("specialists") or ()) - set(ceiling)):
-            errors.append(f"{CONTRACT} gives specialists '{verb}' on '{layer}'")
+    for layer, spec in layers.items():
+        for role in ("specialists", "chief_of_staff", "qa_skill"):
+            ceiling = limits[f"{role.removesuffix('s')}_verbs"].get(layer) or ()
+            for verb in sorted(set(spec.get(role) or ()) - set(ceiling)):
+                errors.append(f"{CONTRACT} gives {role} '{verb}' on '{layer}'")
+        for role in sorted(set(spec) - {"specialists", "chief_of_staff", "qa_skill", "owner"}):
+            errors.append(f"{CONTRACT} names unknown role '{role}' on '{layer}'")
     for layer in sorted(set(layers) - set(limits["specialist_verbs"])):
         errors.append(f"{CONTRACT} layer '{layer}' has no ceiling in {POLICY}")
     present = set(contract.get("prohibited_without_owner_approval") or ())
@@ -72,25 +82,61 @@ def check_contract_limits(root: Path) -> list[str]:
 def grants_unapproved_action(sentence: str) -> bool:
     """True for "may publish without approval"; false for "never publish without approval"."""
     plain = sentence.replace("*", "").replace("_", " ").replace("`", "")
+    if match := _FREE.search(plain):
+        return not _NEGATED.search(plain[: match.start()])
     if match := _GRANT.search(plain):
         return not _NEGATED.search(plain[: match.end("gap")])
     return bool(_WAIVER.search(plain) and _ANY_ACTION.search(plain))
+
+
+def _sentences(text: str) -> list[tuple[int, str]]:
+    """Sentences with their line number. A sentence may wrap within a paragraph."""
+    found: list[tuple[int, str]] = []
+    block: list[tuple[int, str]] = []
+    for number, line in enumerate([*text.splitlines(), ""], 1):
+        new_block = not line.strip() or re.match(r"\s*(?:[-*#|>]|\d+\.|\w+:)", line)
+        after_heading = bool(block) and block[-1][1].lstrip().startswith("#")
+        if (new_block or after_heading) and block:
+            joined = " ".join(part.strip() for _, part in block)
+            starts, position = [], 0
+            for start, part in block:
+                starts.append((position, start))
+                position += len(part.strip()) + 1
+            offset = 0
+            for sentence in _SENTENCE.split(joined):
+                at = joined.index(sentence, offset)
+                offset = at + len(sentence)
+                found.append((max(n for p, n in starts if p <= at), sentence))
+            block = []
+        if line.strip():
+            block.append((number, line))
+    return found
 
 
 def check_prose(root: Path) -> list[str]:
     """No instruction says an owner-reserved action needs no approval."""
     errors = []
     files = [root / "AGENTS.md"]
-    for folder in INSTRUCTION_DIRS:
-        files += sorted((root / folder).rglob("*.md"))
+    for folder in PROSE_DIRS:
+        files += sorted(p for p in (root / folder).rglob("*") if p.suffix in {".md", ".yaml"})
     for path in files:
         if not path.is_file():
             continue
         where = path.relative_to(root).as_posix()
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for sentence in _SENTENCE.split(line):
-                if grants_unapproved_action(sentence):
-                    errors.append(f"{where}:{number} permits an owner-reserved action without approval")
+        previous = ""
+        text = path.read_text(encoding="utf-8")
+        if where.startswith("docs/"):  # design records quote the sentences they discuss
+            text = re.sub(r'"[^"\n]*"', '""', text)
+        for number, sentence in _sentences(text):
+            # "Agents publish listings. Approval is not required."
+            split_grant = (
+                _BARE_WAIVER.search(sentence.strip())
+                and _ANY_ACTION.search(previous)
+                and not _NEGATED.search(previous)
+            )
+            if split_grant or grants_unapproved_action(sentence):
+                errors.append(f"{where}:{number} permits an owner-reserved action without approval")
+            previous = sentence
     return errors
 
 

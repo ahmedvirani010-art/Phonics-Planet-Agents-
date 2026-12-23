@@ -249,6 +249,65 @@ def test_missing_or_reused_approval_stops_before_publishing() -> None:
     assert used.published == 1
 
 
+def approve_other(run: Run, path: str, listing: dict) -> dict:
+    """Handlers that add `listing` just before approval, then ask the owner to approve that one."""
+
+    def approve(ctx: dict, cfg: dict) -> dict:
+        run.drive.transport.write_json(path, listing)
+        run.approval = {
+            "target_record_id": listing["id"],
+            "target_record_version": listing["record_version"],
+            "target_content_hash": canonical_content_hash(listing),
+        }
+        return {**run.approve(ctx, cfg), "target_path": path}
+
+    return {"9_owner_approval": approve}
+
+
+@pytest.mark.parametrize(
+    ("folder", "changes"),
+    [
+        ("09 - Business Deliverables/Drafts", {}),
+        (LISTINGS, {"initiative_id": "INIT-000999"}),
+        (LISTINGS, {}),
+    ],
+    ids=["drafts-folder", "another-initiative", "added-after-qa"],
+)
+def test_approved_listing_without_qa_is_not_published(folder: str, changes: dict) -> None:
+    run = Run()
+    listing = {**make_valid_records()["deliverable"], "id": "LIST-000002", **changes}
+    result = run.go(**approve_other(run, f"{folder}/LIST-000002.json", listing))
+    assert result.blocked_at == "10_authorized_implementation"
+    assert run.published == 0
+
+
+def test_listing_must_say_whether_it_makes_educational_claims() -> None:
+    run = Run()
+
+    def seo(ctx: dict, cfg: dict) -> dict:
+        result = run.deliverable(ctx, LISTINGS, "LIST-000001", [])
+        path = f"{LISTINGS}/LIST-000001.json"
+        listing = run.drive.transport.read_json(path)
+        del listing["introduced_educational_claims"]
+        run.drive.transport.write_json(path, listing)
+        return result
+
+    result = run.go(**{"6_seo_assessment": seo})
+    assert result.blocked_at == "10_authorized_implementation"
+    assert "does not say whether" in result.block_reason
+    assert run.published == 0
+
+
+@pytest.mark.parametrize("status", ["cancelled", "rejected", "deferred"])
+def test_stopped_initiative_does_not_run(status: str) -> None:
+    run = Run()
+    path = f"{INITIATIVES}/INIT-000001.json"
+    run.drive.transport.write_json(path, {**make_valid_records()["initiative"], "status": status})
+    result = run.go()
+    assert result.blocked_at == ORDER[0]
+    assert run.published == 0
+
+
 @pytest.mark.parametrize("agent", ["agent-nonexistent", "agent-seo-marketplace"])
 def test_missing_or_retired_agent_cannot_take_a_handoff(agent: str) -> None:
     registry = AgentRegistry.from_directory()

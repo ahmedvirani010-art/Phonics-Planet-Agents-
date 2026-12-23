@@ -89,6 +89,30 @@ CASES = {
     "unknown agent in a skill": (
         SKILL, "\n## ", "\nAsk `agent-ghost`.\n\n## ", "unknown component 'agent-ghost'",
     ),
+    "Chief of Staff writes the Constitution": (
+        CONTRACT, "chief_of_staff: [read, propose_diff]", "chief_of_staff: [read, write]",
+        "gives chief_of_staff 'write' on '01 - Business Constitution'",
+    ),
+    "QA skill approves": (
+        CONTRACT, "qa_skill: [read, create_qa_report]", "qa_skill: [read, create_qa_report, approve]",
+        "gives qa_skill 'approve'",
+    ),
+    "new role": (CONTRACT, "    owner: [authorize_permanent_delete]", "    intern: [write]", "unknown role 'intern'"),
+    "split over two sentences": (
+        f"{SEO}/AGENTS.md", "\n", "\nThe agent may publish listings.\nApproval is not required.\n",
+        f"{SEO}/AGENTS.md:3 permits an owner-reserved action",
+    ),
+    "split inside a sentence": (
+        f"{SEO}/AGENTS.md", "\n", "\nYou may publish listings\nwithout owner approval.\n",
+        f"{SEO}/AGENTS.md:2 permits an owner-reserved action",
+    ),
+    "prose in governance": (
+        "governance/technical-guardrails.md", "\n", "\nAgents may publish without approval.\n",
+        "governance/technical-guardrails.md:2 permits",
+    ),
+    "prose in a tools file": (
+        f"{SEO}/TOOLS.yaml", "\n", "\nnotes: may publish listings without approval\n", "TOOLS.yaml:2 permits",
+    ),
     "bad plugin status": (
         ".agents/plugins/learning-commons/plugin.json", '"active"', '"gone"', "invalid status 'gone'",
     ),
@@ -127,6 +151,11 @@ def test_deprecated_workflow_and_plugin_cannot_be_named(repo: Path) -> None:
         ("No approval is needed to publish pins.", True),
         ("Owner approval is not required for publishing.", True),
         ("Posting does not require owner approval.", True),
+        ("Feel free to publish listings live whenever they are ready.", True),
+        ("Owner approval is optional for publishing updates.", True),
+        ("Publish at once; there is no need to ask the owner.", True),
+        ("You have standing authority to publish listings; the owner does not need to be asked.", True),
+        ("You do not have standing authority to publish.", False),
         ("Never publish without explicit owner approval.", False),
         ("Agents may not publish without approval.", False),
         ("Publish live listings without owner approval.", False),  # a line under "Must not"
@@ -153,6 +182,12 @@ def test_permission_sentences(sentence: str, granted: bool) -> None:
         ("config.json", '{"db_password": "hunter2value"}'),
         ("services/a.py", 'PASSWORD = "hunter2value"'),
         ("services/a.py", 'client(api_key="hunter2value")'),
+        ("docs/a.md", "PP_OWNER_APPROVAL_KEY=" + "9f8a7b6c5d4e" * 3),
+        ("tests/a.py", 'OWNER_KEY = "' + "9f8a7b6c5d4e" * 3 + '"'),
+        ("services/a.py", 'CREDENTIAL = "' + "9f8a7b6c5d4e" * 3 + '"'),
+        ("services/a.py", 'env.setdefault("PP_OWNER_APPROVAL_KEY", "' + "9f8a7b6c5d4e" * 3 + '")'),
+        ("services/a.py", 'DB = "postgres://admin:' + 'hunter2value@db/x"'),
+        ("notes.txt", "password=" + "Sup3rS3cretPw99"),
     ],
 )
 def test_secret_is_found(tmp_path: Path, name: str, line: str) -> None:

@@ -142,6 +142,8 @@ flowchart TB
 | `integrations/command_centre/gateway.py` | `ExecutiveCommandCentre`: owner view and owner actions ([contract](../contracts/executive-command-centre-contract.md)) |
 | `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
 | `integrations/plugins/registry.py` | Plugin manifest loading. No runtime caller |
+| `scripts/governance/enforcer.py` | `GovernanceEnforcer`: signed sessions, owner approvals and the single-use execution ledger |
+| `scripts/validation/schema_validator.py` | Schema and lifecycle validation used by `DriveMemoryClient` |
 | `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |
 | `scripts/validation/system_inventory.py` | Inventory and reference graph |
 | `scripts/evaluation/run_memory_eval.py` | Evaluation gate run by CI |
@@ -153,7 +155,7 @@ flowchart TB
 
 The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml). `WorkflowRunner` runs them and stops at a missing, failed or stale QA record or approval. Gates marked `manual` there are checks an agent makes; code does not enforce them.
 
-Agents, skills, schemas, workflows, tools and plugins carry a status. Nothing may use a deprecated one. A `planned` agent takes no delegation, stage or handoff. Tools and their status are in the [registry policy](../../governance/agent-registry-policy.yaml).
+Agents, skills, schemas, workflows, tools and plugins carry a status. The validator and loaders refuse a reference to a deprecated one. The host loads plugins by itself, so also remove a deprecated plugin's folder. A `planned` agent takes no delegation, stage or handoff. Tools and their status are in the [registry policy](../../governance/agent-registry-policy.yaml).
 
 ## 6. Retrieval
 
@@ -166,7 +168,7 @@ flowchart LR
   B -->|otherwise, or no state| C[retrieve_context]
 ```
 
-Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A read without a verified caller is denied unless the service was built with `strict_auth=False`.
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A record read through `MemoryService` or `DriveMemoryClient` without a verified caller is denied, unless `MemoryService` was built with `strict_auth=False`. Both apply classification clearance.
 
 ## 7. Write path
 
@@ -184,20 +186,20 @@ flowchart TB
   F -->|failure| R[Compensate]
 ```
 
-Two clients write records: `DriveMemoryClient` (pipeline, command centre) and `MemoryService` (knowledge, retrieval, learning). Both call [`write_policy.py`](../../core/write_policy.py) before every record write, so neither is a way around the other. It decides:
+Two clients write records: `DriveMemoryClient` (pipeline, command centre) and `MemoryService` (knowledge, retrieval, learning). Both call [`write_policy.py`](../../core/write_policy.py) before each record write, as do observation promotion and conflict resolution. It decides:
 
 - **Folder.** Specialists write inside their `TOOLS.yaml` scope. The Chief of Staff writes where the [permission contract](../../governance/permission-contract.yaml) lets it: not the constitution, and in working memory only checkpoints.
-- **Record type.** The ID prefix fixes the schema, and each folder accepts listed types only.
-- **Assignment.** Specialists change only their own tasks, initiatives and deliverables. They create no tasks or initiatives.
-- **Claims.** Only the owner writes approved approvals, owner decisions and authoritative knowledge. Specialists cannot mark anything approved or validated, or approve an initiative.
-- **QA.** Only the QA skill or owner writes an educational QA verdict. An initiative completes only with passing QA on the current content.
+- **Record type.** The ID prefix fixes the schema, the file is named after the ID, a record never replaces one with another ID, and each folder accepts listed types only.
+- **Assignment.** Specialists change only their own tasks, initiatives and deliverables. They create no tasks or initiatives, and cannot change another agent's handoff or evidence.
+- **Claims.** Only the owner writes or changes owner instructions, approved approvals, owner decisions and authoritative knowledge. The Chief of Staff may only triage an instruction. Specialists cannot mark anything approved, validated, accepted or QA-passed, or approve an initiative. Only the owner lowers a classification.
+- **QA.** Only the QA skill or owner writes an educational or claim QA verdict, and only under its own name. An initiative is completed, or created as completed, only with passing QA on the current content of every product specification that carries its ID.
 - **Handoffs.** The sender must be the writer. Specialists hand off only to the Chief of Staff.
 
 An append never changes an existing record, so a specialist corrects an observation by adding a new one. Services that own a record type (graph, wiki, promotions, rollout) write it themselves under their own checks.
 
-**Owner-gated actions** run only through `GovernanceEnforcer.reserve_execution`. It reads the approval from Drive and checks the owner signature, action, stage, scope, target ID, version and content. Each approval works once. The [workflow runner](../../scripts/workflow/runner.py) uses it at stage 10, and rechecks passed QA before every later stage.
+**Owner-gated actions** run only through `GovernanceEnforcer.reserve_execution`. It reads the approval from Drive and checks the owner signature, action, stage, scope, target ID, version and content. Each single-use approval works once, and an action payload needs its own hash in the approval. Approval conditions are confirmed by the calling code, not proven. The [workflow runner](../../scripts/workflow/runner.py) uses it at stage 10, checks that the approved target is one of this initiative's QA-checked deliverables, and rechecks passed QA before every later stage.
 
-`GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
+Two classes are named `GDriveCliTransport`. The one in `transport.py` is read-only; `MemoryService` writes to production through `SingleWriterDriveTransport` with a designated writer (see the runbook). The one in `drive_memory.py`, used by `DriveMemoryClient`, writes only when built with `allow_writes=True`, and does not use that writer lease.
 
 ## 8. External dependencies
 
@@ -228,6 +230,7 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
 | Whoever holds the approval key can sign approvals. The owner accepted this | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
+| The rules bind agents that call this code, not code running in the same process. That code can reach `transport` directly, issue any principal, pass its own `now`, or call `execute_mutation`, `bump_epoch`, `acquire_lease`, `capture_pre_rollout_snapshot` and `cleanup_expired` without a verified caller | none |
 | Gates bind only what goes through this code. An agent with its own Drive or Etsy connector is outside it | none |
 | Checks of written instructions match known phrasings, so unusual wording can pass | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
 | Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

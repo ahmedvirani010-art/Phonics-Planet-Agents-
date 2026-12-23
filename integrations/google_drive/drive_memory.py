@@ -32,13 +32,14 @@ from core.exceptions import (
     PermissionDeniedError,
     WriteVerificationError,
 )
-from core.write_policy import CHECKPOINTS, WORKING_MEMORY, WritePolicy, within
+from core.write_policy import CHECKPOINTS, CLASSIFICATION_ORDER, WORKING_MEMORY, WritePolicy, within
 from integrations.google_drive.transport import Availability
 from scripts.governance.enforcer import (
     ExecutionPrincipal,
     GovernanceEnforcer,
 )
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
+from services.memory_taxonomy import AGENT_MAX_CLASSIFICATION
 from services.writer_lock import blocking_fd_lock
 
 
@@ -453,6 +454,21 @@ class DriveMemoryClient:
             self._authorize(verified, "read_own_working_memory", resource=norm_path)
         return verified
 
+    @staticmethod
+    def _is_cleared(agent_id: str, record: dict[str, Any]) -> bool:
+        """Same clearance table as MemoryService. Records from before classification stay readable."""
+        label = record.get("classification")
+        if label is None:
+            return True
+        order = CLASSIFICATION_ORDER
+        limit = AGENT_MAX_CLASSIFICATION.get(agent_id)
+        return label in order and limit in order and order.index(label) <= order.index(limit)
+
+    def _cleared(self, agent_id: str, record: dict[str, Any]) -> dict[str, Any]:
+        if not self._is_cleared(agent_id, record):
+            raise PermissionDeniedError(f"'{agent_id}' is not cleared to read this record")
+        return record
+
     def get_master_index(self, principal: ExecutionPrincipal) -> dict[str, Any]:
         path = normalize_drive_path("00 - Master Index and Context/Master-Memory-Index.json")
         self._enforce_layer_read_policy(principal, path)
@@ -460,13 +476,13 @@ class DriveMemoryClient:
 
     def get_record(self, layer: str, record_id: str, principal: ExecutionPrincipal) -> dict[str, Any]:
         norm_path = normalize_drive_path(f"{layer}/{record_id}.json")
-        self._enforce_layer_read_policy(principal, norm_path)
-        return self.transport.read_json(norm_path)
+        verified = self._enforce_layer_read_policy(principal, norm_path)
+        return self._cleared(verified.agent_id, self.transport.read_json(norm_path))
 
     def read_path(self, path: str, principal: ExecutionPrincipal) -> dict[str, Any]:
         norm_path = normalize_drive_path(path)
-        self._enforce_layer_read_policy(principal, norm_path)
-        return self.transport.read_json(norm_path)
+        verified = self._enforce_layer_read_policy(principal, norm_path)
+        return self._cleared(verified.agent_id, self.transport.read_json(norm_path))
 
     @staticmethod
     def _compute_freshness(next_review_date: str | None, today: date | None = None) -> str:
@@ -506,7 +522,7 @@ class DriveMemoryClient:
             if not p.endswith(".json"):
                 continue
             dec = self.transport.read_json(p)
-            if dec.get("status") == "approved" and (
+            if self._is_cleared(agent_id, dec) and dec.get("status") == "approved" and (
                 not initiative_id or initiative_id in dec.get("related_records", [])
             ):
                 applicable_decisions.append(dec)
@@ -536,6 +552,8 @@ class DriveMemoryClient:
             ]
             for m in matches:
                 rec = self.transport.read_json(m)
+                if not self._is_cleared(agent_id, rec):
+                    continue
                 rec["_freshness_status"] = self._compute_freshness(rec.get("next_review_date"), today=today)
                 knowledge_items.append(rec)
 
@@ -633,11 +651,6 @@ class DriveMemoryClient:
     ) -> dict[str, Any]:
         return self.policy.verify_deliverable_qa(deliverable_path, review_type)
 
-    def _find_initiative_deliverables(
-        self, folder: str, initiative_id: str
-    ) -> list[tuple[str, dict[str, Any]]]:
-        return self.policy.find_initiative_deliverables(folder, initiative_id)
-
     def create_record(
         self,
         layer: str,
@@ -692,6 +705,8 @@ class DriveMemoryClient:
         expected_version: int,
         principal: ExecutionPrincipal,
     ) -> WriteResult:
+        if "/" in record_id:
+            raise PermissionDeniedError(f"Invalid record ID: {record_id!r}")
         norm_path = normalize_drive_path(f"{layer}/{record_id}.json")
         verified = self.enforcer.authenticate_agent(principal)
         agent_id = verified.agent_id
@@ -730,11 +745,8 @@ class DriveMemoryClient:
                 validate_lifecycle_transition(
                     current["status"], updated_record["status"], record_type=schema_name
                 )
-            if schema_name == "initiative" and updated_record["status"] == "completed":
-                self.policy.check_completion(record_id, updated_record)
-
             checkpoint_id = f"pre-update-{record_id}-v{expected_version}"
-            self.save_checkpoint(checkpoint_id, current, principal=verified)
+            self.transport.write_json(f"{CHECKPOINTS}/{checkpoint_id}.json", current)
             self.transport.write_json(norm_path, updated_record)
             try:
                 verified_ok = self.verify_write(norm_path, updated_record)
@@ -768,6 +780,8 @@ class DriveMemoryClient:
         now: datetime | None = None,
     ) -> None:
         """Permanent deletion is strictly Level 3 Owner-only with verified approval and full lifecycle."""
+        if "/" in record_id:
+            raise PermissionDeniedError(f"Invalid record ID: {record_id!r}")
         norm_path = normalize_drive_path(f"{layer}/{record_id}.json")
         verified = self.enforcer.authenticate_agent(principal, now=now)
         if verified.agent_id != "owner":
@@ -857,6 +871,8 @@ class DriveMemoryClient:
     ) -> str:
         path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
         self._authorize(principal, "save_checkpoint", resource=path)
+        if within(path, CHECKPOINTS) and path.rsplit("/", 1)[-1].startswith(("pre-update-", "reconcile-")):
+            raise PermissionDeniedError(f"'{checkpoint_id}' is reserved for record updates.")
         with self.writer.lock(path):
             self.transport.write_json(path, state)
         return path

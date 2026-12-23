@@ -223,6 +223,13 @@ class AuditPersistenceError(GovernanceViolationError):
     """Raised when strict audit logging fails to persist an authoritative audit record."""
 
 
+def _ledger_path(approval_id: str) -> str:
+    """One ledger file per approval. Any other spelling of the ID would allow a second use."""
+    if not re.fullmatch(r"APR-[0-9]{6}", str(approval_id)):
+        raise GovernanceViolationError(f"Invalid approval ID: {approval_id!r}")
+    return f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
+
+
 def load_registered_agents(agents_dir: Path = AGENTS_DIR) -> set[str]:
     """Discover registered agents from agents/*/IDENTITY.md plus owner and QA skill."""
     registered: set[str] = {"owner", "skill-educational-quality-assurance"}
@@ -634,6 +641,7 @@ class GovernanceEnforcer:
                 "Cannot verify owner approval without an attached DriveMemoryClient"
             )
 
+        _ledger_path(approval_id)  # refuses anything but a plain approval ID
         apr_path = f"05 - Decisions and Approvals/Owner Approval Queue/{approval_id}.json"
         try:
             apr = self.drive_client.transport.read_json(apr_path)
@@ -652,6 +660,8 @@ class GovernanceEnforcer:
             ) from exc
 
         validate_record(apr, "approval")
+        if apr["id"] != approval_id:
+            raise GovernanceViolationError(f"Approval file {approval_id} holds {apr['id']}")
 
         # Load the ACTUAL persisted target content from Drive (never trust caller-supplied hashes/versions)
         try:
@@ -734,6 +744,11 @@ class GovernanceEnforcer:
             )
 
         expected_action_hash = apr.get("action_payload_hash")
+        if expected_action_hash is None and action_payload is not None:
+            self._log(agent_id, action, resource or target_path, False, "Approval does not cover a payload", approval_id=approval_id, session_id=verified.session_id)
+            raise GovernanceViolationError(
+                f"Approval {approval_id} names no action_payload_hash, so it cannot authorize this payload"
+            )
         if expected_action_hash is not None:
             if action_payload is None:
                 self._log(agent_id, action, resource or target_path, False, "Missing action_payload for payload-bound approval", approval_id=approval_id, session_id=verified.session_id)
@@ -810,7 +825,7 @@ class GovernanceEnforcer:
         if self.drive_client is None:
             raise GovernanceViolationError("Cannot reserve execution without an attached DriveMemoryClient")
         verified = self.authenticate_agent(principal, now=now)
-        exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
+        exec_path = _ledger_path(approval_id)
         check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
@@ -913,7 +928,7 @@ class GovernanceEnforcer:
         if self.drive_client is None:
             raise GovernanceViolationError("DriveMemoryClient required")
         verified = self.authenticate_agent(principal, now=now)
-        exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
+        exec_path = _ledger_path(approval_id)
         check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
@@ -982,7 +997,7 @@ class GovernanceEnforcer:
                 "Succeeded execution requires a non-empty external_ref receipt or independently verified_result"
             )
         verified = self.authenticate_agent(principal, now=now)
-        exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
+        exec_path = _ledger_path(approval_id)
         check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
@@ -1051,7 +1066,7 @@ class GovernanceEnforcer:
         verified = self.authenticate_agent(principal, now=now)
         if verified.agent_id != "owner":
             raise GovernanceViolationError("Only 'owner' may reconcile an uncertain execution state")
-        exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
+        exec_path = _ledger_path(approval_id)
         check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
@@ -1102,7 +1117,7 @@ class GovernanceEnforcer:
         agent_id = verified.agent_id
 
         if action in OWNER_APPROVAL_ACTIONS:
-            self.verify_level3_approval(
+            binding = self.verify_level3_approval(
                 verified,
                 action=action,
                 approval_id=approval_id,
@@ -1113,6 +1128,9 @@ class GovernanceEnforcer:
                 satisfied_conditions=satisfied_conditions,
                 now=now,
             )
+            used = self.drive_client.transport.exists(_ledger_path(str(approval_id)))
+            if used and binding["approval"].get("single_use", True):
+                raise ApprovalReplayError(f"Approval replay blocked: {approval_id} is already used")
             return verified
 
         allowed_actions = AGENT_ACTION_ALLOWLIST[agent_id]

@@ -25,6 +25,7 @@ from core.exceptions import (
 from core.identity import ActorAuthenticator, ActorPrincipal
 from core.logging import redact_secrets
 from core.timeutil import utc_now_iso as _utc_now_iso
+from core.write_policy import WritePolicy
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.graph_memory_service import CONSUMED_APPROVALS_PREFIX, GraphMemoryService
@@ -1120,6 +1121,13 @@ class ObservationLearningService(ListenerMixin):
                 }
                 self._validator.validate_record(kb_rec, "knowledge")
                 out_path = f"{SHARED_KNOWLEDGE_PREFIX}/{kb_id}.json"
+                # An owner-approved proposal carries the owner's authority; any other, the promoter's.
+                authority = (
+                    "owner" if proposal["required_authority"] == "owner" else principal.agent_id
+                )
+                WritePolicy(self.transport).check(
+                    authority, out_path, record=kb_rec, schema_name="knowledge"
+                )
                 tx.write_json(out_path, kb_rec)
                 promoted_id = kb_id
                 promoted_rec = kb_rec

@@ -18,7 +18,7 @@ tools:
   etsy_read_only: {status: active, provider: host connector or browser, use: Public listings and reviews.}
   subagent_orchestration: {status: active, provider: host, use: Delegation to direct reports.}
 
-# The most the permission contract may give specialists, and what it must keep owner-only.
+# The most the permission contract may give each role, and what it must keep owner-only.
 contract_limits:
   specialist_verbs:
     "00 - Master Index and Context": [read]
@@ -34,6 +34,23 @@ contract_limits:
     "10 - Governance": [read]
     "11 - Staging and Review": [read, create_proposal]
     "99 - Archive": [read]
+  chief_of_staff_verbs:
+    "00 - Master Index and Context": [read, maintain_index_and_id_register]
+    "01 - Business Constitution": [read, propose_diff]
+    "02 - Shared Business Knowledge": [read, write, govern, approve_category_b]
+    "03 - Active Initiatives": [read, write, prioritize, manage]
+    "04 - Episodic Memory": [read, write, consolidate]
+    "05 - Decisions and Approvals": [read, write_delegated_dec, manage_queue]
+    "06 - Performance and Learning": [read, write, validate]
+    "07 - Agent Working Memory": [read, inspect, save_checkpoint]
+    "08 - Research and Evidence": [read, validate, consolidate]
+    "09 - Business Deliverables": [read, review, coordinate_qa]
+    "10 - Governance": [read, maintain_delegated]
+    "11 - Staging and Review": [read, review, approve_category_b]
+    "99 - Archive": [read, archive_controlled]
+  qa_skill_verbs:
+    "06 - Performance and Learning": [read, record_observation]
+    "09 - Business Deliverables": [read, create_qa_report]
   owner_approval_required:
     - financial_expenditure
     - pricing_or_discount_changes

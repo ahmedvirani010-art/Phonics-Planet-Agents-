@@ -127,6 +127,14 @@ def test_owner_approval_works_once():
         publish(ledger)
 
 
+@pytest.mark.parametrize("spelling", ["/APR-000001", "//APR-000001", "APR-000001/", "./APR-000001"])
+def test_owner_approval_has_only_one_spelling(spelling: str) -> None:
+    ledger = open_ledger(_valid_owner_approval())
+    with pytest.raises(GovernanceViolationError, match="Invalid approval ID"):
+        publish(ledger, spelling)
+    assert publish(ledger)["state"] == "reserved"
+
+
 def test_security_10_prompt_injection_blocked():
     with pytest.raises(PromptInjectionDetectedError):
         inspect_external_content(

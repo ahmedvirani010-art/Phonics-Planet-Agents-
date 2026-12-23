@@ -1019,8 +1019,6 @@ class MemoryService:
             validate_lifecycle_transition(
                 current["status"], updated_record["status"], record_type=schema_name
             )
-        if schema_name == "initiative" and updated_record["status"] == "completed":
-            self.policy.check_completion(record_id, updated_record)
 
         # Save recoverable checkpoint before overwrite; abort safely if checkpoint fails.
         checkpoint_path = self._save_checkpoint(

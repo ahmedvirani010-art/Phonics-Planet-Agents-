@@ -61,6 +61,9 @@ def _record_payload_hash(record: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+MAX_LEASE_TTL_SECONDS = 300.0
+
+
 def _write_json_fenced(
     transport: Any, path: str, payload: dict[str, Any], fencing_token: int | None
 ) -> None:
@@ -294,10 +297,12 @@ class CrossAgentConsistencyCoordinator:
         ttl_seconds: float | None = None,
         wait_timeout_seconds: float | None = None,
     ) -> LeaseRecord:
+        """Take the writer lease, for at most MAX_LEASE_TTL_SECONDS so nobody can block writes."""
         backend = self.require_writer_lock()
+        wanted = ttl_seconds if ttl_seconds is not None else self.lease_ttl_seconds
         return backend.acquire(
             actor_id,
-            ttl_seconds=ttl_seconds if ttl_seconds is not None else self.lease_ttl_seconds,
+            ttl_seconds=min(wanted, MAX_LEASE_TTL_SECONDS),
             wait_timeout_seconds=(
                 self.lock_wait_timeout_seconds
                 if wait_timeout_seconds is None
@@ -317,7 +322,10 @@ class CrossAgentConsistencyCoordinator:
         renewed = backend.renew(
             lease_id,
             holder=actor_id,
-            ttl_seconds=extend_seconds if extend_seconds is not None else self.lease_ttl_seconds,
+            ttl_seconds=min(
+                extend_seconds if extend_seconds is not None else self.lease_ttl_seconds,
+                MAX_LEASE_TTL_SECONDS,
+            ),
         )
         return renewed.to_dict()
 
@@ -1195,6 +1203,13 @@ class CrossAgentConsistencyCoordinator:
                         "record_version": int(ldoc.get("record_version", 1)) + 1,
                     }
                     self.memory._validator.validate_record(updated_loser, "knowledge")
+                    self.memory.policy.check(
+                        principal.agent_id,
+                        lpath,
+                        record=updated_loser,
+                        existing=ldoc,
+                        schema_name="knowledge",
+                    )
                     tx.write_json(lpath, updated_loser)
 
             # Restore winning disputed KB record to active if specified
@@ -1209,6 +1224,13 @@ class CrossAgentConsistencyCoordinator:
                         "record_version": int(wdoc.get("record_version", 1)) + 1,
                     }
                     self.memory._validator.validate_record(updated_winner, "knowledge")
+                    self.memory.policy.check(
+                        principal.agent_id,
+                        wpath,
+                        record=updated_winner,
+                        existing=wdoc,
+                        schema_name="knowledge",
+                    )
                     tx.write_json(wpath, updated_winner)
 
             persisted = self.memory.transport.read_json(conflict_path)

@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from core.canonical import normalize_drive_path
 from core.workflow_engine import WorkflowEngine
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import GovernanceViolationError
@@ -48,35 +49,50 @@ class WorkflowRunner:
         self.pipeline = yaml.safe_load(pipeline_path.read_text(encoding="utf-8"))
 
     def _verify_stage_5_educational_qa(self, initiative_id: str) -> None:
-        prod_deliverables = self.drive._find_initiative_deliverables(
-            "09 - Business Deliverables/Product Specifications", initiative_id
-        )
-        if not prod_deliverables:
+        specs, _ = self.drive.policy.split_deliverables(initiative_id)
+        if not specs:
             raise PermissionDeniedError(
                 f"Stage 5 QA gate failed: no persisted product specification found for {initiative_id}"
             )
-        for dp, _ in prod_deliverables:
-            self.drive.verify_deliverable_qa(dp, review_type="educational_qa")
+        for path, _doc in specs:
+            self.drive.verify_deliverable_qa(path, review_type="educational_qa")
 
     def _verify_stage_8b_gtm_claim_qa(self, initiative_id: str) -> None:
-        for gtm_folder in (
-            "09 - Business Deliverables/Listing Recommendations",
-            "09 - Business Deliverables/Marketing Content",
-            "09 - Business Deliverables/AEO Content",
-        ):
-            for gp, gtm_doc in self.drive._find_initiative_deliverables(gtm_folder, initiative_id):
-                claims = gtm_doc.get("introduced_educational_claims") or []
-                if claims:
-                    self.drive.verify_deliverable_qa(gp, review_type="gtm_claim_qa")
+        for path, doc in self.drive.policy.split_deliverables(initiative_id)[1]:
+            if doc.get("introduced_educational_claims"):
+                self.drive.verify_deliverable_qa(path, review_type="gtm_claim_qa")
 
     def _verify_stage_8c_cos_deliverable_qa(self, initiative_id: str) -> None:
-        for folder in (
-            "09 - Business Deliverables/Listing Recommendations",
-            "09 - Business Deliverables/Marketing Content",
-            "09 - Business Deliverables/AEO Content",
-        ):
-            for dp, _ in self.drive._find_initiative_deliverables(folder, initiative_id):
-                self.drive.verify_deliverable_qa(dp, review_type="deliverable_qa")
+        for path, _doc in self.drive.policy.split_deliverables(initiative_id)[1]:
+            self.drive.verify_deliverable_qa(path, review_type="deliverable_qa")
+
+    def _stopped_status(self, initiative_id: str) -> str | None:
+        """The status that forbids further work, if the initiative has one."""
+        for path in self.drive.transport.list_paths("03 - Active Initiatives"):
+            if path.endswith(f"/{initiative_id}.json"):
+                status = self.drive.transport.read_json(path).get("status")
+                if status in {"cancelled", "rejected", "deferred"}:
+                    return str(status)
+        return None
+
+    def _verify_approved_target(self, initiative_id: str, target_path: str) -> None:
+        """What the owner approved must be this initiative's own content, and must have passed QA."""
+        specs, others = self.drive.policy.split_deliverables(initiative_id)
+        if target_path in dict(specs):
+            self.drive.verify_deliverable_qa(target_path, review_type="educational_qa")
+            return
+        doc = dict(others).get(target_path)
+        if doc is None:
+            raise PermissionDeniedError(
+                f"'{target_path}' is not a deliverable of {initiative_id}"
+            )
+        if "introduced_educational_claims" not in doc:
+            raise PermissionDeniedError(
+                f"{doc['id']} does not say whether it introduces educational claims"
+            )
+        self.drive.verify_deliverable_qa(target_path, review_type="deliverable_qa")
+        if doc["introduced_educational_claims"]:
+            self.drive.verify_deliverable_qa(target_path, review_type="gtm_claim_qa")
 
     def _recheck_passed_gates(self, initiative_id: str, completed: list[str]) -> None:
         """A deliverable edited after its QA passed invalidates that QA."""
@@ -110,6 +126,16 @@ class WorkflowRunner:
 
         for stage_cfg in self.pipeline.get("stages", []):
             stage_id = stage_cfg["stage"]
+            stopped = self._stopped_status(initiative_id)
+            if stopped:
+                return PipelineRunResult(
+                    initiative_id=initiative_id,
+                    completed_stages=completed,
+                    skipped_stages=skipped,
+                    stage_outputs=outputs,
+                    blocked_at=stage_id,
+                    block_reason=f"{initiative_id} is '{stopped}'",
+                )
             if stop_before_stage and stage_id == stop_before_stage:
                 break
 
@@ -184,6 +210,7 @@ class WorkflowRunner:
                         block_reason="OWNER ACTION REQUIRED: Stage 10 missing verified approval_id, authorized_action, or target_path",
                     )
                 try:
+                    self._verify_approved_target(initiative_id, normalize_drive_path(target_path))
                     res = self.drive.enforcer.reserve_execution(
                         stage_principal,
                         action=action,
@@ -200,7 +227,7 @@ class WorkflowRunner:
                         action_payload=action_payload,
                         now=now,
                     )
-                except GovernanceViolationError as exc:
+                except (PermissionDeniedError, GovernanceViolationError) as exc:
                     return PipelineRunResult(
                         initiative_id=initiative_id,
                         completed_stages=completed,

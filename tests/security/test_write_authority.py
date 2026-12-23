@@ -218,7 +218,7 @@ def test_educational_qa_verdict_cannot_be_overturned(agent: str) -> None:
 def test_specialist_cannot_add_settled_knowledge(claim: dict) -> None:
     record = {**make_valid_records()["knowledge"], "validation_status": "captured", **claim}
     transport, memory, _ = make_stack()
-    with pytest.raises(PermissionDeniedError, match="approved or validated|validated/authoritative|authoritative knowledge"):
+    with pytest.raises(PermissionDeniedError, match="may approve this change|approved or validated|validated/authoritative|authoritative knowledge"):
         memory.create_record(
             f"{KNOWLEDGE}/Product Intelligence", "knowledge", record, actor=P("agent-product-innovation"),
             action="append_provisional_evidence",
@@ -351,7 +351,7 @@ def test_specialist_cannot_settle_any_record_type(folder, schema, action, claim)
     record = {**make_valid_records()[schema], "classification": "internal", **claim}
     if schema == "entity":
         record["id"] = "ENT-PRODUCT-X"
-    with pytest.raises(PermissionDeniedError, match="approved or validated|validated/authoritative|authoritative knowledge"):
+    with pytest.raises(PermissionDeniedError, match="may approve this change|approved or validated|validated/authoritative|authoritative knowledge"):
         service.create_record(folder, schema, record, actor=P("agent-product-innovation"), action=action)
 
 
@@ -362,7 +362,7 @@ def test_assigned_work_stays_editable_but_approval_does_not_change(schema: str) 
     if schema == "task":
         record["assigned_to"] = "agent-product-innovation"
     check = lambda new, old: check_record_write(
-        "agent-product-innovation", "03 - Active Initiatives/x.json", schema, new, old
+        "agent-product-innovation", f"03 - Active Initiatives/{new['id']}.json", schema, new, old
     )
     check({**record, "title": "progress"}, record)
     with pytest.raises(PermissionDeniedError):
@@ -377,7 +377,7 @@ def test_specialist_cannot_approve_an_initiative(target: str) -> None:
     with pytest.raises(PermissionDeniedError, match="approve an initiative"):
         check_record_write(
             "agent-product-innovation",
-            "03 - Active Initiatives/x.json",
+            f"03 - Active Initiatives/{record['id']}.json",
             "initiative",
             {**record, "status": target},
             record,
@@ -388,7 +388,7 @@ def test_approved_initiative_can_still_progress() -> None:
     record = {**make_valid_records()["initiative"], "status": "approved"}
     check_record_write(
         "agent-product-innovation",
-        "03 - Active Initiatives/x.json",
+        f"03 - Active Initiatives/{record['id']}.json",
         "initiative",
         {**record, "status": "in_progress"},
         record,
@@ -400,7 +400,7 @@ def test_only_decision_records_go_in_the_decisions_folder() -> None:
     with pytest.raises(PermissionDeniedError, match="TOOLS.yaml scope"):
         check_record_write(
             "agent-product-innovation",
-            "05 - Decisions and Approvals/Proposals/x.json",
+            f"05 - Decisions and Approvals/Proposals/{record['id']}.json",
             "evidence",
             record,
         )
@@ -421,7 +421,7 @@ def test_folder_refuses_record_types_that_do_not_belong(folder: str, schema: str
     if schema == "decision":
         record["approving_authority"] = "agent-chief-of-staff"
     with pytest.raises(PermissionDeniedError, match="does not accept"):
-        check_record_write("agent-chief-of-staff", f"{folder}/x.json", schema, record)
+        check_record_write("agent-chief-of-staff", f"{folder}/{record['id']}.json", schema, record)
 
 
 @pytest.mark.parametrize(
@@ -436,7 +436,7 @@ def test_folder_refuses_record_types_that_do_not_belong(folder: str, schema: str
 def test_chief_of_staff_is_held_to_the_contract(folder: str) -> None:
     record = make_valid_records()["knowledge"]
     with pytest.raises(PermissionDeniedError):
-        check_record_write("agent-chief-of-staff", f"{folder}/x.json", "knowledge", record)
+        check_record_write("agent-chief-of-staff", f"{folder}/{record['id']}.json", "knowledge", record)
     with pytest.raises(PermissionDeniedError):
         make_stack()[1].create_record(folder, "knowledge", record, actor=COS)
 
@@ -447,7 +447,7 @@ def test_chief_of_staff_cannot_file_an_owner_decision_anywhere() -> None:
     }
     with pytest.raises(PermissionDeniedError, match="owner-reserved"):
         check_record_write(
-            "agent-chief-of-staff", "05 - Decisions and Approvals/x.json", "decision", record
+            "agent-chief-of-staff", f"05 - Decisions and Approvals/{record['id']}.json", "decision", record
         )
 
 
