@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import subprocess
 from typing import Any, Protocol
 
@@ -304,6 +305,9 @@ class GovernedGDriveWriter:
         self.writer_lock = (
             writer_lock if writer_lock is not None else getattr(read_transport, "writer_lock", None)
         )
+        from services.writer_lock import tracked
+
+        self.writer_lock = tracked(self.writer_lock)
         self._require_writer_lock = require_writer_lock or isinstance(
             owner, (SingleWriterDriveTransport, GDriveCliWriteExecutor)
         )
@@ -785,7 +789,6 @@ class SingleWriterDriveTransport(_FencingHighWater):
     """
 
     WRITE_MARGIN_SECONDS = 5.0
-    requires_lease = True
 
     def __init__(
         self,
@@ -808,7 +811,7 @@ class SingleWriterDriveTransport(_FencingHighWater):
         self.role = role
         self.writer_available = writer_available
         self._fence_mutex = threading.Lock()
-        self._send_mutex = threading.Lock()
+        self._send_mutex = threading.RLock()
         """One remote change at a time, so threads sharing a lease cannot end each other's window."""
         self._highwater_fencing_token = 0
         self._writer_token: str | None = None
@@ -861,18 +864,35 @@ class SingleWriterDriveTransport(_FencingHighWater):
 
         with self._send_mutex:
             held = self._current_lease_for(path, fencing_token=fencing_token, lease=lease)
-            if isinstance(self._write_executor, GDriveCliWriteExecutor):
-                # The executor calls back right before it starts `gdrive`, after preparing the file.
-                self._write_executor(
-                    path,
-                    payload,
-                    _writer_token=self._writer_token,
-                    _before_send=lambda: self._open_window(held),
-                )
-            else:
-                self._open_window(held)
-                self._write_executor(path, payload)
+            self._send(path, payload, before=lambda: self._open_window(held))
             self._close_window(held, path)
+
+    def append_new(self, path: str, payload: dict[str, Any]) -> None:
+        """Add a file that does not exist yet, without a lease.
+
+        For audit events only: each has its own random name, so no write can replace another's,
+        and recording a denial or a read must not wait for, or block, the current writer.
+        """
+        if self.role != "writer":
+            raise PermissionDeniedError("Independent agent transport is read-only; write denied.")
+        if not self.writer_available:
+            raise DriveUnavailableError("Designated production writer is unavailable.")
+        if not re.search(r"(^|[/-])AUD-[0-9A-F]+\.json$", path):
+            raise PermissionDeniedError(f"'{path}' is not an audit event; take a lease to write it.")
+        if self.exists(path):
+            raise PermissionDeniedError(f"'{path}' already exists; appending cannot replace it.")
+        self._send(path, payload)
+
+    def _send(self, path: str, payload: dict[str, Any], before: Any = None) -> None:
+        if isinstance(self._write_executor, GDriveCliWriteExecutor):
+            # The executor calls back right before it starts `gdrive`, after preparing the file.
+            self._write_executor(
+                path, payload, _writer_token=self._writer_token, _before_send=before
+            )
+            return
+        if before is not None:
+            before()
+        self._write_executor(path, payload)
 
     def _current_lease_for(self, path: str, *, fencing_token: int | None, lease: Any) -> Any:
         """Return the live lease this caller holds, or refuse."""
@@ -934,11 +954,11 @@ class SingleWriterDriveTransport(_FencingHighWater):
 
     def _close_window(self, lease: Any, path: str) -> None:
         """Confirm the lease survived the remote call; never report a doubtful write as done."""
-        from core.exceptions import ConcurrencyConflictError
+        from core.exceptions import ConcurrencyConflictError, DriveMemoryError
 
         try:
             self.writer_lock.close_write_window(lease)
-        except (ConcurrencyConflictError, PermissionDeniedError, OSError) as exc:
+        except (DriveMemoryError, OSError) as exc:
             raise ConcurrencyConflictError(
                 f"Lease {lease.lease_id} was lost or could not be confirmed after changing {path}. "
                 f"The change may have replaced newer data; read back before continuing. ({exc})"

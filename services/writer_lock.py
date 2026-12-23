@@ -39,7 +39,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
-from core.exceptions import ConcurrencyConflictError, PermissionDeniedError
+from core.exceptions import (
+    ConcurrencyConflictError,
+    DriveMemoryError,
+    DriveUnavailableError,
+    PermissionDeniedError,
+)
 from core.timeutil import format_iso_utc as _format_utc
 
 
@@ -242,7 +247,14 @@ def _renewed(
     )
 
 
-_HELD = threading.local()
+DAMAGED_LOCK_WAIT_SECONDS = 60.0
+"""Longer than the default CLI timeout plus margin, so an upload under a damaged lock has ended."""
+
+_HELD: dict[str, tuple[threading.Thread, Any, LeaseRecord]] = {}
+"""Lease ID to the thread that took it, its lock, and the lease. Entries end on release."""
+_HELD_MUTEX = threading.Lock()
+if hasattr(os, "register_at_fork"):  # a forked child does not own its parent's leases
+    os.register_at_fork(after_in_child=_HELD.clear)
 
 
 def _lock_key(lock: Any) -> Any:
@@ -252,24 +264,29 @@ def _lock_key(lock: Any) -> Any:
 
 
 def held_leases(lock: Any) -> list[LeaseRecord]:
-    """Leases this thread took from `lock` and has not released. They may have expired since.
+    """Leases this thread took from `lock` and nobody has released. They may have expired since.
 
     Lets a write that carries no token use its own lease and never another writer's.
     """
-    key = _lock_key(lock)
-    return [lease for owner, lease in getattr(_HELD, "leases", {}).values() if owner == key]
+    key, me = _lock_key(lock), threading.current_thread()
+    with _HELD_MUTEX:
+        return [lease for owner, k, lease in _HELD.values() if owner is me and k == key]
 
 
 def _remember(lock: Any, lease: LeaseRecord) -> LeaseRecord:
-    leases = _HELD.__dict__.setdefault("leases", {})
-    for old in held_leases(lock):
-        leases.pop(old.lease_id, None)
-    leases[lease.lease_id] = (_lock_key(lock), lease)
+    key, me = _lock_key(lock), threading.current_thread()
+    with _HELD_MUTEX:
+        for old, (owner, k, _lease) in list(_HELD.items()):
+            if not owner.is_alive() or (owner is me and k == key):
+                del _HELD[old]
+        _HELD[lease.lease_id] = (me, key, lease)
     return lease
 
 
 def _forget(lease_id: str) -> None:
-    getattr(_HELD, "leases", {}).pop(lease_id, None)
+    """Drop a released lease, whichever thread released it."""
+    with _HELD_MUTEX:
+        _HELD.pop(lease_id, None)
 
 
 class TrackedLeaseLock:
@@ -282,13 +299,23 @@ class TrackedLeaseLock:
         self._backend = backend
         self.lock_key = _lock_key(backend)
 
+    def _call(self, method: str, *args: Any, **kwargs: Any) -> Any:
+        """Call the service; an unreachable one is a normal "unavailable" error."""
+        try:
+            return getattr(self._backend, method)(*args, **kwargs)
+        except OSError as exc:
+            raise DriveUnavailableError(f"Writer lock service is unreachable: {exc}") from exc
+
     def acquire(
         self, holder: str, *, ttl_seconds: float = 30.0, wait_timeout_seconds: float = 0.0
     ) -> LeaseRecord:
         return _remember(
             self,
-            self._backend.acquire(
-                holder, ttl_seconds=ttl_seconds, wait_timeout_seconds=wait_timeout_seconds
+            self._call(
+                "acquire",
+                holder,
+                ttl_seconds=ttl_seconds,
+                wait_timeout_seconds=wait_timeout_seconds,
             ),
         )
 
@@ -296,24 +323,27 @@ class TrackedLeaseLock:
         window = self._windows.get(lease_id)
         if window is not None:  # a heartbeat must not cut an open write window short
             ttl_seconds = max(ttl_seconds, (window - _utc_now()).total_seconds())
-        return self._backend.renew(lease_id, holder=holder, ttl_seconds=ttl_seconds)
+        return self._call("renew", lease_id, holder=holder, ttl_seconds=ttl_seconds)
 
     def release(self, lease_id: str, *, holder: str) -> None:
         _forget(lease_id)
         self._windows.pop(lease_id, None)
-        self._backend.release(lease_id, holder=holder)
+        self._call("release", lease_id, holder=holder)
 
     def verify_ownership(self, lease: LeaseRecord) -> LeaseRecord:
-        return self._backend.verify_ownership(lease)
+        return self._call("verify_ownership", lease)
 
     def current_lease(self) -> LeaseRecord | None:
-        return self._backend.current_lease()
+        return self._call("current_lease")
 
     def open_write_window(self, lease: LeaseRecord, *, seconds: float) -> LeaseRecord:
-        # Set only once the service agrees; an extension it refused must not linger.
-        renewed = self.renew(lease.lease_id, holder=lease.holder, ttl_seconds=seconds)
+        # Set first, so a heartbeat arriving now cannot shorten the lease again.
         self._windows[lease.lease_id] = _utc_now() + timedelta(seconds=seconds)
-        return renewed
+        try:
+            return self.renew(lease.lease_id, holder=lease.holder, ttl_seconds=seconds)
+        except BaseException:
+            self._windows.pop(lease.lease_id, None)
+            raise
 
     def close_write_window(self, lease: LeaseRecord) -> LeaseRecord:
         self._windows.pop(lease.lease_id, None)
@@ -328,25 +358,21 @@ def tracked(lock: Any) -> Any:
 
 
 @contextmanager
-def writer_lease(
-    lock: Any, holder: str, *, wait_timeout_seconds: float = 0.0, independent: bool = False
-) -> Iterator[None]:
+def writer_lease(lock: Any, holder: str) -> Iterator[None]:
     """Hold `lock` for the block. Re-entrant: reuses a live lease this thread already holds.
 
     If this thread's lease was lost, the outer block's data is stale, so nested use fails.
-    `independent` is for a single append that depends on nothing read earlier, such as an audit
-    event: it may take a new lease instead.
     """
     held = held_leases(lock) if lock is not None else []
     current = lock.current_lease() if held else None
     if lock is None or (current is not None and current.lease_id in {h.lease_id for h in held}):
         yield
         return
-    if held and not independent:
+    if held:
         raise ConcurrencyConflictError(
             f"Lease '{held[-1].lease_id}' was lost; refusing to continue under a new one."
         )
-    lease = lock.acquire(holder, wait_timeout_seconds=wait_timeout_seconds)
+    lease = lock.acquire(holder)
     try:
         yield
     finally:
@@ -483,7 +509,7 @@ class ManagedLeaseSession:
                     holder=current.holder,
                     ttl_seconds=self._ttl_seconds,
                 )
-            except (ConcurrencyConflictError, PermissionDeniedError, OSError) as exc:
+            except (DriveMemoryError, OSError) as exc:
                 with self._state_lock:
                     self._loss_reason = (
                         f"Lease '{current.lease_id}' lost during heartbeat renewal: {exc}"
@@ -522,7 +548,7 @@ class ManagedLeaseSession:
             current = self._lease
         _forget(current.lease_id)
         self.stop()
-        with contextlib.suppress(PermissionDeniedError, ConcurrencyConflictError, OSError):
+        with contextlib.suppress(DriveMemoryError, OSError):
             self._backend.release(current.lease_id, holder=current.holder)
 
 
@@ -750,9 +776,11 @@ class AtomicFileLeaseLock(_RenewableLock):
                 return path.read_text(encoding="utf-8")
             except FileNotFoundError:
                 return None
+            except UnicodeDecodeError:
+                return ""  # damaged, like any other unusable content
             except OSError as exc:
                 if attempt == 7:
-                    raise ConcurrencyConflictError(
+                    raise DriveUnavailableError(
                         f"Cannot read writer lock state {path.name}: {exc}"
                     ) from exc
                 time.sleep(delay)
@@ -851,9 +879,9 @@ class AtomicFileLeaseLock(_RenewableLock):
                         self.lock_path.unlink(missing_ok=True)
                     existing = None
                 elif existing is None and self.lock_path.is_file():
-                    # Corrupted or zero-byte partial lockfile older than grace window
+                    # Damaged file. Its owner may still be uploading, so wait out a write window.
                     with contextlib.suppress(OSError):
-                        if (time.time() - self.lock_path.stat().st_mtime) > 1.0:
+                        if (time.time() - self.lock_path.stat().st_mtime) > DAMAGED_LOCK_WAIT_SECONDS:
                             self.lock_path.unlink(missing_ok=True)
 
                 if existing is None:
