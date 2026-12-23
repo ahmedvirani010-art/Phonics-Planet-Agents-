@@ -65,6 +65,31 @@ def make_valid_records() -> dict[str, dict[str, Any]]:
 
 def _make_operational_records() -> dict[str, dict[str, Any]]:
     return {
+        "tool-capability": {
+            "schema_version": "1.0.0",
+            "capability_id": "etsy.get_shop",
+            "provider": "etsy",
+            "operation": "get_shop",
+            "mode": "read",
+            "requires_approval": False,
+            "description": "Read the shop.",
+        },
+        "tool-invocation": {
+            "schema_version": "1.0.0",
+            "capability_id": "etsy.get_shop",
+            "provider": "etsy",
+            "request_id": "REQ-000001",
+            "agent_id": "agent-seo-marketplace",
+            "status": "ok",
+            "provenance": {
+                "provider": "etsy",
+                "capability_id": "etsy.get_shop",
+                "request_id": "REQ-000001",
+                "retrieved_at": NOW_ISO,
+                "data_only": True,
+            },
+            "data": {},
+        },
         "observation": {
             **base_envelope("OBS-000001", "captured", "agent-customer-intelligence"),
             "observation_type": "correction",

@@ -28,6 +28,25 @@ authorized_tools:
     permissions: [read_public_listings_and_pricing_benchmarks]
     restrictions:
       - read_only_no_listing_edits
+  canonical_integrations:
+    permissions: [invoke_listed_capabilities]
+    capabilities:
+      - etsy.get_shop
+      - etsy.list_shop_listings
+      - etsy.get_listing
+      - etsy.get_listing_inventory
+      - etsy.search_public_listings
+      - playwright.fetch_page
+      - canva.list_designs
+      - canva.get_design
+      - canva.export_design
+      - canva.create_design
+      - profittree.search_keywords
+      - profittree.analyze_listing
+      - profittree.discover_products
+    restrictions:
+      - etsy_read_only
+      - canva_create_design_requires_owner_approval
 
 prohibited_tools_or_actions:
   - self_approval_of_educational_qa

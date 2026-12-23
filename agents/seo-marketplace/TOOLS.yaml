@@ -28,6 +28,20 @@ authorized_tools:
     permissions: [read_public_listings_tags_and_shop_catalog]
     restrictions:
       - read_only_no_listing_edits
+  canonical_integrations:
+    permissions: [invoke_listed_capabilities]
+    capabilities:
+      - etsy.get_shop
+      - etsy.list_shop_listings
+      - etsy.get_listing
+      - etsy.get_listing_inventory
+      - etsy.search_public_listings
+      - playwright.fetch_page
+      - profittree.search_keywords
+      - profittree.analyze_listing
+      - profittree.discover_products
+    restrictions:
+      - read_only_data_only
 
 prohibited_tools_or_actions:
   - live_etsy_or_tpt_publishing_or_editing
