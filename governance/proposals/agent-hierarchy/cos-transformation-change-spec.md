@@ -2,7 +2,7 @@
 
 **Owner:** business owner.
 
-**PROPOSED. NOT APPROVED. NOT IMPLEMENTED.** Version 0.1.0, 2026-12-23. Discovery and specification only.
+**PROPOSED. NOT APPROVED. NOT IMPLEMENTED.** Version 0.2.0, 2026-12-23. Discovery and specification only.
 Code examined: `feat/cos-baseline` @ `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e`.
 
 This file extends the [target specification 0.2.1](./target-hierarchy-spec.md) (not edited, hash unchanged) and reuses the
@@ -18,13 +18,13 @@ If both this file and 0.2.1 are approved, this file wins where they differ (sect
 | Needs owner approval | Section 13 |
 | Covered by issues | #40-#49 (hierarchy), #69 (integrity) |
 | Uncovered | Section 11.2 |
-| Consistent with the Transformation PRD | **Cannot be assessed. No Transformation PRD was found** (C1) |
+| Consistent with the Transformation PRD | **Partly** (section 14). Direction matches; several PRD discovery deliverables are not done |
 
 ### 0.1 Conflicts and limits
 
 | ID | Conflict or limit | Effect |
 |---|---|---|
-| C1 | No "Transformation PRD" or approved transformation architecture in any remote branch or in a Drive title and text search (first result page). Not every Drive file was read | Requirements here trace to the task brief (`B1`-`B13`), not a PRD |
+| C1 | The owner supplied the Transformation PRD after 0.1.0. It is not stored here. It does not authorise implementation and requires discovery and owner approval of the baseline first | Section 14. `B` references below are the task brief |
 | C2 | The brief says "approved target hierarchy". None is approved (0.2.1 section 9 is empty) | Target below stays a proposal |
 | C3 | Drive master index lists 8 roles; repository and the Drive Organisation Structure list CoS plus five (register F14-F16) | Roster decision open |
 | C4 | Drive "03 Organisation Structure" and "04 Delegation and Authority Matrix" (2026-12-15) give task assignment, deliverable QA, VA delegation and capacity to the CoS, and no assignment right to agents | A Product Director needs a decision that supersedes them |
@@ -346,7 +346,8 @@ Order: CH-07, CH-08; then CH-02-06, CH-13; then CH-09, CH-12; then CH-10, CH-11,
 | U-3 Assignee type and dependency checks (P5, P6) | add to #47 |
 | U-4 Delegated decision subjects (P8) | add to #69 |
 | U-5 Executive KPI data capture | one new issue, after D-6 |
-| U-6 Transformation PRD | owner supplies it; re-run traceability |
+| U-6 Specialist-to-specialist handoffs are instructed but rejected by `check_handoff_route` | add to #47 |
+| U-7 PRD discovery deliverables (section 14) | under #40-#44; no new issue without your approval |
 
 No issue was created, edited or closed.
 
@@ -380,14 +381,14 @@ reviewer does not count.
 | 6 | No unauthorised escalation | pass: section 8.1 lists all, none applied |
 | 7 | No Transformation Agent | pass |
 | 8 | No unverified runtime claim | pass: host dispatch stated as absent or unobserved |
-| 9 | Every change traces to a PRD requirement | **blocked**: C1 |
+| 9 | Every change traces to a PRD requirement | partial: section 14.1 |
 | 10 | Every item testable | pass, section 10 |
 
 ## 13. Owner decision register (deliverable 13)
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| D-1 | Supply the Transformation PRD, or confirm the task brief is the requirement source | supply it, or confirm the brief |
+| D-1 | Transformation PRD | **supplied**; no decision needed |
 | D-2 | Roster: 6, 8, or the 2026-12-23 target | target (pack decisions 1, 2) |
 | D-3 | Supersede the 2026-12-15 Matrix and Organisation Structure where they reserve assignment to the CoS | yes, if D-2 is the target |
 | D-4 | Written exception to the new-agent conditions | yes, if D-3 is yes |
@@ -398,6 +399,35 @@ reviewer does not count.
 | D-9 | CoS fallback delegation and specialist handoff to Director | yes (pack decisions 5, 6) |
 | D-10 | Fix CH-07 and CH-08 ahead of the hierarchy | yes |
 | D-11 | Name a human independent reviewer | required for #45, #49 and section 12.1 |
-| D-12 | Approve a specification hash | after D-1 to D-11 |
+| D-12 | Approve a specification hash | after D-2 to D-11 |
+| D-13 | Keep business knowledge registers in Drive, not this public repository | yes |
 
 The other open decisions in the report on #40-#42 (section 5) still stand.
+
+## 14. Consistency with the Transformation PRD
+
+PRD section numbers, `FR`, `AC` and `NFR` below refer to the owner's document, which is not stored in this repository.
+
+| PRD requirement | Result | Note |
+|---|---|---|
+| Discovery and baseline approval before implementation (s9, s16, AC-13) | consistent only if gated | Nothing implemented. CH-07 and CH-08 are #69 defect fixes, not PRD hierarchy work, and need their own approval |
+| No implementation authority (s12) | consistent | specification only |
+| Target: Director under CoS, specialists under Director (s2) | consistent, proposed | ten functions held by one new agent, five existing, two skills, one human role |
+| No Transformation Agent (AC-12) | consistent | |
+| Independent QA listed under the Director (s2) against independence (NFR 10) | **deviation** | QA stays outside the Director's line |
+| Capability preservation (NFR 2, AC-11) | partial | duty-level map in section 4; no line-level register yet |
+| Deliverables 1-16 and registers (s7, s8, s13) | **partial** | no `docs/transformation/`, no machine-readable registers |
+| Agent context inventory (FR-04, AC-04 to AC-06) | partial | DISC-02 and delta register; observed use is blocked (#43) |
+| Conflict and duplication analysis (FR-05) | partial | |
+| Where records live (s7, s13 against root `AGENTS.md` section 2) | **conflict** | a knowledge register holds business memory; D-13 |
+
+### 14.1 Change traceability
+
+| Changes | PRD |
+|---|---|
+| CH-01, CH-02, CH-06 | s2, FR-02, FR-03, FR-08 |
+| CH-03, CH-04, CH-05, CH-13 | FR-02, NFR 9, s9 Phase 6 |
+| CH-09, CH-12 | FR-07, FR-08, NFR 10 |
+| CH-11 | FR-03 (Performance Analyst mapping, s6); KPI detail is from the brief only |
+| CH-14 | NFR 11, NFR 12 |
+| CH-07, CH-08, CH-10 | brief only; integrity defects for #69 |
