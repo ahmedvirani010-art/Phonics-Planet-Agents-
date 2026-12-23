@@ -189,3 +189,8 @@ def test_broken_input_is_a_finding_not_a_crash(
     assert rule in {f.rule for f in collect(repo)}
     assert hits(repo, "PP001") == ["services/leak.py"]
     assert main(["--root", str(repo)]) == 1
+
+
+def test_uncalled_function_is_reported_by_the_gate(repo: Path) -> None:
+    append(repo, "core/canonical.py", "\n\ndef {}():\n    return 1\n".format("idle_" + "helper"))
+    assert hits(repo, "PP409") == ["core/canonical.py"]

@@ -6,6 +6,7 @@ published: the last stage returns a synthetic receipt.
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,6 +22,7 @@ from core.exceptions import (
     DriveUnavailableError,
     GovernanceViolationError,
     SchemaValidationError,
+    WorkflowError,
     WriteVerificationError,
 )
 from integrations.google_drive.drive_memory import DriveMemoryClient, InMemoryTestDriveTransport
@@ -307,3 +309,22 @@ def test_failed_verification_leaves_no_partial_record_and_retry_is_single() -> N
     with pytest.raises(ConcurrencyConflictError, match="already exists"):
         memory.append_evidence(evidence(), actor=CI)
     assert len([p for p in transport.list_paths("") if p.endswith("EVD-000009.json")]) == 1
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("\nstatus: active", "\nstatus: deprecated", "is deprecated"),
+        ("    gate: mandatory_pass_verdict\n", "", "gate"),
+    ],
+    ids=["deprecated", "dropped-gate"],
+)
+def test_runner_refuses_an_invalid_pipeline(tmp_path, old: str, new: str, message: str) -> None:
+    for name in ("workflows", "schemas", "skills"):
+        shutil.copytree(REPO_ROOT / name, tmp_path / name)
+    path = tmp_path / "workflows" / "end-to-end-product-pipeline.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    with pytest.raises(WorkflowError, match=message):
+        WorkflowRunner(DriveMemoryClient(InMemoryTestDriveTransport()), pipeline_path=path)
