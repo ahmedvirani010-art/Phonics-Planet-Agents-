@@ -2,6 +2,28 @@
 
 **Owner:** business owner.
 
+## Entry of 2026-12-23, review of #40 to #42 at `0bd0561`
+
+**Verdict: CONDITIONAL PASS. Not a PASS for #46.** Details: [consolidated report](./issues-40-42-consolidated-report.md).
+
+Checked by the AI agent that made these edits, in the thread that wrote the documents. A self-check, not independent assurance.
+
+| ID | Result |
+|---|---|
+| N-07, N-08 | closed, rechecked |
+| G2 | fixed: this branch now contains `0bd0561`, and `docs/README.md` lists DISC-02 |
+| F15, F16 | verified at source |
+| F17 | was wrong, corrected: eight engines, not a third roster |
+| DISC-02 approval | evidenced, and confirmed by the owner |
+| N1 | open, for the owner |
+| DISC-02 F1, F2, F3 | high, open, for the owner |
+| Independent review | BLOCKED: no reviewer named |
+
+File hashes: spec (0.2.1, unchanged) `c453b80c0a5ac3467ccabbca8a35a5a88befdc1b8882fda7886867be6ec58889`,
+pack `9425e4bb49ff9785f957e5e4bf00949e4298cbdfa516f93a42b035c84b488077`,
+register `5efc36a8ed060cc9ed7ccb1f8394e6f677779ce40cf8e518d789cfa8399a4ca8`,
+DISC-02 `ddac5d1ac01f9b3d33ee8735f0b3fc201bae39cc1987603f2a52dfe144865b78`.
+
 ## Entry of 2026-12-23, check of the edits made after `a0f62c0`
 
 **Verdict: CONDITIONAL PASS. Not a PASS for #46.**

@@ -6,7 +6,8 @@
 Evidence: [delta register](./delta-register.md). Draft: [target specification](./target-hierarchy-spec.md). QA: [checklist](./qa-checklist.md).
 Reused: [system design](../../../docs/architecture/system-overview.md),
 [MEM-01 to 03 plan](../../../docs/architecture/mem-01-03-integration-plan.md), #15-#22.
-Code baseline: `claude/sys-11-integrity-gaps` @ `9b27883`, not in `main`.
+Code baseline: `feat/cos-baseline` @ `0bd0561`, confirmed by the owner on 2026-12-23. References to `9b27883` below still hold: it is
+contained in `0bd0561` and the six files changed since do not affect them.
 
 ## 1. Bottom line
 
@@ -73,7 +74,7 @@ Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520
 
 | Item | Owner |
 |---|---|
-| Which code line is authoritative (#69, from #62). `9b27883` contains `main` but is unmerged | business owner |
+| Which code line is authoritative: decided 2026-12-23, `feat/cos-baseline` @ `0bd0561` | closed |
 | Runtime stage gates (#69, from #58) | business owner |
 | Constitution layer empty at 2026-12-22 | business owner |
 | `APR-000001` pending, expires 2026-12-28 | business owner |
@@ -101,7 +102,7 @@ Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520
 | 4 | Written exception for F8 | yes, if 1 is yes |
 | 5 | CoS may delegate past the Director | yes |
 | 6 | Specialists may hand off to the Director | yes |
-| 7 | Code line for #47 (#69, from #62) | merge the SYS stack first |
+| 7 | Code line for #47 (#69, from #62) | **decided 2026-12-23:** `feat/cos-baseline` @ `0bd0561` |
 | 8 | Keep DISC-02 record IDs and approval states in GitHub, or move them to Drive | move to Drive if `AGENTS.md` section 2 is read strictly; the pushed copy stays in git history |
 | 9 | How sales and conversion data reaches the Director (N1). The specification does not say | you export it, CoS passes it on in a `HOF` |
 

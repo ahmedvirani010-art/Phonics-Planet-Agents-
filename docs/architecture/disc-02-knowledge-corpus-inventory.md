@@ -4,7 +4,8 @@ Read-only audit of the `Phonics Planet OS` Drive on 2026-12-22. It extends the [
 
 ## 1. Approval and method
 
-- The owner approved a read-only recursive audit (metadata plus records) in the working session, 2026-12-22.
+- The owner approved a read-only recursive audit (metadata plus records) in the working session, 2026-12-22, and confirmed
+  it on 2026-12-23. Evidence: section 9.
 - Calls used: Drive search, file read and permission read. No write, move, rename, share or delete call.
 - Listing: `ancestors` query from the root, every page followed. 285 rows, 8 repeated across page edges, 277 unique items. All folders without a listed child were re-queried and are empty.
 - Records opened: 77 JSON records (35 business and index records, 42 audit logs).
@@ -124,7 +125,7 @@ Capability gaps: no schema for opportunity, product, listing, AEO, marketing, ex
 | No Drive write, migration, rename or deletion | PASS |
 | No service, schema or validator rebuilt | PASS |
 | Owner approval and read-only method evidenced | PASS (section 1) |
-| Independent reviewer and signed QA report | **BLOCKED** (needs a reviewer) |
+| Independent reviewer and signed QA report | **BLOCKED** (needs a person who did not write or commission this) |
 
 ## 7. Owner questions
 
@@ -153,3 +154,62 @@ Code only, at `9b27883`. Drive was not audited again, so sections 2-5 are as of 
 
 The "Route" column cites #26, #27 and #29. All three are closed; open items need new issues.
 It also cites #53, #54 and #62. They were closed as duplicates on 2026-12-23 and #69 now tracks them.
+
+## 9. Completeness review, 2026-12-23
+
+Checked against Drive again, read only (search, metadata and revision calls). Code checked at `0bd0561`.
+
+**Approval.** The 2026-12-22 session asked whether a recursive read-only audit was approved, and how deep. The owner chose
+"Metadata + records" (16:11:38 UTC), then approved the plan (16:12:35 UTC). A denied first plan prompt came just before
+(16:12:26 UTC). The owner confirmed the approval again on 2026-12-23 (10:24:57 UTC).
+
+**Inventory.** A fresh listing returned 277 unique items: 71 folders and 206 files, with the same count in every layer and the
+same empty folders. No item has an unlisted parent. No visible item was created or modified on or after 2026-12-22. A
+deletion or move would not show in that test; the equal counts make one unlikely.
+
+**Metadata inspection and content inspection are different.** Metadata covers 277 of 277 items. Content covers 77 of 206 files.
+
+| Not opened | Files | Exclusion |
+|---|---|---|
+| Legacy and imported, layers 02, 09, 99 | 105 | disclosed |
+| Customer-intelligence datasets (one more is counted as legacy) | 4 | disclosed |
+| Competitor benchmarks, layer 02 | 2 | imported, per the index; not named in section 1 |
+| Root HTML pages | 12 | disclosed. One was read on 2026-12-23 for #41 |
+| PDF, office and working-memory notes, layers 04, 05, 07, 11 | 6 | disclosed |
+| **Total** | **129** | |
+
+**Steward, classification and retention.** Fields present in the 35 non-audit records:
+
+| Field | Present | Missing |
+|---|---|---|
+| Named owner | 29 | 6 |
+| Creator | 31 | 4 |
+| Status | 30 | 5 |
+| Record version | 32 | 3 |
+| Updated date | 31 | 4 |
+| Classification of the record itself | 0 | 35 |
+| Review date of the record itself | 0 | 35 |
+| Expiry date | 1 | 34 |
+| Retention rule | 0 | 35 |
+
+For the 129 unopened files the only steward evidence is the master index: 104 files fall under an index entry with a
+responsible agent; 25 do not (12 root pages, 7 archive, 2 each in layers 04 and 11, 1 each in 05 and 07).
+Only 4 of the 12 index entries have a review date.
+
+[ADR-0001](./adr-0001-memory-architecture.md) sets a lifecycle per memory category, and leaves the clean-up policy to the
+owner. It covers working memory, initiative state and long-term memory. It sets no period for audit logs, deliverables,
+staging or legacy imports. No steward, classification or period was inferred here.
+
+**Findings retested at `0bd0561`**
+
+| Finding | Status |
+|---|---|
+| F1 | layer still empty. Governance documents exist elsewhere in Drive, outside this folder tree (#41 comment, question 5) |
+| F2 | still 0 of 35 |
+| F4 | **fixed in code**: every specialist scope path now exists on Drive |
+| F5 | **fixed in code** |
+| F7 | confirmed: 22 records |
+| F8 | confirmed: 3 records, one of them an audit event |
+| F17 | **fixed in code**: the schema now has the review type |
+
+F1, F2 and F3 are high and open. Closing #42 needs them resolved or accepted in writing by the owner.

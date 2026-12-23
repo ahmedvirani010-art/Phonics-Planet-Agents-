@@ -9,6 +9,8 @@
 - The [#41 comment](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/41) of 2026-12-22 names
   `feat/cos-baseline` @ `4d144ad` as canonical instead. `agents/` is identical at both; `workflows/` differs only by additions
   in the pipeline file. Which line is authoritative stays open (#69, from #62).
+- **Authoritative baseline, confirmed by the owner on 2026-12-23: `feat/cos-baseline` @ `0bd0561`.** It contains `main` @ `2554b4d`,
+  `4d144ad`, `6f9246e` and `9b27883`. The three earlier candidates above are history. Section 0.1 gives the status there.
 - Reused: [system design](../../../docs/architecture/system-overview.md), [MEM-01 inventory](../../../docs/architecture/mem-01-current-state-inventory.md),
   [MEM-01 to 03 plan](../../../docs/architecture/mem-01-03-integration-plan.md), memory work #15-#22.
 - Date: 2026-12-22.
@@ -48,6 +50,22 @@ ten specialist functions. It is the draft target in the [specification](./target
 | F20 | not retested | writes are checked against the contract and `TOOLS.yaml` scope; scope text may still differ |
 | F21 | fixed | `planned` agents take no delegation, stage or handoff |
 
+### 0.1 Status at the confirmed baseline `0bd0561`, 2026-12-23
+
+`9b27883..0bd0561` changes six files (Drive write locking and its tests). None touches a finding above, so every status in the
+table holds at `0bd0561`, with these updates:
+
+| ID | Status at `0bd0561` | Evidence |
+|---|---|---|
+| F9 | closed for the baseline question | owner confirmation; `main` is an ancestor. Residual items stay in #69 |
+| F13 | open, retested | CoS can store a `restricted` handoff; the recipient specialist is refused (synthetic stack) |
+| F14 | verified at source | index `phase_1_context.agent_roster`: 8 roles, updated 2026-12-20T06:29:54Z |
+| F15 | verified at source | checkpoint has no `phase_1_context`; index has. Two working-memory folders were added with it |
+| F16 | verified at source | both documents, dated 2026-12-15: CoS plus five; QA on demand; no department managers in phase 1 |
+| F17 | **corrected** | the page holds eight numbered *engines* (lines 660-667) and a separate six-agent roster (lines 771-876). It is not a third roster |
+
+Source hashes are in the [consolidated report](./issues-40-42-consolidated-report.md), section 3.
+
 The section 3 snippet runs only at `6f9246e`: at `9b27883` `validate_handoff` needs `caller=`. Reviewer retest with
 `caller=`: T7 and T8 are denied. T6 is now denied by `TOOLS.yaml` scope.
 
@@ -73,13 +91,13 @@ That describes what runs. It does not show which roster the owner approved.
 | F14 | Repo: six agents, CoS plus five | `refactor/phase1-context-structure` @ `b0d1fae` has eight agent folders: adds `organic-reach-head` (SEO and AEO report to it) and `educational-qa`; faceless marketing is `deferred`, phase 2. #41 comment reports the Drive memory index lists eight too | owner; #31 | **Blocks the decision** | `git ls-tree b0d1fae agents/`; `IDENTITY.md` frontmatter there; #41 comment D2 |
 | F15 | Index before that change | #41 comment: the 2026-12-20 checkpoint has no roster, and no approving decision was found | owner | Change is undated by any decision | #41 comment D3 |
 | F16 | Older Drive governance documents | #41 comment: they describe CoS plus five, no department managers in phase 1 | owner | Conflicts with F14 and with a Director layer | #41 comment D4 |
-| F17 | Drive workforce redesign page | #41 comment: a third model with eight numbered roles | owner | Third candidate roster | #41 comment D5 |
+| F17 | Drive workforce redesign page | Corrected 2026-12-23: eight numbered engines (work areas), plus the same six agents as the repository | owner | Not a competing roster | Section 0.1; #41 comment D5 is superseded |
 | F18 | Specialists are operational | All five specialist `AGENTS.md` say follow CoS `AGENTS.md` "at all times"; #41 comment: `main` forbids inheriting CoS authority | #27, #62 | Moved specialists would still take CoS instructions | `agents/product-innovation/AGENTS.md:3` |
 | F19 | AEO is a conditional stage | CoS launch workflow has no AEO step; stage 9 does not depend on stage 7 | #28, #62 | Routing gap | `agents/chief-of-staff/WORKFLOWS.yaml`; `workflows/end-to-end-product-pipeline.yaml` |
 | F21 | A new role could start as `planned` | `planned` agents can be delegated to and own stages (#41 comment D9) | #59 | `planned` is no safe holding state for a Director | `governance/agent-registry-policy.yaml:6` |
 
-Rows F15-F17, the Drive part of F14 and the `main` part of F18 come from the #41 comment. They rest on Drive content or
-`main`, which this register did not read. Treat them as reported, not verified here.
+Rows F15-F17 and the Drive part of F14 were first taken from the #41 comment. They were read at source on 2026-12-23
+(section 0.1).
 
 ### Stale or contradictory references
 
@@ -221,11 +239,11 @@ run("T10", lambda: P("agent-product-director"))
 | Issue | Criterion | Status |
 |---|---|---|
 | #41 | No duplicate diagram; generic findings linked; no repeat of Transformation Agent work; nothing modified | PASS |
-| #41 | Evidence per discrepancy | PARTIAL: F15-F17 cite the #41 comment, not re-verified |
+| #41 | Evidence per discrepancy | PASS: F14-F17 read at source, F17 corrected (section 0.1) |
 | #42 | Snapshot reused; folders accounted for; permitted separated from proven; no Drive write; approval recorded | PASS |
 | #42 | Source vs derived, steward and retention, duplicate, stale, orphan, schema list | PARTIAL: source vs derived PASS (DISC-02 section 6); steward, retention, duplicate, stale, orphan and schema are only partly covered in DISC-02 sections 3 and 5 |
 | #43 | Existing tests mapped; no new suite; gaps marked unverified; synthetic reproducible traces; no runtime change | PASS |
 | #43 | Source IDs, versions, filters and provenance for live agents | BLOCKED (no runtime host) |
 | All | Independent reviewer sign-off | see [QA checklist](./qa-checklist.md) |
 
-SYS issues #25-#32 closed on 2026-12-23; their PRs are unmerged.
+SYS issues #25-#32 closed on 2026-12-23; their code is in `0bd0561` through PR #70.

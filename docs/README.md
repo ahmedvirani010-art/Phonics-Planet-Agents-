@@ -9,6 +9,7 @@
 | [Rollout, evaluation and writer runbook](./architecture/mem-06-08-design-and-runbook.md) | current |
 | [Schema migration and rollback](./architecture/mem-schema-migration.md) | current |
 | [Wiki page templates](./architecture/wiki-page-templates.md) | current |
+| [DISC-02 knowledge corpus](./architecture/disc-02-knowledge-corpus-inventory.md) | current |
 | [MEM-01 inventory](./architecture/mem-01-current-state-inventory.md) | historical |
 | [MEM-01 to 03 integration plan](./architecture/mem-01-03-integration-plan.md) | historical |
 | [MEM-04 and 05 report](./architecture/mem-04-05-completion-report.md) | historical |
