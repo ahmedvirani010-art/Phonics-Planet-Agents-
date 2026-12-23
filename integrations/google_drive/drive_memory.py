@@ -469,9 +469,9 @@ class DriveMemoryClient:
 
     def _enforce_layer_read_policy(self, principal: ExecutionPrincipal, norm_path: str) -> ExecutionPrincipal:
         verified = self._authorize(principal, "read_drive", resource=norm_path)
-        if within(norm_path, "07 - Agent Working Memory") and not within(
-            norm_path, "07 - Agent Working Memory/Checkpoints"
-        ):
+        if within(norm_path, CHECKPOINTS):
+            self._authorize(verified, "load_checkpoint", resource=norm_path)
+        elif within(norm_path, WORKING_MEMORY):
             self._authorize(verified, "read_own_working_memory", resource=norm_path)
         return verified
 

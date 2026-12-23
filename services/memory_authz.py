@@ -13,6 +13,7 @@ from typing import Any
 
 from core.exceptions import GovernanceViolationError, PermissionDeniedError
 from core.identity import ActorAuthenticator, ActorPrincipal, Reader, resolve_reader
+from core.write_policy import CHECKPOINTS, WORKING_MEMORY, within
 from services.governance_service import GovernanceService
 from services.memory_taxonomy import MemoryTaxonomy
 
@@ -50,6 +51,15 @@ class MemoryAuthorizer:
         if reader is self.system_reader:
             return True
         return self.taxonomy.can_read(reader, classification, self.clearances)
+
+    def can_read_path(self, reader: Reader, path: str) -> bool:
+        """Folder limits from the permission contract. Classification is checked separately."""
+        if reader is self.system_reader:
+            return True
+        if reader.authenticated and reader.agent_id is not None:
+            return self.governance.may_read(reader.agent_id, path)
+        # An unproven name owns no working-memory folder.
+        return not within(path, WORKING_MEMORY) or within(path, CHECKPOINTS)
 
     def authorize_write(
         self,
