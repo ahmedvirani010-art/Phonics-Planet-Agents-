@@ -57,6 +57,12 @@ Issue #15 requires an explicit separation between session memory, task/initiativ
 
 Supersedes "Existing `MemoryService` signatures remain backward-compatible" for two items only: `MemoryService.get_context()` and `RetrievalRequest.include_legacy_kb` are removed. Owner approved the removal plan. Details: [`sys-02-legacy-removal.md`](./sys-02-legacy-removal.md).
 
+## Amendment: `main` is the base (2026-12-23)
+
+The memory work and `main` had grown apart ([#62](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/62)). The owner chose `main` as authoritative. Its `DriveMemoryClient`, `GovernanceEnforcer` and `WorkflowRunner` run the pipeline. `MemoryService` keeps knowledge, retrieval and learning. Both write through one policy, [`core/write_policy.py`](../../core/write_policy.py).
+
+This restores three modules that SYS-02 had removed: `enforcer.py`, `schema_validator.py` and `drive_memory.py`.
+
 ## Approval Gate
 
 The architecture decision is accepted (see Status). Writing derived wiki or graph records to live Google Drive still requires separate, explicit Business Owner approval. Operational acceptance is also separate. Issue #15 asked for approval before implementation; that sequencing was not met.

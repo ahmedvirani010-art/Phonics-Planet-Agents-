@@ -18,6 +18,10 @@ CI uploads the JUnit results and the integrity report per operating system, kept
 | Each schema that production code names | [`test_boundaries.py`](../../tests/contract/test_boundaries.py) |
 | Agent IDs, approval scopes, artifact prefixes | [`test_boundaries.py`](../../tests/contract/test_boundaries.py) |
 | Delegation, owner-gated actions, restricted data | [`test_boundary_bypass.py`](../../tests/security/test_boundary_bypass.py), [`test_governance_security.py`](../../tests/security/test_governance_security.py), [`test_memory_security.py`](../../tests/security/test_memory_security.py) |
+| QA and approval gates stopping a run | [`test_pipeline_end_to_end.py`](../../tests/integration/test_pipeline_end_to_end.py) |
+| The same forbidden write through both Drive clients | [`test_both_clients.py`](../../tests/security/test_both_clients.py) |
+| Records written by one client, read by the other | [`test_client_interchange.py`](../../tests/integration/test_client_interchange.py) |
+| Status of workflows, tools, plugins and planned agents | [`test_authority_integrity.py`](../../tests/unit/test_authority_integrity.py), [`test_agent_integrity.py`](../../tests/unit/test_agent_integrity.py) |
 | Who may write which folder; owner approval signature | [`test_write_authority.py`](../../tests/security/test_write_authority.py) |
 | Superseded records, Drive read failures | [`test_history_and_read_failures.py`](../../tests/integration/test_history_and_read_failures.py) |
 | Drive write failures and timeouts | [`test_final_remediation.py`](../../tests/unit/test_final_remediation.py) |
@@ -28,13 +32,8 @@ CI uploads the JUnit results and the integrity report per operating system, kept
 
 | Not tested | Reason |
 |---|---|
-| A failed QA verdict stopping the pipeline | Nothing enforces it at runtime ([#58](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/58)) |
-| Running the pipeline through an executor | None exists. The end-to-end test walks the stages itself |
-| Lifecycle of workflows, tools and plugins | Not defined ([#59](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/59)) |
 | Live Google Drive and Learning Commons | Tests use no live service |
 | Whether an agent follows its written instructions | Instructions are read by a model, not executed here |
-| "Assigned" area, draft or initiative | The contract limits some writes to assigned records; no assignment data exists to check |
-| An approval naming no target, used for any target | `GovernanceService.authorize()` binds a target only when the caller passes one |
 | Network use by subprocesses that tests start | The block applies to the test process only |
 
 No line-coverage figure is claimed.

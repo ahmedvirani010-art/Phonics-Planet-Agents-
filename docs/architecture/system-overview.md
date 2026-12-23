@@ -26,7 +26,7 @@ Historical documents never override any of these. A mismatch between this docume
 
 ## 3. What runs
 
-The repository is a library plus agent definitions. It has no server and no scheduler. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
+The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
 
 ```mermaid
 flowchart TB
@@ -38,13 +38,20 @@ flowchart TB
   end
   subgraph Services
     MS[MemoryService]
-    CS[ConsistencyService]
+    CS[CrossAgentConsistencyCoordinator]
     HR[HybridRetrievalService]
     KW[Wiki and graph]
     OL[Observation learning]
     RC[RolloutController]
     GS[GovernanceService]
   end
+  subgraph Pipeline
+    WR[WorkflowRunner]
+    CC[ExecutiveCommandCentre]
+    DC[DriveMemoryClient]
+    GE[GovernanceEnforcer]
+  end
+  WP[WritePolicy]
   TR[DriveTransport]
   DR[(Google Drive)]
   Definitions --> CO
@@ -55,6 +62,13 @@ flowchart TB
   MS --> OL
   RC --> MS
   CS --> GS
+  CO --> Pipeline
+  WR --> DC
+  CC --> DC
+  DC --> GE
+  DC --> WP
+  MS --> WP
+  DC --> TR
   MS --> TR
   CS --> TR
   TR --> DR
@@ -137,7 +151,9 @@ flowchart TB
 
 `agent-chief-of-staff` orchestrates. It owns intake, prioritisation, delegation, deliverable QA, the master index and the owner approval queue. These are instructions to the agent, not services. Five specialists: customer intelligence, product innovation, SEO marketplace, AEO brand authority, faceless marketing. Educational quality review is a separate on-demand skill; authoring agents do not approve their own work.
 
-The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml).
+The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml). `WorkflowRunner` runs them and stops at a missing, failed or stale QA record or approval. Gates marked `manual` there are checks an agent makes; code does not enforce them.
+
+Agents, skills, schemas, workflows, tools and plugins carry a status. Nothing may use a deprecated one. A `planned` agent takes no delegation, stage or handoff. Tools and their status are in the [registry policy](../../governance/agent-registry-policy.yaml).
 
 ## 6. Retrieval
 
@@ -154,7 +170,7 @@ Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybr
 
 ## 7. Write path
 
-`create_record()` and `update_record()` go through `ConsistencyService`.
+`create_record()` and `update_record()` go through `CrossAgentConsistencyCoordinator`.
 
 ```mermaid
 flowchart TB
@@ -209,10 +225,9 @@ The owner holds material decisions. Change classes and approvers are in [change 
 
 | Gap | Issue |
 |---|---|
-| No lifecycle for workflows, tools or plugins | [#59](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/59) |
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
-| Controls on `main` are not in this line | [#62](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/62) |
-| Whoever holds the approval key can sign approvals | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
-| The validator misses some secrets and permission changes | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
+| Whoever holds the approval key can sign approvals. The owner accepted this | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
+| Gates bind only what goes through this code. An agent with its own Drive or Etsy connector is outside it | none |
+| Checks of written instructions match known phrasings, so unusual wording can pass | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
 | Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

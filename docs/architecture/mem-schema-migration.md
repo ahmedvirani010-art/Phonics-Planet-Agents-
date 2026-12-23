@@ -32,3 +32,18 @@ Derived memory prefixes (`Compiled Wiki/`, `Compiled Wiki History/`, `Knowledge 
 - `snapshot_prefixes(transport, prefixes=...)` captures deep-copied JSON records strictly inside allowed derived prefixes.
 - `restore_snapshot(transport, snapshot, prefixes=...)` deletes derived files created after the snapshot (when the transport supports `delete`) and restores prior records.
 - Protected layers (`01 - Business Constitution/`, `99 - Archive/`) and non-derived paths are rejected with `PermissionDeniedError`.
+
+## Moving to, or back from, the merged version
+
+Going forward:
+
+- Every Level 3 approval needs action, stage, target version and content hash, and the owner's signature. Issue and sign existing approvals again.
+- Memory reads need a verified caller. `MemoryService(..., strict_auth=False)` restores the old default for a migration window.
+- Specialists hand off only to `agent-chief-of-staff`.
+
+Going back is a code revert. No record needs changing:
+
+- `main` at `2554b4d` read and validated initiatives, tasks, handoffs, evidence, knowledge, decisions, approvals and QA records written by the new code, through either client. It also updated all of them except evidence and QA, which are not updated in place. This was checked once, on 2026-12-23, on synthetic records.
+- [`test_client_interchange.py`](../../tests/integration/test_client_interchange.py) keeps the two clients able to read each other's records.
+- Observations, wiki pages, graph records and rollout state have no reader on `main`. They stay in Drive, unused.
+- `main` does not check owner signatures. Do not treat it as protected against forged approvals.

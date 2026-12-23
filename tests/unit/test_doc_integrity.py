@@ -22,6 +22,11 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def test_diagram_naming_missing_code_is_reported(repo: Path) -> None:
+    edit(repo / OVERVIEW, "WR[WorkflowRunner]", "WR[WorkflowJogger]")
+    assert any("diagram names 'WorkflowJogger'" in e for e in check_docs(repo))
+
+
 def edit(path: Path, old: str, new: str) -> None:
     text = path.read_text(encoding="utf-8")
     assert old in text

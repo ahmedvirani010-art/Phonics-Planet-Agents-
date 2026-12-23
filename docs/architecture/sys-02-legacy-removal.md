@@ -1,6 +1,6 @@
 # SYS-02: Legacy Retrieval Removal
 
-> **Historical record.** Change record for SYS-02. Not current instructions. See the [system design](./system-overview.md).
+> **Historical record.** Change record for SYS-02. Not current instructions. See the [system design](./system-overview.md). `enforcer.py`, `schema_validator.py` and `drive_memory.py` were restored on 2026-12-23, when `main` became the base ([ADR-0001](./adr-0001-memory-architecture.md)).
 
 Issue: [#26](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/26). Change class: **Material** (memory architecture). Owner approved the plan.
 

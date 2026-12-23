@@ -11,6 +11,9 @@ BANNER = "> **Historical record.**"
 CODE_DIRS = ("core", "services", "integrations")
 
 _FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
+_DIAGRAM = re.compile(r"^```mermaid\n(.*?)^```", re.MULTILINE | re.DOTALL)
+# snake_case or CamelCase with two humps.
+_CODE_NAME = re.compile(r"\b(?:[a-z]+(?:_[a-z]+)+|(?:[A-Z][a-z]+){2,}[A-Za-z]*)\b")
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
 _ROW = re.compile(r"^\|[^|]*\]\(([^)]+)\)[^|]*\|\s*(\w+)\s*\|", re.MULTILINE)
 
@@ -88,8 +91,27 @@ def check_component_coverage(root: Path) -> list[str]:
     ]
 
 
+def check_diagrams(root: Path, doc: str = OVERVIEW) -> list[str]:
+    """Class and function names in the system design's diagrams exist in the code."""
+    path = root / doc
+    if not path.is_file():
+        return []
+    source = "\n".join(
+        p.read_text(encoding="utf-8")
+        for folder in (*CODE_DIRS, "scripts")
+        for p in sorted((root / folder).rglob("*.py"))
+    )
+    defined = set(re.findall(r"\b\w+\b", source))
+    names = {
+        name
+        for block in _DIAGRAM.findall(path.read_text(encoding="utf-8"))
+        for name in _CODE_NAME.findall(block)
+    }
+    return [f"{doc}: diagram names '{n}', which is not in the code" for n in sorted(names - defined)]
+
+
 def check_docs(root: Path) -> list[str]:
     errors = check_links(root)
     if (root / "docs").is_dir():
-        errors += check_doc_map(root) + check_component_coverage(root)
+        errors += check_doc_map(root) + check_component_coverage(root) + check_diagrams(root)
     return errors
