@@ -27,6 +27,7 @@ authorized_tools:
       - never_post_comments_or_messages
 
 prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
   - external_web_or_cms_publishing
   - live_etsy_or_tpt_publishing
   - external_community_posting

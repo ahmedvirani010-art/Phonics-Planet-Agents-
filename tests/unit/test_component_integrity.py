@@ -40,6 +40,11 @@ UNREACHABLE = frozenset(
         "integrations/command_centre/gateway.py",
     }
 )
+WAIVED = frozenset(
+    f"PP409:{e['subject']}"
+    for e in yaml.safe_load((REPO_ROOT / EXCEPTIONS).read_text(encoding="utf-8"))["exceptions"]
+    if e["kind"] == "finding"
+)
 TODAY = dt.date(2027, 1, 1)
 
 
@@ -61,7 +66,7 @@ def component_errors(repo: Path, today: dt.date = TODAY) -> str:
     skills, errors = load_skills(repo)
     errors += check_skills(skills, reg)
     errors += check_skill_mentions(repo, skills, reg)
-    errors += check_exceptions(repo, skills, unreachable=UNREACHABLE, today=today)[0]
+    errors += check_exceptions(repo, skills, unreachable=UNREACHABLE, findings=WAIVED, today=today)[0]
     return "\n".join(errors)
 
 
@@ -141,7 +146,11 @@ PIPELINE_CASES = {
     "conditional input": ("inputs: [APR]\n    depends_on: [9", "inputs: [APR, AEO]\n    depends_on: [7_aeo_assessment, 9", "from a conditional stage"),
     "no inputs": ("    inputs: []\n", "", "must declare inputs"),
     "undeclared output": ("outputs: [DEC]", "outputs: [XYZ]", "undeclared artifact 'XYZ'"),
-    "missing schema": ("schema: evidence}", "schema: proof}", "missing schema 'proof'"),
+    "missing schema": ("schema: evidence,", "schema: proof,", "missing schema 'proof'"),
+    "no fields named": ("schema: evidence, reads: [id, status]", "schema: evidence", "must list the fields"),
+    "optional field read": ("reads: [review_type,", "reads: [blocking_issues, review_type,", "'blocking_issues' is not required by 'quality-review'"),
+    "deprecated workflow": ("\nstatus: active", "\nstatus: deprecated", "is deprecated"),
+    "bad workflow status": ("\nstatus: active", "\nstatus: paused", "invalid status 'paused'"),
     "null without reason": ('PER: {schema: null, reason: "No JSON schema; reviewed as a document."}', "PER: {schema: null}", "needs a schema or a reason"),
     "undeclared gate": ("gate: spec_completeness_check", "gate: vibes_check", "undeclared gate 'vibes_check'"),
     "false enforcement": ("spec_completeness_check: manual", "spec_completeness_check: runtime", "must be 'manual'"),

@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 
 from core.agent_registry import AgentRegistry
-from core.component_integrity import check_pipeline
+from core.component_integrity import LIFECYCLES, check_pipeline
 from core.config import REPO_ROOT
 from core.exceptions import WorkflowError
 
@@ -71,6 +71,11 @@ class WorkflowEngine:
         if not workflow_id or not orchestrator or not isinstance(raw_stages, list) or not raw_stages:
             raise WorkflowError("Workflow must define 'id', 'orchestrator', and non-empty 'stages'")
 
+        status = raw.get("status", "active")
+        if status not in LIFECYCLES:
+            raise WorkflowError(f"Workflow '{workflow_id}' has invalid status '{status}'")
+        if status == "deprecated":
+            raise WorkflowError(f"Workflow '{workflow_id}' is deprecated")
         if not self.registry.is_known_actor(orchestrator):
             raise WorkflowError(f"Unknown workflow orchestrator: '{orchestrator}'")
 

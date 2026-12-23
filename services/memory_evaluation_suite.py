@@ -84,7 +84,7 @@ def build_synthetic_corpus(
     corpus = dataset.get("corpus", {})
     files: dict[str, dict[str, Any]] = dict(corpus.get("files", {}))
     transport = InMemoryTestDriveTransport(initial_files=files)
-    auth = ActorAuthenticator(secret=b"mem07-synthetic-eval-signing-secret-32c!")
+    auth = ActorAuthenticator()
     mem = MemoryService(transport, authenticator=auth)
 
     # Seed optional graph entities / relationships declared in the synthetic corpus

@@ -21,12 +21,14 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.agent_registry import AgentRegistry
+from core.authority_integrity import check_authority
 from core.code_integrity import (
     check_imports,
     check_removed_names,
     check_schema_ids,
     check_secrets,
     check_test_reach,
+    check_uncalled,
 )
 from core.component_integrity import (
     check_agent_skills,
@@ -39,9 +41,10 @@ from core.component_integrity import (
 )
 from core.config import REPO_ROOT
 from core.doc_integrity import check_docs
-from core.exceptions import RegistryError, WorkflowError
+from core.exceptions import PluginError, RegistryError, WorkflowError
 from core.findings import SEVERITIES, Finding, finding
 from core.workflow_engine import WorkflowEngine
+from integrations.plugins.registry import PluginRegistry
 from scripts.governance.enforcer import AGENT_ACTION_ALLOWLIST
 from scripts.validation.system_inventory import build, list_files
 from services.validation_service import ValidationService
@@ -58,6 +61,7 @@ _INVENTORY = {
     "duplicate-prose": "PP406",
     "unclear-ownership": "PP407",
     "undefined-tool": "PP408",
+    "dynamic-import": "PP410",
 }
 
 
@@ -194,10 +198,20 @@ def _check_components(root: Path, reports: dict) -> list[Finding]:
     skill_errors += check_skills(skills, registry)
     skill_errors += check_skill_mentions(root, skills, registry)
     skill_errors += check_agent_skills(root, skills)
+    agents = {a.agent_id for a in registry.list_agents()}
+    found += [_located(root, "PP205", e, "agents") for e in check_authority(root, skills, agents)]
     if (root / "governance" / "permission-contract.yaml").is_file():
         contract_errors = check_contract(root, set(AGENT_ACTION_ALLOWLIST))
         found += [_located(root, "PP201", e, "agents") for e in contract_errors]
     return found + [_located(root, "PP203", e, "skills") for e in skill_errors]
+
+
+def _check_plugins(root: Path) -> list[Finding]:
+    try:
+        PluginRegistry.from_directory(root / ".agents" / "plugins")
+    except PluginError as exc:
+        return [_located(root, "PP203", str(exc), ".agents/plugins")]
+    return []
 
 
 def _apply_exceptions(root: Path, found: list[Finding]) -> list[Finding]:
@@ -273,6 +287,7 @@ def collect(root: Path = REPO_ROOT) -> list[Finding]:
         return []
 
     _stage(root, found, "data files", lambda: _check_data_files(root, files))
+    _stage(root, found, "plugins", lambda: _check_plugins(root), ".agents/plugins")
     if _stage(root, found, "inventory", scan):
         _stage(root, found, "components", lambda: _check_components(root, reports))
         _stage(root, found, "references", lambda: check_references(root, reports))
@@ -281,6 +296,7 @@ def collect(root: Path = REPO_ROOT) -> list[Finding]:
     _stage(root, found, "docs", lambda: [_located(root, "PP303", e, "docs") for e in check_docs(root)])
     _stage(root, found, "secrets", lambda: check_secrets(root, files))
     _stage(root, found, "imports", lambda: check_imports(root, files), "pyproject.toml")
+    _stage(root, found, "uncalled functions", lambda: check_uncalled(root, files))
     _stage(root, found, "removed names", lambda: check_removed_names(root, files))
     waived: list[Finding] = []
     if _stage(root, waived, "exceptions", lambda: _apply_exceptions(root, found)):

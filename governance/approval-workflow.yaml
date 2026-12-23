@@ -1,4 +1,5 @@
 schema_version: "1.0.0"
+owner: owner
 description: "Three-tier authority framework and human-in-the-loop approval gates."
 
 authority_tiers:

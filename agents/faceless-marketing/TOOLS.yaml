@@ -27,6 +27,7 @@ authorized_tools:
       - never_post_comments_or_messages
 
 prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
   - on_camera_or_live_action_production
   - children_imagery_or_likeness_generation
   - external_social_or_community_posting

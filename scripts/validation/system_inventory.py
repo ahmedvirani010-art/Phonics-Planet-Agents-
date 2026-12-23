@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import fnmatch
 import hashlib
 import json
 import posixpath
@@ -23,6 +24,7 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.agent_registry import KNOWN_EXTERNAL_ACTORS, parse_frontmatter
+from core.code_integrity import parse_nodes
 from core.config import REPO_ROOT
 from core.exceptions import RegistryError
 
@@ -33,12 +35,18 @@ HISTORICAL_MARKERS = ("-report", "-audit", "-inventory", "-plan", "docs/prd/")
 ROOT_FILES = {
     "AGENTS.md", "README.md", "pyproject.toml", ".gitignore", ".gitattributes", ".env.example",
 }
-# (loader module, glob it expands at runtime)
-DYNAMIC_LOADERS = (
-    ("services/validation_service.py", r"schemas/[^/]+\.schema\.json"),
-    ("core/agent_registry.py", r"agents/[^/]+/[^/]+\.(md|yaml)"),
-    ("integrations/plugins/registry.py", r"\.agents/plugins/[^/]+/(plugin|mcp_config)\.json"),
-)
+TOOL_POLICY = "governance/agent-registry-policy.yaml"
+# These read the whole repository to check it. That is not use of what they read.
+CHECKERS = re.compile(r"(?:core/\w+_integrity|scripts/validation/\w+)\.py")
+# Name of a directory setting -> directory.
+LOADER_DIRS = {
+    "schemas_dir": "schemas", "agents_dir": "agents", "skills_dir": "skills",
+    "plugins_dir": ".agents/plugins", "workflows_dir": "workflows",
+}
+CLASSIFICATIONS = {
+    "duplicate-file": "duplicate", "duplicate-code": "duplicate", "duplicate-prose": "duplicate",
+    "undefined-tool": "broken", "dynamic-import": "unclear", "unclear-ownership": "unclear",
+}
 MD_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?\s*\)")
 PATH_TOKEN = re.compile(r"(?<![\w/.\-])((?:\.{1,2}/)*\.?[\w.\-]+(?:/[\w.\-]+)*\.[A-Za-z]{2,7})\b")
 REF = re.compile(r'"\$ref"\s*:\s*"([^"#]*)(#[^"]*)?"')
@@ -119,7 +127,7 @@ class Scan:
         for path in self.files:
             by_name[posixpath.basename(path)].append(path)
         self.unique_names = {n: p[0] for n, p in by_name.items() if len(p) == 1}
-        self.trees: dict[str, ast.Module] = {}
+        self.nodes: dict[str, tuple[ast.AST, ...]] = {}
         self.edges: set[tuple[str, str, str, int, bool]] = set()
         self.findings: list[dict] = []
         self.schemas = {
@@ -134,11 +142,16 @@ class Scan:
         if src != dst:
             self.edges.add((src, dst, kind, line, resolved))
 
-    def finding(self, kind: str, key: str, severity: str, detail: str, evidence: list[str]) -> None:
+    def finding(
+        self, kind: str, key: str, severity: str, detail: str, evidence: list[str],
+        classification: str = "",
+    ) -> None:
+        """`classification`: active, historical, duplicate, stale, broken or unclear."""
         digest = hashlib.sha1(f"{kind}|{key}".encode()).hexdigest()[:8]
         self.findings.append(
             {"id": f"SYS01-{digest}", "class": kind, "subject": key, "severity": severity,
-             "detail": detail, "evidence": sorted(evidence)}
+             "detail": detail, "evidence": sorted(evidence),
+             "classification": classification or CLASSIFICATIONS[kind]}
         )
 
     def line_of(self, path: str, needle: str) -> int:
@@ -159,7 +172,8 @@ class Scan:
         try:
             data = yaml.safe_load(self.text.get(path, ""))
         except yaml.YAMLError as exc:
-            self.finding("unresolved-reference", path, "high", f"Unparseable YAML: {exc}", [path])
+            self.finding("unresolved-reference", path, "high", f"Unparseable YAML: {exc}", [path],
+                         "broken")
             return {}
         return data if isinstance(data, dict) else {}
 
@@ -177,14 +191,14 @@ class Scan:
             if not path.endswith(".py"):
                 continue
             try:
-                tree = ast.parse(self.text.get(path, ""))
+                _, nodes = parse_nodes(self.text.get(path, ""))
             except SyntaxError as exc:
                 self.finding("unresolved-reference", path, "high", f"Syntax error: {exc.msg}",
-                             [f"{path}:{exc.lineno}"])
+                             [f"{path}:{exc.lineno}"], "broken")
                 continue
-            self.trees[path] = tree
+            self.nodes[path] = nodes
             package = path.split("/")[:-1]
-            for node in ast.walk(tree):
+            for node in nodes:
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         self.add_import(path, alias.name, node.lineno, roots)
@@ -257,6 +271,11 @@ class Scan:
         for path in self.files:
             if path.startswith("skills/") and path.endswith("/SKILL.md"):
                 self.skills[path.split("/")[-2]] = path
+
+        if TOOL_POLICY in self.fileset:
+            for tool in self.yaml(TOOL_POLICY).get("tools") or {}:
+                self.edge(TOOL_POLICY, f"tool:{tool}", "defines-tool",
+                          self.line_of(TOOL_POLICY, f"  {tool}:"))
 
         for path in identities:
             reports_to = self.frontmatter(path).get("reports_to")
@@ -343,11 +362,47 @@ class Scan:
                         self.edge(path, ref, "mention", number, resolved=False)
 
     def scan_dynamic(self) -> None:
-        for loader, pattern in DYNAMIC_LOADERS:
-            if loader in self.fileset:
-                for path in self.files:
-                    if re.fullmatch(pattern, path):
-                        self.edge(loader, path, "dynamic-load")
+        """Find loaders from their code: directory globs, listings and computed imports."""
+        for path, nodes in self.nodes.items():
+            if classify(path)[1] == "test" or CHECKERS.fullmatch(path):
+                continue
+            words = {n.value for n in nodes
+                     if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+            names = {n.id if isinstance(n, ast.Name) else n.arg if isinstance(n, ast.arg) else n.attr
+                     for n in nodes if isinstance(n, (ast.Name, ast.arg, ast.Attribute))}
+            folders = {d for name, d in LOADER_DIRS.items() if name in names}
+            folders |= {w for w in words if w in LOADER_DIRS.values()}
+            for node in nodes:
+                if isinstance(node, ast.Call):
+                    self.scan_loader_call(path, node, folders, words)
+
+    def scan_loader_call(
+        self, path: str, node: ast.Call, folders: set[str], words: set[str]
+    ) -> None:
+        func = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        arg = node.args[0] if node.args else None
+        literal = arg.value if isinstance(arg, ast.Constant) and isinstance(arg.value, str) else None
+        if func in {"import_module", "__import__"}:
+            target = self.module_path(literal) if literal else None
+            if target:
+                self.edge(path, target, "import", node.lineno)
+            elif literal is None:
+                self.finding("dynamic-import", f"{path}:{node.lineno}", "medium",
+                             "Imports a module whose name is computed.", [f"{path}:{node.lineno}"])
+        elif func in {"glob", "rglob", "iterdir"}:
+            for name in self.files:
+                folder = next((d for d in folders if name.startswith(f"{d}/")), None)
+                if folder is None or name.endswith(".py"):
+                    continue
+                inner = name[len(folder) + 1:]
+                if func == "iterdir":
+                    hit = "/" in inner and posixpath.basename(name) in words
+                else:
+                    hit = literal is not None and literal != "*" and (
+                        fnmatch.fnmatch(inner, literal)
+                        or (func == "rglob" and fnmatch.fnmatch(posixpath.basename(name), literal)))
+                if hit:
+                    self.edge(path, name, "dynamic-load", node.lineno)
 
     # -- Findings ------------------------------------------------------------------
     def is_entrypoint(self, path: str) -> bool:
@@ -386,7 +441,8 @@ class Scan:
                 severity = "high"
             self.finding("unresolved-reference", f"{dst} ({kind})", severity,
                          "Target does not exist in the repository.",
-                         [f"{s}:{n}" for s, n in uses])
+                         [f"{s}:{n}" for s, n in uses],
+                         "historical" if severity == "info" else "broken")
 
     def find_orphans(self) -> None:
         inbound = defaultdict(set)
@@ -404,7 +460,8 @@ class Scan:
             elif not kinds:
                 severity = "info" if lifecycle == "historical" else "medium"
                 self.finding("orphan", path, severity,
-                             "No inbound reference from any non-historical file.", [path])
+                             "No inbound reference from any non-historical file.", [path],
+                             "historical" if lifecycle == "historical" else "stale")
 
     def check_schema_consumers(self, path: str) -> None:
         uses = {
@@ -415,20 +472,22 @@ class Scan:
             return
         if "schema-literal" in uses:
             severity, detail = "info", "Named in production code, but never validated by literal."
+            classification = "active"
         else:
             severity, detail = "low", "No production validate call, $ref or name string."
+            classification = "unclear"
         self.finding("orphan", path, severity,
-                     f"{detail} Loaded by directory glob; runtime names may select it.", [path])
+                     f"{detail} Loaded by directory glob; runtime names may select it.", [path], classification)
 
     def find_undefined_tools(self) -> None:
         grouped = defaultdict(list)
         for src, dst, kind, line, _ in self.edges:
             if kind == "authorizes-tool":
                 grouped[dst].append(f"{src}:{line}")
+        defined = {dst for _, dst, kind, _, _ in self.edges if kind == "defines-tool"}
         for tool, uses in grouped.items():
-            # subagent_orchestration is checked through its targets.
-            if tool != "tool:subagent_orchestration":
-                self.finding("undefined-tool", tool, "low",
+            if tool not in defined:
+                self.finding("undefined-tool", tool, "high",
                              "Authorized, but the repository holds no definition.", uses)
 
     def find_unreachable(self) -> None:
@@ -441,7 +500,8 @@ class Scan:
                 how = "tests only" if path in tested else "nothing"
                 self.finding("unreachable", path, "medium",
                              f"No script, CI, workflow or plugin entrypoint reaches it; "
-                             f"reached by {how}.", [path])
+                             f"reached by {how}.", [path],
+                             "unclear" if path in tested else "stale")
 
     def find_duplicates(self) -> None:
         by_hash = defaultdict(list)
@@ -454,10 +514,10 @@ class Scan:
                 self.finding("duplicate-file", paths[0], "medium", "Byte-identical files.", paths)
 
         functions = defaultdict(list)
-        for path, tree in self.trees.items():
+        for path, nodes in self.nodes.items():
             if classify(path)[1] != "production":
                 continue
-            for node in ast.walk(tree):
+            for node in nodes:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     body = node.body
                     if body and isinstance(body[0], ast.Expr) and isinstance(

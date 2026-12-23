@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from core.workflow_engine import WorkflowEngine
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import GovernanceViolationError
 
@@ -42,6 +43,8 @@ class WorkflowRunner:
         pipeline_path: Path = PIPELINE_PATH,
     ):
         self.drive = drive
+        # Refuses a pipeline that is deprecated or drops a mandatory gate.
+        WorkflowEngine().load_and_validate(pipeline_path)
         self.pipeline = yaml.safe_load(pipeline_path.read_text(encoding="utf-8"))
 
     def _verify_stage_5_educational_qa(self, initiative_id: str) -> None:

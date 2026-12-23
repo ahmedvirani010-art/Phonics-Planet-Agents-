@@ -47,14 +47,6 @@ class AppConfig:
         return self.repo_root / "agents"
 
     @property
-    def skills_dir(self) -> Path:
-        return self.repo_root / "skills"
-
-    @property
-    def workflows_dir(self) -> Path:
-        return self.repo_root / "workflows"
-
-    @property
     def plugins_dir(self) -> Path:
         return self.repo_root / ".agents" / "plugins"
 

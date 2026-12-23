@@ -1,5 +1,6 @@
 schema_version: "1.0.0"
 id: end-to-end-product-pipeline
+status: active
 name: End-to-End Phonics Planet Product & Go-To-Market Pipeline
 orchestrator: agent-chief-of-staff
 description: >
@@ -11,12 +12,13 @@ description: >
 artifacts:
   PER: {schema: null, reason: "No JSON schema; reviewed as a document."}
   PAIN: {schema: null, reason: "No JSON schema; reviewed as a document."}
-  EVD: {schema: evidence}
-  HOF: {schema: agent-handoff}
+  # reads: fields a later stage or gate depends on. The schema must require them.
+  EVD: {schema: evidence, reads: [id, status]}
+  HOF: {schema: agent-handoff, reads: [from_agent, to_agent]}
   OPP: {schema: null, reason: "No JSON schema; reviewed as a document."}
-  DEC: {schema: decision}
+  DEC: {schema: decision, reads: [id, status]}
   va_ready_spec: {schema: null, reason: "No JSON schema; reviewed as a document."}
-  QA: {schema: quality-review}
+  QA: {schema: quality-review, reads: [review_type, target_record_id, reviewer, verdict]}
   listing_audit: {schema: null, reason: "No JSON schema; reviewed as a document."}
   optimized_listing_draft: {schema: null, reason: "No JSON schema; reviewed as a document."}
   mockup_and_video_brief: {schema: null, reason: "No JSON schema; reviewed as a document."}
@@ -25,10 +27,10 @@ artifacts:
   pinterest_plan: {schema: null, reason: "No JSON schema; reviewed as a document."}
   faceless_reel_script: {schema: null, reason: "No JSON schema; reviewed as a document."}
   content_calendar: {schema: null, reason: "No JSON schema; reviewed as a document."}
-  APR: {schema: approval}
+  APR: {schema: approval, reads: [status, scope, target_record_id, target_record_version, approved_by, expires_at]}
   EXP: {schema: null, reason: "No JSON schema; reviewed as a document."}
   LL: {schema: null, reason: "No JSON schema; reviewed as a document."}
-  KB: {schema: knowledge}
+  KB: {schema: knowledge, reads: [id, status]}
 
 gates:
   cos_evidence_and_dedup_check: manual

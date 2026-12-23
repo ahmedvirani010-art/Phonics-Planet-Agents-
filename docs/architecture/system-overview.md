@@ -120,6 +120,7 @@ flowchart TB
 | `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
 | `services/approval_service.py` | Approval record verification, including the owner signature |
 | `core/write_policy.py` | The one set of write rules both Drive clients call: folders, record types, ownership, approved and validated claims, QA completion gate |
+| `core/authority_integrity.py` | Checks that no contract, instruction or step grants authority the policy withholds |
 | `core/canonical.py` | Drive path normalization and the content hash approvals and QA bind to |
 | `services/content_safety.py` | Prompt-injection detection |
 | `services/handoff_service.py` | Handoff validation. No runtime caller |

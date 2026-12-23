@@ -90,6 +90,21 @@ def schema_entries(root: Path) -> dict[str, dict[str, Any]]:
     return read_mapping(root / "schemas" / "schema-versions.yaml")["schemas"]
 
 
+def required_fields(root: Path, schema: str) -> set[str]:
+    """Fields every record of a schema must have, including the shared envelope."""
+    data = json.loads((root / "schemas" / f"{schema}.schema.json").read_text(encoding="utf-8"))
+    found = set(data.get("required") or ())
+    for part in data.get("allOf") or ():
+        name, _, pointer = str(part.get("$ref", "")).partition("#")
+        if name != "_base.schema.json":
+            continue
+        node = json.loads((root / "schemas" / name).read_text(encoding="utf-8"))
+        for key in pointer.strip("/").split("/"):
+            node = node[key]
+        found |= set(node.get("required") or ())
+    return found
+
+
 def check_skills(
     skills: Mapping[str, Mapping[str, Any]], registry: AgentRegistry
 ) -> list[str]:
@@ -199,6 +214,14 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
             errors.append(f"Artifact '{name}' references missing schema '{schema}'")
         elif schemas[schema].get("status") == "deprecated":
             errors.append(f"Artifact '{name}' references deprecated schema '{schema}'")
+        else:
+            reads = spec.get("reads")
+            if not is_str_list(reads) or not reads:
+                errors.append(f"Artifact '{name}' must list the fields its consumers read")
+                continue
+            required = required_fields(root, schema)
+            for missing in sorted(set(reads) - required):
+                errors.append(f"Artifact '{name}' field '{missing}' is not required by '{schema}'")
 
     def ancestors(name: str) -> set[str]:
         found: set[str] = set()

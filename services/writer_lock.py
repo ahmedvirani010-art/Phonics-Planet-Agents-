@@ -253,11 +253,6 @@ class ManagedLeaseSession:
         with self._state_lock:
             return self._lease.fencing_token
 
-    @property
-    def loss_reason(self) -> str | None:
-        with self._state_lock:
-            return self._loss_reason
-
     def _check_timeout_unlocked(self) -> None:
         if self._tx_timeout is not None and (time.monotonic() - self._started_at) >= self._tx_timeout:
             reason = (
@@ -805,9 +800,3 @@ class InMemoryAtomicLeaseLock:
                 raise PermissionDeniedError("Cannot release another writer's lease.")
             self._active = None
             self._cond.notify_all()
-
-    def force_inject_lease(self, lease: LeaseRecord) -> None:
-        """Test helper for simulating active or expired leases on synthetic transport."""
-        with self._cond:
-            self._active = lease
-            self._fencing_token = max(self._fencing_token, lease.fencing_token)

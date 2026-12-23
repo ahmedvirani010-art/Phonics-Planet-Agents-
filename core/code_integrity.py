@@ -9,40 +9,67 @@ import re
 import sys
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
+from functools import lru_cache
 from pathlib import Path
 
 from core.findings import Finding, finding
 
 # Removed by SYS-02. tests/unit/test_sys02_legacy_removal.py shares these.
 REMOVED_MODULES = (
+    "services/write_guard.py",
     "integrations/google_drive/exceptions.py",
 )
 REMOVED_SYMBOLS = re.compile(
-    r"include_legacy_kb|_read_legacy_kb|extract_frontmatter|google_drive\.exceptions"
+    r"include_legacy_kb|_read_legacy_kb|extract_frontmatter|google_drive\.exceptions|write_guard"
 )
-SCANNED_DIRS = ("core", "services", "integrations", "scripts", "tests")
+SCANNED_DIRS = (
+    "core", "services", "integrations", "scripts", "tests", "agents", "skills", "workflows",
+    "governance",
+)
+SCANNED_SUFFIXES = (".py", ".md", ".yaml")
 # These two hold the names they look for.
 NAME_LISTS = ("core/code_integrity.py", "tests/unit/test_sys02_legacy_removal.py")
 CODE_DIRS = ("core", "services", "integrations", "scripts", ".agents")
 
 SECRET_PATTERNS = (
     re.compile(r"AIza[0-9A-Za-z\-_]{35}"),
-    re.compile(r"ghp_[0-9A-Za-z]{36}"),
+    re.compile(r"gh[oprsu]_[0-9A-Za-z]{36}"),
     re.compile(r"github_pat_[0-9A-Za-z_]{40,}"),
-    re.compile(r"sk-[0-9A-Za-z]{20,}"),
+    # OpenAI, Anthropic (sk-ant-...) and project keys (sk-proj-...).
+    re.compile(r"(?<![0-9A-Za-z])sk-[0-9A-Za-z_-]{20,}"),
+    re.compile(r"(?<![0-9A-Za-z])[rs]k_live_[0-9A-Za-z]{16,}"),
+    re.compile(r"glpat-[0-9A-Za-z_-]{20,}"),
+    re.compile(r"npm_[0-9A-Za-z]{36}"),
+    re.compile(r"GOCSPX-[0-9A-Za-z_-]{20,}"),
+    re.compile(r"eyJ[0-9A-Za-z_-]{10,}\.eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"xox[abprs]-[0-9A-Za-z-]{10,}"),
     re.compile(r"1//0[0-9A-Za-z_-]{30,}"),
     # Drive IDs belong in the environment, not in source.
     re.compile(r"DEFAULT_DRIVE_ROOT_ID\s*=\s*[\"'][A-Za-z0-9_-]{20,}[\"']"),
-    re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    re.compile(r"-----BEGIN (RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
 )
 _SECRET_FILE = re.compile(
     r"(\.env(\.(?!example$)[\w-]+)?|.*\.(pem|key|p12|pfx)|credentials\.json|token\.json|"
     r"service[-_]account.*\.json)"
 )
 _SECRET_NAME = re.compile(r"(KEY|SECRET|TOKEN|PASSWORD)")
+# A literal value given to something named like a secret.
+_ASSIGNED_SECRET = re.compile(
+    r"""(?ix)["']?\b[\w.-]*(?:password|passwd|secret|api_?key|access_?key|approval_?key
+    |private_?key|token)["']?\s*(?::\s*\w+\s*)?[:=]\s*
+    (?:b?(?P<quoted>"[^"\s]{8,}"|'[^'\s]{8,}')|(?P<bare>[^\s"'#,(){}\[\]]{8,})\s*(?:\#.*)?$)"""
+)
+_PLACEHOLDER = re.compile(r"\$\{|^<|\*\*\*|REDACTED|^PP_[A-Z_]+$")
+_CONFIG_SUFFIXES = {".yaml", ".yml", ".json", ".toml", ".ini", ".cfg", ".env", ".sh"}
 _DISTRIBUTIONS = {"yaml": "pyyaml"}
+
+
+@lru_cache(maxsize=512)
+def parse_nodes(text: str) -> tuple[ast.Module, tuple[ast.AST, ...]]:
+    """Tree and all its nodes. Shared between checks, so callers must not change them."""
+    tree = ast.parse(text)
+    return tree, tuple(ast.walk(tree))
 
 
 def _text(path: Path) -> str | None:
@@ -50,6 +77,18 @@ def _text(path: Path) -> str | None:
         return path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return None
+
+
+def _assigns_secret(name: str, line: str) -> bool:
+    """Tests hold made-up secrets; only the key formats above are checked there."""
+    suffix = posixpath.splitext(name)[1]
+    if name.startswith("tests/") or suffix not in _CONFIG_SUFFIXES | {".py"}:
+        return False
+    match = _ASSIGNED_SECRET.search(line)
+    if match is None or (suffix == ".py" and not match["quoted"]):
+        return False
+    value = (match["quoted"] or match["bare"]).strip("\"'")
+    return not _PLACEHOLDER.search(value)
 
 
 def check_secrets(root: Path, files: Iterable[str]) -> list[Finding]:
@@ -61,7 +100,7 @@ def check_secrets(root: Path, files: Iterable[str]) -> list[Finding]:
             found.append(finding("PP002", name, f"Credential file committed: {name}"))
         for number, line in enumerate((_text(root / name) or "").splitlines(), 1):
             # The match is never printed.
-            if any(p.search(line) for p in SECRET_PATTERNS):
+            if any(p.search(line) for p in SECRET_PATTERNS) or _assigns_secret(name, line):
                 found.append(
                     finding("PP001", name, f"Potential secret detected in {name}", line=number)
                 )
@@ -91,10 +130,10 @@ def check_imports(root: Path, files: Sequence[str]) -> list[Finding]:
     found: list[Finding] = []
     for name in python:
         try:
-            tree = ast.parse(_text(root / name) or "")
+            _, nodes = parse_nodes(_text(root / name) or "")
         except SyntaxError:
             continue  # reported as PP306
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, ast.Import):
                 modules = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
@@ -135,7 +174,7 @@ def check_removed_names(root: Path, files: Sequence[str]) -> list[Finding]:
         if name in REMOVED_MODULES
     ]
     for name in files:
-        if name.split("/")[0] not in SCANNED_DIRS or not name.endswith(".py"):
+        if name.split("/")[0] not in SCANNED_DIRS or not name.endswith(SCANNED_SUFFIXES):
             continue
         if name in NAME_LISTS:
             continue
@@ -145,6 +184,50 @@ def check_removed_names(root: Path, files: Sequence[str]) -> list[Finding]:
                     finding("PP305", name, f"Removed name '{match[0]}'", line=number)
                 )
     return found
+
+
+def check_uncalled(root: Path, files: Sequence[str]) -> list[Finding]:
+    """Production functions whose name appears nowhere else, tests included.
+
+    Matches names, so it can miss an unused function but rarely accuses a used one.
+    Methods of a class with a base class may be called by that base, so they are skipped.
+    """
+    used: set[str] = set()
+    defined: list[tuple[str, int, str]] = []
+    for name in files:
+        if not name.endswith(".py"):
+            continue
+        try:
+            _, nodes = parse_nodes(_text(root / name) or "")
+        except SyntaxError:
+            continue  # reported as PP306
+        inherited = {
+            id(item)
+            for node in nodes
+            if isinstance(node, ast.ClassDef) and node.bases
+            for item in node.body
+        }
+        for node in nodes:
+            if isinstance(node, ast.Name):
+                used.add(node.id)
+            elif isinstance(node, ast.Attribute):
+                used.add(node.attr)
+            elif isinstance(node, ast.alias):
+                used.add(node.name.split(".")[-1])
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                used.add(node.value)
+            elif (
+                isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+                and name.split("/")[0] in CODE_DIRS
+                and not node.name.startswith("__")
+                and id(node) not in inherited
+            ):
+                defined.append((name, node.lineno, node.name))
+    return [
+        finding("PP409", name, f"Nothing calls '{func}'", line=line, subject=f"{name}:{func}")
+        for name, line, func in defined
+        if func not in used
+    ]
 
 
 def check_test_reach(files: Sequence[str], edges: Sequence[Mapping]) -> list[Finding]:

@@ -1,10 +1,48 @@
-schema_version: "1.0.0"
+schema_version: "1.1.0"
+owner: owner
 description: >
   Rules enforced by core/agent_registry.py. Changes are Material under
   change-control.md and need owner approval.
 
 statuses: [active, planned, deprecated, retired]
-non_delegable_statuses: [deprecated, retired]
+# These agents take no delegation, stage or handoff. A planned agent does not work yet.
+non_delegable_statuses: [planned, deprecated, retired]
+
+# External capabilities the host provides. A deprecated tool cannot be authorised.
+tools:
+  google_drive: {status: active, provider: host connector or gdrive CLI, use: Governed business memory.}
+  google_docs: {status: active, provider: host connector, use: Drafts and briefings.}
+  google_sheets: {status: active, provider: host connector, use: Registers.}
+  github: {status: active, provider: host git, use: Technical repository.}
+  web_research: {status: active, provider: host search, use: Read-only research.}
+  etsy_read_only: {status: active, provider: host connector or browser, use: Public listings and reviews.}
+  subagent_orchestration: {status: active, provider: host, use: Delegation to direct reports.}
+
+# The most the permission contract may give specialists, and what it must keep owner-only.
+contract_limits:
+  specialist_verbs:
+    "00 - Master Index and Context": [read]
+    "01 - Business Constitution": [read]
+    "02 - Shared Business Knowledge": [read, append_provisional, update_assigned_area, submit_merge_proposal]
+    "03 - Active Initiatives": [read, update_assigned_initiative]
+    "04 - Episodic Memory": [read, append]
+    "05 - Decisions and Approvals": [read, submit_proposal]
+    "06 - Performance and Learning": [read, record_observation]
+    "07 - Agent Working Memory": [read_write_own_folder]
+    "08 - Research and Evidence": [read, append_evidence]
+    "09 - Business Deliverables": [read, create_update_assigned_drafts]
+    "10 - Governance": [read]
+    "11 - Staging and Review": [read, create_proposal]
+    "99 - Archive": [read]
+  owner_approval_required:
+    - financial_expenditure
+    - pricing_or_discount_changes
+    - live_listing_publish_or_edit
+    - external_social_or_community_post
+    - protected_memory_modification
+    - permanent_file_deletion
+    - git_remote_push
+    - architecture_or_permission_expansion
 
 external_actors:
   owner:
@@ -97,6 +135,7 @@ authority_levels:
       live_listing: [live_etsy_or_tpt_publishing, live_etsy_or_tpt_publishing_or_editing]
       external_posting: [external_community_posting, external_social_or_community_posting]
       git_push: [git_remote_push]
+      self_approval: [self_approval_of_educational_qa]
     required_owner_approvals:
       spend: [expenditure, significant-product-investment]
       publishing: [external-publishing]

@@ -22,6 +22,7 @@ RULES: dict[str, tuple[str, str]] = {
     "PP105": ("high", "Fix the input named in the message, then run again."),
     "PP201": ("high", "Fix the agent definition or the agent registry policy."),
     "PP202": ("high", "Fix the pipeline definition."),
+    "PP205": ("high", "Restore the limit, or change the governance policy with owner approval."),
     "PP203": ("high", "Fix the skill definition or reference."),
     "PP204": ("high", "Fix, renew or remove the exception."),
     "PP301": ("high", "Point the reference at a file that exists, or remove it."),
@@ -37,7 +38,9 @@ RULES: dict[str, tuple[str, str]] = {
     "PP405": ("medium", "Add a test that imports it, or record an exception."),
     "PP406": ("low", "State the text once and link to it."),
     "PP407": ("low", "Name an owner."),
-    "PP408": ("low", "Define the tool, or confirm it is external."),
+    "PP408": ("high", "Define the tool in governance/agent-registry-policy.yaml."),
+    "PP409": ("medium", "Call it, remove it, or record an exception."),
+    "PP410": ("medium", "Import by a literal name, or record an exception."),
 }
 
 

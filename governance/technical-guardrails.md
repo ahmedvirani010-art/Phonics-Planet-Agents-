@@ -1,5 +1,7 @@
 # Technical & Operational Guardrails
 
+Owner: owner
+
 ## 1. Git & Repository Guardrails
 - `main` represents the approved, stable technical configuration. Never commit directly to `main`.
 - Use isolated branches (`feat/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*`, and `claude/*` for agent sessions) and Conventional Commits.

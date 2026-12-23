@@ -70,11 +70,12 @@ def test_repository_passes_with_nothing_open() -> None:
         ("services/bad.py", f"def {REMOVED_NAME}():\n    pass\n", "PP305"),
         ("integrations/google_drive/exceptions.py", "\n", "PP305"),
         ("docs/stray.md", "# Stray\n", "PP303"),
+        (".agents/plugins/bad/plugin.json", "{}", "PP203"),
     ],
 )
 def test_blocking_rule(repo: Path, name: str, text: str, rule: str) -> None:
     write(repo, name, text)
-    assert name in hits(repo, rule)
+    assert any(name.startswith(p) for p in hits(repo, rule))
     assert main(["--root", str(repo)]) == 1
 
 
@@ -101,6 +102,8 @@ def test_duplicate_schema_id(repo: Path) -> None:
         ("workflows/end-to-end-product-pipeline.yaml", "orchestrator: ", "orchestrator: x-",
          "PP202", "workflows/end-to-end-product-pipeline.yaml"),
         ("skills/shared/task-delegation/SKILL.md", "version:", "release:", "PP203", "skills"),
+        ("governance/permission-contract.yaml", "  - financial_expenditure\n", "", "PP205",
+         "governance/permission-contract.yaml"),
     ],
 )
 def test_component_rule(

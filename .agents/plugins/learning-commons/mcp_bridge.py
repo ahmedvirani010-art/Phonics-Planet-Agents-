@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Minimal zero-dependency MCP stdio-to-Streamable-HTTP bridge for Learning Commons."""
+"""Minimal zero-dependency MCP stdio-to-Streamable-HTTP bridge for Learning Commons.
+
+Owner: owner
+"""
 
 import json
 import os

@@ -106,10 +106,6 @@ class AgentDefinition:
     def instructions_path(self) -> Path:
         return self.directory / "AGENTS.md"
 
-    @property
-    def memory_protocol_path(self) -> Path:
-        return self.directory / "MEMORY.md"
-
 
 def _load_agent(
     agent_dir: Path,
@@ -231,12 +227,6 @@ class AgentRegistry:
         return check_hierarchy(self._agents, self._policy) + check_delegation(
             self._agents, self._policy
         )
-
-    def validate_references(self) -> None:
-        """Verify hierarchy and delegation integrity across registered agents."""
-        errors = self._reference_errors()
-        if errors:
-            raise RegistryError("\n".join(errors))
 
     def get(self, agent_id: str) -> AgentDefinition:
         if agent_id not in self._agents:

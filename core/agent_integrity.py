@@ -47,6 +47,7 @@ class AgentPolicy:
     external_actors: Mapping[str, Mapping[str, Any]]
     authority_levels: Mapping[str, Mapping[str, Any]]
     drive_layers: frozenset[str]
+    tools: Mapping[str, Mapping[str, Any]]
 
     @property
     def humans(self) -> frozenset[str]:
@@ -65,7 +66,11 @@ class AgentPolicy:
                 external_actors=dict(raw["external_actors"]),
                 authority_levels=dict(raw["authority_levels"]),
                 drive_layers=frozenset(contract["drive_layers"]),
+                tools=dict(raw["tools"]),
             )
+            for tool, spec in policy.tools.items():
+                if spec["status"] not in {"active", "deprecated"}:
+                    raise RegistryError(f"{path}: tool '{tool}' has invalid status '{spec['status']}'")
             for actor, spec in policy.external_actors.items():
                 if not spec.get("reason"):
                     raise RegistryError(f"{path}: external actor '{actor}' has no reason")
@@ -183,6 +188,10 @@ def check_authority(
     errors = []
 
     for name, spec in tools.items():
+        if name not in policy.tools:
+            errors.append(f"{who} tool '{name}' is not defined in the registry policy")
+        elif policy.tools[name]["status"] == "deprecated":
+            errors.append(f"{who} uses deprecated tool '{name}'")
         allowed = level["tools"].get(name)
         if allowed is None:
             errors.append(f"{who} tool '{name}' is not allowed for level '{agent.authority_level}'")

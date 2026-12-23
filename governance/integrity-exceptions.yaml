@@ -25,3 +25,9 @@ exceptions:
      reason: Host-loaded MCP plugin that no component names (SYS01-M05).}
   - {kind: declarative-workflow-steps, subject: "agents/*/WORKFLOWS.yaml", owner: owner,
      review_by: 2027-03-31, reason: Steps are agent instructions, not executable code (SYS01-M02).}
+  - {kind: finding, rule: PP409, subject: "integrations/command_centre/gateway.py:reject_deliverable",
+     owner: owner, review_by: 2027-03-31, reason: Owner action in the command centre contract.}
+  - {kind: finding, rule: PP409, subject: "integrations/google_drive/drive_memory.py:verify_live_connectivity",
+     owner: owner, review_by: 2027-03-31, reason: Manual check against live Drive.}
+  - {kind: finding, rule: PP409, subject: "core/identity.py:from_env", owner: owner,
+     review_by: 2027-03-31, reason: The host calls it to load the signing secret.}
