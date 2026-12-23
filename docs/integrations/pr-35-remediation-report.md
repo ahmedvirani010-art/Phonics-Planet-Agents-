@@ -1,5 +1,7 @@
 # PR #35 / Issue #33 (`INT-01`) Security Remediation Report
 
+> **Historical record.** Kept for audit; not instructions.
+
 Branch: `feat/int-01-integrations`  
 Issue: `#33` (`INT-01`)
 

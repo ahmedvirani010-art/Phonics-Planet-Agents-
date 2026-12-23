@@ -1,5 +1,7 @@
 # Legacy Code Review & Acceptance Report — INT-01 (`#33`)
 
+> **Historical record.** Kept for audit; not instructions.
+
 Status: **Implemented & Verified (Mocked/Discovery-First; Live Connectors Pending)**  
 Branch: `feat/int-01-integrations`
 
@@ -27,7 +29,7 @@ Branch: `feat/int-01-integrations`
 | 9 | Playwright domain & action restrictions | Done (mock-verified) | Pre-approved allowlist (`etsy.com`, `teacherspayteachers.com`, `pinterest.com`, `reddit.com`, `quora.com`), auth/CAPTCHA/paywall/mutation blocks |
 | 10–11 | Canva & ProfitTree verified against actual connectors | Discovery-first / Live pending | Adapters expose only verified MCP tools with lineage & data-only provenance; live connectors pending |
 | 12 | Responses validated & traceable | Done | Draft 2020-12 schemas + `Provenance` + `AuditRecord` SHA-256 chain (`verify_audit_chain()`) |
-| 13–15 | Failure/retry, workflow & CI tests pass | Done | `pytest`, `validate_repo.py`, `ruff check .`, `.github/workflows/ci.yml` |
+| 13–15 | Failure/retry, workflow & CI tests pass | Done | `pytest`, `validate_repo.py`, `ruff check .`, `.github/workflows/memory-eval.yml` |
 | 16 | Legacy duplicates removed or documented | Done | Documented above; enforced by `validate_external_integrations()` |
 | 17 | Existing memory/orchestration/governance regression-tested | Done | Full pytest suite passes |
 

@@ -10,7 +10,7 @@ from typing import Any
 from core.config import AppConfig, load_config
 from core.execution_context import ExecutionContext
 from integrations.audit import AuditStore, JsonlAuditStore
-from integrations.base import HealthStatus, ToolCapability, ToolRequest, ToolResult
+from integrations.base import HealthStatus, ToolRequest, ToolResult
 from integrations.canva import CanvaAdapter, CanvaMcpClient
 from integrations.etsy import EtsyReadOnlyAdapter, EtsyTransport
 from integrations.playwright import BrowserRunner, PlaywrightResearchAdapter
@@ -27,15 +27,6 @@ class IntegrationRuntime:
 
     config: AppConfig
     registry: ToolRegistry
-
-    def discover_for_agent(self, agent_id: str) -> tuple[ToolCapability, ...]:
-        """Return only the capabilities authorized for the given agent identity."""
-        allowed = self.registry._permissions
-        return tuple(
-            cap
-            for cap in self.registry.list_capabilities()
-            if agent_id in allowed.get(cap.capability_id, frozenset())
-        )
 
     def execute_tool(
         self,

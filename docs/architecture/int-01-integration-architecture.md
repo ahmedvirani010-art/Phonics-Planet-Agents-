@@ -17,7 +17,7 @@ Before `INT-01`, the repository contained:
 | ProfitTree MCP connector | Not present | Pending live connection | No plugin manifest or live connector configured in this environment. |
 | Etsy Open API v3 adapter | Not present | Implemented (read-only) | Added in `integrations/etsy/` with mocked transport tests. |
 | Playwright browser adapter | Not present | Implemented (governed) | Added in `integrations/playwright/` with domain/policy guards and mocked runner tests. |
-| CI workflow | Not present | Added | Added `.github/workflows/ci.yml` running `ruff`, `validate_repo.py`, and `pytest`. |
+| CI workflow | Not present | Covered | The existing `.github/workflows/memory-eval.yml` runs `ruff`, `validate_repo.py`, and `pytest`; this work adds no second workflow. |
 
 No duplicate legacy runtime adapters were found for Etsy, Playwright, Canva, or ProfitTree. Existing `etsy_read_only` and `web_research` entries in agent `TOOLS.yaml` files are preserved for backward compatibility while canonical tool IDs are mapped alongside them.
 

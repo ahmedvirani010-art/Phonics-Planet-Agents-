@@ -27,6 +27,7 @@ from integrations.canva import CanvaAdapter
 from integrations.etsy import EtsyHttpResponse, EtsyReadOnlyAdapter
 from integrations.playwright import BrowserFetchResult, PlaywrightResearchAdapter
 from integrations.registry import ToolRegistry
+from tests.fixtures.records import signed
 
 
 def _make_approval(
@@ -39,32 +40,34 @@ def _make_approval(
     binding: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     now = datetime.now(UTC)
-    return {
-        "id": approval_id,
-        "schema_version": "1.1.0",
-        "record_version": 1,
-        "title": f"Test approval {approval_id}",
-        "status": status,
-        "owner": "owner",
-        "approval_status": "approved" if status == "approved" else "pending_owner_approval",
-        "created_at": now.isoformat().replace("+00:00", "Z"),
-        "updated_at": now.isoformat().replace("+00:00", "Z"),
-        "created_by": "agent-chief-of-staff",
-        "evidence_refs": [],
-        "related_records": [],
-        "scope": scope,
-        "authority_tier": "level_2",
-        "target_record_id": "INIT-0001",
-        "target_record_version": 1,
-        "approved_by": approved_by,
-        "expires_at": (now + expires_delta).isoformat().replace("+00:00", "Z"),
-        "binding_metadata": binding
-        or {
-            "agent_id": "agent-product-innovation",
-            "capability_id": "canva.create_design",
-            "provider": "canva",
-        },
-    }
+    return signed(
+        {
+            "id": approval_id,
+            "schema_version": "1.1.0",
+            "record_version": 1,
+            "title": f"Test approval {approval_id}",
+            "status": status,
+            "owner": "owner",
+            "approval_status": "approved" if status == "approved" else "pending_owner_approval",
+            "created_at": now.isoformat().replace("+00:00", "Z"),
+            "updated_at": now.isoformat().replace("+00:00", "Z"),
+            "created_by": "agent-chief-of-staff",
+            "evidence_refs": [],
+            "related_records": [],
+            "scope": scope,
+            "authority_tier": "level_2",
+            "target_record_id": "INIT-0001",
+            "target_record_version": 1,
+            "approved_by": approved_by,
+            "expires_at": (now + expires_delta).isoformat().replace("+00:00", "Z"),
+            "binding_metadata": binding
+            or {
+                "agent_id": "agent-product-innovation",
+                "capability_id": "canva.create_design",
+                "provider": "canva",
+            },
+        }
+    )
 
 
 @dataclass
@@ -390,6 +393,7 @@ def test_finding_4_production_bootstrap_and_end_to_end(tmp_path: Path) -> None:
     prod_cfg_no_audit = load_config(
         {
             "PP_ENV": "production",
+            "PP_IDENTITY_SIGNING_SECRET": "test-identity-signing-secret-0123456789",
             "PP_DRIVE_ROOT_FOLDER_ID": "root-id",
             "PP_DRIVE_MASTER_INDEX_FILE_ID": "index-id",
         }
@@ -401,6 +405,7 @@ def test_finding_4_production_bootstrap_and_end_to_end(tmp_path: Path) -> None:
     cfg = load_config(
         {
             "PP_ENV": "production",
+            "PP_IDENTITY_SIGNING_SECRET": "test-identity-signing-secret-0123456789",
             "PP_DRIVE_ROOT_FOLDER_ID": "root-id",
             "PP_DRIVE_MASTER_INDEX_FILE_ID": "index-id",
             "ETSY_API_KEY": "test-etsy-key",
@@ -568,7 +573,8 @@ def test_finding_6_concurrent_audit_chain_and_tamper(tmp_path: Path) -> None:
 
 
 def test_ci_workflow_triggers_still_cover_pr_branches() -> None:
-    ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
-    wf = yaml.safe_load(ci_path.read_text(encoding="utf-8"))
+    wf_path = REPO_ROOT / ".github" / "workflows" / "memory-eval.yml"
+    wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
     on_cfg = wf.get("on") or wf.get(True)
-    assert {"main", "feat/cos-baseline", "feat/*"}.issubset(set(on_cfg["pull_request"]["branches"]))
+    # No branch filter: every pull request is checked, whatever its base.
+    assert "pull_request" in on_cfg and not on_cfg["pull_request"]

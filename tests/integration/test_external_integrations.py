@@ -25,6 +25,7 @@ from integrations.etsy import EtsyHttpResponse, EtsyReadOnlyAdapter
 from integrations.playwright import BrowserFetchResult, PlaywrightResearchAdapter
 from integrations.profittree import ProfitTreeAdapter
 from integrations.registry import DEFAULT_CAPABILITY_PERMISSIONS, ToolRegistry
+from tests.fixtures.records import signed
 
 
 def _valid_owner_approval(
@@ -36,31 +37,33 @@ def _valid_owner_approval(
     scope: str = "draft_preparation",
 ) -> dict[str, Any]:
     now = datetime.now(UTC)
-    return {
-        "id": approval_id,
-        "schema_version": "1.1.0",
-        "record_version": 1,
-        "title": f"Owner approval {approval_id}",
-        "status": "approved",
-        "owner": "owner",
-        "approval_status": "approved",
-        "created_at": now.isoformat().replace("+00:00", "Z"),
-        "updated_at": now.isoformat().replace("+00:00", "Z"),
-        "created_by": "agent-chief-of-staff",
-        "evidence_refs": [],
-        "related_records": [],
-        "scope": scope,
-        "authority_tier": "level_2",
-        "target_record_id": "INIT-0001",
-        "target_record_version": 1,
-        "approved_by": "owner",
-        "expires_at": (now + timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
-        "binding_metadata": {
-            "agent_id": agent_id,
-            "capability_id": capability_id,
-            "provider": provider,
-        },
-    }
+    return signed(
+        {
+            "id": approval_id,
+            "schema_version": "1.1.0",
+            "record_version": 1,
+            "title": f"Owner approval {approval_id}",
+            "status": "approved",
+            "owner": "owner",
+            "approval_status": "approved",
+            "created_at": now.isoformat().replace("+00:00", "Z"),
+            "updated_at": now.isoformat().replace("+00:00", "Z"),
+            "created_by": "agent-chief-of-staff",
+            "evidence_refs": [],
+            "related_records": [],
+            "scope": scope,
+            "authority_tier": "level_2",
+            "target_record_id": "INIT-0001",
+            "target_record_version": 1,
+            "approved_by": "owner",
+            "expires_at": (now + timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
+            "binding_metadata": {
+                "agent_id": agent_id,
+                "capability_id": capability_id,
+                "provider": provider,
+            },
+        }
+    )
 
 
 class FakeEtsyTransport:

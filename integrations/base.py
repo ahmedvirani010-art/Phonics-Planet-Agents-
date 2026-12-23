@@ -7,7 +7,6 @@ import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Any, Literal, TypeVar
 
 from core.exceptions import (
@@ -18,15 +17,12 @@ from core.exceptions import (
 
 T = TypeVar("T")
 
+from core.timeutil import utc_now_iso
+
 SCHEMA_VERSION = "1.0.0"
 ToolMode = Literal["read", "write"]
 HealthState = Literal["healthy", "degraded", "unavailable", "unconfigured"]
 ResultStatus = Literal["ok", "partial", "unsupported", "error"]
-
-
-def utc_now_iso() -> str:
-    """Return current UTC timestamp in ISO 8601 format."""
-    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
 @dataclass(frozen=True)

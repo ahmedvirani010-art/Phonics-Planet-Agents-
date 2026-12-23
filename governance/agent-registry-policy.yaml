@@ -17,6 +17,8 @@ tools:
   web_research: {status: active, provider: host search, use: Read-only research.}
   etsy_read_only: {status: active, provider: host connector or browser, use: Public listings and reviews.}
   subagent_orchestration: {status: active, provider: host, use: Delegation to direct reports.}
+  canonical_integrations: {status: active, provider: integrations/registry.py, use: Governed calls to external providers.}
+  integration_oversight: {status: active, provider: integrations/registry.py, use: Integration health and approval coordination.}
 
 # The most the permission contract may give each role, and what it must keep owner-only.
 contract_limits:
@@ -93,6 +95,9 @@ authority_levels:
           - never_commit_directly_to_main
       subagent_orchestration:
         permissions: [delegate_task, review_output, commission_educational_qa]
+      integration_oversight:
+        permissions: [inspect_health, coordinate_approvals]
+        required_restrictions: [no_direct_provider_execution]
     # Each category is satisfied by any one of its listed spellings.
     required_prohibitions:
       spend: [paid_api_or_tool_expenditure]
@@ -144,6 +149,8 @@ authority_levels:
           - read_public_listings_and_pricing_benchmarks
           - read_public_listings_tags_and_shop_catalog
         required_restrictions: [read_only_no_listing_edits]
+      canonical_integrations:
+        permissions: [invoke_listed_capabilities]
     required_prohibitions:
       spend:
         - paid_api_or_tool_expenditure

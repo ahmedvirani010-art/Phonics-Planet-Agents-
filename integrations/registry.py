@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 
 from core.exceptions import (
@@ -181,6 +182,8 @@ class ToolRegistry:
         self._enforce_content_safety = enforce_content_safety
         self._audit_log: list[AuditRecord] = []
         self._consumed_approvals: set[str] = set()
+        self._reserved_approvals: set[str] = set()
+        self._approval_lock = threading.Lock()
 
         if self._audit_store is not None:
             loaded = self._audit_store.load_all()
@@ -190,7 +193,11 @@ class ToolRegistry:
                     "Audit log integrity check failed while loading persisted records."
                 )
             for rec in loaded:
-                if rec.approval_record_id and rec.authorization_result == "allowed":
+                if (
+                    rec.approval_record_id
+                    and rec.authorization_result == "allowed"
+                    and rec.status == "ok"
+                ):
                     self._consumed_approvals.add(rec.approval_record_id)
 
     def register(self, adapter: IntegrationAdapter) -> None:
@@ -429,6 +436,32 @@ class ToolRegistry:
             ) from exc
         return "allowed"
 
+    @contextlib.contextmanager
+    def _approval_claim(self, approval_id: str | None) -> Iterator[Callable[[], None]]:
+        """Hold an approval for one call at a time; yields the function that marks it used.
+
+        A call that does not succeed releases the hold and leaves the approval unused.
+        """
+        if approval_id is None:
+            yield lambda: None
+            return
+        with self._approval_lock:
+            if approval_id in self._consumed_approvals or approval_id in self._reserved_approvals:
+                raise IntegrationPermissionError(
+                    f"approval_invalid: Approval '{approval_id}' is already used or in use."
+                )
+            self._reserved_approvals.add(approval_id)
+
+        def consume() -> None:
+            with self._approval_lock:
+                self._consumed_approvals.add(approval_id)
+
+        try:
+            yield consume
+        finally:
+            with self._approval_lock:
+                self._reserved_approvals.discard(approval_id)
+
     def invoke(self, request: ToolRequest) -> ToolResult:
         """Authorize, invoke, validate, inspect, and audit a governed tool call."""
         start = time.monotonic()
@@ -449,34 +482,31 @@ class ToolRegistry:
                     auth_result = "denied"
                 raise
 
-            adapter = self._adapters[provider]
-            result = adapter.invoke(request)
+            claim_id = None
+            if capability.requires_approval or capability.mode == "write":
+                claim_id = request.approval_record_id or str((request.approval_record or {})["id"])
+            with self._approval_claim(claim_id) as consume:
+                adapter = self._adapters[provider]
+                result = adapter.invoke(request)
 
-            if not isinstance(result, ToolResult):
-                raise IntegrationMalformedResponseError(
-                    f"Adapter '{provider}' returned unexpected result type {type(result).__name__}"
-                )
+                if not isinstance(result, ToolResult):
+                    raise IntegrationMalformedResponseError(
+                        f"Adapter '{provider}' returned unexpected result type {type(result).__name__}"
+                    )
 
-            try:
-                self._validator.validate_record(result.to_dict(), "tool-invocation")
-            except SchemaValidationError as exc:
-                raise IntegrationMalformedResponseError(
-                    f"Tool result from '{provider}' failed schema validation: {exc}"
-                ) from exc
+                try:
+                    self._validator.validate_record(result.to_dict(), "tool-invocation")
+                except SchemaValidationError as exc:
+                    raise IntegrationMalformedResponseError(
+                        f"Tool result from '{provider}' failed schema validation: {exc}"
+                    ) from exc
 
-            if self._enforce_content_safety:
-                _scan_payload_for_injection(
-                    result.data, source=f"{provider}:{capability.capability_id}"
-                )
-
-            consumed_id = request.approval_record_id or (
-                str(request.approval_record.get("id"))
-                if isinstance(request.approval_record, Mapping)
-                and request.approval_record.get("id")
-                else None
-            )
-            if consumed_id and (capability.requires_approval or capability.mode == "write"):
-                self._consumed_approvals.add(consumed_id)
+                if self._enforce_content_safety:
+                    _scan_payload_for_injection(
+                        result.data, source=f"{provider}:{capability.capability_id}"
+                    )
+                if result.status == "ok":
+                    consume()
 
             evidence_ref = result.provenance.source_url or result.provenance.source_id
             self._record_audit(
