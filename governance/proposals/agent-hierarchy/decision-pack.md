@@ -24,8 +24,8 @@ Code baseline: `claude/sys-11-integrity-gaps` @ `9b27883`, not in `main`.
 | Chief of Staff | agent, delegates to five | delegates to Director; keeps QA, queue, stages 10-11 | F4, #47 |
 | Product Director | not implemented | new agent | F1, F8, #47 |
 | Five specialists | report to CoS | report to Director | F4, F18, #47 |
-| Product file QA | none | stage 5c after VA production | F7, #58, #47 |
-| Independent QA | skill | unchanged | F7, #58 |
+| Product file QA | none | stage 5c after VA production | F7, #69 (from #58), #47 |
+| Independent QA | skill, stages 5 and 8b | same skill and independence; adds produced-file review at stage 5c | F7, #69 (from #58), #47 |
 | Instructional Intelligence, Performance Analyst | duties without skills | new skills | #47 |
 | Development | human VA, no stage | VA stage | #47 |
 
@@ -56,7 +56,7 @@ Corpus: [DISC-02 inventory](../../../docs/architecture/disc-02-knowledge-corpus-
 | Area | Finding | Effect on the Director | Ref |
 |---|---|---|---|
 | Constitution | layer empty | no authoritative operating rules to bind it | K-F1 |
-| Classification | 35 business records unclassified | clearance `internal` cannot be relied on | K-F2, #53 |
+| Classification | 35 business records unclassified | clearance `internal` cannot be relied on | K-F2, #69 (from #53) |
 | Read limits | no per-folder read check | a new role adds one more broad reader | K-F3 |
 | Scopes | `TOOLS.yaml` names folders Drive lacks | define Director scopes against real folders | K-F4, F11, F20 |
 | Retrieval | no specialist retrieval observed live | Director context is unproven | register section 3 |
@@ -73,8 +73,8 @@ Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520
 
 | Item | Owner |
 |---|---|
-| Which code line is authoritative (#62). `9b27883` contains `main` but is unmerged | business owner |
-| Runtime stage gates (#58) | business owner |
+| Which code line is authoritative (#69, from #62). `9b27883` contains `main` but is unmerged | business owner |
+| Runtime stage gates (#69, from #58) | business owner |
 | Constitution layer empty at 2026-12-22 | business owner |
 | `APR-000001` pending, expires 2026-12-28 | business owner |
 | #36-#39 closed without evidence (F2) | business owner |
@@ -86,8 +86,8 @@ Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520
 | F1, F3, F4 | #47 |
 | F5 | #47, #48 |
 | F6, F10, F12, F18, F19, F21 | fixed at `9b27883`, see register |
-| F7 | #58 |
-| F9 | #62 |
+| F7 | #69 (from #58) |
+| F9 | #69 (from #62) |
 | F11, F13, F20 | open, outside #47 |
 | F2, F8, F14-F17 | owner decision |
 
@@ -101,8 +101,9 @@ Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520
 | 4 | Written exception for F8 | yes, if 1 is yes |
 | 5 | CoS may delegate past the Director | yes |
 | 6 | Specialists may hand off to the Director | yes |
-| 7 | Code line for #47 (#62) | merge the SYS stack first |
+| 7 | Code line for #47 (#69, from #62) | merge the SYS stack first |
 | 8 | Keep DISC-02 record IDs and approval states in GitHub, or move them to Drive | move to Drive if `AGENTS.md` section 2 is read strictly; the pushed copy stays in git history |
+| 9 | How sales and conversion data reaches the Director (N1). The specification does not say | you export it, CoS passes it on in a `HOF` |
 
 ## 9. Acceptance status (#44)
 
@@ -117,4 +118,4 @@ Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520
 
 ## 10. Specification hash
 
-SHA-256 of `target-hierarchy-spec.md`: `bbe21b03184e37f7c41a0d88c218a98b264474b7521df3f226cf5f2f841d15c6`
+SHA-256 of `target-hierarchy-spec.md`: `c453b80c0a5ac3467ccabbca8a35a5a88befdc1b8882fda7886867be6ec58889`

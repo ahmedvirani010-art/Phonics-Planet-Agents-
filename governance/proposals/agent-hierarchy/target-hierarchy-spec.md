@@ -2,7 +2,7 @@
 
 **Owner:** business owner.
 
-**PROPOSED. NOT APPROVED. NOT IMPLEMENTED.** Version 0.2.0, 2026-12-23. Code baseline: `claude/sys-11-integrity-gaps` @ `9b27883` (unmerged).
+**PROPOSED. NOT APPROVED. NOT IMPLEMENTED.** Version 0.2.1, 2026-12-23. Code baseline: `claude/sys-11-integrity-gaps` @ `9b27883` (unmerged).
 Source: the owner's "Target Organisation" sent on 2026-12-23. That source calls itself a proposed structure, not the deployed registry.
 The mapping of its functions to agents and skills (section 2) is this draft's recommendation, not the owner's statement.
 **Approving this file's hash approves the structure, the mapping and the scope below.** See the [decision pack](./decision-pack.md).
@@ -101,13 +101,13 @@ R responsible, A accountable, C consulted, I informed.
 | Scenario | Expected | Enforced at `9b27883` |
 |---|---|---|
 | Product intake | CoS prioritises, then delegates to Director | instructions only |
-| Lifecycle gate | Stage 6 waits for QA pass | partly; runtime enforcement is #58 |
+| Lifecycle gate | Stage 6 waits for QA pass | partly; runtime enforcement is #69 (from #58) |
 | Director commissions QA itself | rejected | not tested; no Director exists |
 | Specialists conflict | Director resolves; CoS if not | instructions only |
 | Owner-only decision | queued by CoS; Director denied | partly, by action allowlist |
 | Produced files fail 5c | back to VA; stage 6 blocked | **no stage today** |
 | Director hands off to a specialist | accepted | **rejected today** |
-| QA rejects | back to authoring stage; progression blocked | partly (#58) |
+| QA rejects | back to authoring stage; progression blocked | partly (#69, from #58) |
 | Specialist hands off to Director | accepted | **rejected today** |
 | Director unavailable | CoS delegates directly | **rejected today** (F4) |
 
@@ -127,6 +127,8 @@ R responsible, A accountable, C consulted, I informed.
   skill, commissioned by CoS. Stage 6 waits for a 5c pass. A fail returns to 5b. The author and the VA cannot run 5c.
 - `skills/educational-quality-assurance/SKILL.md`: add produced-file review.
 - "VA" is not a known actor. Add it to `external_actors` as a human who can own stage 5b only.
+  The workflow runner authenticates every stage owner, so also add the VA to `scripts/governance/enforcer.py` (registered
+  IDs and action allowlist) and to `core/identity.py`, with no rights beyond stage 5b.
 - Make the 5c gate enforced: `MANDATORY_GATES` in `core/component_integrity.py` and `scripts/workflow/runner.py`.
 - `schemas/quality-review.schema.json`: add a produced-file `review_type`.
 - New skills for functions 03 and 10.

@@ -8,7 +8,7 @@
   Provisional: its SYS/MEM work is unmerged.
 - The [#41 comment](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/41) of 2026-12-22 names
   `feat/cos-baseline` @ `4d144ad` as canonical instead. `agents/` is identical at both; `workflows/` differs only by additions
-  in the pipeline file. Which line is authoritative stays open (#62).
+  in the pipeline file. Which line is authoritative stays open (#69, from #62).
 - Reused: [system design](../../../docs/architecture/system-overview.md), [MEM-01 inventory](../../../docs/architecture/mem-01-current-state-inventory.md),
   [MEM-01 to 03 plan](../../../docs/architecture/mem-01-03-integration-plan.md), memory work #15-#22.
 - Date: 2026-12-22.
@@ -20,7 +20,9 @@
 
 Sections 1-5 record discovery at `6f9246e` and are unchanged unless marked. This section gives current status at
 `claude/sys-11-integrity-gaps` @ `9b27883` (contains `main`; not merged). Checked by reading code; its validator passed
-and 1024 tests passed. #25-#32 are now closed as completed, though most of their PRs are open (#51 merged into a feature branch, not `main`). #52-#54, #58, #59 and #62-#68 are open. #65 looks partly fixed (sender cannot be forged).
+and 1024 tests passed. #25-#32 are now closed as completed, though most of their PRs are open (#51 merged into a feature branch, not `main`). #52-#54, #58, #59 and
+#62-#68 were closed as duplicates on 2026-12-23. They are not resolved: #69 now tracks them. Read every reference to them below as #69.
+#65 looks partly fixed (sender cannot be forged).
 
 **Fourth roster model (D4 of 2026-12-23).** The owner sent a "Target Organisation": Owner, Chief of Staff, Product Director,
 ten specialist functions. It is the draft target in the [specification](./target-hierarchy-spec.md). It is not a `DEC` record.
@@ -33,9 +35,9 @@ ten specialist functions. It is the draft target in the [specification](./target
 | F4 | open | delegation still limited to direct reports |
 | F5 | open | `core/identity.py`, `schemas/_base.schema.json`, `services/governance_service.py`, `services/memory_taxonomy.py`, `scripts/governance/enforcer.py` |
 | F6 | fixed, new limit | specialists hand off only to CoS (`core/write_policy.py`) |
-| F7 | changed | a workflow runner and QA checks exist; runtime gates remain #58 |
+| F7 | changed | a workflow runner and QA checks exist; runtime gates remain open in #69 (from #58) |
 | F8 | open | no bottleneck evidence; owner exception needed |
-| F9 | changed | `main` is contained in `9b27883`; #62 still open |
+| F9 | changed | `main` is contained in `9b27883`; still open in #69 (from #62) |
 | F10 | fixed | folder paths say `AEO and Brand Authority`; names and headings keep `&` |
 | F11 | open in part | `TOOLS.yaml` scopes changed for SEO; Drive not rechecked |
 | F12 | fixed | a sender cannot forge `from_agent` |

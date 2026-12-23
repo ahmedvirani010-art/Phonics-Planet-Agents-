@@ -152,3 +152,4 @@ Code only, at `9b27883`. Drive was not audited again, so sections 2-5 are as of 
 | Others | not rechecked |
 
 The "Route" column cites #26, #27 and #29. All three are closed; open items need new issues.
+It also cites #53, #54 and #62. They were closed as duplicates on 2026-12-23 and #69 now tracks them.
