@@ -2,13 +2,13 @@
 
 - **PR:** [#34](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/34), `feat/mem-06-08-learning-eval-governance` into `feat/mem-04-05-remediation-hybrid-retrieval`. Open, not merged.
 - **Depends on:** [PR #24](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/24), also open.
-- **Verified commit:** `e17b58f`. Commits after it change documents only.
+- **Verified commit:** `6e9ff5e`. Commits after it change documents only.
 
 ## Status at a glance
 
 | Question | Answer |
 |---|---|
-| Does the code pass its tests? | Yes: 295 tests on Ubuntu and Windows |
+| Does the code pass its tests? | Yes: 305 tests on Ubuntu and Windows |
 | Does the synthetic evaluation pass? | Yes: 22 of 22, on invented data |
 | Has the owner reviewed the dataset? | **No.** `owner_reviewed` is `false` |
 | Has the owner approved the pilot exit criteria? | **No approval is recorded** |
@@ -74,11 +74,12 @@ All three workstreams extend the existing shared services rather than introducin
 
 **Independent review**
 
-A separate read-only reviewer, with no part in the implementation, attacked the fix twice.
+A separate read-only reviewer, with no part in the implementation, attacked the fix three times.
 
-- **First pass, on `39e0261`:** ordinary expiry and takeover held. It broke two edge cases (a reset token counter, and nested work after a lost lease), found one regression with external locks, and found weaker spots and test gaps.
+- **First pass, on `39e0261`:** ordinary expiry and takeover held. It broke two edge cases (a reset token counter, and nested work after a lost lease), found one regression with locks that share one path or service, and found weaker spots and test gaps.
 - **Second pass, on `18fba36`:** two processes with random pauses and kills made 964 writes, none by a writer without the lease and none out of order. It found that some of the first fixes were incomplete. The most serious: an audit event made a thread forget that its lease was lost, so a stale write could land. It also found damaged lock files reclaimed too early, audited reads competing with the writer, and several false statements in this report and the runbook.
-- **Now:** those findings are fixed in `e17b58f`, each with a test, or listed as limits below. The reviewer has not yet rechecked `e17b58f`.
+- **Third pass, on `71abafd`:** another 832 writes, none by a writer without the lease and none out of order. Verdict: not clean. Calling `append_new` directly with an unusual path spelling could replace an audit event; a refused release by another thread hid a lost lease; a lock file with an unreadable expiry was reclaimed at once. It also found smaller faults in forked processes, lease IDs shared by two services, and the runbook's counter repair steps.
+- **Now:** those findings are fixed in `6e9ff5e`, each with a test, or listed as limits below. **The reviewer has not checked `6e9ff5e`**; the agreed number of rechecks is used up.
 
 ### Limits that remain
 1. **Drive cannot reject a stale upload.** One already sent cannot be recalled. The [runbook](./mem-06-08-design-and-runbook.md), section 4, lists the remaining cases: a suspended machine, an orphaned `gdrive` process, a late apply after a timeout, and clock differences.
@@ -90,10 +91,15 @@ A separate read-only reviewer, with no part in the implementation, attacked the 
 7. **A deleted counter file** restarts token numbering. The thread that held the old lease is still refused; a different thread reusing that number is not. A *damaged* counter blocks all writes until repaired.
 8. **A leftover guard file** from another host blocks all writes until someone removes it. See the runbook.
 9. **Trusted code can bypass the lock** by passing the writer's private token to the executor directly. Fencing protects against stale writers, not hostile code in the same process.
-10. **A damaged lock file** is taken over after 60 seconds. That outlasts an upload at the default timeout, not at a longer one.
+10. **A damaged lock file**, including one with an unreadable expiry, is taken over after 60 seconds. That outlasts an upload at the default timeout, not at a longer one.
 11. **One transport per process.** Two objects sharing a lease can end each other's write window, and a lock service used through two client objects needs a shared `lock_key`.
-12. **A long lock-file outage during a rollback** leaves that file as it was mid-change. It is audited, with the misleading reason `STALE_FENCING_TOKEN`, and needs a manual check.
-13. **The `gdrive` command was never run.** Tests use a stand-in for it.
+12. **A long lock-file outage during a rollback** leaves that file as it was mid-change. It is audited, as an incomplete rollback, and needs a manual check.
+13. **Direct graph and wiki writes ignore the transaction timeout.** They hold the lease throughout, but `transaction_timeout_seconds` stops only work run through the coordinator.
+14. **Audited reads fail on a `role="reader"` transport** that is also the audit store, because a reader cannot save events. Give reader hosts the in-memory logger.
+15. **A forked child that is handed its parent's lease or token can still write with it.** Do not pass them to child processes.
+16. **An external lock's window can be short for a moment** if a heartbeat sent before the window opened arrives after it. It is corrected at once, unless the process dies in between.
+17. **Lock service errors other than `OSError`** reach the caller unchanged. Nothing is written.
+18. **The `gdrive` command was never run.** Tests use a stand-in for it.
 
 ## 4. Changed files in this remediation
 
@@ -104,7 +110,7 @@ A separate read-only reviewer, with no part in the implementation, attacked the 
 | `services/consistency_service.py` | Wraps an external lock; rollback retries once if Drive or the lock file is briefly unavailable |
 | `services/knowledge_wiki_service.py`, `services/graph_memory_service.py` | Compile, publish and merge steps take the lock |
 | `services/memory_audit.py` | Events are appended as new files without a lease |
-| `tests/integration/test_writer_fencing.py` | New: 86 adversarial tests |
+| `tests/integration/test_writer_fencing.py` | New: 96 adversarial tests |
 | `tests/unit/test_final_remediation.py` | One existing test edited: it called an unbound executor, which is now refused, so it binds one. Its assertions are unchanged |
 | `docs/architecture/mem-06-08-*.md` | This report, the runbook, and a history note on the older audit |
 
@@ -112,16 +118,16 @@ No schema, dataset, baseline or CI file changed.
 
 ## 5. Test evidence
 
-| Check | Result at `e17b58f` |
+| Check | Result at `6e9ff5e` |
 |---|---|
 | `ruff check .` | Pass |
 | `validate_repo.py` | Pass: 25 schemas, registry `1.4.0`, `approval` `1.4.0`, `evaluation-report` `1.1.0` |
-| `pytest -q` | 295 passed (209 at `e4a31f6`) |
+| `pytest -q` | 305 passed (209 at `e4a31f6`) |
 | `run_memory_eval.py` | 22 of 22, 8 of 8 gates, no regression, report hash `fc126cab977d8a91` |
-| CI, Ubuntu and Windows | [Pass](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/51231312587) |
-| Removing each new safeguard, 45 cases | A test fails each time. The cases are listed below |
+| CI, Ubuntu and Windows | [Pass](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/51233301860) |
+| Removing each new safeguard, 51 cases | A test fails each time. The cases are listed below. The script that does this is not in the repository |
 
-**Safeguards removed one at a time:** `token-not-current`, `no-own-lease-match`, `borrow-lease`, `lease-check-and-window`, `token-lease-mismatch`, `high-water`, `no-window`, `no-close-write`, `no-close-delete`, `no-window-delete`, `delete-unfenced`, `no-send-mutex`, `oserror-raw`, `unbound-executor`, `timeout-unknown`, `governed-no-lease`, `governed-own-lock`, `renew-shortens`, `dead-pid-window`, `external-close`, `external-window-shortens`, `nested-hides-loss`, `nested-not-reused`, `unreadable-is-empty`, `damaged-counter`, `lock-key-path`, `coordinator-untracked`, `rollback-no-retry`, `audit-uses-lease`, `append-overwrites`, `append-any-path`, `close-oserror`, `governed-untracked`, `send-mutex-not-reentrant`, `forget-only-own-thread`, `window-set-late`, `refused-window-stays`, `damaged-lock-early`, `bad-utf8-raises`, `fork-keeps-lease`, `service-error-raw`, `wiki-unlocked`, `publish-unlocked`, `merge-unlocked`, `apply-unlocked`. One lease check is doubled on purpose, so `lease-check-and-window` removes both.
+**Safeguards removed one at a time:** `token-not-current`, `no-own-lease-match`, `borrow-lease`, `lease-check-and-window`, `token-lease-mismatch`, `high-water`, `no-window`, `no-close-write`, `no-close-delete`, `no-window-delete`, `delete-unfenced`, `no-send-mutex`, `oserror-raw`, `unbound-executor`, `timeout-unknown`, `governed-no-lease`, `governed-own-lock`, `renew-shortens`, `dead-pid-window`, `external-close`, `external-window-shortens`, `nested-hides-loss`, `nested-not-reused`, `unreadable-is-empty`, `damaged-counter`, `lock-key-path`, `coordinator-untracked`, `rollback-no-retry`, `audit-uses-lease`, `append-overwrites`, `append-any-path`, `close-oserror`, `governed-untracked`, `send-mutex-not-reentrant`, `forget-only-own-thread`, `late-heartbeat`, `refused-release-forgets`, `refused-window-stays`, `damaged-lock-early`, `bad-utf8-raises`, `fork-keeps-lease`, `fork-keeps-mutex`, `bad-expiry-is-expired`, `same-id-two-services`, `heartbeat-unavailable`, `lock-folder-raw`, `service-error-raw`, `wiki-unlocked`, `publish-unlocked`, `merge-unlocked`, `apply-unlocked`. One lease check is doubled on purpose, so `lease-check-and-window` removes both.
 
 Earlier documents and the PR text quoted 149 and 182 tests, registry `1.3.0`, `approval` `1.3.0` and hash `0f5a151ce7ee09e7`. Those belong to older commits.
 
