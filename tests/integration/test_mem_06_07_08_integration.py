@@ -203,10 +203,10 @@ def test_mem06_post_approval_tamper_and_failed_promotion_and_rollback_audit(monk
     # 2. Failed write during promotion leaves PRM-* and OBS-* unpromoted
     orig_write = transport.write_json
 
-    def fail_kb_write(path: str, payload: dict):
+    def fail_kb_write(path: str, payload: dict, *, fencing_token: int | None = None):
         if path.startswith("02 - Shared Business Knowledge/KB-"):
             raise DriveMemoryError("Simulated KB write failure")
-        return orig_write(path, payload)
+        return orig_write(path, payload, fencing_token=fencing_token)
 
     monkeypatch.setattr(transport, "write_json", fail_kb_write)
     with pytest.raises(DriveMemoryError, match="Simulated KB write failure"):

@@ -381,25 +381,61 @@ def tracked(lock: Any) -> Any:
 
 
 @contextmanager
-def writer_lease(lock: Any, holder: str) -> Iterator[None]:
+def writer_lease(
+    lock: Any, holder: str, *, wait_timeout_seconds: float = 0.0, renew: bool = False
+) -> Iterator[ManagedLeaseSession | None]:
     """Hold `lock` for the block. Re-entrant: reuses a live lease this thread already holds.
 
     If this thread's lease was lost, the outer block's data is stale, so nested use fails.
+    With ``renew``, a new lease is kept alive by heartbeat and its session is yielded, so the
+    caller can verify ownership before writing. Otherwise, and when re-entered, yields None.
     """
     held = held_leases(lock) if lock is not None else []
     current = lock.current_lease() if held else None
     if lock is None or (current is not None and current.lease_id in {h.lease_id for h in held}):
-        yield
+        yield None
         return
     if held:
         raise ConcurrencyConflictError(
             f"Lease '{held[-1].lease_id}' was lost; refusing to continue under a new one."
         )
-    lease = lock.acquire(holder)
+    lease = lock.acquire(holder, wait_timeout_seconds=wait_timeout_seconds)
+    if not renew:
+        try:
+            yield None
+        finally:
+            lock.release(lease.lease_id, holder=holder)
+        return
+    session = ManagedLeaseSession(lock, lease, ttl_seconds=30.0)
     try:
-        yield
+        yield session
     finally:
-        lock.release(lease.lease_id, holder=holder)
+        session.release_safely()
+
+
+@contextmanager
+def shared_writer_leases(
+    locks: tuple[Any, ...], holder: str, *, wait_timeout_seconds: float = 0.0
+) -> Iterator[Any]:
+    """Hold each distinct lock in ``locks``; yields a check to call just before writing."""
+    distinct: dict[Any, Any] = {}
+    for lock in locks:
+        if lock is not None:
+            distinct.setdefault(_lock_key(lock), tracked(lock))
+    with contextlib.ExitStack() as stack:
+        sessions = [
+            stack.enter_context(
+                writer_lease(lock, holder, wait_timeout_seconds=wait_timeout_seconds, renew=True)
+            )
+            for lock in distinct.values()
+        ]
+
+        def verify() -> None:
+            for session in sessions:
+                if session is not None:
+                    session.verify_before_commit()
+
+        yield verify
 
 
 class LeasedService:

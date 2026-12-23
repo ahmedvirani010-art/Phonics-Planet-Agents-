@@ -45,7 +45,7 @@ from scripts.governance.enforcer import (
     GovernanceEnforcer,
 )
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
-from services.writer_lock import blocking_fd_lock
+from services.writer_lock import blocking_fd_lock, shared_writer_leases
 
 
 class GovernedMemoryWriter:
@@ -411,13 +411,29 @@ class DriveMemoryClient:
         transport: DriveTransport,
         enforcer: GovernanceEnforcer | None = None,
         writer: GovernedMemoryWriter | None = None,
+        writer_lock: Any = None,
     ):
+        """``writer_lock`` must be the lock given to ``MemoryService`` for this store, if any."""
         self.transport = transport
         self.enforcer = enforcer or GovernanceEnforcer()
         self.enforcer.drive_client = self
         ns = getattr(transport, "store_namespace", f"store-{id(transport)}")
         self.writer = writer or GovernedMemoryWriter(store_namespace=ns)
         self.policy = WritePolicy(transport, self.enforcer.agent_tools)
+        self.writer_lock = writer_lock
+
+    @contextlib.contextmanager
+    def _record_lock(self, norm_path: str, holder: str) -> Iterator[Any]:
+        """Path lock, then the writer lease shared with ``MemoryService``.
+
+        Yields a check that the lease is still held; call it just before writing.
+        """
+        locks = (self.writer_lock, getattr(self.transport, "writer_lock", None))
+        with (
+            self.writer.lock(norm_path),
+            shared_writer_leases(locks, holder, wait_timeout_seconds=30.0) as verify_lease,
+        ):
+            yield verify_lease
 
     def _authorize(
         self,
@@ -612,7 +628,7 @@ class DriveMemoryClient:
         """Governed recovery: requires authorized principal, layer policy, writer lock, and version/content checks (AUD-007)."""
         norm_path = normalize_drive_path(path)
         verified = self._authorize(principal, "reconcile_write", resource=norm_path)
-        with self.writer.lock(norm_path):
+        with self._record_lock(norm_path, verified.agent_id) as verify_lease:
             current = None
             if self.transport.exists(norm_path):
                 current = self.transport.read_json(norm_path)
@@ -643,6 +659,7 @@ class DriveMemoryClient:
                     record=checkpoint,
                     existing_record=current,
                 )
+                verify_lease()
                 self.transport.write_json(norm_path, checkpoint)
                 self.verify_write(norm_path, checkpoint)
                 return "rolled_back_to_checkpoint"
@@ -684,9 +701,10 @@ class DriveMemoryClient:
         self._enforce_layer_write_policy(verified, norm_path, record=record, schema_name=schema_name)
         validate_record(record, schema_name)
 
-        with self.writer.lock(norm_path):
+        with self._record_lock(norm_path, agent_id) as verify_lease:
             if self.transport.exists(norm_path):
                 raise ConcurrencyConflictError(f"Record already exists: {norm_path}")
+            verify_lease()
             self.transport.write_json(norm_path, record)
             verified_ok = self.verify_write(norm_path, record)
             return WriteResult(
@@ -721,7 +739,7 @@ class DriveMemoryClient:
         else:
             self._authorize(verified, "create_deliverable_draft", resource=norm_path)
 
-        with self.writer.lock(norm_path):
+        with self._record_lock(norm_path, agent_id) as verify_lease:
             current = self.transport.read_json(norm_path)
             self._enforce_layer_write_policy(
                 verified,
@@ -747,6 +765,7 @@ class DriveMemoryClient:
                     current["status"], updated_record["status"], record_type=schema_name
                 )
             checkpoint_id = f"pre-update-{record_id}-v{expected_version}"
+            verify_lease()
             self.transport.write_json(f"{CHECKPOINTS}/{checkpoint_id}.json", current)
             self.transport.write_json(norm_path, updated_record)
             try:
@@ -797,7 +816,8 @@ class DriveMemoryClient:
         )
         self.enforcer.begin_execution(verified, approval_id, res["reservation_id"], now=now)
         try:
-            with self.writer.lock(norm_path):
+            with self._record_lock(norm_path, verified.agent_id) as verify_lease:
+                verify_lease()
                 self.transport.delete_file(norm_path)
             self.enforcer.record_execution_outcome(
                 verified, approval_id, res["reservation_id"], "succeeded", external_ref=norm_path, now=now
@@ -873,10 +893,11 @@ class DriveMemoryClient:
         principal: ExecutionPrincipal,
     ) -> str:
         path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
-        self._authorize(principal, "save_checkpoint", resource=path)
+        verified = self._authorize(principal, "save_checkpoint", resource=path)
         if within(path, CHECKPOINTS) and path.rsplit("/", 1)[-1].startswith(("pre-update-", "reconcile-")):
             raise PermissionDeniedError(f"'{checkpoint_id}' is reserved for record updates.")
-        with self.writer.lock(path):
+        with self._record_lock(path, verified.agent_id) as verify_lease:
+            verify_lease()
             self.transport.write_json(path, state)
         return path
 

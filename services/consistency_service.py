@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 import threading
 import uuid
@@ -39,6 +40,8 @@ from services.writer_lock import (
     LeaseRecord,
     ManagedLeaseSession,
     WriterLockBackend,
+    _lock_key,
+    shared_writer_leases,
     tracked,
 )
 
@@ -64,16 +67,26 @@ def _record_payload_hash(record: dict[str, Any]) -> str:
 MAX_LEASE_TTL_SECONDS = 300.0
 
 
+def _require_fencing(operation: Callable[..., Any], path: str) -> None:
+    """Refuse a transport that does not declare ``fencing_token``; never write unfenced instead."""
+    try:
+        declared = "fencing_token" in inspect.signature(operation).parameters
+    except (TypeError, ValueError):
+        declared = False
+    if not declared:
+        raise ConcurrencyConflictError(
+            f"Transport does not support fencing tokens; refusing to change {path}."
+        )
+
+
 def _write_json_fenced(
     transport: Any, path: str, payload: dict[str, Any], fencing_token: int | None
 ) -> None:
     if fencing_token is None:
         transport.write_json(path, payload)
         return
-    try:
-        transport.write_json(path, payload, fencing_token=fencing_token)
-    except TypeError:
-        transport.write_json(path, payload)
+    _require_fencing(transport.write_json, path)
+    transport.write_json(path, payload, fencing_token=fencing_token)
 
 
 def _delete_fenced(transport: Any, path: str, fencing_token: int | None) -> None:
@@ -83,10 +96,8 @@ def _delete_fenced(transport: Any, path: str, fencing_token: int | None) -> None
     if fencing_token is None:
         delete_fn(path)
         return
-    try:
-        delete_fn(path, fencing_token=fencing_token)
-    except TypeError:
-        delete_fn(path)
+    _require_fencing(delete_fn, path)
+    delete_fn(path, fencing_token=fencing_token)
 
 
 class TransactionCompensationLog:
@@ -261,6 +272,10 @@ class CrossAgentConsistencyCoordinator:
             return
 
         backend = self.require_writer_lock()
+        # The store's own lock is the one DriveMemoryClient takes, so hold it too.
+        store_lock = getattr(self.memory.transport, "writer_lock", None)
+        if store_lock is not None and _lock_key(store_lock) == _lock_key(backend):
+            store_lock = None
         timeout = (
             self.lock_wait_timeout_seconds
             if wait_timeout_seconds is None
@@ -283,7 +298,8 @@ class CrossAgentConsistencyCoordinator:
         self._local.active_lease = lease
         self._local.active_depth = 1
         try:
-            yield session
+            with shared_writer_leases((store_lock,), actor_id, wait_timeout_seconds=timeout):
+                yield session
         finally:
             self._local.active_depth = 0
             self._local.active_lease = None
