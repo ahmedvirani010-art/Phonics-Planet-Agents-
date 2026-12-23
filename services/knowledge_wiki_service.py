@@ -555,6 +555,7 @@ class KnowledgeWikiService(ListenerMixin):
         )
         return report
 
+    @under_writer_lease
     def publish_proposed_page(
         self,
         page_id: str,

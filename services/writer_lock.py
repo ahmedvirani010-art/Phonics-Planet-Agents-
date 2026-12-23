@@ -36,7 +36,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from core.exceptions import ConcurrencyConflictError, PermissionDeniedError
 
@@ -227,51 +227,66 @@ def _renewed(
     )
 
 
-class _HeldLeases:
-    """Remembers which lease the calling thread took from this lock.
+_HELD = threading.local()
+
+
+def _lock_key(lock: Any) -> Any:
+    """Same value for every object that stands for the same underlying lock."""
+    key = getattr(lock, "lock_key", None)
+    return lock if key is None else key
+
+
+def held_leases(lock: Any) -> list[LeaseRecord]:
+    """Leases this thread took from `lock` and has not released. They may have expired since.
 
     Lets a write that carries no token use its own lease and never another writer's.
     """
-
-    def __init__(self) -> None:
-        self._held = threading.local()
-
-    def _remember(self, lease: LeaseRecord) -> LeaseRecord:
-        self._held.lease = lease
-        return lease
-
-    def _forget(self, lease_id: str) -> None:
-        held = self.held_lease()
-        if held is not None and held.lease_id == lease_id:
-            self._held.lease = None
-
-    def held_lease(self) -> LeaseRecord | None:
-        """Lease acquired by this thread and not yet released. It may have expired since."""
-        return getattr(self._held, "lease", None)
+    key = _lock_key(lock)
+    return [lease for owner, lease in getattr(_HELD, "leases", {}).values() if owner == key]
 
 
-class TrackedLeaseLock(_HeldLeases):
+def _remember(lock: Any, lease: LeaseRecord) -> LeaseRecord:
+    leases = _HELD.__dict__.setdefault("leases", {})
+    for old in held_leases(lock):
+        leases.pop(old.lease_id, None)
+    leases[lease.lease_id] = (_lock_key(lock), lease)
+    return lease
+
+
+def _forget(lease_id: str) -> None:
+    getattr(_HELD, "leases", {}).pop(lease_id, None)
+
+
+class TrackedLeaseLock:
     """Adds lease tracking and write windows to a lock service that lacks them."""
 
+    _windows: ClassVar[dict[str, datetime]] = {}
+    """Open write windows by lease ID, shared because one service may be wrapped twice."""
+
     def __init__(self, backend: WriterLockBackend) -> None:
-        super().__init__()
         self._backend = backend
+        self.lock_key = _lock_key(backend)
 
     def acquire(
         self, holder: str, *, ttl_seconds: float = 30.0, wait_timeout_seconds: float = 0.0
     ) -> LeaseRecord:
-        return self._remember(
+        return _remember(
+            self,
             self._backend.acquire(
                 holder, ttl_seconds=ttl_seconds, wait_timeout_seconds=wait_timeout_seconds
-            )
+            ),
         )
 
     def renew(self, lease_id: str, *, holder: str, ttl_seconds: float = 30.0) -> LeaseRecord:
+        window = self._windows.get(lease_id)
+        if window is not None:  # a heartbeat must not cut an open write window short
+            ttl_seconds = max(ttl_seconds, (window - _utc_now()).total_seconds())
         return self._backend.renew(lease_id, holder=holder, ttl_seconds=ttl_seconds)
 
     def release(self, lease_id: str, *, holder: str) -> None:
+        _forget(lease_id)
+        self._windows.pop(lease_id, None)
         self._backend.release(lease_id, holder=holder)
-        self._forget(lease_id)
 
     def verify_ownership(self, lease: LeaseRecord) -> LeaseRecord:
         return self._backend.verify_ownership(lease)
@@ -280,27 +295,42 @@ class TrackedLeaseLock(_HeldLeases):
         return self._backend.current_lease()
 
     def open_write_window(self, lease: LeaseRecord, *, seconds: float) -> LeaseRecord:
-        return self.renew(lease.lease_id, holder=lease.holder, ttl_seconds=seconds)
+        # Set only once the service agrees; an extension it refused must not linger.
+        renewed = self.renew(lease.lease_id, holder=lease.holder, ttl_seconds=seconds)
+        self._windows[lease.lease_id] = _utc_now() + timedelta(seconds=seconds)
+        return renewed
 
     def close_write_window(self, lease: LeaseRecord) -> LeaseRecord:
+        self._windows.pop(lease.lease_id, None)
         return self.verify_ownership(lease)
 
 
 def tracked(lock: Any) -> Any:
     """Return `lock`, wrapped only if it does not already track leases."""
-    return lock if isinstance(lock, (_HeldLeases, type(None))) else TrackedLeaseLock(lock)
+    if lock is None or callable(getattr(lock, "open_write_window", None)):
+        return lock
+    return TrackedLeaseLock(lock)
 
 
 @contextmanager
 def writer_lease(
-    lock: Any, holder: str, *, wait_timeout_seconds: float = 0.0
+    lock: Any, holder: str, *, wait_timeout_seconds: float = 0.0, independent: bool = False
 ) -> Iterator[None]:
-    """Hold `lock` for the block. Re-entrant: reuses a live lease this thread already holds."""
-    held = getattr(lock, "held_lease", lambda: None)()
-    current = lock.current_lease() if held is not None else None
-    if lock is None or (current is not None and current.lease_id == held.lease_id):
+    """Hold `lock` for the block. Re-entrant: reuses a live lease this thread already holds.
+
+    If this thread's lease was lost, the outer block's data is stale, so nested use fails.
+    `independent` is for a single append that depends on nothing read earlier, such as an audit
+    event: it may take a new lease instead.
+    """
+    held = held_leases(lock) if lock is not None else []
+    current = lock.current_lease() if held else None
+    if lock is None or (current is not None and current.lease_id in {h.lease_id for h in held}):
         yield
         return
+    if held and not independent:
+        raise ConcurrencyConflictError(
+            f"Lease '{held[-1].lease_id}' was lost; refusing to continue under a new one."
+        )
     lease = lock.acquire(holder, wait_timeout_seconds=wait_timeout_seconds)
     try:
         yield
@@ -341,7 +371,7 @@ class ManagedLeaseSession:
     ) -> None:
         self._backend = backend
         self._state_lock = threading.Lock()
-        self._lease = lease
+        self._lease = _remember(backend, lease)
         self._ttl_seconds = ttl_seconds
         self._renew_interval = (
             renew_interval_seconds
@@ -444,17 +474,18 @@ class ManagedLeaseSession:
                 return
             self._released = True
             current = self._lease
+        _forget(current.lease_id)
         self.stop()
         with contextlib.suppress(PermissionDeniedError, ConcurrencyConflictError, OSError):
             self._backend.release(current.lease_id, holder=current.holder)
 
 
-class AtomicFileLeaseLock(_HeldLeases):
+class AtomicFileLeaseLock:
     """Cross-platform filesystem atomic lease lock for multi-instance & multi-process writers."""
 
     def __init__(self, lock_path: Path) -> None:
-        super().__init__()
         self.lock_path = Path(lock_path)
+        self.lock_key = ("file", str(self.lock_path.resolve()))
         self._ctl_path = self.lock_path.with_suffix(self.lock_path.suffix + ".ctl")
         self._fence_path = self.lock_path.with_suffix(self.lock_path.suffix + ".fence")
         self._guard_path = self._ctl_path.with_suffix(".guard")
@@ -642,26 +673,46 @@ class AtomicFileLeaseLock(_HeldLeases):
                     os.close(fd)
             self._unlink_guard_if_owner(self._guard_path, my_guard_id)
 
+    def _read_state(self, path: Path) -> str | None:
+        """Read a lock file. None means it does not exist; unreadable is an error, never empty."""
+        delay = 0.002
+        for attempt in range(8):
+            try:
+                return path.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                return None
+            except OSError as exc:
+                if attempt == 7:
+                    raise ConcurrencyConflictError(
+                        f"Cannot read writer lock state {path.name}: {exc}"
+                    ) from exc
+                time.sleep(delay)
+                delay = min(0.05, delay * 2)
+        return None
+
     def _next_fencing_token_locked(self) -> int:
-        current = 0
-        if self._fence_path.is_file():
-            with contextlib.suppress(OSError, ValueError):
-                current = int(self._fence_path.read_text(encoding="utf-8").strip() or "0")
-        nxt = current + 1
+        raw = self._read_state(self._fence_path)
+        try:
+            nxt = 1 if raw is None else int(raw) + 1
+        except ValueError as exc:
+            raise ConcurrencyConflictError(
+                f"Fencing counter {self._fence_path.name} is damaged; restore it before writing."
+            ) from exc
         tmp = self._fence_path.with_suffix(f".tmp.{os.getpid()}.{uuid.uuid4().hex[:8]}")
         tmp.write_text(str(nxt), encoding="utf-8")
         _atomic_replace(tmp, self._fence_path)
         return nxt
 
     def _read_existing_lease(self) -> LeaseRecord | None:
-        if not self.lock_path.is_file():
+        text = self._read_state(self.lock_path)
+        if text is None:
             return None
         try:
-            raw = json.loads(self.lock_path.read_text(encoding="utf-8"))
+            raw = json.loads(text)
             if not isinstance(raw, dict) or "lease_id" not in raw:
                 return None
             return LeaseRecord.from_dict(raw)
-        except (OSError, ValueError, KeyError, json.JSONDecodeError):
+        except (ValueError, KeyError, TypeError):
             return None
 
     def _is_lease_stale(self, lease: LeaseRecord, now_dt: datetime) -> bool:
@@ -759,7 +810,7 @@ class AtomicFileLeaseLock(_HeldLeases):
                             os.fsync(fd)
                         finally:
                             os.close(fd)
-                        return self._remember(lease)
+                        return _remember(self, lease)
                     except FileExistsError:
                         existing = self._read_existing_lease()
 
@@ -814,22 +865,21 @@ class AtomicFileLeaseLock(_HeldLeases):
             return renewed
 
     def release(self, lease_id: str, *, holder: str) -> None:
+        _forget(lease_id)
         with self._control_mutex():
             existing = self._read_existing_lease()
             if existing is None:
                 return
             if existing.lease_id != lease_id or existing.holder != holder:
                 raise PermissionDeniedError("Cannot release another writer's lease.")
-            self._forget(lease_id)
             with contextlib.suppress(OSError):
                 self.lock_path.unlink(missing_ok=True)
 
 
-class InMemoryAtomicLeaseLock(_HeldLeases):
+class InMemoryAtomicLeaseLock:
     """Thread-safe in-process atomic lease lock attached to InMemoryTestDriveTransport."""
 
     def __init__(self) -> None:
-        super().__init__()
         self._mutex = threading.Lock()
         self._cond = threading.Condition(self._mutex)
         self._active: LeaseRecord | None = None
@@ -894,7 +944,7 @@ class InMemoryAtomicLeaseLock(_HeldLeases):
                         fencing_token=self._fencing_token,
                     )
                     self._active = lease
-                    return self._remember(lease)
+                    return _remember(self, lease)
 
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
@@ -943,12 +993,12 @@ class InMemoryAtomicLeaseLock(_HeldLeases):
             return self._active
 
     def release(self, lease_id: str, *, holder: str) -> None:
+        _forget(lease_id)
         with self._cond:
             if self._active is None:
                 return
             if self._active.lease_id != lease_id or self._active.holder != holder:
                 raise PermissionDeniedError("Cannot release another writer's lease.")
-            self._forget(lease_id)
             self._active = None
             self._cond.notify_all()
 

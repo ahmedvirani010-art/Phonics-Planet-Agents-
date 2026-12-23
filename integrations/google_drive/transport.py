@@ -798,6 +798,8 @@ class SingleWriterDriveTransport:
         self.role = role
         self.writer_available = writer_available
         self._fence_mutex = threading.Lock()
+        self._send_mutex = threading.Lock()
+        """One remote change at a time, so threads sharing a lease cannot end each other's window."""
         self._highwater_fencing_token = 0
         self._writer_token: str | None = None
         self._write_executor = write_executor
@@ -852,31 +854,37 @@ class SingleWriterDriveTransport:
                 "Designated production writer is unavailable; refusing uncoordinated fallback write."
             )
 
-        held = self._current_lease_for(path, fencing_token=fencing_token, lease=lease)
-        if isinstance(self._write_executor, GDriveCliWriteExecutor):
-            # The executor calls back right before it starts `gdrive`, after preparing the file.
-            self._write_executor(
-                path,
-                payload,
-                _writer_token=self._writer_token,
-                _before_send=lambda: self._open_window(held),
-            )
-        else:
-            self._open_window(held)
-            self._write_executor(path, payload)
-        self._close_window(held, path)
+        with self._send_mutex:
+            held = self._current_lease_for(path, fencing_token=fencing_token, lease=lease)
+            if isinstance(self._write_executor, GDriveCliWriteExecutor):
+                # The executor calls back right before it starts `gdrive`, after preparing the file.
+                self._write_executor(
+                    path,
+                    payload,
+                    _writer_token=self._writer_token,
+                    _before_send=lambda: self._open_window(held),
+                )
+            else:
+                self._open_window(held)
+                self._write_executor(path, payload)
+            self._close_window(held, path)
 
     def _current_lease_for(self, path: str, *, fencing_token: int | None, lease: Any) -> Any:
         """Return the live lease this caller holds, or refuse."""
         from core.exceptions import ConcurrencyConflictError
+        from services.writer_lock import held_leases
 
+        own = held_leases(self.writer_lock) if lease is None else []
+        if fencing_token is not None:
+            own = [item for item in own if item.fencing_token == fencing_token]
+        if own:
+            # Compare lease IDs, not only tokens: a reset counter can issue the same token twice.
+            lease = own[-1]
         if lease is None and fencing_token is None:
-            lease = self.writer_lock.held_lease()
-            if lease is None:
-                raise ConcurrencyConflictError(
-                    "SingleWriterDriveTransport requires an active lease and fencing token held "
-                    f"by the caller; refusing to change {path}."
-                )
+            raise ConcurrencyConflictError(
+                "SingleWriterDriveTransport requires an active lease and fencing token held "
+                f"by the caller; refusing to change {path}."
+            )
         if lease is not None:
             current = self.writer_lock.verify_ownership(lease)
             if fencing_token is not None and fencing_token != current.fencing_token:
@@ -914,6 +922,10 @@ class SingleWriterDriveTransport:
             raise ConcurrencyConflictError(
                 f"Lease {lease.lease_id} now belongs to another writer; nothing was sent. ({exc})"
             ) from exc
+        except OSError as exc:
+            raise DriveUnavailableError(
+                f"Writer lock could not be updated; nothing was sent. ({exc})"
+            ) from exc
 
     def _close_window(self, lease: Any, path: str) -> None:
         """Confirm the lease survived the remote call; never report a doubtful write as done."""
@@ -921,10 +933,10 @@ class SingleWriterDriveTransport:
 
         try:
             self.writer_lock.close_write_window(lease)
-        except (ConcurrencyConflictError, PermissionDeniedError) as exc:
+        except (ConcurrencyConflictError, PermissionDeniedError, OSError) as exc:
             raise ConcurrencyConflictError(
-                f"Lease {lease.lease_id} was lost while changing {path}. The change may have "
-                f"replaced newer data; read back before continuing. ({exc})"
+                f"Lease {lease.lease_id} was lost or could not be confirmed after changing {path}. "
+                f"The change may have replaced newer data; read back before continuing. ({exc})"
             ) from exc
 
     def delete(self, path: str, *, fencing_token: int | None = None) -> None:
@@ -936,13 +948,14 @@ class SingleWriterDriveTransport:
             raise DriveUnavailableError(
                 "Designated production writer is unavailable; refusing uncoordinated delete."
             )
-        held = self._current_lease_for(path, fencing_token=fencing_token, lease=None)
         delete_fn = getattr(self.read_transport, "delete", None)
         if not callable(delete_fn):
             raise DriveUnavailableError(
                 f"Writer backend cannot delete; remove manually: {path}"
             )
-        self._open_window(held)
-        delete_fn(path, fencing_token=held.fencing_token)
-        self._close_window(held, path)
+        with self._send_mutex:
+            held = self._current_lease_for(path, fencing_token=fencing_token, lease=None)
+            self._open_window(held)
+            delete_fn(path, fencing_token=held.fencing_token)
+            self._close_window(held, path)
 
