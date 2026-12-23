@@ -40,6 +40,7 @@ from services.writer_lock import (
     InMemoryAtomicLeaseLock,
     ManagedLeaseSession,
     TrackedLeaseLock,
+    held_leases,
     writer_lease,
 )
 
@@ -725,13 +726,11 @@ def test_nested_lease_fails_when_the_outer_one_was_lost(lock: Any) -> None:
         lease = lock.acquire("rival", ttl_seconds=30)
         lock.release(lease.lease_id, holder="rival")
 
-    outer = lock.acquire("me", ttl_seconds=0.05)
+    lock.acquire("me", ttl_seconds=0.05)
     time.sleep(0.08)
     in_other_thread(rival)
     with pytest.raises(ConcurrencyConflictError, match="was lost"), writer_lease(lock, "me"):
         pytest.fail("ran under a new lease")
-    with writer_lease(lock, "me", independent=True):  # a standalone append may start afresh
-        assert lock.current_lease().lease_id != outer.lease_id
 
 
 # --- Damaged or unreadable lock state ---
@@ -794,7 +793,7 @@ def test_unreadable_or_damaged_counter_stops_new_leases(
     counter = tmp_path / "writer.lock.fence"
     with monkeypatch.context() as patch:
         _unreadable(patch, counter.name)
-        with pytest.raises(ConcurrencyConflictError, match="Cannot read"):
+        with pytest.raises(DriveUnavailableError, match="Cannot read"):
             lock.acquire("me", ttl_seconds=30)
     counter.write_text("", encoding="utf-8")
     with pytest.raises(ConcurrencyConflictError, match="damaged"):
@@ -810,7 +809,7 @@ def test_unreadable_lock_file_is_not_a_free_lock(
     os.utime(path, (1, 1))  # old enough to be cleaned up as debris
     with monkeypatch.context() as patch:
         _unreadable(patch, path.name)
-        with pytest.raises(ConcurrencyConflictError):
+        with pytest.raises(DriveUnavailableError):
             AtomicFileLeaseLock(path).acquire("rival", ttl_seconds=30)
     assert lock.verify_ownership(lease).lease_id == lease.lease_id
 
@@ -872,6 +871,41 @@ def test_audit_event_is_still_saved_after_the_writer_lost_its_lease(lock: Any) -
     )
     assert audit.write_failures == []
     assert len(audit.list_events(resource_id="KB-005001")) == 1
+    # Logging must not make the thread forget that its lease was lost.
+    with pytest.raises(ConcurrencyConflictError, match="was lost"), writer_lease(lock, "me"):
+        pytest.fail("ran under a new lease")
+
+
+def test_audit_event_neither_waits_for_nor_blocks_the_current_writer(lock: Any) -> None:
+    from services.memory_audit import DriveAuditLogger
+
+    drive = SharedDrive()
+    host = writer_host(drive, lock)
+    rival = in_other_thread(lambda: lock.acquire("rival", ttl_seconds=30))
+    started = time.monotonic()
+    DriveAuditLogger(host).log_event(
+        actor_id="me",
+        operation="read",
+        resource_type="knowledge",
+        resource_id="KB-005001",
+        classification="internal",
+        result="allowed",
+        reason_code="ok",
+    )
+    assert time.monotonic() - started < 2
+    assert lock.verify_ownership(rival).lease_id == rival.lease_id
+    drive.files["AUD-1.json"] = NEW
+    with pytest.raises(PermissionDeniedError, match="already exists"):
+        host.append_new("AUD-1.json", OLD)
+    with pytest.raises(PermissionDeniedError, match="not an audit event"):
+        host.append_new(PATH, OLD)
+    with pytest.raises(PermissionDeniedError):
+        SingleWriterDriveTransport(drive, role="reader").append_new("AUD-2.json", OLD)
+    host.writer_available = False
+    with pytest.raises(DriveUnavailableError):
+        host.append_new("AUD-2.json", OLD)
+    assert drive.files["AUD-1.json"] == NEW
+    assert PATH not in drive.files and "AUD-2.json" not in drive.files
 
 
 # --- Write window ---
@@ -922,3 +956,144 @@ def test_threads_sharing_a_lease_do_not_end_each_others_window(lock: Any) -> Non
         thread.join(timeout=20)
     assert overlaps == [1] * 6
     assert len(drive.log) == 3
+
+
+def test_heartbeat_during_window_opening_cannot_shorten_it() -> None:
+    backend = ShorteningLock()
+    lock = TrackedLeaseLock(backend)
+    lease = lock.acquire("me", ttl_seconds=3)
+    real, calls = backend.renew, []
+
+    def renew(lease_id: str, *, holder: str, ttl_seconds: float = 30.0) -> Any:
+        result = real(lease_id, holder=holder, ttl_seconds=ttl_seconds)
+        if not calls:  # a heartbeat lands before open_write_window returns
+            calls.append(1)
+            lock.renew(lease_id, holder=holder, ttl_seconds=3)
+        return result
+
+    backend.renew = renew
+    lock.open_write_window(lease, seconds=35)
+    left = datetime.fromisoformat(lock.current_lease().expires_at) - datetime.now(UTC)
+    assert left.total_seconds() > 30
+
+
+def test_refused_window_leaves_no_trace() -> None:
+    backend = ShorteningLock()
+    lock = TrackedLeaseLock(backend)
+    lease = lock.acquire("me", ttl_seconds=3)
+    real = backend.renew
+
+    def refuse(*_args: Any, **_kwargs: Any) -> Any:
+        raise ConcurrencyConflictError("no")
+
+    backend.renew = refuse
+    with pytest.raises(ConcurrencyConflictError):
+        lock.open_write_window(lease, seconds=500)
+    backend.renew = real
+    lock.renew(lease.lease_id, holder="me", ttl_seconds=3)
+    left = datetime.fromisoformat(lock.current_lease().expires_at) - datetime.now(UTC)
+    assert left.total_seconds() < 10
+
+
+def test_governed_writer_tracks_an_external_lock() -> None:
+    drive, external = SharedDrive(), ShorteningLock()
+    writer = governed(drive, writer_host(drive, external), writer_lock=external)
+    assert isinstance(writer.writer_lock, TrackedLeaseLock)
+
+
+def test_lock_file_error_after_the_upload_is_not_a_success(
+    lock: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def busy(*_args: Any, **_kwargs: Any) -> Any:
+        raise OSError("busy")
+
+    lock.acquire("me", ttl_seconds=30)
+    monkeypatch.setattr(lock, "close_write_window", busy)
+    with pytest.raises(ConcurrencyConflictError, match="read back"):
+        writer_host(SharedDrive(), lock).write_json(PATH, OLD)
+
+
+# --- Which leases a thread counts as its own ---
+
+
+def test_session_owns_its_lease_until_it_releases_it(lock: Any) -> None:
+    lease = in_other_thread(lambda: lock.acquire("me", ttl_seconds=30))
+    assert held_leases(lock) == []
+    session = ManagedLeaseSession(lock, lease, ttl_seconds=30)
+    assert [item.lease_id for item in held_leases(lock)] == [lease.lease_id]
+    session.release_safely()
+    assert held_leases(lock) == []
+
+
+def test_lease_released_by_another_thread_is_not_a_lost_lease(lock: Any) -> None:
+    lease = lock.acquire("me", ttl_seconds=30)
+    in_other_thread(lambda: lock.release(lease.lease_id, holder="me") or True)
+    with writer_lease(lock, "me"):
+        assert lock.current_lease() is not None
+
+
+@pytest.mark.parametrize("content", [b"", b"garbage", b"\xff\xfe\xfa"])
+def test_damaged_lock_file_is_reclaimed_only_after_an_upload_must_have_ended(
+    tmp_path: Path, content: bytes
+) -> None:
+    path = tmp_path / "writer.lock"
+    AtomicFileLeaseLock(path).acquire("old", ttl_seconds=30)
+    path.write_bytes(content)
+    recent = time.time() - 40
+    os.utime(path, (recent, recent))
+    with pytest.raises(ConcurrencyConflictError):
+        AtomicFileLeaseLock(path).acquire("rival", ttl_seconds=30)
+    os.utime(path, (1, 1))
+    assert AtomicFileLeaseLock(path).acquire("rival", ttl_seconds=30).fencing_token > 1
+
+
+def test_executor_that_writes_through_the_same_transport_does_not_hang(lock: Any) -> None:
+    done: list[str] = []
+
+    def executor(path: str, payload: dict[str, Any]) -> None:
+        if path == PATH:
+            host.write_json("log.json", payload)
+        done.append(path)
+
+    host = SingleWriterDriveTransport(
+        SharedDrive(), role="writer", writer_lock=lock, write_executor=executor
+    )
+
+    def write() -> None:
+        host.write_json(PATH, NEW, lease=lock.acquire("me", ttl_seconds=30))
+
+    thread = threading.Thread(target=write, daemon=True)
+    thread.start()
+    thread.join(timeout=10)
+    assert done == ["log.json", PATH]
+
+
+def test_unreachable_lock_service_is_reported_as_unavailable() -> None:
+    class Unreachable:
+        def __getattr__(self, name: str) -> Any:
+            if name in {"open_write_window", "lock_key"}:
+                raise AttributeError(name)
+
+            def call(*_args: Any, **_kwargs: Any) -> Any:
+                raise ConnectionError("no route")
+
+            return call
+
+    drive = SharedDrive()
+    host = writer_host(drive, Unreachable())
+    with pytest.raises(DriveUnavailableError, match="unreachable"):
+        host.write_json(PATH, OLD, fencing_token=1)
+    with pytest.raises(DriveUnavailableError, match="unreachable"):
+        host.writer_lock.acquire("me")
+    assert drive.files.get(PATH) != OLD
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs fork")
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_forked_child_does_not_own_its_parents_lease(lock: Any) -> None:
+    lock.acquire("me", ttl_seconds=30)
+    assert held_leases(lock)
+    child = os.fork()
+    if child == 0:
+        os._exit(1 if held_leases(lock) else 0)
+    assert os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]) == 0
