@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from datetime import UTC, datetime
+from functools import partial
 from types import SimpleNamespace
 
 import pytest
@@ -151,6 +152,10 @@ def test_governed_writer_approval_before_checkpoint_and_concurrent_update_guard(
 def test_gdrive_cli_write_executor_update_upload_and_failure():
     calls: list[list[str]] = []
 
+    def bound(ids: dict[str, str], **kwargs):
+        executor = GDriveCliWriteExecutor(ids, authorized_writer_token="test-writer", **kwargs)
+        return partial(executor, _writer_token="test-writer")
+
     def _fake_runner(cmd: list[str], **kwargs):
         calls.append(cmd)
         if "upload" in cmd:
@@ -159,7 +164,7 @@ def test_gdrive_cli_write_executor_update_upload_and_failure():
 
     file_map = {"03 - Active Initiatives/INIT-000001.json": "existing-id-1"}
     folder_map = {"03 - Active Initiatives": "folder-id-init"}
-    executor = GDriveCliWriteExecutor(file_map, folder_id_map=folder_map, runner=_fake_runner)
+    executor = bound(file_map, folder_id_map=folder_map, runner=_fake_runner)
 
     # Read-only transport stays read-only.
     cli_ro = GDriveCliTransport(file_map)
@@ -179,7 +184,7 @@ def test_gdrive_cli_write_executor_update_upload_and_failure():
     def _failing_runner(cmd: list[str], **kwargs):
         return SimpleNamespace(returncode=1, stdout="", stderr="quota exceeded")
 
-    bad_exec = GDriveCliWriteExecutor(file_map, runner=_failing_runner)
+    bad_exec = bound(file_map, runner=_failing_runner)
     with pytest.raises(DriveUnavailableError, match="quota exceeded"):
         bad_exec("03 - Active Initiatives/INIT-000001.json", {"id": "INIT-000001"})
 
@@ -187,7 +192,7 @@ def test_gdrive_cli_write_executor_update_upload_and_failure():
     def _timeout_runner(cmd: list[str], **kwargs):
         raise subprocess.TimeoutExpired(cmd=cmd, timeout=1)
 
-    timeout_exec = GDriveCliWriteExecutor(file_map, runner=_timeout_runner)
+    timeout_exec = bound(file_map, runner=_timeout_runner)
     with pytest.raises(DriveUnavailableError, match="invocation failed"):
         timeout_exec("03 - Active Initiatives/INIT-000001.json", {"id": "INIT-000001"})
 

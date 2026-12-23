@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from core.logging import get_logger, redact_secrets
 from core.timeutil import utc_now_iso as _utc_now_iso
+from services.writer_lock import writer_lease
 
 
 @dataclass(frozen=True)
@@ -253,7 +254,16 @@ class DriveAuditLogger(AppendOnlyMemoryAuditLogger):
                 raise ConcurrencyConflictError(
                     f"Append-only audit violation: event path already exists: {path}"
                 )
-            self._transport.write_json(path, _event_to_dict(event))  # type: ignore[attr-defined]
+            # Denials and reads are logged outside any write, so no lease is held yet.
+            lock = getattr(self._transport, "writer_lock", None)
+            needs_lease = getattr(self._transport, "requires_lease", False)
+            with writer_lease(
+                lock if needs_lease else None,
+                actor_id,
+                wait_timeout_seconds=5.0,
+                independent=True,
+            ):
+                self._transport.write_json(path, _event_to_dict(event))  # type: ignore[attr-defined]
             persisted = self._transport.read_json(path)  # type: ignore[attr-defined]
             if persisted.get("event_id") != event.event_id:
                 raise DriveMemoryError(f"Audit write verification failed for {path}")

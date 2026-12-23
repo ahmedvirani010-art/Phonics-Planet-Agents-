@@ -286,10 +286,17 @@ class GovernedGDriveWriter:
         audit_logger: Any = None,
         writer_lock: Any = None,
         require_writer_lock: bool = False,
+        lease_ttl_seconds: float = 30.0,
         checkpoint_prefix: str = "07 - Agent Working Memory/Checkpoints",
     ) -> None:
         self.read_transport = read_transport
         self._write_executor = write_executor
+        # The production writer checks the lease itself, so hand it over instead of only a payload.
+        owner = getattr(write_executor, "__self__", write_executor)
+        self._fenced_writer = owner if isinstance(owner, SingleWriterDriveTransport) else None
+        if writer_lock is None and self._fenced_writer is not None:
+            writer_lock = self._fenced_writer.writer_lock
+        self._lease_ttl_seconds = lease_ttl_seconds
         self._authorizer = authorizer
         self._validator = validator
         self._approvals = approvals
@@ -297,8 +304,18 @@ class GovernedGDriveWriter:
         self.writer_lock = (
             writer_lock if writer_lock is not None else getattr(read_transport, "writer_lock", None)
         )
-        self._require_writer_lock = require_writer_lock
+        self._require_writer_lock = require_writer_lock or isinstance(
+            owner, (SingleWriterDriveTransport, GDriveCliWriteExecutor)
+        )
         self._checkpoint_prefix = checkpoint_prefix.strip().strip("/")
+
+    def _execute(self, path: str, payload: dict[str, Any], session: Any) -> None:
+        """Verify the lease as the last step, then write."""
+        lease = session.verify_before_commit() if session is not None else None
+        if self._fenced_writer is not None:
+            self._fenced_writer.write_json(path, payload, lease=lease)
+        else:
+            self._write_executor(path, payload)
 
     def _audit_event(
         self,
@@ -476,9 +493,15 @@ class GovernedGDriveWriter:
                 "Governed write requires an atomic WriterLockBackend; read-only Drive transport lacks atomic CAS."
             )
 
-        active_lease = (
-            self.writer_lock.acquire(str(actor_id)) if self.writer_lock is not None else None
-        )
+        session: Any = None
+        if self.writer_lock is not None:
+            from services.writer_lock import ManagedLeaseSession
+
+            session = ManagedLeaseSession(
+                self.writer_lock,
+                self.writer_lock.acquire(str(actor_id), ttl_seconds=self._lease_ttl_seconds),
+                ttl_seconds=self._lease_ttl_seconds,
+            )
         checkpoint_path: str | None = None
         try:
             # 5. Verify expected version for updates and capture checkpoint under lock.
@@ -536,14 +559,10 @@ class GovernedGDriveWriter:
                 checkpoint_path = (
                     f"{self._checkpoint_prefix}/pre-update-{rec_id}-v{expected_version}.json"
                 )
-                self._write_executor(checkpoint_path, copy.deepcopy(current))
+                self._execute(checkpoint_path, copy.deepcopy(current), session)
 
-            # 6. Pre-commit lease ownership verification, version re-check, write, and read-back verify.
+            # 6. Version re-check, lease ownership verification, write, and read-back verify.
             try:
-                if active_lease is not None and self.writer_lock is not None:
-                    verify_fn = getattr(self.writer_lock, "verify_ownership", None)
-                    if callable(verify_fn):
-                        active_lease = verify_fn(active_lease)
                 if expected_version is not None:
                     latest = self.read_transport.read_json(path)
                     if latest.get("record_version") != expected_version:
@@ -553,7 +572,7 @@ class GovernedGDriveWriter:
                             f"Concurrent modification detected on {path}: expected v{expected_version}, "
                             f"found v{latest.get('record_version')}"
                         )
-                self._write_executor(path, copy.deepcopy(payload))
+                self._execute(path, copy.deepcopy(payload), session)
                 persisted = self.read_transport.read_json(path)
                 if (
                     persisted.get("id") != rec_id
@@ -589,13 +608,8 @@ class GovernedGDriveWriter:
                 )
                 raise
         finally:
-            if active_lease is not None and self.writer_lock is not None:
-                import contextlib
-
-                from core.exceptions import ConcurrencyConflictError
-
-                with contextlib.suppress(PermissionDeniedError, ConcurrencyConflictError, OSError):
-                    self.writer_lock.release(active_lease.lease_id, holder=str(actor_id))
+            if session is not None:
+                session.release_safely()
 
         self._audit_event(
             actor_id=str(actor_id),
@@ -625,9 +639,9 @@ class GDriveCliWriteExecutor:
     files cleaned up in `finally`. Updates existing mapped Drive file IDs in place or
     uploads new files into an explicitly configured parent folder ID.
 
-    When `authorized_writer_token` is configured (automatic when bound to
-    `SingleWriterDriveTransport`), direct invocations without the private capability token
-    fail closed with `PermissionDeniedError`.
+    An executor writes only for the `SingleWriterDriveTransport` it is bound to (or for a caller
+    holding the configured `authorized_writer_token`). Unbound or direct calls fail closed with
+    `PermissionDeniedError`, because nothing would check the writer's lease.
     """
 
     def __init__(
@@ -659,13 +673,15 @@ class GDriveCliWriteExecutor:
         payload: dict[str, Any],
         *,
         _writer_token: str | None = None,
+        _before_send: Any = None,
     ) -> None:
         import hmac
         import os
         import tempfile
 
-        if self._authorized_writer_token is not None and (
-            not _writer_token
+        if (
+            self._authorized_writer_token is None
+            or not _writer_token
             or not hmac.compare_digest(_writer_token, self._authorized_writer_token)
         ):
             raise PermissionDeniedError(
@@ -707,6 +723,8 @@ class GDriveCliWriteExecutor:
                     "--parent",
                     str(parent_id),
                 ]
+            if _before_send is not None:
+                _before_send()
             proc = self._runner(
                 cmd,
                 check=False,
@@ -729,6 +747,12 @@ class GDriveCliWriteExecutor:
                             self.file_id_map[norm_path] = str(new_id)
                     except json.JSONDecodeError:
                         pass
+        except subprocess.TimeoutExpired as exc:
+            raise DriveUnavailableError(
+                f"gdrive write invocation failed for {norm_path}: timed out after "
+                f"{self.timeout_seconds}s, outcome unknown. Drive may still apply it; read back "
+                "before retrying."
+            ) from exc
         except (subprocess.SubprocessError, OSError) as exc:
             raise DriveUnavailableError(
                 f"gdrive write invocation failed for {norm_path}: {exc}"
@@ -753,7 +777,15 @@ class SingleWriterDriveTransport(_FencingHighWater):
       designated writer by calling the executor directly.
     - When `writer_available` is `False`, mutations fail closed with `DriveUnavailableError`
       (no uncoordinated fallback write is ever attempted).
+
+    Fencing: every write and delete must hold the lease that is current in the lock backend at
+    that moment. The lease is extended over the whole CLI call first and checked again after it.
+    Drive itself cannot reject a stale upload, so one already sent cannot be recalled; the
+    runbook lists what remains possible.
     """
+
+    WRITE_MARGIN_SECONDS = 5.0
+    requires_lease = True
 
     def __init__(
         self,
@@ -767,6 +799,8 @@ class SingleWriterDriveTransport(_FencingHighWater):
         import secrets
         import threading
 
+        from services.writer_lock import tracked
+
         if role not in {"writer", "reader"}:
             raise ValueError(f"Invalid SingleWriterDriveTransport role: {role!r}")
 
@@ -774,10 +808,12 @@ class SingleWriterDriveTransport(_FencingHighWater):
         self.role = role
         self.writer_available = writer_available
         self._fence_mutex = threading.Lock()
+        self._send_mutex = threading.Lock()
+        """One remote change at a time, so threads sharing a lease cannot end each other's window."""
         self._highwater_fencing_token = 0
         self._writer_token: str | None = None
         self._write_executor = write_executor
-        self.writer_lock = writer_lock
+        self.writer_lock = tracked(writer_lock)
 
         if self.role == "writer":
             from core.exceptions import ConcurrencyConflictError
@@ -813,8 +849,6 @@ class SingleWriterDriveTransport(_FencingHighWater):
         fencing_token: int | None = None,
         lease: Any = None,
     ) -> None:
-        from core.exceptions import ConcurrencyConflictError
-
         if self.role != "writer":
             raise PermissionDeniedError(
                 "Independent agent transport is read-only; route mutations through the "
@@ -825,32 +859,90 @@ class SingleWriterDriveTransport(_FencingHighWater):
                 "Designated production writer is unavailable; refusing uncoordinated fallback write."
             )
 
-        effective_token = fencing_token
-        if lease is not None:
-            verified = self.writer_lock.verify_ownership(lease)
-            effective_token = verified.fencing_token
-        if effective_token is None:
-            active = self.writer_lock.current_lease()
-            if active is None:
-                raise ConcurrencyConflictError(
-                    "SingleWriterDriveTransport requires an active lease and fencing token for writes."
+        with self._send_mutex:
+            held = self._current_lease_for(path, fencing_token=fencing_token, lease=lease)
+            if isinstance(self._write_executor, GDriveCliWriteExecutor):
+                # The executor calls back right before it starts `gdrive`, after preparing the file.
+                self._write_executor(
+                    path,
+                    payload,
+                    _writer_token=self._writer_token,
+                    _before_send=lambda: self._open_window(held),
                 )
-            effective_token = active.fencing_token
+            else:
+                self._open_window(held)
+                self._write_executor(path, payload)
+            self._close_window(held, path)
+
+    def _current_lease_for(self, path: str, *, fencing_token: int | None, lease: Any) -> Any:
+        """Return the live lease this caller holds, or refuse."""
+        from core.exceptions import ConcurrencyConflictError
+        from services.writer_lock import held_leases
+
+        own = held_leases(self.writer_lock) if lease is None else []
+        if fencing_token is not None:
+            own = [item for item in own if item.fencing_token == fencing_token]
+        if own:
+            # Compare lease IDs, not only tokens: a reset counter can issue the same token twice.
+            lease = own[-1]
+        if lease is None and fencing_token is None:
+            raise ConcurrencyConflictError(
+                "SingleWriterDriveTransport requires an active lease and fencing token held "
+                f"by the caller; refusing to change {path}."
+            )
+        if lease is not None:
+            current = self.writer_lock.verify_ownership(lease)
+            if fencing_token is not None and fencing_token != current.fencing_token:
+                raise ConcurrencyConflictError(
+                    f"Fencing token {fencing_token} does not match the supplied lease "
+                    f"(token={current.fencing_token}); refusing to change {path}."
+                )
+        else:
+            current = self.writer_lock.current_lease()
+            if current is None or current.fencing_token != fencing_token:
+                raise ConcurrencyConflictError(
+                    f"Stale fencing token {fencing_token}: the current lease has token "
+                    f"{getattr(current, 'fencing_token', None)}; refusing to change {path}."
+                )
 
         with self._fence_mutex:
-            if effective_token < self._highwater_fencing_token:
+            if current.fencing_token < self._highwater_fencing_token:
                 raise ConcurrencyConflictError(
-                    f"Stale fencing token {effective_token} < high-water "
-                    f"{self._highwater_fencing_token}; refusing write to {path}."
+                    f"Stale fencing token {current.fencing_token} < high-water "
+                    f"{self._highwater_fencing_token}; refusing to change {path}."
                 )
-            self._highwater_fencing_token = max(self._highwater_fencing_token, effective_token)
+            self._highwater_fencing_token = current.fencing_token
+        return current
 
-        if self._writer_token is not None and isinstance(
-            self._write_executor, GDriveCliWriteExecutor
-        ):
-            self._write_executor(path, payload, _writer_token=self._writer_token)
-        else:
-            self._write_executor(path, payload)
+    def _open_window(self, lease: Any) -> None:
+        """Hold the lease for the whole remote call. Fails if it was lost in the meantime."""
+        from core.exceptions import ConcurrencyConflictError
+
+        seconds = (
+            float(getattr(self._write_executor, "timeout_seconds", 30)) + self.WRITE_MARGIN_SECONDS
+        )
+        try:
+            self.writer_lock.open_write_window(lease, seconds=seconds)
+        except PermissionDeniedError as exc:
+            raise ConcurrencyConflictError(
+                f"Lease {lease.lease_id} now belongs to another writer; nothing was sent. ({exc})"
+            ) from exc
+        except OSError as exc:
+            raise DriveUnavailableError(
+                f"Writer lock could not be updated; nothing was sent. ({exc})"
+            ) from exc
+
+    def _close_window(self, lease: Any, path: str) -> None:
+        """Confirm the lease survived the remote call; never report a doubtful write as done."""
+        from core.exceptions import ConcurrencyConflictError
+
+        try:
+            self.writer_lock.close_write_window(lease)
+        except (ConcurrencyConflictError, PermissionDeniedError, OSError) as exc:
+            raise ConcurrencyConflictError(
+                f"Lease {lease.lease_id} was lost or could not be confirmed after changing {path}. "
+                f"The change may have replaced newer data; read back before continuing. ({exc})"
+            ) from exc
 
     def delete(self, path: str, *, fencing_token: int | None = None) -> None:
         if self.role != "writer":
@@ -866,5 +958,9 @@ class SingleWriterDriveTransport(_FencingHighWater):
             raise DriveUnavailableError(
                 f"Writer backend cannot delete; remove manually: {path}"
             )
-        delete_fn(path, fencing_token=fencing_token)
+        with self._send_mutex:
+            held = self._current_lease_for(path, fencing_token=fencing_token, lease=None)
+            self._open_window(held)
+            delete_fn(path, fencing_token=held.fencing_token)
+            self._close_window(held, path)
 

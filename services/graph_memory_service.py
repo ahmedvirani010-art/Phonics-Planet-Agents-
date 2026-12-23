@@ -50,6 +50,7 @@ from services.memory_taxonomy import (
     validate_interval,
 )
 from services.validation_service import ValidationService
+from services.writer_lock import LeasedService, under_writer_lease
 
 GRAPH_ENTITIES_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Entities"
 GRAPH_RELATIONSHIPS_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Relationships"
@@ -114,7 +115,7 @@ class GraphTraversalResult:
     truncated: bool
 
 
-class GraphMemoryService(ListenerMixin):
+class GraphMemoryService(LeasedService, ListenerMixin):
     """Versioned, append-only entity/relationship store with bitemporal semantics.
 
     Storage layout (one JSON document per version keeps history immutable & auditable):
@@ -163,40 +164,6 @@ class GraphMemoryService(ListenerMixin):
         self.consumed_prefix = consumed_prefix.strip("/")
         self._listeners: list[Listener] = []
         self._sys = self.authz.system_reader
-
-    def _run_locked(
-        self,
-        *,
-        actor_id: str,
-        operation: str,
-        resource_type: str,
-        resource_id: str,
-        classification: str,
-        fn: Any,
-        compensate: bool = True,
-        advance_epoch: bool = False,
-    ) -> Any:
-        if compensate and self._consistency is not None:
-            result, _ = self._consistency.execute_mutation(
-                actor_id=actor_id,
-                operation=operation,
-                resource_type=resource_type,
-                resource_id=resource_id,
-                classification=classification,
-                fn=lambda _tx: fn(),
-                advance_epoch=advance_epoch,
-            )
-            return result
-        if self._consistency is not None:
-            with self._consistency._acquire_writer_coordination(actor_id):
-                return fn()
-        lock = getattr(self.transport, "writer_lock", None)
-        lease = lock.acquire(actor_id) if lock is not None else None
-        try:
-            return fn()
-        finally:
-            if lease is not None and lock is not None:
-                lock.release(lease.lease_id, holder=actor_id)
 
     # --- Path helpers ---
 
@@ -854,6 +821,7 @@ class GraphMemoryService(ListenerMixin):
         )
         return edge
 
+    @under_writer_lease
     def propose_merge(
         self,
         proposal_id: str,
@@ -1054,6 +1022,7 @@ class GraphMemoryService(ListenerMixin):
         )
         return cls, "owner" if needs_owner else None
 
+    @under_writer_lease
     def apply_approved_merge(
         self,
         proposal_id: str,

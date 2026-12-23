@@ -36,6 +36,7 @@ from services.memory_taxonomy import (
     slugify_id,
 )
 from services.validation_service import ValidationService
+from services.writer_lock import LeasedService, under_writer_lease
 
 WIKI_PAGES_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki"
 WIKI_HISTORY_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki History"
@@ -114,7 +115,7 @@ class _VerifiedSource:
     version: int | None
 
 
-class KnowledgeWikiService(ListenerMixin):
+class KnowledgeWikiService(LeasedService, ListenerMixin):
     """Compiles authoritative Drive records into provenance-tracked derived wiki pages.
 
     Invariants:
@@ -160,36 +161,6 @@ class KnowledgeWikiService(ListenerMixin):
             self.runs_prefix,
             "02 - Shared Business Knowledge/Knowledge Graph",
         )
-
-    def _run_locked(
-        self,
-        *,
-        actor_id: str,
-        operation: str,
-        resource_type: str,
-        resource_id: str,
-        classification: str,
-        fn: Any,
-        advance_epoch: bool = False,
-    ) -> Any:
-        if self._consistency is not None:
-            result, _ = self._consistency.execute_mutation(
-                actor_id=actor_id,
-                operation=operation,
-                resource_type=resource_type,
-                resource_id=resource_id,
-                classification=classification,
-                fn=lambda _tx: fn(),
-                advance_epoch=advance_epoch,
-            )
-            return result
-        lock = getattr(self.transport, "writer_lock", None)
-        lease = lock.acquire(actor_id) if lock is not None else None
-        try:
-            return fn()
-        finally:
-            if lease is not None and lock is not None:
-                lock.release(lease.lease_id, holder=actor_id)
 
     def build_page_id(self, page_type: str, source_record_id: str) -> str:
         """Return a deterministic canonical page ID for a (page_type, source_record_id) pair."""
@@ -360,6 +331,7 @@ class KnowledgeWikiService(ListenerMixin):
 
     # --- Compilation ---
 
+    @under_writer_lease
     def compile_sources(
         self,
         sources: list[SourceDocumentInput],
@@ -554,6 +526,7 @@ class KnowledgeWikiService(ListenerMixin):
         )
         return report
 
+    @under_writer_lease
     def publish_proposed_page(
         self,
         page_id: str,

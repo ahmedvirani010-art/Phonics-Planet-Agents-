@@ -39,6 +39,7 @@ from services.writer_lock import (
     LeaseRecord,
     ManagedLeaseSession,
     WriterLockBackend,
+    tracked,
 )
 
 MEMORY_EPOCH_PATH = "10 - Governance/Memory-Epoch.json"
@@ -133,13 +134,10 @@ class TransactionCompensationLog:
         for path in reversed(self._order):
             prior = self._pre_images[path]
             try:
-                if prior is None:
-                    if self._transport.exists(path):
-                        _delete_fenced(self._transport, path, self._fencing_token)
-                else:
-                    _write_json_fenced(
-                        self._transport, path, copy.deepcopy(prior), self._fencing_token
-                    )
+                try:
+                    self._restore(path, prior)
+                except DriveUnavailableError:
+                    self._restore(path, prior)  # restoring twice is harmless; retry once
             except ConcurrencyConflictError:
                 # Never overwrite a newer writer's committed state during stale rollback.
                 skipped_stale = True
@@ -149,6 +147,12 @@ class TransactionCompensationLog:
                 if prior is None:
                     self._archive_orphan(path)
         return skipped_stale
+
+    def _restore(self, path: str, prior: dict[str, Any] | None) -> None:
+        if prior is not None:
+            _write_json_fenced(self._transport, path, copy.deepcopy(prior), self._fencing_token)
+        elif self._transport.exists(path):
+            _delete_fenced(self._transport, path, self._fencing_token)
 
     def _archive_orphan(self, path: str) -> None:
         """Mark an undeletable new record as archived so nothing treats it as memory."""
@@ -215,7 +219,7 @@ class CrossAgentConsistencyCoordinator:
         self, explicit_lock: WriterLockBackend | None
     ) -> WriterLockBackend | None:
         if explicit_lock is not None:
-            return explicit_lock
+            return tracked(explicit_lock)
         if self.coordination_lock_path is not None:
             return AtomicFileLeaseLock(self.coordination_lock_path)
         transport_lock = getattr(self.memory.transport, "writer_lock", None)
