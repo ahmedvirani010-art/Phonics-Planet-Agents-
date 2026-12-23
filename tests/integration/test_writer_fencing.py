@@ -32,7 +32,12 @@ from integrations.google_drive.transport import (
     SingleWriterDriveTransport,
 )
 from services.memory_service import MemoryService
-from services.writer_lock import AtomicFileLeaseLock, InMemoryAtomicLeaseLock, writer_lease
+from services.writer_lock import (
+    AtomicFileLeaseLock,
+    InMemoryAtomicLeaseLock,
+    ManagedLeaseSession,
+    writer_lease,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 PATH = "02 - Shared Business Knowledge/KB-005001.json"
@@ -360,6 +365,27 @@ def test_governed_writer_refuses_after_failover_between_check_and_write(lock: An
             expected_version=1,
         )
     assert drive.files[PATH] == record(2, "NEW")
+
+
+def test_governed_writer_writes_only_under_the_lease_it_verified(
+    lock: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Failover right after its own check: it must not continue on the new writer's lease."""
+    drive = SharedDrive()
+    real_verify = ManagedLeaseSession.verify_before_commit
+
+    def verify_then_lose(session: ManagedLeaseSession) -> Any:
+        lease = real_verify(session)
+        lock.release(lease.lease_id, holder=lease.holder)
+        in_other_thread(lambda: lock.acquire("new", ttl_seconds=30))
+        return lease
+
+    monkeypatch.setattr(ManagedLeaseSession, "verify_before_commit", verify_then_lose)
+    with pytest.raises(ConcurrencyConflictError):
+        governed(drive, writer_host(drive, lock)).write_governed(
+            path=PATH, schema_name="knowledge", payload=record(1, "OLD"), actor="old"
+        )
+    assert drive.log == []
 
 
 def test_governed_writer_uses_the_production_writers_lock_and_passes_its_lease(lock: Any) -> None:
