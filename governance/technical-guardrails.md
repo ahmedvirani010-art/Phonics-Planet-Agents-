@@ -1,10 +1,20 @@
 # Technical & Operational Guardrails
 
+Owner: owner
+
 ## 1. Git & Repository Guardrails
 - `main` represents the approved, stable technical configuration. Never commit directly to `main`.
-- Use isolated branches (`feat/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*`) and Conventional Commits.
+- Use isolated branches (`feat/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*`, and `claude/*` for agent sessions) and Conventional Commits.
 - **No remote `git push`**, no force pushes, no PR merges, and no repo setting changes without explicit owner approval.
 - Never commit business memory, customer data, raw research, or credentials/tokens.
+
+### Merge rules
+Branches that receive merges (`main` and the default branch) must:
+- require the status check `integrity-gate`;
+- require a pull request with one approving review;
+- refuse force pushes and deletion.
+
+Only a repository administrator can switch these on, in GitHub settings. This file does not enforce them.
 
 ## 2. Google Drive Guardrails
 - Never permanently delete material Google Drive files without owner approval.

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/rollout-state.schema.json",
+  "title": "Memory Rollout State Record (MEM-08)",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "phase",
+    "consistency_epoch",
+    "active_retrieval_mode",
+    "reconciliation_status",
+    "transition_history"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^ROL-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["legacy", "shadow", "pilot", "production", "rolled_back"]
+    },
+    "phase": {
+      "type": "string",
+      "enum": ["legacy", "shadow", "pilot", "production", "rolled_back"]
+    },
+    "consistency_epoch": { "type": "integer", "minimum": 0 },
+    "active_retrieval_mode": { "type": "string", "enum": ["legacy", "shadow", "hybrid"] },
+    "evaluation_report_id": { "type": ["string", "null"] },
+    "evaluation_report_hash": { "type": ["string", "null"] },
+    "owner_approval_id": { "type": ["string", "null"] },
+    "snapshot_id": { "type": ["string", "null"] },
+    "authoritative_checksum": { "type": ["string", "null"] },
+    "reconciliation_status": {
+      "type": "string",
+      "enum": ["pending", "clean", "issues_detected"]
+    },
+    "transition_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from_phase", "to_phase", "actor_id", "timestamp", "reason"],
+        "properties": {
+          "from_phase": { "type": "string" },
+          "to_phase": { "type": "string" },
+          "actor_id": { "type": "string" },
+          "timestamp": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+          "reason": { "type": "string" },
+          "approval_id": { "type": ["string", "null"] },
+          "evaluation_report_hash": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 {
+  "owner": "owner",
   "mcpServers": {
     "Learning_Commons": {
       "command": "python3",

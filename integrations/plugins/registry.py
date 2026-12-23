@@ -31,6 +31,7 @@ class PluginDefinition:
     homepage: str
     directory: Path
     servers: tuple[McpServerConfig, ...]
+    status: str = "active"
 
 
 class PluginRegistry:
@@ -62,6 +63,9 @@ class PluginRegistry:
             name = str(manifest.get("name") or "").strip()
             if not name:
                 raise PluginError(f"{manifest_path} missing required 'name'")
+            status = str(manifest.get("status", "active"))
+            if status not in {"active", "deprecated"}:
+                raise PluginError(f"{manifest_path} has invalid status '{status}'")
             if name in plugins:
                 raise PluginError(f"Duplicate plugin name: '{name}'")
 
@@ -84,6 +88,7 @@ class PluginRegistry:
                 homepage=str(manifest.get("homepage") or ""),
                 directory=plugin_dir.resolve(),
                 servers=tuple(servers),
+                status=status,
             )
 
         return cls(plugins)
@@ -91,10 +96,10 @@ class PluginRegistry:
     def get(self, name: str) -> PluginDefinition:
         if name not in self._plugins:
             raise PluginError(f"Unknown plugin: '{name}'")
-        return self._plugins[name]
-
-    def list_plugins(self) -> tuple[PluginDefinition, ...]:
-        return tuple(self._plugins[k] for k in sorted(self._plugins.keys()))
+        plugin = self._plugins[name]
+        if plugin.status == "deprecated":
+            raise PluginError(f"Plugin '{name}' is deprecated")
+        return plugin
 
     def __len__(self) -> int:
         return len(self._plugins)

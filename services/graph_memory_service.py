@@ -29,6 +29,7 @@ from core.exceptions import (
     PermissionDeniedError,
 )
 from core.identity import ActorPrincipal, Reader
+from core.timeutil import format_iso_utc
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.memory_authz import (
@@ -41,7 +42,6 @@ from services.memory_authz import (
 from services.memory_taxonomy import (
     MemoryTaxonomy,
     canonical_fingerprint,
-    format_iso_utc,
     intervals_overlap,
     is_in_half_open_interval,
     parse_iso_datetime,
@@ -50,6 +50,7 @@ from services.memory_taxonomy import (
     validate_interval,
 )
 from services.validation_service import ValidationService
+from services.writer_lock import LeasedService, under_writer_lease
 
 GRAPH_ENTITIES_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Entities"
 GRAPH_RELATIONSHIPS_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Relationships"
@@ -114,7 +115,7 @@ class GraphTraversalResult:
     truncated: bool
 
 
-class GraphMemoryService(ListenerMixin):
+class GraphMemoryService(LeasedService, ListenerMixin):
     """Versioned, append-only entity/relationship store with bitemporal semantics.
 
     Storage layout (one JSON document per version keeps history immutable & auditable):
@@ -143,6 +144,7 @@ class GraphMemoryService(ListenerMixin):
         approvals_prefix: str = APPROVALS_PREFIX,
         consumed_prefix: str = CONSUMED_APPROVALS_PREFIX,
         agent_clearances: dict[str, str] | None = None,
+        consistency_coordinator: Any = None,
     ) -> None:
         self.transport = transport
         self.taxonomy = taxonomy or MemoryTaxonomy.from_yaml()
@@ -151,6 +153,7 @@ class GraphMemoryService(ListenerMixin):
             taxonomy=self.taxonomy, clearances=agent_clearances
         )
         self._approvals = approvals or ApprovalService(self._validator)
+        self._consistency = consistency_coordinator
         self.entities_prefix = entities_prefix.strip("/")
         self.relationships_prefix = relationships_prefix.strip("/")
         self.merges_prefix = merges_prefix.strip("/")
@@ -325,9 +328,20 @@ class GraphMemoryService(ListenerMixin):
         validate_interval(record["recorded_from"], record["recorded_to"], label="recorded_time")
         self._validator.validate_record(record, "entity")
 
-        self.transport.write_json(self._entity_version_path(eid, record["record_version"]), record)
-        self._notify("graph_entity_created")
-        return record
+        def _write() -> dict[str, Any]:
+            self.transport.write_json(self._entity_version_path(eid, record["record_version"]), record)
+            self._notify("graph_entity_created")
+            return record
+
+        return self._run_locked(
+            actor_id=actor.agent_id,
+            operation="create_entity",
+            resource_type="entity",
+            resource_id=str(eid),
+            classification=cls,
+            fn=_write,
+            compensate=False,
+        )
 
     def update_entity(
         self,
@@ -359,7 +373,17 @@ class GraphMemoryService(ListenerMixin):
                 actor, action=WRITE_ACTION, resource=self.entities_prefix,
                 classification=new_cls, now=now,
             )
-        return self._update_entity(entity_id, updates, expected_version=expected_version, now=now)
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="update_entity",
+            resource_type="entity",
+            resource_id=entity_id,
+            classification=current_cls,
+            fn=lambda: self._update_entity(
+                entity_id, updates, expected_version=expected_version, now=now
+            ),
+            compensate=False,
+        )
 
     def _update_entity(
         self,
@@ -576,7 +600,17 @@ class GraphMemoryService(ListenerMixin):
             actor, action=WRITE_ACTION, resource=self.relationships_prefix, now=now
         )
         reader = self._principal_reader(principal)
-        return self._create_relationship(relationship, reader=reader, principal=principal, now=now)
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="create_relationship",
+            resource_type="relationship",
+            resource_id=str(relationship.get("relationship_id", "")),
+            classification=str(relationship.get("classification") or "internal"),
+            fn=lambda: self._create_relationship(
+                relationship, reader=reader, principal=principal, now=now
+            ),
+            compensate=False,
+        )
 
     def _create_relationship(
         self,
@@ -787,6 +821,7 @@ class GraphMemoryService(ListenerMixin):
         )
         return edge
 
+    @under_writer_lease
     def propose_merge(
         self,
         proposal_id: str,
@@ -987,6 +1022,7 @@ class GraphMemoryService(ListenerMixin):
         )
         return cls, "owner" if needs_owner else None
 
+    @under_writer_lease
     def apply_approved_merge(
         self,
         proposal_id: str,
@@ -1254,17 +1290,28 @@ class GraphMemoryService(ListenerMixin):
             "detected_at": now_iso,
             "resolved_at": None,
         }
-        self.transport.write_json(self._conflict_path(conflict_id), conflict)
-        if target_ent is not None and target_ent.get("status") != "disputed":
-            self._update_entity(
-                target_id,
-                {"status": "disputed"},
-                expected_version=int(target_ent["record_version"]),
-                now=now,
-            )
-        elif target_id.startswith("REL-"):
-            self._update_relationship_version(target_id, {"status": "disputed"}, now=now)
-        return conflict
+        def _write_conflict() -> dict[str, Any]:
+            self.transport.write_json(self._conflict_path(conflict_id), conflict)
+            if target_ent is not None and target_ent.get("status") != "disputed":
+                self._update_entity(
+                    target_id,
+                    {"status": "disputed"},
+                    expected_version=int(target_ent["record_version"]),
+                    now=now,
+                )
+            elif target_id.startswith("REL-"):
+                self._update_relationship_version(target_id, {"status": "disputed"}, now=now)
+            return conflict
+
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="record_conflict",
+            resource_type="conflict_record",
+            resource_id=conflict_id,
+            classification="internal",
+            fn=_write_conflict,
+            compensate=False,
+        )
 
     # --- 6-Stage Entity Resolution ---
 

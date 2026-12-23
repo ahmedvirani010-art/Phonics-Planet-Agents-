@@ -2,11 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://phonicsplanet.local/schemas/approval.schema.json",
   "title": "Approval Record",
-  "allOf": [
-    {
-      "$ref": "_base.schema.json#/$defs/record_envelope"
-    }
-  ],
   "required": [
     "scope",
     "authority_tier",
@@ -43,7 +38,10 @@
         "protected_memory_change",
         "system_architecture_change",
         "entity_merge",
-        "wiki_publish"
+        "wiki_publish",
+        "observation_promotion",
+        "memory_rollout",
+        "evaluation_baseline_update"
       ]
     },
     "authority_tier": {
@@ -71,11 +69,35 @@
     "expires_at": {
       "$ref": "_base.schema.json#/$defs/iso_datetime"
     },
+    "authorized_action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approval_stage": {
+      "type": "string",
+      "enum": [
+        "draft_approval",
+        "production_investment_approval",
+        "publishing_approval"
+      ]
+    },
+    "target_content_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "single_use": {
+      "type": "boolean",
+      "default": true
+    },
     "conditions": {
       "type": "array",
       "items": {
         "type": "string"
       }
+    },
+    "action_payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     },
     "target_payload_hash": {
       "type": "string",
@@ -83,6 +105,34 @@
     },
     "binding_metadata": {
       "type": "object"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "$ref": "_base.schema.json#/$defs/record_envelope"
+    },
+    {
+      "if": {
+        "properties": {
+          "authority_tier": {
+            "const": "level_3"
+          }
+        },
+        "required": [
+          "authority_tier"
+        ]
+      },
+      "then": {
+        "required": [
+          "authorized_action",
+          "approval_stage",
+          "target_content_hash"
+        ]
+      }
+    }
+  ]
 }

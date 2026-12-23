@@ -11,12 +11,15 @@ from core.agent_registry import AgentRegistry
 from core.config import REPO_ROOT
 from core.exceptions import (
     GovernanceViolationError,
+    PermissionDeniedError,
     RegistryError,
     SchemaValidationError,
     WorkflowError,
 )
+from core.identity import ActorPrincipal
 from core.workflow_engine import WorkflowEngine
 from services.handoff_service import HandoffService
+from tests.fixtures.memory import AUTH, CI, COS, make_stack
 from tests.fixtures.records import make_valid_records
 
 
@@ -64,7 +67,7 @@ def test_end_to_end_pipeline_validates():
     wf = engine.load_and_validate()
     assert wf.workflow_id == "end-to-end-product-pipeline"
     assert wf.orchestrator == "agent-chief-of-staff"
-    assert len(wf.stages) == 11
+    assert len(wf.stages) == 13
 
 
 def test_workflow_rejects_missing_dependencies_and_cycles():
@@ -162,26 +165,73 @@ def test_workflow_prevents_educational_qa_and_owner_approval_bypass():
 
 
 def test_handoff_service_validates_schema_and_blocks_unauthorized_handoffs():
-    svc = HandoffService()
-    valid_hof = make_valid_records()["agent-handoff"]
-    assert svc.validate_handoff(valid_hof)["id"] == "HOF-000001"
+    svc = HandoffService(authenticator=AUTH)
+    valid_hof = {
+        **make_valid_records()["agent-handoff"],
+        "from_agent": "agent-customer-intelligence",
+        "to_agent": "agent-chief-of-staff",
+    }
+    assert svc.validate_handoff(valid_hof, caller=CI)["id"] == "HOF-000001"
 
-    # Self-handoff blocked
     with pytest.raises(GovernanceViolationError, match="Self-handoff prohibited"):
-        svc.validate_handoff({**valid_hof, "to_agent": valid_hof["from_agent"]})
+        svc.validate_handoff({**valid_hof, "to_agent": valid_hof["from_agent"]}, caller=CI)
 
-    # Product author bypassing CoS to invoke Educational QA directly blocked
-    with pytest.raises(GovernanceViolationError, match="route Educational QA through"):
-        svc.validate_handoff(
-            {
-                **valid_hof,
-                "from_agent": "agent-product-innovation",
-                "to_agent": "skill-educational-quality-assurance",
-            }
-        )
-
-    # Malformed handoff rejected by schema
     bad_hof = dict(valid_hof)
     del bad_hof["exit_test"]
     with pytest.raises(SchemaValidationError):
-        svc.validate_handoff(bad_hof)
+        svc.validate_handoff(bad_hof, caller=CI)
+
+
+@pytest.mark.parametrize(
+    ("caller", "sender", "to_agent", "message"),
+    [
+        (CI, "agent-chief-of-staff", "agent-seo-marketplace", "forge"),
+        (COS, "agent-customer-intelligence", "agent-chief-of-staff", "forge"),
+        (CI, "agent-customer-intelligence", "agent-product-innovation", "must route"),
+        (CI, "agent-customer-intelligence", "skill-educational-quality-assurance", "must route"),
+        ("agent-customer-intelligence", "agent-customer-intelligence", "agent-chief-of-staff", "Unauthenticated"),
+        (None, "agent-customer-intelligence", "agent-chief-of-staff", "Unauthenticated"),
+    ],
+    ids=["as-cos", "as-specialist", "to-specialist", "to-qa", "unsigned-caller", "no-caller"],
+)
+def test_handoff_sender_is_real_and_routed_through_cos(caller, sender, to_agent, message):
+    handoff = {
+        **make_valid_records()["agent-handoff"],
+        "from_agent": sender,
+        "to_agent": to_agent,
+    }
+    with pytest.raises(GovernanceViolationError, match=message):
+        HandoffService(authenticator=AUTH).validate_handoff(handoff, caller=caller)
+    if isinstance(caller, ActorPrincipal):
+        with pytest.raises(PermissionDeniedError, match=message):
+            make_stack()[1].create_record(
+                "03 - Active Initiatives/Handoffs", "agent-handoff", handoff, actor=caller,
+                action="update_assigned_initiative" if caller is CI else "write_drive_governed",
+            )
+
+
+def test_implementation_cannot_bypass_educational_qa():
+    stages = [
+        {"stage": "4_product_specification", "owner": "agent-product-innovation"},
+        {
+            "stage": "5_independent_educational_qa",
+            "owner": "skill-educational-quality-assurance",
+            "depends_on": ["4_product_specification"],
+            "on_fail": "return_to_4",
+        },
+        {"stage": "9_owner_approval", "owner": "owner", "depends_on": ["4_product_specification"]},
+        {
+            "stage": "10_authorized_implementation",
+            "owner": "agent-chief-of-staff",
+            "depends_on": ["9_owner_approval"],
+        },
+    ]
+    with pytest.raises(WorkflowError, match="cannot bypass '5_independent_educational_qa'"):
+        WorkflowEngine().validate_definition(
+            {
+                "id": "skip-qa",
+                "name": "Skip QA",
+                "orchestrator": "agent-chief-of-staff",
+                "stages": stages,
+            }
+        )

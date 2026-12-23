@@ -1,5 +1,6 @@
 schema_version: "1.0.0"
 id: end-to-end-product-pipeline
+status: active
 name: End-to-End Phonics Planet Product & Go-To-Market Pipeline
 orchestrator: agent-chief-of-staff
 description: >
@@ -8,22 +9,63 @@ description: >
   faceless marketing prep, Level 3 Owner approval, authorized implementation,
   and post-launch performance review.
 
+artifacts:
+  PER: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  PAIN: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  # reads: fields a later stage or gate depends on. The schema must require them.
+  EVD: {schema: evidence, reads: [id, status]}
+  HOF: {schema: agent-handoff, reads: [from_agent, to_agent]}
+  OPP: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  DEC: {schema: decision, reads: [id, status]}
+  va_ready_spec: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  QA: {schema: quality-review, reads: [review_type, target_record_id, reviewer, verdict]}
+  listing_audit: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  optimized_listing_draft: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  mockup_and_video_brief: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  AEO: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  authority_drafts: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  pinterest_plan: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  faceless_reel_script: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  content_calendar: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  APR: {schema: approval, reads: [status, scope, target_record_id, target_record_version, approved_by, expires_at]}
+  EXP: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  LL: {schema: null, reason: "No JSON schema; reviewed as a document."}
+  KB: {schema: knowledge, reads: [id, status]}
+
+gates:
+  cos_evidence_and_dedup_check: manual
+  conservative_scoring_check: manual
+  cos_commercial_justification_check: manual
+  spec_completeness_check: manual
+  mandatory_pass_verdict: runtime
+  no_live_edit_before_owner_approval: manual
+  community_rules_and_no_unapproved_posting: manual
+  faceless_and_no_unapproved_publishing: manual
+  mandatory_pass_verdict_on_introduced_educational_claims: runtime
+  independent_deliverable_completeness_and_formatting_recheck_before_owner_packet: runtime
+  explicit_level_3_owner_approval_required: runtime
+  verify_apr_scope_version_and_expiry: runtime
+  distinguish_correlation_from_causation_before_kb_promotion: manual
+
 stages:
   - stage: 1_customer_research
     owner: agent-customer-intelligence
-    skills: [memory-retrieval, evidence-validation, memory-handoff]
+    inputs: []
+    skills: [memory-retrieval, customer-intelligence-research, evidence-validation, memory-handoff]
     outputs: [PER, PAIN, EVD, HOF]
     gate: cos_evidence_and_dedup_check
 
   - stage: 2_opportunity_assessment
     owner: agent-product-innovation
+    inputs: [PER, PAIN, EVD]
     depends_on: [1_customer_research]
-    skills: [memory-retrieval, evidence-validation, memory-handoff]
+    skills: [memory-retrieval, product-opportunity-and-va-specification, evidence-validation, memory-handoff]
     outputs: [OPP, HOF]
     gate: conservative_scoring_check
 
   - stage: 3_commercial_validation
     owner: agent-product-innovation
+    inputs: [OPP]
     reviewed_by: agent-chief-of-staff
     depends_on: [2_opportunity_assessment]
     skills: [decision-proposal]
@@ -32,47 +74,81 @@ stages:
 
   - stage: 4_product_specification
     owner: agent-product-innovation
+    inputs: [DEC, PAIN]
     depends_on: [3_commercial_validation]
+    skills: [memory-retrieval, product-opportunity-and-va-specification, memory-handoff]
     outputs: [va_ready_spec, HOF]
     gate: spec_completeness_check
 
   - stage: 5_independent_educational_qa
     owner: skill-educational-quality-assurance
+    inputs: [va_ready_spec]
     commissioned_by: agent-chief-of-staff
     depends_on: [4_product_specification]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
     outputs: [QA]
     gate: mandatory_pass_verdict
     on_fail: return_to_4_product_specification_and_block_progression
 
   - stage: 6_seo_assessment
     owner: agent-seo-marketplace
+    inputs: [va_ready_spec, QA]
     depends_on: [5_independent_educational_qa]
+    skills: [memory-retrieval, marketplace-listing-optimization, evidence-validation, memory-handoff]
     outputs: [listing_audit, optimized_listing_draft, mockup_and_video_brief, HOF]
     gate: no_live_edit_before_owner_approval
 
   - stage: 7_aeo_assessment
     owner: agent-aeo-brand-authority
+    inputs: [va_ready_spec, QA]
     conditional: when_educational_questions_or_authority_pathway_relevant
     depends_on: [5_independent_educational_qa]
+    skills: [memory-retrieval, aeo-community-authority, evidence-validation, memory-handoff]
     outputs: [AEO, authority_drafts, HOF]
     gate: community_rules_and_no_unapproved_posting
 
   - stage: 8_marketing_preparation
     owner: agent-faceless-marketing
+    inputs: [optimized_listing_draft, mockup_and_video_brief]
     depends_on: [6_seo_assessment]
+    optional_depends_on: [7_aeo_assessment]
+    skills: [memory-retrieval, faceless-marketing-campaigns, evidence-validation, memory-handoff]
     outputs: [pinterest_plan, faceless_reel_script, content_calendar, HOF]
     gate: faceless_and_no_unapproved_publishing
 
+  - stage: 8b_gtm_educational_claim_qa
+    owner: skill-educational-quality-assurance
+    commissioned_by: agent-chief-of-staff
+    inputs: [listing_audit, optimized_listing_draft, content_calendar]
+    depends_on: [6_seo_assessment, 8_marketing_preparation]
+    optional_depends_on: [7_aeo_assessment]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
+    outputs: [QA]
+    gate: mandatory_pass_verdict_on_introduced_educational_claims
+    on_fail: return_to_offending_gtm_stage_and_block_owner_approval
+
+  - stage: 8c_cos_deliverable_qa
+    owner: agent-chief-of-staff
+    inputs: [optimized_listing_draft, content_calendar, QA]
+    depends_on: [6_seo_assessment, 8_marketing_preparation, 8b_gtm_educational_claim_qa]
+    optional_depends_on: [7_aeo_assessment]
+    skills: [deliverable-quality-assurance]
+    outputs: [QA]
+    gate: independent_deliverable_completeness_and_formatting_recheck_before_owner_packet
+    on_fail: return_to_author_and_block_owner_escalation
+
   - stage: 9_owner_approval
     owner: owner
+    inputs: [QA, optimized_listing_draft, content_calendar]
     coordinated_by: agent-chief-of-staff
-    depends_on: [5_independent_educational_qa, 6_seo_assessment, 8_marketing_preparation]
+    depends_on: [5_independent_educational_qa, 8b_gtm_educational_claim_qa, 8c_cos_deliverable_qa]
     skills: [decision-proposal, approval-verification]
     outputs: [APR]
     gate: explicit_level_3_owner_approval_required
 
   - stage: 10_authorized_implementation
     owner: agent-chief-of-staff
+    inputs: [APR]
     depends_on: [9_owner_approval]
     skills: [approval-verification]
     gate: verify_apr_scope_version_and_expiry
@@ -80,6 +156,8 @@ stages:
 
   - stage: 11_performance_review
     owner: agent-chief-of-staff
+    inputs: [APR]
     depends_on: [10_authorized_implementation]
+    skills: [evidence-validation, knowledge-promotion, weekly-executive-review]
     outputs: [EXP, LL, KB]
     gate: distinguish_correlation_from_causation_before_kb_promotion

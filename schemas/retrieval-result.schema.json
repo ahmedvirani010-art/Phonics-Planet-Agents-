@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/retrieval-result.schema.json",
+  "title": "Task-Aware Hybrid Retrieval Response (MEM-05)",
+  "type": "object",
+  "required": [
+    "request_id",
+    "retrieval_version",
+    "reader_id",
+    "results",
+    "excluded_count",
+    "conflict_count",
+    "truncated",
+    "context_budget_used",
+    "latency_ms",
+    "cache_hit"
+  ],
+  "properties": {
+    "request_id": { "type": "string", "minLength": 1 },
+    "retrieval_version": { "$ref": "_base.schema.json#/$defs/semver" },
+    "reader_id": { "type": ["string", "null"] },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "record_id",
+          "record_type",
+          "source_layer",
+          "title",
+          "summary",
+          "relevance_score",
+          "source_authority",
+          "validation_status",
+          "classification",
+          "provenance",
+          "relationship_context",
+          "retrieval_methods",
+          "inclusion_reasons",
+          "conflict_status"
+        ],
+        "properties": {
+          "record_id": { "type": "string", "minLength": 1 },
+          "record_type": { "type": "string", "minLength": 1 },
+          "source_layer": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "relevance_score": { "type": "number", "minimum": 0, "maximum": 1 },
+          "source_authority": { "type": "number", "minimum": 0, "maximum": 1 },
+          "validation_status": { "type": "string" },
+          "classification": { "type": "string" },
+          "valid_from": { "type": ["string", "null"] },
+          "valid_to": { "type": ["string", "null"] },
+          "recorded_from": { "type": ["string", "null"] },
+          "recorded_to": { "type": ["string", "null"] },
+          "provenance": { "type": "array", "items": { "type": "object" } },
+          "relationship_context": { "type": "array", "items": { "type": "object" } },
+          "retrieval_methods": { "type": "array", "items": { "type": "string" } },
+          "inclusion_reasons": { "type": "array", "items": { "type": "string" } },
+          "conflict_status": { "type": "string", "enum": ["none", "disputed", "competing_evidence"] }
+        }
+      }
+    },
+    "excluded_count": { "type": "integer", "minimum": 0 },
+    "conflict_count": { "type": "integer", "minimum": 0 },
+    "truncated": { "type": "boolean" },
+    "context_budget_used": { "type": "integer", "minimum": 0 },
+    "latency_ms": { "type": "number", "minimum": 0 },
+    "cache_hit": { "type": "boolean" }
+  }
+}

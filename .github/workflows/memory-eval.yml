@@ -1,0 +1,65 @@
+name: Integrity Gates
+
+# Every pull request, whatever its base. `integrity-gate` is the one check to require.
+on:
+  pull_request:
+  push:
+    branches: [main, "claude/**", feat/cos-baseline, feat/mem-06-08-learning-eval-governance, feat/mem-04-05-remediation-hybrid-retrieval]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install "jsonschema>=4.20.0" "PyYAML>=6.0" "referencing>=0.30" "pytest>=8.0.0" "ruff>=0.6.0"
+      - name: Lint
+        run: ruff check .
+      - name: Repository integrity
+        run: python scripts/validation/validate_repo.py
+      - name: Generate system inventory (report only)
+        run: python scripts/validation/system_inventory.py --out outputs/evidence/inventory
+      - name: Unit tests
+        run: pytest -q tests/unit --junitxml=outputs/evidence/junit-unit.xml
+      - name: Contract tests
+        run: pytest -q tests/contract --junitxml=outputs/evidence/junit-contract.xml
+      - name: Integration tests
+        run: pytest -q tests/integration --junitxml=outputs/evidence/junit-integration.xml
+      - name: Security tests
+        run: pytest -q tests/security --junitxml=outputs/evidence/junit-security.xml
+      - name: Evaluation tests
+        run: pytest -q tests/evaluation --junitxml=outputs/evidence/junit-evaluation.xml
+      - name: Retrieval evaluation and regression gate
+        run: python scripts/evaluation/run_memory_eval.py --dataset tests/evaluation/datasets/memory_eval_v1.json --baseline tests/evaluation/baselines/memory_eval_baseline_v1.json --failure-dir outputs/evidence/mem07-failures
+      - name: Write the integrity report
+        if: always()
+        run: python scripts/validation/validate_repo.py --format json --out outputs/evidence/integrity.json
+      - name: Keep test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.os }}
+          path: outputs/evidence/
+          retention-days: 90
+
+  integrity-gate:
+    name: integrity-gate
+    needs: [verify]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every gate passed
+        env:
+          RESULT: ${{ needs.verify.result }}
+        run: test "$RESULT" = "success"

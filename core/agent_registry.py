@@ -8,6 +8,19 @@ from typing import Any
 
 import yaml
 
+from core.agent_integrity import (
+    DEFAULT_POLICY_PATH,
+    ORCHESTRATION_TOOL,
+    AgentPolicy,
+    check_authority,
+    check_delegation,
+    check_documents,
+    check_hierarchy,
+    check_metadata,
+    check_workflows,
+    is_str_list,
+    read_mapping,
+)
 from core.config import REPO_ROOT
 from core.exceptions import RegistryError
 
@@ -36,12 +49,16 @@ REQUIRED_FRONTMATTER_KEYS: frozenset[str] = frozenset(
         "memory_provider",
     }
 )
-KNOWN_EXTERNAL_ACTORS: frozenset[str] = frozenset(
-    {
-        "owner",
-        "skill-educational-quality-assurance",
-    }
-)
+
+
+def _external_actors() -> frozenset[str]:
+    try:
+        return frozenset(AgentPolicy.load().external_actors)
+    except RegistryError:
+        return frozenset()  # fail closed; from_directory reports the reason
+
+
+KNOWN_EXTERNAL_ACTORS: frozenset[str] = _external_actors()
 
 
 def parse_frontmatter(md_path: Path) -> dict[str, Any]:
@@ -89,96 +106,127 @@ class AgentDefinition:
     def instructions_path(self) -> Path:
         return self.directory / "AGENTS.md"
 
-    @property
-    def memory_protocol_path(self) -> Path:
-        return self.directory / "MEMORY.md"
+
+def _load_agent(
+    agent_dir: Path,
+) -> tuple[AgentDefinition, dict[str, Any], dict[str, Any]]:
+    """Parse one agent directory, rejecting missing files and wrong types."""
+    for req in REQUIRED_AGENT_FILES:
+        if not (agent_dir / req).is_file():
+            raise RegistryError(f"Agent '{agent_dir.name}' missing required file '{req}'")
+
+    fm = parse_frontmatter(agent_dir / "IDENTITY.md")
+    missing = REQUIRED_FRONTMATTER_KEYS - set(fm.keys())
+    if missing:
+        raise RegistryError(
+            f"Agent '{agent_dir.name}' IDENTITY.md missing frontmatter keys: {sorted(missing)}"
+        )
+    for key in sorted(REQUIRED_FRONTMATTER_KEYS - {"phase"}):
+        if not isinstance(fm[key], str) or not fm[key]:
+            raise RegistryError(f"Agent '{agent_dir.name}' frontmatter '{key}' must be text")
+    if type(fm["phase"]) is not int or fm["phase"] < 1:
+        raise RegistryError(f"Agent '{agent_dir.name}' frontmatter 'phase' must be a positive integer")
+    approvals = fm.get("owner_approval_required")
+    if not is_str_list(approvals):
+        raise RegistryError(f"Agent '{agent_dir.name}' 'owner_approval_required' must be a list")
+
+    agent_id = fm["id"]
+    tools_data = read_mapping(agent_dir / "TOOLS.yaml")
+    wf_data = read_mapping(agent_dir / "WORKFLOWS.yaml")
+    for name, data in (("TOOLS.yaml", tools_data), ("WORKFLOWS.yaml", wf_data)):
+        if data.get("agent_id") != agent_id:
+            raise RegistryError(
+                f"{agent_dir / name} agent_id '{data.get('agent_id')}' "
+                f"does not match IDENTITY.md id '{agent_id}'"
+            )
+
+    tools = tools_data.get("authorized_tools")
+    if not isinstance(tools, dict):
+        raise RegistryError(f"Agent '{agent_id}' authorized_tools must be a mapping")
+    prohibited = tools_data.get("prohibited_tools_or_actions")
+    if not is_str_list(prohibited):
+        raise RegistryError(f"Agent '{agent_id}' prohibited_tools_or_actions must be a list")
+    orchestration = tools.get(ORCHESTRATION_TOOL) or {}
+    targets = orchestration.get("targets", []) if isinstance(orchestration, dict) else None
+    if not is_str_list(targets):
+        raise RegistryError(f"Agent '{agent_id}' orchestration targets must be a list")
+
+    workflows = tuple(
+        w["id"]
+        for key in ("assigned_workflows", "owned_workflows")
+        if isinstance(wf_data.get(key), list)
+        for w in wf_data[key]
+        if isinstance(w, dict) and isinstance(w.get("id"), str)
+    )
+    definition = AgentDefinition(
+        agent_id=agent_id,
+        name=fm["name"],
+        version=fm["version"],
+        status=fm["status"],
+        reports_to=fm["reports_to"],
+        department=fm["department"],
+        phase=fm["phase"],
+        authority_level=fm["authority_level"],
+        memory_provider=fm["memory_provider"],
+        directory=agent_dir.resolve(),
+        authorized_tools=tuple(sorted(tools)),
+        prohibited_actions=tuple(prohibited),
+        assigned_workflows=workflows,
+        owner_approval_required=tuple(approvals),
+        orchestration_targets=tuple(targets),
+    )
+    return definition, tools, wf_data
 
 
 class AgentRegistry:
     """In-memory index of registered Phonics Planet agents with referential integrity checks."""
 
-    def __init__(self, agents: dict[str, AgentDefinition]) -> None:
+    def __init__(
+        self, agents: dict[str, AgentDefinition], *, policy: AgentPolicy | None = None
+    ) -> None:
         self._agents = dict(agents)
+        self._policy = policy or AgentPolicy.load()
 
     @classmethod
-    def from_directory(cls, agents_dir: Path = DEFAULT_AGENTS_DIR) -> AgentRegistry:
+    def from_directory(
+        cls,
+        agents_dir: Path = DEFAULT_AGENTS_DIR,
+        *,
+        policy_path: Path = DEFAULT_POLICY_PATH,
+    ) -> AgentRegistry:
+        """Load and validate every agent. Raises RegistryError listing all problems."""
         if not agents_dir.is_dir():
             raise RegistryError(f"Agents directory not found: {agents_dir}")
+        policy = AgentPolicy.load(policy_path)
 
         agents: dict[str, AgentDefinition] = {}
+        workflow_owners: dict[str, str] = {}
+        errors: list[str] = []
         for agent_dir in sorted(p for p in agents_dir.iterdir() if p.is_dir()):
-            for req in REQUIRED_AGENT_FILES:
-                if not (agent_dir / req).is_file():
-                    raise RegistryError(f"Agent '{agent_dir.name}' missing required file '{req}'")
+            try:
+                agent, tools, workflows = _load_agent(agent_dir)
+            except RegistryError as exc:
+                errors.append(str(exc))
+                continue
+            if agent.agent_id in agents:
+                errors.append(f"Duplicate agent ID detected: '{agent.agent_id}'")
+                continue
+            agents[agent.agent_id] = agent
+            errors += check_metadata(agent, policy)
+            errors += check_authority(agent, tools, policy)
+            errors += check_workflows(agent.agent_id, workflows, workflow_owners)
 
-            fm = parse_frontmatter(agent_dir / "IDENTITY.md")
-            missing = REQUIRED_FRONTMATTER_KEYS - set(fm.keys())
-            if missing:
-                raise RegistryError(
-                    f"Agent '{agent_dir.name}' IDENTITY.md missing frontmatter keys: {sorted(missing)}"
-                )
-
-            agent_id = str(fm["id"])
-            if agent_id in agents:
-                raise RegistryError(f"Duplicate agent ID detected: '{agent_id}'")
-
-            tools_data = yaml.safe_load((agent_dir / "TOOLS.yaml").read_text(encoding="utf-8")) or {}
-            if tools_data.get("agent_id") != agent_id:
-                raise RegistryError(
-                    f"{agent_dir / 'TOOLS.yaml'} agent_id '{tools_data.get('agent_id')}' "
-                    f"does not match IDENTITY.md id '{agent_id}'"
-                )
-
-            wf_data = yaml.safe_load((agent_dir / "WORKFLOWS.yaml").read_text(encoding="utf-8")) or {}
-            if wf_data.get("agent_id") != agent_id:
-                raise RegistryError(
-                    f"{agent_dir / 'WORKFLOWS.yaml'} agent_id '{wf_data.get('agent_id')}' "
-                    f"does not match IDENTITY.md id '{agent_id}'"
-                )
-
-            auth_tools = tools_data.get("authorized_tools") or {}
-            orch_targets = tuple(
-                (auth_tools.get("subagent_orchestration") or {}).get("targets") or ()
-            )
-            assigned_wfs = tuple(
-                w["id"] for w in (wf_data.get("assigned_workflows") or []) if isinstance(w, dict) and "id" in w
-            )
-
-            agents[agent_id] = AgentDefinition(
-                agent_id=agent_id,
-                name=str(fm["name"]),
-                version=str(fm["version"]),
-                status=str(fm["status"]),
-                reports_to=str(fm["reports_to"]),
-                department=str(fm["department"]),
-                phase=int(fm["phase"]),
-                authority_level=str(fm["authority_level"]),
-                memory_provider=str(fm["memory_provider"]),
-                directory=agent_dir.resolve(),
-                authorized_tools=tuple(sorted(auth_tools.keys())),
-                prohibited_actions=tuple(tools_data.get("prohibited_tools_or_actions") or ()),
-                assigned_workflows=assigned_wfs,
-                owner_approval_required=tuple(fm.get("owner_approval_required") or ()),
-                orchestration_targets=orch_targets,
-            )
-
-        registry = cls(agents)
-        registry.validate_references()
+        registry = cls(agents, policy=policy)
+        errors += registry._reference_errors()
+        errors += check_documents(agents, policy, REQUIRED_AGENT_FILES)
+        if errors:
+            raise RegistryError("\n".join(errors))
         return registry
 
-    def validate_references(self) -> None:
-        """Verify all reports_to and orchestration_targets refer to registered agents or known actors."""
-        valid_actors = set(self._agents.keys()) | KNOWN_EXTERNAL_ACTORS
-        for agent in self._agents.values():
-            if agent.reports_to not in valid_actors:
-                raise RegistryError(
-                    f"Agent '{agent.agent_id}' reports_to unknown actor '{agent.reports_to}'"
-                )
-            for target in agent.orchestration_targets:
-                if target not in self._agents:
-                    raise RegistryError(
-                        f"Agent '{agent.agent_id}' references unknown orchestration target '{target}'"
-                    )
+    def _reference_errors(self) -> list[str]:
+        return check_hierarchy(self._agents, self._policy) + check_delegation(
+            self._agents, self._policy
+        )
 
     def get(self, agent_id: str) -> AgentDefinition:
         if agent_id not in self._agents:
@@ -186,7 +234,15 @@ class AgentRegistry:
         return self._agents[agent_id]
 
     def is_known_actor(self, actor_id: str) -> bool:
-        return actor_id in self._agents or actor_id in KNOWN_EXTERNAL_ACTORS
+        return actor_id in self._agents or actor_id in self._policy.external_actors
+
+    def is_human(self, actor_id: str | None) -> bool:
+        return actor_id in self._policy.humans
+
+    def is_invocable(self, actor_id: str) -> bool:
+        """False for agents whose status forbids new work."""
+        agent = self._agents.get(actor_id)
+        return agent is None or agent.status not in self._policy.non_delegable_statuses
 
     def list_agents(self) -> tuple[AgentDefinition, ...]:
         return tuple(self._agents[k] for k in sorted(self._agents.keys()))

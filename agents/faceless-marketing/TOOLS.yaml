@@ -5,10 +5,10 @@ authorized_tools:
   google_drive:
     permissions: [read, append_provisional, update_assigned_area, write_own_working_memory, create_update_assigned_drafts]
     scope:
-      - "02 - Shared Business Knowledge/Faceless Marketing/"
+      - "02 - Shared Business Knowledge/Marketing Intelligence/"
       - "07 - Agent Working Memory/Faceless Marketing/"
       - "08 - Research and Evidence/"
-      - "09 - Business Deliverables/Faceless Marketing/"
+      - "09 - Business Deliverables/Marketing Content/"
       - "03 - Active Initiatives/"
     restrictions:
       - never_overwrite_constitution
@@ -27,6 +27,7 @@ authorized_tools:
       - never_post_comments_or_messages
 
 prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
   - on_camera_or_live_action_production
   - children_imagery_or_likeness_generation
   - external_social_or_community_posting

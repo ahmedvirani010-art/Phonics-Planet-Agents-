@@ -38,7 +38,12 @@ class MemoryAuthorizer:
         # Internal, trusted reader used only by service code (never accepted from callers).
         self.system_reader = Reader("owner", True)
 
+    # ``MemoryService(strict_auth=False)`` turns this off.
+    strict = True
+
     def reader(self, caller: Any, *, now: datetime | None = None) -> Reader:
+        if self.strict and isinstance(caller, str):
+            caller = None  # an unsigned name proves nothing
         return resolve_reader(caller, self.authenticator, now=now)
 
     def can_read(self, reader: Reader, classification: Any) -> bool:
@@ -55,6 +60,7 @@ class MemoryAuthorizer:
         classification: Any = None,
         owner_only: bool = False,
         now: datetime | None = None,
+        update: bool = False,
     ) -> ActorPrincipal:
         """Verify the principal, run governance authorization, and check data clearance."""
         principal = self.authenticator.verify(actor, now=now)
@@ -62,7 +68,9 @@ class MemoryAuthorizer:
             raise PermissionDeniedError(f"Action on '{resource}' requires the owner")
         if principal.agent_id != "owner":
             try:
-                self.governance.authorize(principal.agent_id, action, resource)
+                self.governance.authorize_write(
+                    principal.agent_id, action, resource, update=update
+                )
             except GovernanceViolationError as exc:
                 raise PermissionDeniedError(str(exc)) from exc
         if classification is not None and not self.taxonomy.can_read(
