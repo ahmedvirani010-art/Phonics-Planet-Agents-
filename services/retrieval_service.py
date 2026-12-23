@@ -554,6 +554,8 @@ class HybridRetrievalService:
                         path.startswith(sub) for sub in DERIVED_SUBPREFIXES
                     ):
                         continue
+                    if not path.endswith(".json"):
+                        continue  # PDFs and Google Docs sit beside the records
                     rec = self.memory.transport.read_json(path)
                     rec_id = str(rec.get("id") or path.rsplit("/", 1)[-1].removesuffix(".json"))
                     if request.query.strip():

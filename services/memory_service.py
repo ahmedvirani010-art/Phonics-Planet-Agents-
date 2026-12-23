@@ -653,6 +653,8 @@ class MemoryService:
         # 2. Episodic memory
         if request.include_episodic and (request.initiative_id or request.task_id):
             for path in self.transport.list_paths(EPISODIC_MEMORY_PREFIX):
+                if not path.endswith(".json"):
+                    continue  # PDFs and Google Docs sit beside the records
                 rec = self.transport.read_json(path)
                 if request.initiative_id and rec.get("initiative_id") != request.initiative_id:
                     continue
