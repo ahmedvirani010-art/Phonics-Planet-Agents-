@@ -30,7 +30,9 @@ from core.exceptions import RegistryError
 AUDIT_REPORT = "docs/architecture/sys-01-system-integrity-audit.md"
 TEXT_SUFFIXES = {".md", ".yaml", ".yml", ".json", ".toml", ".py"}
 HISTORICAL_MARKERS = ("-report", "-audit", "-inventory", "-plan", "docs/prd/")
-ROOT_FILES = {"AGENTS.md", "README.md", "pyproject.toml", ".gitignore", ".env.example"}
+ROOT_FILES = {
+    "AGENTS.md", "README.md", "pyproject.toml", ".gitignore", ".gitattributes", ".env.example",
+}
 # (loader module, glob it expands at runtime)
 DYNAMIC_LOADERS = (
     ("services/validation_service.py", r"schemas/[^/]+\.schema\.json"),
