@@ -50,6 +50,7 @@ from services.memory_taxonomy import (
     validate_interval,
 )
 from services.validation_service import ValidationService
+from services.writer_lock import under_writer_lease, writer_lease
 
 GRAPH_ENTITIES_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Entities"
 GRAPH_RELATIONSHIPS_PREFIX = "02 - Shared Business Knowledge/Knowledge Graph/Relationships"
@@ -190,13 +191,8 @@ class GraphMemoryService(ListenerMixin):
         if self._consistency is not None:
             with self._consistency._acquire_writer_coordination(actor_id):
                 return fn()
-        lock = getattr(self.transport, "writer_lock", None)
-        lease = lock.acquire(actor_id) if lock is not None else None
-        try:
+        with writer_lease(getattr(self.transport, "writer_lock", None), actor_id):
             return fn()
-        finally:
-            if lease is not None and lock is not None:
-                lock.release(lease.lease_id, holder=actor_id)
 
     # --- Path helpers ---
 
@@ -854,6 +850,7 @@ class GraphMemoryService(ListenerMixin):
         )
         return edge
 
+    @under_writer_lease
     def propose_merge(
         self,
         proposal_id: str,
@@ -1054,6 +1051,7 @@ class GraphMemoryService(ListenerMixin):
         )
         return cls, "owner" if needs_owner else None
 
+    @under_writer_lease
     def apply_approved_merge(
         self,
         proposal_id: str,

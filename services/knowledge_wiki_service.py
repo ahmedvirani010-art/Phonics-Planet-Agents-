@@ -36,6 +36,7 @@ from services.memory_taxonomy import (
     slugify_id,
 )
 from services.validation_service import ValidationService
+from services.writer_lock import under_writer_lease, writer_lease
 
 WIKI_PAGES_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki"
 WIKI_HISTORY_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki History"
@@ -170,9 +171,10 @@ class KnowledgeWikiService(ListenerMixin):
         resource_id: str,
         classification: str,
         fn: Any,
+        compensate: bool = True,
         advance_epoch: bool = False,
     ) -> Any:
-        if self._consistency is not None:
+        if compensate and self._consistency is not None:
             result, _ = self._consistency.execute_mutation(
                 actor_id=actor_id,
                 operation=operation,
@@ -183,13 +185,11 @@ class KnowledgeWikiService(ListenerMixin):
                 advance_epoch=advance_epoch,
             )
             return result
-        lock = getattr(self.transport, "writer_lock", None)
-        lease = lock.acquire(actor_id) if lock is not None else None
-        try:
+        if self._consistency is not None:
+            with self._consistency._acquire_writer_coordination(actor_id):
+                return fn()
+        with writer_lease(getattr(self.transport, "writer_lock", None), actor_id):
             return fn()
-        finally:
-            if lease is not None and lock is not None:
-                lock.release(lease.lease_id, holder=actor_id)
 
     def build_page_id(self, page_type: str, source_record_id: str) -> str:
         """Return a deterministic canonical page ID for a (page_type, source_record_id) pair."""
@@ -360,6 +360,7 @@ class KnowledgeWikiService(ListenerMixin):
 
     # --- Compilation ---
 
+    @under_writer_lease
     def compile_sources(
         self,
         sources: list[SourceDocumentInput],
