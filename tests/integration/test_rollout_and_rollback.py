@@ -145,6 +145,18 @@ def test_rollout_gates_and_zero_data_loss_rollback():
     assert valid_newer_path in rb["skipped_newer_records"]
     assert transport.exists(valid_newer_path)
 
+    # The same approval cannot promote again after a rollback.
+    for phase in ("shadow", "pilot"):
+        ctrl.transition_phase(phase, actor=cos, reason="retry")
+    with pytest.raises(RolloutGateError, match="already used"):
+        ctrl.transition_phase(
+            "production",
+            actor=owner,
+            reason="Replay",
+            evaluation_report=eval_report,
+            approval_record=_make_rollout_apr(report_hash),
+        )
+
 
 def _setup_ctrl():
     auth = ActorAuthenticator(secret=b"mem08-rollout-test-secret-0123456789abc!")

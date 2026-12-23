@@ -28,7 +28,7 @@ drive_layers:
     specialists: [read, record_observation]
     qa_skill: [read, record_observation]
   "07 - Agent Working Memory":
-    chief_of_staff: [read, inspect]
+    chief_of_staff: [read, inspect, save_checkpoint]
     specialists: [read_write_own_folder]
   "08 - Research and Evidence":
     chief_of_staff: [read, validate, consolidate]

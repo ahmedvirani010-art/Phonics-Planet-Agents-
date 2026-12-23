@@ -14,7 +14,7 @@ from scripts.validation.validate_repo import collect, main
 EXCEPTIONS = "governance/integrity-exceptions.yaml"
 # Built at run time so this file holds nothing the gate matches.
 FAKE_TOKEN = "github_" + "pat_" + "a" * 50
-REMOVED_NAME = "get_" + "context"
+REMOVED_NAME = "extract_" + "frontmatter"
 ORPHAN_MODULE = "services/{}.py".format("extra")
 
 

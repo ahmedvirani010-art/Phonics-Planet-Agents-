@@ -12,11 +12,10 @@ import yaml
 
 from core.config import REPO_ROOT
 from core.exceptions import (
-    ApprovalError,
     GovernanceViolationError,
     PromptInjectionDetectedError,
 )
-from services.approval_service import ApprovalService
+from core.write_policy import within
 from services.content_safety import inspect_external_content
 
 DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
@@ -121,7 +120,7 @@ AGENT_WORKING_MEMORY_FOLDERS: dict[str, str] = {
     "agent-customer-intelligence": "07 - Agent Working Memory/Customer Intelligence/",
     "agent-product-innovation": "07 - Agent Working Memory/Product Innovation/",
     "agent-seo-marketplace": "07 - Agent Working Memory/SEO and Marketplace/",
-    "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO & Brand Authority/",
+    "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO and Brand Authority/",
     "agent-faceless-marketing": "07 - Agent Working Memory/Faceless Marketing/",
 }
 
@@ -168,10 +167,6 @@ CURATED_FOLDERS: tuple[str, ...] = (
     "02 - Shared Business Knowledge/Compiled Wiki",
 )
 QA_SKILL_ID = "skill-educational-quality-assurance"
-
-
-def _within(path: str, folder: str) -> bool:
-    return path == folder or path.startswith(f"{folder}/")
 
 
 @dataclass(frozen=True)
@@ -228,11 +223,9 @@ class GovernanceService:
     def __init__(
         self,
         policy: GovernancePolicy | None = None,
-        approval_service: ApprovalService | None = None,
         audit_sink: Callable[[AuditEvent], None] | None = None,
     ) -> None:
         self.policy = policy or GovernancePolicy.from_yaml()
-        self._approvals = approval_service or ApprovalService()
         self._audit_sink = audit_sink
         self._audit_events: list[AuditEvent] = []
 
@@ -321,9 +314,9 @@ class GovernanceService:
                 if action == "write_own_working_memory":
                     folder = self.policy.working_memory_folders.get(agent_id, "").rstrip("/")
                 curated = action == "append_provisional_evidence" and any(
-                    _within(path, c) for c in CURATED_FOLDERS
+                    within(path, c) for c in CURATED_FOLDERS
                 )
-                if folder and _within(path, folder) and not curated:
+                if folder and within(path, folder) and not curated:
                     return True
         return False
 
@@ -332,10 +325,6 @@ class GovernanceService:
         agent_id: str,
         action: str,
         resource: str = "",
-        approval_record: dict[str, Any] | None = None,
-        target_record_id: str | None = None,
-        target_version: int | None = None,
-        now: datetime | None = None,
     ) -> AuditEvent:
         """Execute the mandatory authorization sequence; raises GovernanceViolationError on denial."""
         # 1. Identify agent (unknown agents are ALWAYS denied, even on Level 3 actions)
@@ -347,29 +336,12 @@ class GovernanceService:
 
         # 2. Check owner-approval-gated actions (Level 3)
         if action in self.policy.owner_approval_actions:
-            required_scope = self.policy.owner_approval_actions[action]
-            try:
-                verified = self._approvals.verify_approval(
-                    approval_record,
-                    required_scope=required_scope,
-                    target_record_id=target_record_id,
-                    target_version=target_version,
-                    required_authority="owner",
-                    now=now,
-                )
-            except ApprovalError as exc:
-                self.record_event(agent_id, action, resource, False, str(exc))
-                raise GovernanceViolationError(
-                    f"Approval cannot authorize '{action}': {exc}"
-                ) from exc
-
-            return self.record_event(
-                agent_id,
-                action,
-                resource,
-                True,
-                f"Authorized via owner approval {verified.get('id')}",
+            reason = (
+                f"OWNER ACTION REQUIRED: '{action}' runs only through "
+                "GovernanceEnforcer.reserve_execution, which reads the approval from Drive"
             )
+            self.record_event(agent_id, action, resource, False, reason)
+            raise GovernanceViolationError(reason)
 
         # 3. Default-deny agent action allowlist check
         allowed_actions = self.policy.agent_allowlist[agent_id]

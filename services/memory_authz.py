@@ -38,7 +38,12 @@ class MemoryAuthorizer:
         # Internal, trusted reader used only by service code (never accepted from callers).
         self.system_reader = Reader("owner", True)
 
+    # ``MemoryService(strict_auth=False)`` turns this off.
+    strict = True
+
     def reader(self, caller: Any, *, now: datetime | None = None) -> Reader:
+        if self.strict and isinstance(caller, str):
+            caller = None  # an unsigned name proves nothing
         return resolve_reader(caller, self.authenticator, now=now)
 
     def can_read(self, reader: Reader, classification: Any) -> bool:

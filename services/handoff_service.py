@@ -5,7 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from core.agent_registry import AgentRegistry
-from core.exceptions import GovernanceViolationError
+from core.exceptions import GovernanceViolationError, PermissionDeniedError
+from core.identity import ActorAuthenticator
+from core.write_policy import check_handoff_route
 from services.validation_service import ValidationService
 
 
@@ -17,18 +19,20 @@ class HandoffService:
         *,
         registry: AgentRegistry | None = None,
         validator: ValidationService | None = None,
+        authenticator: ActorAuthenticator | None = None,
     ) -> None:
         self._registry = registry or AgentRegistry.from_directory()
         self._validator = validator or ValidationService()
+        self._authenticator = authenticator or ActorAuthenticator()
 
     def validate_handoff(
         self,
         handoff: dict[str, Any],
         *,
+        caller: Any,
         memory_service: Any = None,
-        caller: Any = None,
     ) -> dict[str, Any]:
-        """Validate schema conformance, registered actors, separation-of-duties, and canonical refs."""
+        """Validate schema, sender identity, routing, active agents and canonical refs."""
         self._validator.validate_record(handoff, "agent-handoff")
 
         from_agent = handoff["from_agent"]
@@ -46,15 +50,12 @@ class HandoffService:
                 f"Self-handoff prohibited: '{from_agent}' cannot hand off to itself"
             )
 
-        # Product authoring agent cannot bypass Chief of Staff to self-commission Educational QA
-        if (
-            from_agent == "agent-product-innovation"
-            and to_agent == "skill-educational-quality-assurance"
-        ):
-            raise GovernanceViolationError(
-                "Unauthorized handoff: 'agent-product-innovation' must route Educational QA "
-                "through 'agent-chief-of-staff'"
-            )
+        authenticator = memory_service.authenticator if memory_service else self._authenticator
+        try:
+            sender = authenticator.verify(caller).agent_id
+            check_handoff_route(sender, from_agent, to_agent)
+        except PermissionDeniedError as exc:
+            raise GovernanceViolationError(f"Unauthorized handoff: {exc}") from exc
 
         if memory_service is not None:
             from core.exceptions import CanonicalReferenceError

@@ -117,9 +117,10 @@ flowchart TB
 
 | Module | Role |
 |---|---|
-| `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit |
+| `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
 | `services/approval_service.py` | Approval record verification, including the owner signature |
-| `services/write_guard.py` | Which records only their service may write, and what a record may claim |
+| `core/write_policy.py` | The one set of write rules both Drive clients call: folders, record types, ownership, approved and validated claims, QA completion gate |
+| `core/canonical.py` | Drive path normalization and the content hash approvals and QA bind to |
 | `services/content_safety.py` | Prompt-injection detection |
 | `services/handoff_service.py` | Handoff validation. No runtime caller |
 | `integrations/google_drive/drive_memory.py` | `DriveMemoryClient`: governed records, QA gates and the pipeline's storage |
@@ -148,7 +149,7 @@ flowchart LR
   B -->|otherwise, or no state| C[retrieve_context]
 ```
 
-Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`.
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A read without a verified caller is denied unless the service was built with `strict_auth=False`.
 
 ## 7. Write path
 
@@ -166,9 +167,18 @@ flowchart TB
   F -->|failure| R[Compensate]
 ```
 
-Specialists and the QA skill write only where the permission contract allows, and an append never changes an existing record. The Chief of Staff is not held to the contract's folder verbs.
+Two clients write records: `DriveMemoryClient` (pipeline, command centre) and `MemoryService` (knowledge, retrieval, learning). Both call [`write_policy.py`](../../core/write_policy.py) before every record write, so neither is a way around the other. It decides:
 
-[`write_guard.py`](../../services/write_guard.py) applies to every `MemoryService` write. Only their own service writes promotion proposals, consumed approvals and rollout state. Only the QA skill or owner writes an educational QA verdict. Specialists cannot create or change a record marked approved or validated, whatever its type. On initiatives and tasks they can edit assigned work but not the approval fields, and cannot move an initiative into an approved status. In the decisions folder they write only decisions, approvals and change proposals. The record ID prefix fixes the schema, not the folder. Outside the decisions folder, a specialist can put an unsettled record of another type in any folder they may write ([#68](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/68)). They cannot correct their own observation with `update_record()`.
+- **Folder.** Specialists write inside their `TOOLS.yaml` scope. The Chief of Staff writes where the [permission contract](../../governance/permission-contract.yaml) lets it: not the constitution, and in working memory only checkpoints.
+- **Record type.** The ID prefix fixes the schema, and each folder accepts listed types only.
+- **Assignment.** Specialists change only their own tasks, initiatives and deliverables. They create no tasks or initiatives.
+- **Claims.** Only the owner writes approved approvals, owner decisions and authoritative knowledge. Specialists cannot mark anything approved or validated, or approve an initiative.
+- **QA.** Only the QA skill or owner writes an educational QA verdict. An initiative completes only with passing QA on the current content.
+- **Handoffs.** The sender must be the writer. Specialists hand off only to the Chief of Staff.
+
+An append never changes an existing record, so a specialist corrects an observation by adding a new one. Services that own a record type (graph, wiki, promotions, rollout) write it themselves under their own checks.
+
+**Owner-gated actions** run only through `GovernanceEnforcer.reserve_execution`. It reads the approval from Drive and checks the owner signature, action, stage, scope, target ID, version and content. Each approval works once. The [workflow runner](../../scripts/workflow/runner.py) uses it at stage 10, and rechecks passed QA before every later stage.
 
 `GDriveCliTransport` is read-only. Production writes need `SingleWriterDriveTransport` with a designated writer; see the runbook.
 
@@ -198,16 +208,10 @@ The owner holds material decisions. Change classes and approvers are in [change 
 
 | Gap | Issue |
 |---|---|
-| No code reads a QA verdict or owner approval at a pipeline gate | [#58](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/58) |
 | No lifecycle for workflows, tools or plugins | [#59](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/59) |
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
-| Anonymous reads are not denied by default | [#54](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/54) |
 | Controls on `main` are not in this line | [#62](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/62) |
 | Whoever holds the approval key can sign approvals | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
-| One approval can be used for any target | [#64](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/64) |
-| Handoffs are not authenticated | [#65](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/65) |
 | The validator misses some secrets and permission changes | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
-| Chief of Staff is exempt from folder verbs | [#67](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/67) |
-| Record types are not limited per folder | [#68](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/68) |
 | Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

@@ -9,12 +9,14 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from core.exceptions import ApprovalError
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import (
     ExecutionPrincipal,
     GovernanceViolationError,
     canonical_content_hash,
 )
+from services.approval_service import require_owner_signature
 
 
 class ExecutiveCommandCentre:
@@ -263,14 +265,15 @@ class ExecutiveCommandCentre:
         )
         return {"write_result": res, "record": approval_record}
 
-    def record_owner_decision(
+    def prepare_owner_decision(
         self,
         principal: ExecutionPrincipal,
         approval_id: str,
         decision: str,
         expected_version: int,
+        decided_at: str | None = None,
     ) -> dict[str, Any]:
-        """Record an owner-only approval or rejection decision on a pending APR-* record."""
+        """The exact record the owner signs. Writes nothing."""
         verified = self.drive.enforcer.authenticate_agent(principal)
         if verified.agent_id != "owner":
             raise PermissionDeniedError("Only 'owner' may record owner approval decisions")
@@ -283,9 +286,33 @@ class ExecutiveCommandCentre:
             "status": decision,
             "approval_status": decision,
             "approved_by": "owner",
-            "updated_at": self._now_iso(),
+            "updated_at": decided_at or self._now_iso(),
             "record_version": expected_version + 1,
         }
+        updated.pop("signature", None)
+        return updated
+
+    def record_owner_decision(
+        self,
+        principal: ExecutionPrincipal,
+        approval_id: str,
+        decision: str,
+        expected_version: int,
+        decided_at: str | None = None,
+        signature: str | None = None,
+    ) -> dict[str, Any]:
+        """Record an owner-only decision. An approval needs the signature over the prepared record."""
+        updated = self.prepare_owner_decision(
+            principal, approval_id, decision, expected_version, decided_at
+        )
+        if decision == "approved":
+            updated["signature"] = signature
+            try:
+                require_owner_signature(updated)
+            except ApprovalError as exc:
+                raise PermissionDeniedError(str(exc)) from exc
+        folder = "05 - Decisions and Approvals/Owner Approval Queue"
+        verified = self.drive.enforcer.authenticate_agent(principal)
         res = self.drive.update_record(folder, "approval", approval_id, updated, expected_version, principal=verified)
         return {"write_result": res, "record": updated}
 

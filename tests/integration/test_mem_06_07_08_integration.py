@@ -523,7 +523,7 @@ def test_orphaned_record_is_archived_and_not_retrieved(tmp_path, layer):
     record = _make_kb("KB-000900", "Orphan vowel statement.")
     record["initiative_id"] = "INIT-000001"
     with pytest.raises(DriveUnavailableError):
-        mem.create_record(layer, "knowledge", record, actor=cos)
+        mem.create_record(layer, "knowledge", record, actor=auth.issue("owner"))
 
     stored = backend.files[f"{layer}/KB-000900.json"]
     assert stored["status"] == "archived"

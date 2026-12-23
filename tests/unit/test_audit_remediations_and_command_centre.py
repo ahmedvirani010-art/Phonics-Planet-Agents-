@@ -19,6 +19,7 @@ from scripts.governance.enforcer import (
     GovernanceViolationError,
     canonical_content_hash,
 )
+from tests.fixtures.records import signed
 
 NOW = datetime.now(UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -100,7 +101,7 @@ def test_aud004_missing_outcome_never_defaults_to_success_and_requires_receipt()
         "approved_by": "owner",
         "expires_at": FUTURE_ISO,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", apr, principal=owner)
+    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", signed(apr), principal=owner)
 
     res = enforcer.reserve_execution(
         cos, "publish_live_listing", "APR-000201", init_path, action_payload=payload, now=NOW
@@ -362,7 +363,17 @@ def test_executive_command_centre_15_operations():
     ecc.submit_owner_approval_request(cos, apr)
     with pytest.raises(PermissionDeniedError):
         ecc.record_owner_decision(cos, "APR-000301", "approved", expected_version=1)
-    decided = ecc.record_owner_decision(owner, "APR-000301", "approved", expected_version=1)
+    with pytest.raises(PermissionDeniedError, match="signature"):
+        ecc.record_owner_decision(owner, "APR-000301", "approved", expected_version=1)
+    prepared = ecc.prepare_owner_decision(owner, "APR-000301", "approved", expected_version=1)
+    decided = ecc.record_owner_decision(
+        owner,
+        "APR-000301",
+        "approved",
+        expected_version=1,
+        decided_at=prepared["updated_at"],
+        signature=signed(prepared)["signature"],
+    )
     assert decided["record"]["status"] == "approved"
 
     # 14 & 15. Weekly briefings & memory sync status

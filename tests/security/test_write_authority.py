@@ -11,15 +11,18 @@ import copy
 import pytest
 
 from core.exceptions import (
+    ApprovalError,
     GovernanceViolationError,
     PermissionDeniedError,
     SchemaValidationError,
 )
-from services.approval_service import OWNER_APPROVAL_KEY_ENV, sign_approval
+from core.write_policy import WritePolicy
+from services.approval_service import OWNER_APPROVAL_KEY_ENV, ApprovalService, sign_approval
 from services.governance_service import AGENT_ACTION_ALLOWLIST, GovernanceService
 from services.memory_service import DrivePathBuilder
 from services.observation_learning_service import ObservationPromotionError, proposal_payload_hash
-from services.write_guard import check_record_write
+from tests.fixtures.ledger import bound, open_ledger
+from tests.fixtures.ledger import publish as reserve
 from tests.fixtures.memory import COS, P, make_stack
 from tests.fixtures.records import NOW, OWNER_KEY, make_valid_records, signed
 
@@ -27,19 +30,20 @@ SPECIALISTS = sorted(set(AGENT_ACTION_ALLOWLIST) - {"agent-chief-of-staff"})
 KNOWLEDGE = "02 - Shared Business Knowledge"
 
 
-def publish(approval: dict) -> None:
-    GovernanceService().authorize(
-        "agent-seo-marketplace",
-        "publish_live_listing",
-        approval_record=approval,
-        target_record_id="INIT-000001",
-        target_version=1,
-        now=NOW,
+def check_record_write(agent, path, schema, record, existing=None) -> None:
+    """The shared policy, for an agent assigned to the work."""
+    WritePolicy(make_stack()[0]).check(
+        agent, path, record=record, existing=existing, schema_name=schema,
+        assigned_initiatives={str(record["id"])},
     )
 
 
+def publish(approval: dict) -> None:
+    reserve(open_ledger(approval))
+
+
 def unsigned() -> dict:
-    record = make_valid_records()["approval"]
+    record = bound(make_valid_records()["approval"])
     del record["signature"]
     return record
 
@@ -173,7 +177,7 @@ def approved_proposal() -> dict:
 @pytest.mark.parametrize("agent", ["agent-product-innovation", "agent-chief-of-staff"])
 def test_nobody_hand_writes_a_promotion_proposal(agent: str) -> None:
     transport, memory, _ = make_stack()
-    with pytest.raises(PermissionDeniedError, match="owning service"):
+    with pytest.raises(PermissionDeniedError, match="owning service|TOOLS.yaml scope"):
         memory.create_record(
             PROMOTIONS, "promotion-proposal", approved_proposal(), actor=P(agent),
             action="propose_diff",
@@ -214,9 +218,9 @@ def test_educational_qa_verdict_cannot_be_overturned(agent: str) -> None:
 def test_specialist_cannot_add_settled_knowledge(claim: dict) -> None:
     record = {**make_valid_records()["knowledge"], "validation_status": "captured", **claim}
     transport, memory, _ = make_stack()
-    with pytest.raises(PermissionDeniedError, match="approved or validated"):
+    with pytest.raises(PermissionDeniedError, match="approved or validated|validated/authoritative|authoritative knowledge"):
         memory.create_record(
-            KNOWLEDGE, "knowledge", record, actor=P("agent-product-innovation"),
+            f"{KNOWLEDGE}/Product Intelligence", "knowledge", record, actor=P("agent-product-innovation"),
             action="append_provisional_evidence",
         )
     assert transport.list_paths(KNOWLEDGE) == []
@@ -330,16 +334,16 @@ def test_owner_approval_does_not_carry_over_to_swapped_content() -> None:
 @pytest.mark.parametrize(
     ("folder", "schema", "action", "claim"),
     [
-        (KNOWLEDGE, "entity", "append_provisional_evidence", {"validation_status": "validated"}),
-        (KNOWLEDGE, "evidence", "append_provisional_evidence", {"validation_status": "authoritative"}),
-        (KNOWLEDGE, "entity", "append_provisional_evidence", {"approval_status": "approved"}),
+        (f"{KNOWLEDGE}/Product Intelligence", "entity", "append_provisional_evidence", {"validation_status": "validated"}),
+        (f"{KNOWLEDGE}/Product Intelligence", "evidence", "append_provisional_evidence", {"validation_status": "authoritative"}),
+        (f"{KNOWLEDGE}/Product Intelligence", "entity", "append_provisional_evidence", {"approval_status": "approved"}),
         (
-            "05 - Decisions and Approvals/Proposals",
-            "decision",
+            "11 - Staging and Review",
+            "change-proposal",
             "propose_diff",
-            {"status": "approved", "approving_authority": "agent-chief-of-staff"},
+            {"status": "approved"},
         ),
-        (KNOWLEDGE, "knowledge", "append_provisional_evidence", {"validation_status": "review_due"}),
+        (f"{KNOWLEDGE}/Product Intelligence", "knowledge", "append_provisional_evidence", {"validation_status": "review_due"}),
     ],
 )
 def test_specialist_cannot_settle_any_record_type(folder, schema, action, claim) -> None:
@@ -347,7 +351,7 @@ def test_specialist_cannot_settle_any_record_type(folder, schema, action, claim)
     record = {**make_valid_records()[schema], "classification": "internal", **claim}
     if schema == "entity":
         record["id"] = "ENT-PRODUCT-X"
-    with pytest.raises(PermissionDeniedError, match="approved or validated"):
+    with pytest.raises(PermissionDeniedError, match="approved or validated|validated/authoritative|authoritative knowledge"):
         service.create_record(folder, schema, record, actor=P("agent-product-innovation"), action=action)
 
 
@@ -355,6 +359,8 @@ def test_specialist_cannot_settle_any_record_type(folder, schema, action, claim)
 def test_assigned_work_stays_editable_but_approval_does_not_change(schema: str) -> None:
     record = {**make_valid_records()[schema], "approval_status": "approved"}
     record["classification"] = "internal"
+    if schema == "task":
+        record["assigned_to"] = "agent-product-innovation"
     check = lambda new, old: check_record_write(
         "agent-product-innovation", "03 - Active Initiatives/x.json", schema, new, old
     )
@@ -391,10 +397,77 @@ def test_approved_initiative_can_still_progress() -> None:
 
 def test_only_decision_records_go_in_the_decisions_folder() -> None:
     record = make_valid_records()["evidence"]
-    with pytest.raises(PermissionDeniedError, match="may not write a evidence"):
+    with pytest.raises(PermissionDeniedError, match="TOOLS.yaml scope"):
         check_record_write(
             "agent-product-innovation",
             "05 - Decisions and Approvals/Proposals/x.json",
             "evidence",
             record,
         )
+
+
+@pytest.mark.parametrize(
+    ("folder", "schema"),
+    [
+        ("09 - Business Deliverables/Product Specifications", "entity"),
+        (KNOWLEDGE, "evidence"),
+        ("08 - Research and Evidence", "knowledge"),
+        ("03 - Active Initiatives", "decision"),
+    ],
+)
+def test_folder_refuses_record_types_that_do_not_belong(folder: str, schema: str) -> None:
+    record = make_valid_records()[schema]
+    record["id"] = {"entity": "ENT-X"}.get(schema) or record["id"]
+    if schema == "decision":
+        record["approving_authority"] = "agent-chief-of-staff"
+    with pytest.raises(PermissionDeniedError, match="does not accept"):
+        check_record_write("agent-chief-of-staff", f"{folder}/x.json", schema, record)
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "01 - Business Constitution",
+        "07 - Agent Working Memory/Customer Intelligence",
+        "07 - Agent Working Memory",
+        "12 - Unknown",
+    ],
+)
+def test_chief_of_staff_is_held_to_the_contract(folder: str) -> None:
+    record = make_valid_records()["knowledge"]
+    with pytest.raises(PermissionDeniedError):
+        check_record_write("agent-chief-of-staff", f"{folder}/x.json", "knowledge", record)
+    with pytest.raises(PermissionDeniedError):
+        make_stack()[1].create_record(folder, "knowledge", record, actor=COS)
+
+
+def test_chief_of_staff_cannot_file_an_owner_decision_anywhere() -> None:
+    record = {
+        **make_valid_records()["decision"], "approving_authority": "owner", "status": "approved",
+    }
+    with pytest.raises(PermissionDeniedError, match="owner-reserved"):
+        check_record_write(
+            "agent-chief-of-staff", "05 - Decisions and Approvals/x.json", "decision", record
+        )
+
+
+def test_owner_approval_is_not_checked_without_a_target() -> None:
+    record = make_valid_records()["approval"]
+    with pytest.raises(ApprovalError, match="without naming its target"):
+        ApprovalService().verify_approval(record, required_scope="live_listing_publish", now=NOW)
+
+
+@pytest.mark.parametrize("caller", [None, "agent-chief-of-staff"], ids=["omitted", "unsigned"])
+def test_reads_without_a_verified_caller_are_denied_by_default(caller) -> None:
+    layer = "03 - Active Initiatives"
+    record = make_valid_records()["initiative"]
+    _, memory, _ = make_stack(initial_files={f"{layer}/{record['id']}.json": record})
+    memory.save_checkpoint("TASK-000001", {"step": 1}, actor=COS)
+    for read in (
+        lambda who: memory.get_record(layer, record["id"], caller=who),
+        lambda who: memory.load_checkpoint("TASK-000001", caller=who),
+        lambda who: memory.get_master_index(caller=who),
+    ):
+        with pytest.raises(PermissionDeniedError):
+            read(caller)
+        assert read(COS)

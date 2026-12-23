@@ -27,7 +27,7 @@ from core.logging import redact_secrets
 from core.timeutil import utc_now_iso as _utc_now_iso
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
-from services.graph_memory_service import GraphMemoryService
+from services.graph_memory_service import CONSUMED_APPROVALS_PREFIX, GraphMemoryService
 from services.memory_authz import PROPOSE_ACTION, WRITE_ACTION, ListenerMixin, MemoryAuthorizer
 from services.memory_taxonomy import (
     ORPHAN_MARKER,
@@ -40,7 +40,6 @@ OBSERVATIONS_PREFIX = "06 - Performance and Learning/Observations"
 PROMOTIONS_PREFIX = "11 - Staging and Review/Observation Promotions"
 SHARED_KNOWLEDGE_PREFIX = "02 - Shared Business Knowledge"
 STAGING_PREFIX = "11 - Staging and Review"
-CONSUMED_APPROVALS_PREFIX = "05 - Decisions and Approvals/Consumed Approvals"
 
 PROTECTED_TARGET_PREFIXES: tuple[str, ...] = (
     "01 - Business Constitution",

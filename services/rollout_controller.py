@@ -9,6 +9,7 @@ from typing import Any
 from core.exceptions import ApprovalError, PermissionDeniedError, RolloutGateError
 from core.identity import ActorPrincipal
 from core.timeutil import utc_now_iso as _utc_now_iso
+from services.graph_memory_service import CONSUMED_APPROVALS_PREFIX
 from services.memory_backup import (
     ALLOWED_DERIVED_PREFIXES,
     compute_authoritative_checksum,
@@ -213,6 +214,8 @@ class RolloutController:
             except ApprovalError as exc:
                 raise RolloutGateError(f"Owner rollout approval required: {exc}") from exc
             approved_id = str(verified["id"])
+            if self.memory.transport.exists(f"{CONSUMED_APPROVALS_PREFIX}/{approved_id}.json"):
+                raise RolloutGateError(f"Approval replay rejected: {approved_id} was already used")
 
         mode_map = {
             "legacy": "legacy",
@@ -252,6 +255,11 @@ class RolloutController:
         self.memory._validator.validate_record(new_state, "rollout-state")
 
         def _persist_state(tx: Any) -> dict[str, Any]:
+            if approved_id is not None:
+                tx.write_json(
+                    f"{CONSUMED_APPROVALS_PREFIX}/{approved_id}.json",
+                    {"approval_id": approved_id, "consumed_at": ts, "consumed_by": principal.agent_id},
+                )
             tx.write_json(ROLLOUT_STATE_PATH, new_state)
             return new_state
 

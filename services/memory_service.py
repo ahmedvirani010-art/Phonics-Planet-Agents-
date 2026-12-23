@@ -18,6 +18,7 @@ from core.exceptions import (
 )
 from core.identity import ActorAuthenticator, ActorPrincipal
 from core.timeutil import format_iso_utc
+from core.write_policy import WritePolicy
 from integrations.google_drive.transport import DriveTransport
 from services.approval_service import ApprovalService
 from services.graph_memory_service import GraphMemoryService, GraphTraversalResult, ResolutionResult
@@ -28,8 +29,7 @@ from services.memory_cache import MemoryCache
 from services.memory_interfaces import MemoryAuditLogger, SessionMemoryStore
 from services.memory_taxonomy import ORPHAN_MARKER
 from services.session_memory import InMemorySessionStore
-from services.validation_service import ValidationService
-from services.write_guard import check_record_write
+from services.validation_service import ValidationService, validate_lifecycle_transition
 
 MASTER_INDEX_PATH = "00 - Master Index and Context/Master-Memory-Index.json"
 SHARED_KNOWLEDGE_PREFIX = "02 - Shared Business Knowledge/"
@@ -176,7 +176,7 @@ class MemoryService:
         graph_service: GraphMemoryService | None = None,
         audit_logger: MemoryAuditLogger | None = None,
         session_store: SessionMemoryStore | None = None,
-        strict_auth: bool = False,
+        strict_auth: bool = True,
         writer_lock: Any = None,
         coordination_lock_path: Any = None,
         lease_ttl_seconds: float = 30.0,
@@ -186,6 +186,7 @@ class MemoryService:
         transaction_timeout_seconds: float | None = None,
     ) -> None:
         self.transport = transport
+        self.policy = WritePolicy(transport)
         self._validator = validator or ValidationService()
         self._approvals = approval_service or ApprovalService(validator=self._validator)
         self.authenticator = authenticator or (
@@ -196,6 +197,7 @@ class MemoryService:
         )
         self.cache = cache
         self.strict_auth = strict_auth
+        self.authz.strict = strict_auth
         self.audit: MemoryAuditLogger = audit_logger or AppendOnlyMemoryAuditLogger()
         self.sessions: SessionMemoryStore = session_store or InMemorySessionStore(
             authorizer=self.authz
@@ -937,7 +939,7 @@ class MemoryService:
     ) -> WriteResult:
         self._validator.validate_record(record, schema_name)
         path = DrivePathBuilder.record_path(layer, record["id"])
-        check_record_write(principal.agent_id, path, schema_name, record)
+        self.policy.check(principal.agent_id, path, record=record, schema_name=schema_name)
         if self.transport.exists(path):
             raise ConcurrencyConflictError(f"Record already exists: {path}")
         tx.write_json(path, record)
@@ -974,7 +976,13 @@ class MemoryService:
     ) -> WriteResult:
         path = DrivePathBuilder.record_path(layer, record_id)
         current = self.transport.read_json(path)
-        check_record_write(principal.agent_id, path, schema_name, updated_record, current)
+        self.policy.check(
+            principal.agent_id,
+            path,
+            record=updated_record,
+            existing=current,
+            schema_name=schema_name,
+        )
         current_cls = self._validate_write_classification(current.get("classification"))
         new_cls = self._validate_write_classification(updated_record.get("classification"))
         if current_cls is not None:
@@ -1007,6 +1015,12 @@ class MemoryService:
             )
 
         self._validator.validate_record(updated_record, schema_name)
+        if schema_name in {"initiative", "task"}:
+            validate_lifecycle_transition(
+                current["status"], updated_record["status"], record_type=schema_name
+            )
+        if schema_name == "initiative" and updated_record["status"] == "completed":
+            self.policy.check_completion(record_id, updated_record)
 
         # Save recoverable checkpoint before overwrite; abort safely if checkpoint fails.
         checkpoint_path = self._save_checkpoint(

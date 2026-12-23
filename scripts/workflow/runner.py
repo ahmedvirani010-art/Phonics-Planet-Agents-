@@ -75,6 +75,17 @@ class WorkflowRunner:
             for dp, _ in self.drive._find_initiative_deliverables(folder, initiative_id):
                 self.drive.verify_deliverable_qa(dp, review_type="deliverable_qa")
 
+    def _recheck_passed_gates(self, initiative_id: str, completed: list[str]) -> None:
+        """A deliverable edited after its QA passed invalidates that QA."""
+        gates = {
+            "5_independent_educational_qa": self._verify_stage_5_educational_qa,
+            "8b_gtm_educational_claim_qa": self._verify_stage_8b_gtm_claim_qa,
+            "8c_cos_deliverable_qa": self._verify_stage_8c_cos_deliverable_qa,
+        }
+        for stage_id, verify in gates.items():
+            if stage_id in completed:
+                verify(initiative_id)
+
     def run(
         self,
         initiative_id: str,
@@ -113,6 +124,18 @@ class WorkflowRunner:
                     stage_outputs=outputs,
                     blocked_at=stage_id,
                     block_reason=f"Unmet dependencies: {missing_deps}",
+                )
+
+            try:
+                self._recheck_passed_gates(initiative_id, completed)
+            except (PermissionDeniedError, GovernanceViolationError) as exc:
+                return PipelineRunResult(
+                    initiative_id=initiative_id,
+                    completed_stages=completed,
+                    skipped_stages=skipped,
+                    stage_outputs=outputs,
+                    blocked_at=stage_id,
+                    block_reason=f"QA no longer valid before {stage_id}: {exc}",
                 )
 
             owner_agent = stage_cfg["owner"]

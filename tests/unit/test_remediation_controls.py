@@ -22,6 +22,7 @@ from scripts.governance.enforcer import (
     PromptInjectionDetectedError,
     canonical_json_digest,
 )
+from tests.fixtures.records import signed
 
 NOW = datetime.now(UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -98,7 +99,7 @@ def test_rem002_unknown_actor_with_valid_approval_denied_first():
         "approved_by": "owner",
         "expires_at": FUTURE_ISO,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", valid_apr, principal=owner)
+    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", signed(valid_apr), principal=owner)
 
     impostor = _p(enforcer, "agent-unknown-impostor")
     with pytest.raises(GovernanceViolationError, match="unknown or unregistered agent"):
@@ -138,7 +139,7 @@ def test_rem002_cross_request_replay_and_concurrent_consumption():
         "expires_at": FUTURE_ISO,
         "single_use": True,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", apr, principal=owner)
+    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", signed(apr), principal=owner)
 
     # Concurrent reservation attempts against single-use approval: exactly 1 succeeds
     def _try_reserve(_idx: int):

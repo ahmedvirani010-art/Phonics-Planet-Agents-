@@ -29,6 +29,7 @@ from scripts.governance.enforcer import (
 )
 from scripts.validation.schema_validator import validate_record
 from scripts.workflow.runner import WorkflowRunner
+from tests.fixtures.records import signed
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -312,7 +313,7 @@ def test_ctrl_05_approval_bound_to_persisted_target_and_exact_action_payload():
         "single_use": True,
         "expires_at": FUTURE_ISO,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", apr, principal=owner)
+    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", signed(apr), principal=owner)
 
     # Tampered external action payload must be rejected
     with pytest.raises(GovernanceViolationError, match="external action payload mismatch"):
@@ -360,7 +361,7 @@ def test_ctrl_06_07_separated_execution_lifecycle_and_full_replay_protection():
         "single_use": True,
         "expires_at": FUTURE_ISO,
     }
-    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", apr, principal=owner)
+    drive.create_record("05 - Decisions and Approvals/Owner Approval Queue", "approval", signed(apr), principal=owner)
 
     # 1. Read-only authorization does NOT create execution ledger
     drive.enforcer.authorize(seo, "publish_live_listing", approval_id="APR-000021", target_path=listing_path, now=NOW)
@@ -631,7 +632,7 @@ def test_ctrl_15_audit_logging_failures_visible_and_recoverable(tmp_path: Path):
         "single_use": True,
         "expires_at": FUTURE_ISO,
     }
-    transport.write_json("05 - Decisions and Approvals/Owner Approval Queue/APR-000050.json", apr)
+    transport.write_json("05 - Decisions and Approvals/Owner Approval Queue/APR-000050.json", signed(apr))
     with pytest.raises(AuditPersistenceError, match="Strict audit persistence failed"):
         drive.enforcer.reserve_execution(seo, "publish_live_listing", "APR-000050", listing_path, now=NOW)
 

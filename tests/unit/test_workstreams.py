@@ -87,7 +87,7 @@ def test_1_successful_agent_handoff_and_schema_validation():
     handoff = {
         **_base_envelope("HOF-000001", "submitted", "agent-customer-intelligence"),
         "from_agent": "agent-customer-intelligence",
-        "to_agent": "agent-product-innovation",
+        "to_agent": "agent-chief-of-staff",
         "initiative_id": "INIT-000001",
         "task_id": "TASK-000001",
         "outcome_summary": "Collected 5 verified buyer interviews on blending stalls.",

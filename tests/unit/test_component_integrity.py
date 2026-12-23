@@ -27,6 +27,7 @@ from scripts.validation.system_inventory import build
 from scripts.validation.validate_repo import check_references
 from services.handoff_service import HandoffService
 from services.validation_service import ValidationService
+from tests.fixtures.memory import COS
 from tests.fixtures.records import make_valid_records
 
 PIPELINE = "workflows/end-to-end-product-pipeline.yaml"
@@ -195,7 +196,7 @@ def test_retired_agent_cannot_own_a_stage_or_hand_off(repo: Path):
         WorkflowEngine(reg).load_and_validate(repo / PIPELINE)
     handoff = {**make_valid_records()["agent-handoff"], "to_agent": "agent-seo-marketplace"}
     with pytest.raises(GovernanceViolationError, match="inactive agent"):
-        HandoffService(registry=reg).validate_handoff(handoff)
+        HandoffService(registry=reg).validate_handoff(handoff, caller=COS)
 
 
 def test_schema_major_version_is_enforced():

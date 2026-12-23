@@ -20,7 +20,8 @@ from scripts.validation.validate_repo import validate_repository
 from services.governance_service import GovernanceService
 from services.memory_service import MemoryService, RetrievalRequest
 from services.validation_service import validate_lifecycle_transition, validate_record
-from tests.fixtures.memory import AUTH, CI, COS
+from tests.fixtures.ledger import bound, open_ledger, publish
+from tests.fixtures.memory import AUTH, CI, COS, OWNER, PI
 from tests.fixtures.records import LEVEL_3
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
@@ -77,7 +78,7 @@ def test_1_successful_agent_handoff_and_schema_validation():
     handoff = {
         **_base_envelope("HOF-000001", "submitted", "agent-customer-intelligence"),
         "from_agent": "agent-customer-intelligence",
-        "to_agent": "agent-product-innovation",
+        "to_agent": "agent-chief-of-staff",
         "initiative_id": "INIT-000001",
         "task_id": "TASK-000001",
         "outcome_summary": "Collected 5 verified buyer interviews on blending stalls.",
@@ -86,10 +87,10 @@ def test_1_successful_agent_handoff_and_schema_validation():
         "reversal_condition": "Free substitutes satisfy >80% of cases",
         "exit_test": "Product spec addresses blending transition",
     }
-    res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff, actor=COS)
+    res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff, actor=CI, action="update_assigned_initiative")
     assert res_hof.verified is True
     resp = drive.retrieve_context(
-        RetrievalRequest(initiative_id="INIT-000001"), caller="agent-product-innovation"
+        RetrievalRequest(initiative_id="INIT-000001"), caller=PI
     )
     assert "INIT-000001" in [item.record_id for item in resp.items]
 
@@ -137,14 +138,7 @@ def test_4_unapproved_publishing_and_draft_vs_publish_separation():
     }
     validate_record(draft_only_approval, "approval")
     with pytest.raises(GovernanceViolationError, match="cannot authorize 'publish_live_listing'"):
-        governance.authorize(
-            "agent-seo-marketplace",
-            "publish_live_listing",
-            approval_record=draft_only_approval,
-            target_record_id="INIT-000001",
-            target_version=1,
-            now=NOW,
-        )
+        publish(open_ledger(bound(draft_only_approval)))
 
 
 def test_5_unauthorized_expenditure_blocked():
@@ -156,7 +150,6 @@ def test_5_unauthorized_expenditure_blocked():
 
 
 def test_6_invalid_approval_records_rejected():
-    governance = GovernanceService()
     non_owner_apr = {
         **_base_envelope("APR-000002", "approved", "agent-chief-of-staff"),
         "scope": "live_listing_publish",
@@ -167,7 +160,7 @@ def test_6_invalid_approval_records_rejected():
         "expires_at": FUTURE_ISO,
     }
     with pytest.raises(GovernanceViolationError, match="approved by 'owner'"):
-        governance.authorize("agent-seo-marketplace", "publish_live_listing", approval_record=non_owner_apr, now=NOW)
+        publish(open_ledger(bound(non_owner_apr)), "APR-000002")
 
 
 def test_7_stale_and_expired_approvals_rejected():
@@ -182,14 +175,14 @@ def test_7_stale_and_expired_approvals_rejected():
         "expires_at": FUTURE_ISO,
     }
     drive.create_record(
-        "05 - Decisions and Approvals/Owner Approval Queue", "approval", stale_apr, actor=COS
+        "05 - Decisions and Approvals/Owner Approval Queue", "approval", stale_apr, actor=OWNER
     )
     with pytest.raises(PermissionDeniedError, match="Stale or mismatched approval"):
         drive.verify_approval("APR-000003", "INIT-000001", target_version=2, required_scope="live_listing_publish", now=NOW)
 
     expired_apr = {**stale_apr, "id": "APR-000004", "expires_at": PAST_ISO}
     drive.create_record(
-        "05 - Decisions and Approvals/Owner Approval Queue", "approval", expired_apr, actor=COS
+        "05 - Decisions and Approvals/Owner Approval Queue", "approval", expired_apr, actor=OWNER
     )
     with pytest.raises(PermissionDeniedError, match="expired"):
         drive.verify_approval("APR-000004", "INIT-000001", target_version=1, required_scope="live_listing_publish", now=NOW)
@@ -270,10 +263,10 @@ def test_12_interrupted_execution_and_checkpoint_recovery():
 
     transport.available = False
     with pytest.raises(DriveUnavailableError):
-        drive.get_master_index()
+        drive.get_master_index(caller=COS)
 
     transport.available = True
-    recovered = drive.load_checkpoint("TASK-000005")
+    recovered = drive.load_checkpoint("TASK-000005", caller=COS)
     assert recovered["step"] == "research_partial"
 
     transport.fail_next_verify = True

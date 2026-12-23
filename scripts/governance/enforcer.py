@@ -16,8 +16,11 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from core.exceptions import GovernanceViolationError, PromptInjectionDetectedError
+from core.canonical import canonical_content_hash
+from core.exceptions import ApprovalError, GovernanceViolationError, PromptInjectionDetectedError
+from core.write_policy import load_agent_tools
 from scripts.validation.schema_validator import validate_record
+from services.approval_service import require_owner_signature
 
 if TYPE_CHECKING:
     from integrations.google_drive.drive_memory import DriveMemoryClient
@@ -235,25 +238,6 @@ def load_registered_agents(agents_dir: Path = AGENTS_DIR) -> set[str]:
                 if isinstance(agent_id, str) and agent_id:
                     registered.add(agent_id)
     return registered
-
-
-def load_agent_tools(agents_dir: Path = AGENTS_DIR) -> dict[str, dict[str, Any]]:
-    """Load each agent's TOOLS.yaml configuration."""
-    tools_map: dict[str, dict[str, Any]] = {}
-    if not agents_dir.exists():
-        return tools_map
-    for tools_path in sorted(agents_dir.glob("*/TOOLS.yaml")):
-        data = yaml.safe_load(tools_path.read_text(encoding="utf-8")) or {}
-        agent_id = data.get("agent_id")
-        if isinstance(agent_id, str) and agent_id:
-            tools_map[agent_id] = data
-    return tools_map
-
-
-def canonical_content_hash(payload: dict[str, Any]) -> str:
-    """Compute deterministic SHA-256 hash over canonical JSON representation."""
-    serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
 canonical_json_digest = canonical_content_hash
@@ -786,6 +770,12 @@ class GovernanceEnforcer:
                 raise GovernanceViolationError(
                     f"Approval {approval_id} has unmet conditions: {sorted(missing_conds)}"
                 )
+
+        try:
+            require_owner_signature(apr)
+        except ApprovalError as exc:
+            self._log(agent_id, action, resource or target_path, False, str(exc), approval_id=approval_id, session_id=verified.session_id)
+            raise GovernanceViolationError(str(exc)) from exc
 
         self._log(
             agent_id,

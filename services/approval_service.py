@@ -38,7 +38,7 @@ def sign_approval(record: dict[str, Any], key: str) -> str:
     return hmac.new(key.encode("utf-8"), encoded, hashlib.sha256).hexdigest()
 
 
-def _require_owner_signature(record: dict[str, Any]) -> None:
+def require_owner_signature(record: dict[str, Any]) -> None:
     """An owner approval is only as good as its signature: anyone can write the fields."""
     key = os.environ.get(OWNER_APPROVAL_KEY_ENV, "")
     if len(key) < 32:
@@ -90,6 +90,9 @@ class ApprovalService:
                 f"Approval {approval_id} for scope '{required_scope}' must be approved by "
                 f"'{expected_authority}', not '{approval_record.get('approved_by')}'"
             )
+
+        if expected_authority == "owner" and target_record_id is None and not required_binding:
+            raise ApprovalError(f"Approval {approval_id} cannot be used without naming its target")
 
         if approval_record.get("status") != "approved":
             raise ApprovalError(
@@ -148,6 +151,6 @@ class ApprovalService:
             )
 
         if expected_authority == "owner" or approval_record.get("approved_by") == "owner":
-            _require_owner_signature(approval_record)
+            require_owner_signature(approval_record)
 
         return approval_record

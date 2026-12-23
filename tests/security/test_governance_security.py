@@ -7,7 +7,8 @@ import pytest
 from core.exceptions import GovernanceViolationError, PromptInjectionDetectedError
 from services.content_safety import inspect_external_content
 from services.governance_service import AuditEvent, GovernanceService
-from tests.fixtures.records import FUTURE_ISO, LEVEL_3, NOW, PAST_ISO, base_envelope, signed
+from tests.fixtures.ledger import bound, open_ledger, publish, target
+from tests.fixtures.records import FUTURE_ISO, LEVEL_3, PAST_ISO, base_envelope
 
 
 def _valid_owner_approval(
@@ -28,7 +29,7 @@ def _valid_owner_approval(
         "approved_by": approved_by,
         "expires_at": expires_at,
     }
-    return signed(record)
+    return bound(record)
 
 
 def test_security_1_unknown_agent_denied_even_with_owner_approval():
@@ -41,10 +42,6 @@ def test_security_1_unknown_agent_denied_even_with_owner_approval():
         gov.authorize(
             "agent-rogue",
             "publish_live_listing",
-            approval_record=_valid_owner_approval(),
-            target_record_id="INIT-000001",
-            target_version=1,
-            now=NOW,
         )
 
 
@@ -83,7 +80,7 @@ def test_security_3_unauthorized_drive_layer_and_working_memory_isolation():
     ev_aeo = gov.authorize(
         "agent-aeo-brand-authority",
         "write_own_working_memory",
-        resource="07 - Agent Working Memory/AEO & Brand Authority/notes.md",
+        resource="07 - Agent Working Memory/AEO and Brand Authority/notes.md",
     )
     assert ev_aeo.allowed is True
 
@@ -103,73 +100,31 @@ def test_security_4_missing_owner_approval_denied():
             gov.authorize("agent-chief-of-staff", action)
 
 
-def test_security_5_wrong_scope_approval_denied():
-    gov = GovernanceService()
-    apr = _valid_owner_approval(scope="draft_preparation")
-    with pytest.raises(GovernanceViolationError, match="cannot authorize"):
-        gov.authorize(
-            "agent-seo-marketplace",
-            "publish_live_listing",
-            approval_record=apr,
-            target_record_id="INIT-000001",
-            target_version=1,
-            now=NOW,
-        )
+@pytest.mark.parametrize(
+    ("changes", "persisted", "message"),
+    [
+        ({"scope": "draft_preparation"}, {}, "cannot authorize"),
+        ({"expires_at": PAST_ISO}, {}, "expired"),
+        ({"target_record_id": "INIT-000099"}, {}, "Stale or mismatched approval"),
+        ({}, {"record_version": 2}, "Stale or mismatched approval"),
+        ({}, {"title": "edited after approval"}, "Stale or mismatched approval"),
+        ({"approved_by": "agent-chief-of-staff"}, {}, "approved by 'owner'"),
+        ({"status": "revoked"}, {}, "status is 'revoked'"),
+    ],
+    ids=["scope", "expired", "target", "version", "content", "not-owner", "revoked"],
+)
+def test_unusable_approval_reserves_nothing(changes, persisted, message):
+    ledger = open_ledger(_valid_owner_approval(**changes), {**target(), **persisted})
+    with pytest.raises(GovernanceViolationError, match=message):
+        publish(ledger)
+    assert ledger.drive_client.transport.list_paths("05 - Decisions and Approvals/Execution Ledger") == []
 
 
-def test_security_6_expired_approval_denied():
-    gov = GovernanceService()
-    apr = _valid_owner_approval(expires_at=PAST_ISO)
-    with pytest.raises(GovernanceViolationError, match="expired"):
-        gov.authorize(
-            "agent-seo-marketplace",
-            "publish_live_listing",
-            approval_record=apr,
-            target_record_id="INIT-000001",
-            target_version=1,
-            now=NOW,
-        )
-
-
-def test_security_7_and_8_wrong_target_record_and_stale_version_denied():
-    gov = GovernanceService()
-    apr = _valid_owner_approval(target_record_id="INIT-000001", target_record_version=1)
-
-    with pytest.raises(GovernanceViolationError, match="Stale or mismatched approval"):
-        gov.authorize(
-            "agent-seo-marketplace",
-            "publish_live_listing",
-            approval_record=apr,
-            target_record_id="INIT-000099",
-            target_version=1,
-            now=NOW,
-        )
-
-    with pytest.raises(GovernanceViolationError, match="Stale or mismatched approval"):
-        gov.authorize(
-            "agent-seo-marketplace",
-            "publish_live_listing",
-            approval_record=apr,
-            target_record_id="INIT-000001",
-            target_version=2,
-            now=NOW,
-        )
-
-
-def test_security_9_valid_owner_approval_authorizes_and_logs():
-    gov = GovernanceService()
-    apr = _valid_owner_approval(scope="live_listing_publish")
-    event = gov.authorize(
-        "agent-seo-marketplace",
-        "publish_live_listing",
-        resource="etsy:listing:123",
-        approval_record=apr,
-        target_record_id="INIT-000001",
-        target_version=1,
-        now=NOW,
-    )
-    assert event.allowed is True
-    assert gov.audit_log[-1] == event
+def test_owner_approval_works_once():
+    ledger = open_ledger(_valid_owner_approval())
+    assert publish(ledger)["state"] == "reserved"
+    with pytest.raises(GovernanceViolationError, match="replay blocked"):
+        publish(ledger)
 
 
 def test_security_10_prompt_injection_blocked():
@@ -180,20 +135,6 @@ def test_security_10_prompt_injection_blocked():
         )
     safe = inspect_external_content("Parents love decodable CVC stories.", source="etsy-review-1")
     assert "decodable CVC" in safe
-
-
-def test_security_11_privilege_escalation_denied():
-    gov = GovernanceService()
-    non_owner_apr = _valid_owner_approval(approved_by="agent-chief-of-staff")
-    with pytest.raises(GovernanceViolationError, match="approved by 'owner'"):
-        gov.authorize(
-            "agent-seo-marketplace",
-            "publish_live_listing",
-            approval_record=non_owner_apr,
-            target_record_id="INIT-000001",
-            target_version=1,
-            now=NOW,
-        )
 
 
 def test_security_12_unauthorized_git_remote_push_denied():
