@@ -2,6 +2,35 @@
 
 **Owner:** business owner.
 
+## Entry of 2026-12-23, retest of `a0f62c0`
+
+**Verdict: CONDITIONAL PASS. Not a PASS for #46.**
+
+Reviewer: an AI agent in a separate session. It wrote none of the documents. Not a human or organisational reviewer.
+The four reviewed files were not edited; their hashes match pass 3 below. Drive was not queried.
+
+| ID | Severity | Result |
+|---|---|---|
+| N-07 | low | closed: register section 3 now names the no-state, `shadow` and `pilot` phases, which is what H1 runs |
+| N-08 | low | closed: F21 is in pack section 7; all of F1-F21 are there |
+| N1, N2, N3 | low | open, confirmed |
+| G1 | medium | new, open: the register says #52-#54, #58, #59 and #62-#68 are open. They were closed as duplicates of #69 on 2026-12-23. The documents still route findings to #58, #59, #62 and #53 and never cite #69 |
+| G2 | medium | new, open: placed on `9b27883`, the documents fail the validator (PP303) and 7 unit tests, because `docs/README.md` there does not list the DISC-02 inventory. Listing it as `current` clears the validator |
+
+| Check | `6f9246e` | `9b27883` |
+|---|---|---|
+| Validator, code only | pass | pass (7 tests that run it pass) |
+| Validator, with these documents | not run | **fail** (G2) |
+| Ruff | clean | clean |
+| Files of the cited tests R1-R5, H1, M1, S1, S2, P1 | 79 passed | 112 passed |
+| E1 | 22/22, not owner-reviewed | 22/22, not owner-reviewed |
+| All tests, with these documents | not run | 1017 passed, 7 failed (G2); the 7 pass without the documents |
+
+The register section 3 snippet gives T1-T10 as tabled at `6f9246e`. A `planned` agent is rejected at `9b27883` (F21).
+
+A PASS still needs: G1, G2 and N1-N3 closed; the owner's confirmation of the DISC-02 audit approval; F15-F17 verified or
+accepted; the pack section 8 decisions recorded; then a retest.
+
 ## Entry of 2026-12-23: revised documents
 
 Reviewer: an AI subagent of the author's session. It wrote none of the documents. Not a human or organisational
