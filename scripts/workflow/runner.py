@@ -6,10 +6,11 @@ rather than trusting handler-returned verdict dictionaries.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import yaml
 
@@ -207,7 +208,7 @@ class WorkflowRunner:
                             blocked_at=stage_id,
                             block_reason=f"Stage 10 execution ended with outcome='{outcome}'",
                         )
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - any failure leaves the outcome uncertain
                     self.drive.enforcer.record_execution_outcome(
                         stage_principal,
                         approval_id,
@@ -276,7 +277,7 @@ class WorkflowRunner:
                             approval_id=approval_id,
                             target_path=target_path,
                             action_payload=action_payload,
-                            now=now or datetime.now(timezone.utc),
+                            now=now or datetime.now(UTC),
                         )
                     except GovernanceViolationError as exc:
                         return PipelineRunResult(

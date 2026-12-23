@@ -17,10 +17,8 @@ from integrations.google_drive.drive_memory import (
 from scripts.governance.enforcer import (
     GovernanceEnforcer,
     GovernanceViolationError,
-    TrustedExecutionAuthority,
     canonical_content_hash,
 )
-from scripts.workflow.runner import WorkflowRunner
 
 NOW = datetime.now(UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -79,7 +77,7 @@ def test_aud003_runtime_isolation_specialist_cannot_mint_principal_or_use_raw_co
 def test_aud004_missing_outcome_never_defaults_to_success_and_requires_receipt():
     _, enforcer, drive = _setup()
     owner = enforcer.auth_authority.issue_principal("owner", now=NOW)
-    cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", assigned_initiatives={"INIT-000201"} if False else {"INIT-000201"}, now=NOW)
+    cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", assigned_initiatives={"INIT-000201"}, now=NOW)
     init_path = "03 - Active Initiatives/Product Development/INIT-000201.json"
     init_rec = {
         **_env("INIT-000201", "awaiting_approval", "agent-chief-of-staff"),
@@ -186,7 +184,7 @@ def test_aud006_category_b_vs_protected_owner_policy():
 
 
 def test_aud007_reconcile_write_refuses_rollback_over_newer_valid_version():
-    transport, enforcer, drive = _setup()
+    _transport, enforcer, drive = _setup()
     cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", now=NOW)
     init_path = "03 - Active Initiatives/Product Development/INIT-000202.json"
     v1 = {
@@ -292,7 +290,7 @@ def test_aud002_aeo_claims_require_fresh_educational_qa():
 
 
 def test_executive_command_centre_15_operations():
-    transport, enforcer, drive = _setup()
+    _transport, enforcer, drive = _setup()
     ecc = ExecutiveCommandCentre(drive)
     owner = enforcer.auth_authority.issue_principal("owner", now=NOW)
     cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", assigned_initiatives={"INIT-000301"}, now=NOW)

@@ -1,0 +1,813 @@
+"""Cross-platform atomic writer coordination and lease management (MEM-08).
+
+Provides Windows- and POSIX-compatible atomic writer locking with zero unconditional
+`fcntl` dependency and zero reliance on non-atomic read-then-write Drive JSON files:
+
+1. `AtomicFileLeaseLock`:
+   - Kernel-atomic lockfile creation (`os.open` with `O_CREAT | O_EXCL`).
+   - Owner-aware control mutex (`guard_id`, `pid`, `hostname`, `acquired_at`) published
+     atomically via temp-file + `os.fsync` + `os.link` (with `O_CREAT | O_EXCL` fallback).
+     A live delayed process is **never** evicted by a naive age threshold; stale guard
+     reclamation requires verified dead PID under a serialized `.reclaim` mutex with
+     `guard_id` re-verification before unlink.
+   - Monotonic fencing tokens persisted via Windows-safe `_atomic_replace`.
+   - Lease renewal via atomic replace, owner-verified release, and `verify_ownership()`.
+   - Lockfiles are closed immediately after `os.fsync` so Windows NTFS never raises
+     `WinError 32` sharing violations on inspection, renewal, or reclamation.
+2. `InMemoryAtomicLeaseLock`: Shared mutex-backed atomic lease lock attached to a single
+   `InMemoryTestDriveTransport` instance for deterministic synthetic multi-instance tests.
+3. `ManagedLeaseSession`: Automatic background heartbeat lease renewal for long-running
+   transactions, explicit transaction timeout enforcement, immediate pre-commit ownership
+   verification, and stale-safe release that never deletes a newer writer's lease.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import errno
+import json
+import os
+import socket
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any, Protocol, runtime_checkable
+
+from core.exceptions import ConcurrencyConflictError, PermissionDeniedError
+from core.timeutil import format_iso_utc as _format_utc
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _atomic_replace(src: Path, dst: Path, *, retries: int = 8) -> None:
+    """Windows-safe atomic os.replace with bounded retry for transient NTFS contention."""
+    delay = 0.002
+    for attempt in range(retries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == retries - 1:
+                raise
+            time.sleep(delay)
+            delay = min(0.02, delay * 1.5)
+
+
+def is_pid_alive(pid: int) -> bool:
+    """Cross-platform process liveness check (Windows & POSIX)."""
+    if pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+            process_query_limited_information = 0x1000
+            still_active = 259
+            handle = kernel32.OpenProcess(process_query_limited_information, False, int(pid))
+            if not handle:
+                return False
+            try:
+                exit_code = ctypes.c_ulong(0)
+                ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+                if not ok:
+                    return False
+                return int(exit_code.value) == still_active
+            finally:
+                kernel32.CloseHandle(handle)
+        except (OSError, AttributeError, ValueError):
+            # Conservative fallback: if liveness cannot be disproved, treat as alive.
+            return True
+
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _try_platform_fd_lock(fd: int) -> None:
+    """Acquire non-blocking OS file descriptor lock (Windows msvcrt or POSIX fcntl)."""
+    if os.name == "nt":
+        import msvcrt  # type: ignore[import-not-found]
+
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)  # type: ignore[attr-defined]
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+@contextmanager
+def blocking_fd_lock(fd: int, poll_seconds: float = 0.01) -> Iterator[None]:
+    """Wait for an exclusive OS lock on ``fd`` and hold it for the block."""
+    while True:
+        try:
+            _try_platform_fd_lock(fd)
+            break
+        except OSError as exc:
+            if exc.errno not in {errno.EAGAIN, errno.EACCES, errno.EDEADLK}:
+                raise
+            time.sleep(poll_seconds)
+    try:
+        yield
+    finally:
+        _release_platform_fd_lock(fd)
+
+
+def _release_platform_fd_lock(fd: int) -> None:
+    """Release OS file descriptor lock (Windows msvcrt or POSIX fcntl)."""
+    if os.name == "nt":
+        import msvcrt  # type: ignore[import-not-found]
+
+        with contextlib.suppress(OSError):
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
+    else:
+        import fcntl
+
+        with contextlib.suppress(OSError):
+            fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+@dataclass(frozen=True)
+class LeaseRecord:
+    """Immutable metadata describing an active writer coordination lease."""
+
+    lease_id: str
+    holder: str
+    pid: int
+    hostname: str
+    acquired_at: str
+    expires_at: str
+    fencing_token: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "lease_id": self.lease_id,
+            "holder": self.holder,
+            "pid": self.pid,
+            "hostname": self.hostname,
+            "acquired_at": self.acquired_at,
+            "expires_at": self.expires_at,
+            "fencing_token": self.fencing_token,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> LeaseRecord:
+        return cls(
+            lease_id=str(raw["lease_id"]),
+            holder=str(raw["holder"]),
+            pid=int(raw.get("pid", 0)),
+            hostname=str(raw.get("hostname", "")),
+            acquired_at=str(raw["acquired_at"]),
+            expires_at=str(raw["expires_at"]),
+            fencing_token=int(raw.get("fencing_token", 1)),
+        )
+
+
+@runtime_checkable
+class WriterLockBackend(Protocol):
+    """Mandatory atomic writer lock contract for governed memory mutations."""
+
+    def acquire(
+        self,
+        holder: str,
+        *,
+        ttl_seconds: float = 30.0,
+        wait_timeout_seconds: float = 0.0,
+    ) -> LeaseRecord: ...
+
+    def renew(
+        self,
+        lease_id: str,
+        *,
+        holder: str,
+        ttl_seconds: float = 30.0,
+    ) -> LeaseRecord: ...
+
+    def release(self, lease_id: str, *, holder: str) -> None: ...
+
+    def verify_ownership(self, lease: LeaseRecord) -> LeaseRecord: ...
+
+    def current_lease(self) -> LeaseRecord | None: ...
+
+
+class ManagedLeaseSession:
+    """Manages heartbeat lease renewal, transaction timeout, and pre-commit ownership checks."""
+
+    def __init__(
+        self,
+        backend: WriterLockBackend,
+        lease: LeaseRecord,
+        *,
+        ttl_seconds: float,
+        renew_interval_seconds: float | None = None,
+        transaction_timeout_seconds: float | None = None,
+        auto_renew: bool = True,
+    ) -> None:
+        self._backend = backend
+        self._state_lock = threading.Lock()
+        self._lease = lease
+        self._ttl_seconds = ttl_seconds
+        self._renew_interval = (
+            renew_interval_seconds
+            if renew_interval_seconds is not None
+            else max(0.05, ttl_seconds / 3.0)
+        )
+        self._tx_timeout = transaction_timeout_seconds
+        self._started_at = time.monotonic()
+        self._stop_event = threading.Event()
+        self._loss_reason: str | None = None
+        self._released = False
+        self._thread: threading.Thread | None = None
+        if auto_renew:
+            self._thread = threading.Thread(
+                target=self._heartbeat_loop,
+                name=f"lease-renew-{lease.lease_id}",
+                daemon=True,
+            )
+            self._thread.start()
+
+    @property
+    def lease(self) -> LeaseRecord:
+        with self._state_lock:
+            return self._lease
+
+    @property
+    def fencing_token(self) -> int:
+        with self._state_lock:
+            return self._lease.fencing_token
+
+    @property
+    def loss_reason(self) -> str | None:
+        with self._state_lock:
+            return self._loss_reason
+
+    def _check_timeout_unlocked(self) -> None:
+        if self._tx_timeout is not None and (time.monotonic() - self._started_at) >= self._tx_timeout:
+            reason = (
+                f"Transaction exceeded maximum timeout ({self._tx_timeout:.3f}s) "
+                f"for lease '{self._lease.lease_id}'"
+            )
+            self._loss_reason = self._loss_reason or reason
+            raise ConcurrencyConflictError(reason)
+
+    def _heartbeat_loop(self) -> None:
+        while not self._stop_event.wait(timeout=self._renew_interval):
+            with self._state_lock:
+                if self._released:
+                    return
+                if (
+                    self._tx_timeout is not None
+                    and (time.monotonic() - self._started_at) >= self._tx_timeout
+                ):
+                    self._loss_reason = (
+                        f"Transaction exceeded maximum timeout ({self._tx_timeout:.3f}s); "
+                        "stopping lease renewal"
+                    )
+                    return
+                current = self._lease
+            try:
+                renewed = self._backend.renew(
+                    current.lease_id,
+                    holder=current.holder,
+                    ttl_seconds=self._ttl_seconds,
+                )
+            except (ConcurrencyConflictError, PermissionDeniedError, OSError) as exc:
+                with self._state_lock:
+                    self._loss_reason = (
+                        f"Lease '{current.lease_id}' lost during heartbeat renewal: {exc}"
+                    )
+                return
+            with self._state_lock:
+                if self._released:
+                    return
+                self._lease = renewed
+
+    def verify_before_commit(self) -> LeaseRecord:
+        """Verify timeout, heartbeat health, and live backend ownership immediately before commit."""
+        with self._state_lock:
+            self._check_timeout_unlocked()
+            if self._loss_reason is not None:
+                raise ConcurrencyConflictError(self._loss_reason)
+            current = self._lease
+        verified = self._backend.verify_ownership(current)
+        with self._state_lock:
+            self._check_timeout_unlocked()
+            self._lease = verified
+            return verified
+
+    def stop(self) -> None:
+        """Stop the background heartbeat thread without releasing the lease."""
+        self._stop_event.set()
+        if self._thread is not None and self._thread is not threading.current_thread():
+            self._thread.join(timeout=2.0)
+
+    def release_safely(self) -> None:
+        """Stop renewal and release only if still owned; never delete a newer writer's lease."""
+        with self._state_lock:
+            if self._released:
+                return
+            self._released = True
+            current = self._lease
+        self.stop()
+        with contextlib.suppress(PermissionDeniedError, ConcurrencyConflictError, OSError):
+            self._backend.release(current.lease_id, holder=current.holder)
+
+
+class AtomicFileLeaseLock:
+    """Cross-platform filesystem atomic lease lock for multi-instance & multi-process writers."""
+
+    def __init__(self, lock_path: Path) -> None:
+        self.lock_path = Path(lock_path)
+        self._ctl_path = self.lock_path.with_suffix(self.lock_path.suffix + ".ctl")
+        self._fence_path = self.lock_path.with_suffix(self.lock_path.suffix + ".fence")
+        self._guard_path = self._ctl_path.with_suffix(".guard")
+        self._reclaim_path = self._ctl_path.with_suffix(".reclaim")
+        self._hostname = socket.gethostname()
+
+    def _read_guard_record(self, path: Path) -> dict[str, Any] | None:
+        delay = 0.002
+        for attempt in range(8):
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(raw, dict) or "guard_id" not in raw:
+                    return None
+                return raw
+            except PermissionError:
+                if attempt == 7:
+                    return None
+                time.sleep(delay)
+                delay = min(0.02, delay * 1.5)
+            except (OSError, ValueError, json.JSONDecodeError):
+                return None
+        return None
+
+    def _is_guard_owner_dead(self, guard: dict[str, Any]) -> bool:
+        """Return True ONLY when ownership is on this host and OS confirms the PID is dead."""
+        host = str(guard.get("hostname", ""))
+        pid = int(guard.get("pid", 0))
+        if not host or host != self._hostname:
+            return False
+        if pid <= 0:
+            return True
+        return not is_pid_alive(pid)
+
+    def _publish_guard_atomically(self, target: Path, payload: dict[str, Any]) -> bool:
+        """Publish a complete JSON guard file atomically via temp + fsync + os.link.
+
+        Eliminates the zero-byte window between file creation and metadata write.
+        """
+        tmp = target.with_name(f".{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+        data = json.dumps(payload, sort_keys=True).encode("utf-8")
+        try:
+            fd = os.open(str(tmp), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            try:
+                os.write(fd, data)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            try:
+                os.link(str(tmp), str(target))
+                return True
+            except FileExistsError:
+                return False
+            except OSError:
+                # Fallback if filesystem disallows hard links (e.g., certain FAT/network mounts)
+                try:
+                    excl_fd = os.open(
+                        str(target),
+                        os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+                        0o600,
+                    )
+                    try:
+                        os.write(excl_fd, data)
+                        os.fsync(excl_fd)
+                    finally:
+                        os.close(excl_fd)
+                    return True
+                except FileExistsError:
+                    return False
+        finally:
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
+
+    def _unlink_guard_if_owner(self, target: Path, expected_guard_id: str) -> bool:
+        """Unlink `target` only if its persisted `guard_id` still matches `expected_guard_id`.
+
+        Retries transient Windows NTFS PermissionError (WinError 32) when competing
+        readers briefly hold the guard file open, preventing an owner from leaking its
+        own live-PID guard.
+        """
+        current = self._read_guard_record(target)
+        if current is None or current.get("guard_id") != expected_guard_id:
+            return False
+        delay = 0.002
+        for attempt in range(12):
+            try:
+                target.unlink(missing_ok=True)
+                return True
+            except PermissionError:
+                if attempt == 11:
+                    return False
+                time.sleep(delay)
+                delay = min(0.025, delay * 1.5)
+            except OSError:
+                return False
+        return False
+
+    def _try_reclaim_dead_guard(self, dead_guard_id: str) -> bool:
+        """Serialize stale guard reclamation so simultaneous recoverers never delete a live guard."""
+        reclaim_id = f"RECLAIM-{uuid.uuid4().hex[:12].upper()}"
+        reclaim_payload = {
+            "guard_id": reclaim_id,
+            "pid": os.getpid(),
+            "hostname": self._hostname,
+            "acquired_at": _format_utc(_utc_now()),
+            "target_guard_id": dead_guard_id,
+        }
+        if not self._publish_guard_atomically(self._reclaim_path, reclaim_payload):
+            # Clean up an orphaned .reclaim ONLY if its owning PID is confirmed dead
+            other_reclaim = self._read_guard_record(self._reclaim_path)
+            if other_reclaim is not None and self._is_guard_owner_dead(other_reclaim):
+                self._unlink_guard_if_owner(self._reclaim_path, str(other_reclaim["guard_id"]))
+            return False
+        try:
+            # Re-read target guard under the serialized .reclaim mutex and verify BOTH id and dead PID
+            current = self._read_guard_record(self._guard_path)
+            if current is None:
+                return False
+            if current.get("guard_id") != dead_guard_id:
+                return False
+            if not self._is_guard_owner_dead(current):
+                return False
+            return self._unlink_guard_if_owner(self._guard_path, dead_guard_id)
+        finally:
+            self._unlink_guard_if_owner(self._reclaim_path, reclaim_id)
+
+    @contextmanager
+    def _control_mutex(self, *, timeout_seconds: float = 5.0) -> Iterator[None]:
+        """Owner-aware cross-process mutex guarding fencing-counter, renewal, and reclamation.
+
+        Never evicts a live delayed process based on file age alone; only reclaims guards
+        whose owning PID on this host is confirmed dead via OS liveness check under a
+        serialized, identity-verified `.reclaim` mutex.
+        """
+        import random
+
+        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + max(0.05, timeout_seconds)
+        my_guard_id = f"GRD-{uuid.uuid4().hex[:12].upper()}"
+        guard_payload = {
+            "guard_id": my_guard_id,
+            "pid": os.getpid(),
+            "hostname": self._hostname,
+            "acquired_at": _format_utc(_utc_now()),
+        }
+        fd: int | None = None
+        locked_via_os = False
+
+        while True:
+            if self._publish_guard_atomically(self._guard_path, guard_payload):
+                try:
+                    fd = os.open(str(self._ctl_path), os.O_CREAT | os.O_RDWR, 0o600)
+                    if os.fstat(fd).st_size == 0:
+                        os.write(fd, b"0")
+                    _try_platform_fd_lock(fd)
+                    locked_via_os = True
+                    break
+                except OSError:
+                    if fd is not None:
+                        with contextlib.suppress(OSError):
+                            os.close(fd)
+                        fd = None
+                    # Release our guard before retrying if OS fd lock is temporarily held
+                    self._unlink_guard_if_owner(self._guard_path, my_guard_id)
+            else:
+                existing_guard = self._read_guard_record(self._guard_path)
+                if (
+                    existing_guard is not None
+                    and self._is_guard_owner_dead(existing_guard)
+                    and self._try_reclaim_dead_guard(str(existing_guard["guard_id"]))
+                ):
+                    continue
+            if time.monotonic() >= deadline:
+                raise ConcurrencyConflictError(
+                    f"Timed out acquiring lock control guard for {self.lock_path}"
+                ) from None
+            time.sleep(random.uniform(0.002, 0.01))
+
+        try:
+            yield
+        finally:
+            if fd is not None:
+                if locked_via_os:
+                    _release_platform_fd_lock(fd)
+                with contextlib.suppress(OSError):
+                    os.close(fd)
+            self._unlink_guard_if_owner(self._guard_path, my_guard_id)
+
+    def _next_fencing_token_locked(self) -> int:
+        current = 0
+        if self._fence_path.is_file():
+            with contextlib.suppress(OSError, ValueError):
+                current = int(self._fence_path.read_text(encoding="utf-8").strip() or "0")
+        nxt = current + 1
+        tmp = self._fence_path.with_suffix(f".tmp.{os.getpid()}.{uuid.uuid4().hex[:8]}")
+        tmp.write_text(str(nxt), encoding="utf-8")
+        _atomic_replace(tmp, self._fence_path)
+        return nxt
+
+    def _read_existing_lease(self) -> LeaseRecord | None:
+        if not self.lock_path.is_file():
+            return None
+        try:
+            raw = json.loads(self.lock_path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict) or "lease_id" not in raw:
+                return None
+            return LeaseRecord.from_dict(raw)
+        except (OSError, ValueError, KeyError, json.JSONDecodeError):
+            return None
+
+    def _is_lease_stale(self, lease: LeaseRecord, now_dt: datetime) -> bool:
+        try:
+            exp_dt = datetime.fromisoformat(lease.expires_at)
+        except ValueError:
+            return True
+        if now_dt >= exp_dt:
+            return True
+        return bool(
+            lease.hostname == self._hostname and lease.pid > 0 and not is_pid_alive(lease.pid)
+        )
+
+    def current_lease(self) -> LeaseRecord | None:
+        lease = self._read_existing_lease()
+        if lease is None:
+            return None
+        if self._is_lease_stale(lease, _utc_now()):
+            return None
+        return lease
+
+    def verify_ownership(self, lease: LeaseRecord) -> LeaseRecord:
+        """Verify under control mutex that `lease` is still live, owned, and unfenced."""
+        with self._control_mutex():
+            existing = self._read_existing_lease()
+            if existing is None:
+                raise ConcurrencyConflictError(
+                    f"Lease '{lease.lease_id}' is no longer active; aborting commit."
+                )
+            if (
+                existing.lease_id != lease.lease_id
+                or existing.holder != lease.holder
+                or existing.fencing_token != lease.fencing_token
+            ):
+                raise ConcurrencyConflictError(
+                    f"Lease '{lease.lease_id}' (token={lease.fencing_token}) was superseded "
+                    f"by '{existing.lease_id}' (holder='{existing.holder}', token={existing.fencing_token})."
+                )
+            now_dt = _utc_now()
+            if now_dt >= datetime.fromisoformat(existing.expires_at):
+                raise ConcurrencyConflictError(
+                    f"Lease '{lease.lease_id}' expired at {existing.expires_at}; aborting commit."
+                )
+            return existing
+
+    def acquire(
+        self,
+        holder: str,
+        *,
+        ttl_seconds: float = 30.0,
+        wait_timeout_seconds: float = 0.0,
+    ) -> LeaseRecord:
+        if ttl_seconds <= 0:
+            raise ValueError("ttl_seconds must be > 0")
+        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + max(0.0, wait_timeout_seconds)
+
+        while True:
+            with self._control_mutex():
+                now_dt = _utc_now()
+                existing = self._read_existing_lease()
+                if existing is not None and self._is_lease_stale(existing, now_dt):
+                    with contextlib.suppress(OSError):
+                        self.lock_path.unlink(missing_ok=True)
+                    existing = None
+                elif existing is None and self.lock_path.is_file():
+                    # Corrupted or zero-byte partial lockfile older than grace window
+                    with contextlib.suppress(OSError):
+                        if (time.time() - self.lock_path.stat().st_mtime) > 1.0:
+                            self.lock_path.unlink(missing_ok=True)
+
+                if existing is None:
+                    token = self._next_fencing_token_locked()
+                    lease = LeaseRecord(
+                        lease_id=f"LEASE-{uuid.uuid4().hex[:12].upper()}",
+                        holder=holder,
+                        pid=os.getpid(),
+                        hostname=self._hostname,
+                        acquired_at=_format_utc(now_dt),
+                        expires_at=_format_utc(now_dt + timedelta(seconds=ttl_seconds)),
+                        fencing_token=token,
+                    )
+                    try:
+                        fd = os.open(
+                            str(self.lock_path),
+                            os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+                            0o600,
+                        )
+                        try:
+                            payload = json.dumps(lease.to_dict(), sort_keys=True).encode("utf-8")
+                            os.write(fd, payload)
+                            os.fsync(fd)
+                        finally:
+                            os.close(fd)
+                        return lease
+                    except FileExistsError:
+                        existing = self._read_existing_lease()
+
+            if time.monotonic() >= deadline:
+                holder_name = existing.holder if existing is not None else "another writer"
+                exp_info = existing.expires_at if existing is not None else "unknown"
+                raise ConcurrencyConflictError(
+                    f"Consistency writer lease held by '{holder_name}' until {exp_info}"
+                )
+            time.sleep(min(0.01, max(0.002, deadline - time.monotonic())))
+
+    def renew(
+        self,
+        lease_id: str,
+        *,
+        holder: str,
+        ttl_seconds: float = 30.0,
+    ) -> LeaseRecord:
+        if ttl_seconds <= 0:
+            raise ValueError("ttl_seconds must be > 0")
+        with self._control_mutex():
+            existing = self._read_existing_lease()
+            if existing is None:
+                raise ConcurrencyConflictError("Cannot renew lease: no active lease exists.")
+            if existing.lease_id != lease_id or existing.holder != holder:
+                raise PermissionDeniedError("Cannot renew another writer's lease.")
+            now_dt = _utc_now()
+            if now_dt >= datetime.fromisoformat(existing.expires_at):
+                raise ConcurrencyConflictError(f"Cannot renew expired lease '{lease_id}'.")
+            renewed = LeaseRecord(
+                lease_id=existing.lease_id,
+                holder=existing.holder,
+                pid=os.getpid(),
+                hostname=self._hostname,
+                acquired_at=existing.acquired_at,
+                expires_at=_format_utc(now_dt + timedelta(seconds=ttl_seconds)),
+                fencing_token=existing.fencing_token,
+            )
+            tmp = self.lock_path.with_suffix(f".renew.{os.getpid()}.{uuid.uuid4().hex[:8]}")
+            tmp.write_text(json.dumps(renewed.to_dict(), sort_keys=True), encoding="utf-8")
+            _atomic_replace(tmp, self.lock_path)
+            return renewed
+
+    def release(self, lease_id: str, *, holder: str) -> None:
+        with self._control_mutex():
+            existing = self._read_existing_lease()
+            if existing is None:
+                return
+            if existing.lease_id != lease_id or existing.holder != holder:
+                raise PermissionDeniedError("Cannot release another writer's lease.")
+            with contextlib.suppress(OSError):
+                self.lock_path.unlink(missing_ok=True)
+
+
+class InMemoryAtomicLeaseLock:
+    """Thread-safe in-process atomic lease lock attached to InMemoryTestDriveTransport."""
+
+    def __init__(self) -> None:
+        self._mutex = threading.Lock()
+        self._cond = threading.Condition(self._mutex)
+        self._active: LeaseRecord | None = None
+        self._fencing_token = 0
+        self._hostname = socket.gethostname()
+
+    def _is_stale_locked(self, now_dt: datetime) -> bool:
+        if self._active is None:
+            return True
+        return now_dt >= datetime.fromisoformat(self._active.expires_at)
+
+    def current_lease(self) -> LeaseRecord | None:
+        with self._mutex:
+            if self._active is not None and not self._is_stale_locked(_utc_now()):
+                return self._active
+            return None
+
+    def verify_ownership(self, lease: LeaseRecord) -> LeaseRecord:
+        with self._mutex:
+            if self._active is None:
+                raise ConcurrencyConflictError(
+                    f"Lease '{lease.lease_id}' is no longer active; aborting commit."
+                )
+            if (
+                self._active.lease_id != lease.lease_id
+                or self._active.holder != lease.holder
+                or self._active.fencing_token != lease.fencing_token
+            ):
+                raise ConcurrencyConflictError(
+                    f"Lease '{lease.lease_id}' (token={lease.fencing_token}) was superseded "
+                    f"by '{self._active.lease_id}' (holder='{self._active.holder}', "
+                    f"token={self._active.fencing_token})."
+                )
+            if self._is_stale_locked(_utc_now()):
+                raise ConcurrencyConflictError(
+                    f"Lease '{lease.lease_id}' expired at {self._active.expires_at}; aborting commit."
+                )
+            return self._active
+
+    def acquire(
+        self,
+        holder: str,
+        *,
+        ttl_seconds: float = 30.0,
+        wait_timeout_seconds: float = 0.0,
+    ) -> LeaseRecord:
+        if ttl_seconds <= 0:
+            raise ValueError("ttl_seconds must be > 0")
+        deadline = time.monotonic() + max(0.0, wait_timeout_seconds)
+        with self._cond:
+            while True:
+                now_dt = _utc_now()
+                if self._active is None or self._is_stale_locked(now_dt):
+                    self._fencing_token += 1
+                    lease = LeaseRecord(
+                        lease_id=f"LEASE-{uuid.uuid4().hex[:12].upper()}",
+                        holder=holder,
+                        pid=os.getpid(),
+                        hostname=self._hostname,
+                        acquired_at=_format_utc(now_dt),
+                        expires_at=_format_utc(now_dt + timedelta(seconds=ttl_seconds)),
+                        fencing_token=self._fencing_token,
+                    )
+                    self._active = lease
+                    return lease
+
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ConcurrencyConflictError(
+                        f"Consistency writer lease held by '{self._active.holder}' "
+                        f"until {self._active.expires_at}"
+                    )
+                self._cond.wait(timeout=min(0.02, remaining))
+
+    def renew(
+        self,
+        lease_id: str,
+        *,
+        holder: str,
+        ttl_seconds: float = 30.0,
+    ) -> LeaseRecord:
+        if ttl_seconds <= 0:
+            raise ValueError("ttl_seconds must be > 0")
+        with self._cond:
+            if self._active is None:
+                raise ConcurrencyConflictError("Cannot renew lease: no active lease exists.")
+            if self._active.lease_id != lease_id or self._active.holder != holder:
+                raise PermissionDeniedError("Cannot renew another writer's lease.")
+            now_dt = _utc_now()
+            if self._is_stale_locked(now_dt):
+                raise ConcurrencyConflictError(f"Cannot renew expired lease '{lease_id}'.")
+            self._active = LeaseRecord(
+                lease_id=self._active.lease_id,
+                holder=self._active.holder,
+                pid=os.getpid(),
+                hostname=self._hostname,
+                acquired_at=self._active.acquired_at,
+                expires_at=_format_utc(now_dt + timedelta(seconds=ttl_seconds)),
+                fencing_token=self._active.fencing_token,
+            )
+            return self._active
+
+    def release(self, lease_id: str, *, holder: str) -> None:
+        with self._cond:
+            if self._active is None:
+                return
+            if self._active.lease_id != lease_id or self._active.holder != holder:
+                raise PermissionDeniedError("Cannot release another writer's lease.")
+            self._active = None
+            self._cond.notify_all()
+
+    def force_inject_lease(self, lease: LeaseRecord) -> None:
+        """Test helper for simulating active or expired leases on synthetic transport."""
+        with self._cond:
+            self._active = lease
+            self._fencing_token = max(self._fencing_token, lease.fencing_token)

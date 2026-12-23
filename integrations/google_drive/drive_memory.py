@@ -9,53 +9,36 @@ from __future__ import annotations
 
 import contextlib
 import copy
-import fcntl
 import hashlib
 import json
 import os
 import subprocess
 import tempfile
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, Iterator, Protocol
+from typing import Any, ClassVar, Protocol
 
+from core.exceptions import (
+    ConcurrencyConflictError,
+    DriveConfigurationError,
+    DriveMemoryError,
+    DriveUnavailableError,
+    DuplicateEvidenceError,
+    GovernanceViolationError,
+    PermissionDeniedError,
+    WriteVerificationError,
+)
+from integrations.google_drive.transport import Availability
 from scripts.governance.enforcer import (
     ExecutionPrincipal,
     GovernanceEnforcer,
-    GovernanceViolationError,
     canonical_content_hash,
 )
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
-
-
-class DriveMemoryError(Exception):
-    """Base error for Google Drive memory operations."""
-
-
-class DriveConfigurationError(DriveMemoryError):
-    """Raised when required Google Drive environment configuration is missing."""
-
-
-class DriveUnavailableError(DriveMemoryError):
-    """Raised when Google Drive cannot be reached."""
-
-
-class PermissionDeniedError(DriveMemoryError):
-    """Raised when an operation violates Drive layer, ownership, or governance permissions."""
-
-
-class ConcurrencyConflictError(DriveMemoryError):
-    """Raised when record_version does not match expected_version."""
-
-
-class DuplicateEvidenceError(DriveMemoryError):
-    """Raised when semantically duplicate evidence is submitted under a new ID."""
-
-
-class WriteVerificationError(DriveMemoryError):
-    """Raised when post-write content or version verification fails."""
+from services.writer_lock import blocking_fd_lock
 
 
 def normalize_drive_path(path: str) -> str:
@@ -74,8 +57,8 @@ class GovernedMemoryWriter:
     """Single governed memory writer serializing writes across threads, clients, and OS processes."""
 
     _process_guard = threading.Lock()
-    _process_locks: dict[str, threading.RLock] = {}
-    _instances: dict[tuple[str, str], "GovernedMemoryWriter"] = {}
+    _process_locks: ClassVar[dict[str, threading.RLock]] = {}
+    _instances: ClassVar[dict[tuple[str, str], GovernedMemoryWriter]] = {}
 
     def __new__(cls, store_namespace: str = "default", lock_dir: Path | None = None):
         env_lock_dir = os.environ.get("PP_WRITER_LOCK_DIR")
@@ -115,13 +98,10 @@ class GovernedMemoryWriter:
         with tlock:
             fh = lock_file_path.open("a+", encoding="utf-8")
             try:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
-                yield
+                with blocking_fd_lock(fh.fileno()):
+                    yield
             finally:
-                try:
-                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
-                finally:
-                    fh.close()
+                fh.close()
 
 
 class DriveTransport(Protocol):
@@ -134,7 +114,7 @@ class DriveTransport(Protocol):
     def list_paths(self, prefix: str) -> list[str]: ...
 
 
-class InMemoryTestDriveTransport:
+class InMemoryTestDriveTransport(Availability):
     """Isolated synthetic Drive transport for unit and workflow testing."""
 
     def __init__(
@@ -153,10 +133,6 @@ class InMemoryTestDriveTransport:
         self.corrupt_path: str | None = None
         self.store_namespace = store_namespace or f"mem-{id(self)}"
         self._io_lock = threading.RLock()
-
-    def _check_available(self) -> None:
-        if not self.available:
-            raise DriveUnavailableError("Google Drive transport unavailable")
 
     def read_json(self, path: str) -> dict[str, Any]:
         norm = normalize_drive_path(path)
@@ -674,7 +650,7 @@ class DriveMemoryClient:
     def _compute_freshness(next_review_date: str | None, today: date | None = None) -> str:
         if not next_review_date:
             return "unknown"
-        ref = today or datetime.now(timezone.utc).date()
+        ref = today or datetime.now(UTC).date()
         review_d = date.fromisoformat(next_review_date)
         delta = (review_d - ref).days
         if delta < 0:
@@ -854,7 +830,7 @@ class DriveMemoryClient:
                 f"Educational QA gate failed: no '{review_type}' QA-* record targeting deliverable {deliv_id}"
             )
 
-        latest = sorted(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))[-1]
+        latest = max(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))
         expected_reviewer = (
             "agent-chief-of-staff" if review_type == "deliverable_qa" else "skill-educational-quality-assurance"
         )

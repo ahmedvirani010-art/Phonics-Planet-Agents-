@@ -1,5 +1,7 @@
 # Offline verification • 13 December 2026
 
+> **Historical record.** Release evidence for skill pack 2.1. Not current instructions. See the [system design](../../architecture/system-overview.md).
+
 Python check.py ran against copies of seven default-branch JSON Schema files retrieved for this review. Each check used the shared base envelope. Re-run against your target revision before integration.
 
 ```

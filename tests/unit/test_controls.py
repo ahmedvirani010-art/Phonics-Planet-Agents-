@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,7 +12,6 @@ from integrations.google_drive.drive_memory import (
     ConcurrencyConflictError,
     DriveConfigurationError,
     DriveMemoryClient,
-    DriveUnavailableError,
     DuplicateEvidenceError,
     GDriveCliTransport,
     GovernedMemoryWriter,
@@ -24,7 +23,6 @@ from scripts.governance.enforcer import (
     ApprovalReplayError,
     AuditPersistenceError,
     ExecutionPrincipal,
-    GovernanceEnforcer,
     GovernanceViolationError,
     PromptInjectionDetectedError,
     canonical_content_hash,
@@ -32,7 +30,7 @@ from scripts.governance.enforcer import (
 from scripts.validation.schema_validator import validate_record
 from scripts.workflow.runner import WorkflowRunner
 
-NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
 FUTURE_ISO = (NOW + timedelta(days=7)).isoformat().replace("+00:00", "Z")
 
@@ -433,7 +431,7 @@ def test_ctrl_08_single_governed_writer_serializes_independent_clients(tmp_path:
                 principal=principal,
             )
             results.append(next_status)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             errors.append(exc)
 
     t1 = threading.Thread(target=_worker, args=(drive_a, cos_a, "researching"))
@@ -527,7 +525,7 @@ def test_ctrl_10_11_exact_deliverable_qa_targeting_and_blocking_issues_rejection
         "findings": ["Minor typo"],
         "blocking_issues": ["Unresolved decodability defect"],
     }
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         validate_record(qa_pass_with_blocker, "quality-review")
 
     # 2. QA targeting INIT-000001 instead of PROD-000001 MUST NOT satisfy PROD-000001 QA gate
@@ -606,7 +604,7 @@ def test_ctrl_15_audit_logging_failures_visible_and_recoverable(tmp_path: Path):
     transport, drive = _setup_drive()
     drive.enforcer.audit_spool_path = tmp_path / "audit_spool.jsonl"
     cos = _p(drive, "agent-chief-of-staff")
-    owner = _p(drive, "owner")
+    _p(drive, "owner")
     seo = _p(drive, "agent-seo-marketplace")
 
     # Simulate audit write outage on ordinary read

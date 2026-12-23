@@ -1,0 +1,260 @@
+schema_version: "1.1.0"
+description: "Controlled taxonomy for MEM-02 compiled wiki pages, MEM-03 entities/relationships, MEM-06 observations, and MEM-08 canonical IDs."
+
+access_classifications:
+  # Ordered from least restrictive to most restrictive; derived records inherit the max rank.
+  - public
+  - internal
+  - restricted
+  - owner_only
+
+resolution_thresholds:
+  # Thresholds control candidate ranking ONLY; they never authorize automatic merges.
+  auto_exact_match: 1.0
+  high_confidence_candidate: 0.85
+  review_candidate_floor: 0.60
+
+wiki_page_types:
+  entity:
+    code: ENT
+    description: "Canonical page summarizing a tracked entity and its linked claims/relationships."
+  concept:
+    code: CON
+    description: "Instructional or Science of Reading concept/skill page."
+  initiative:
+    code: INIT
+    description: "Active or historical initiative/project summary page."
+  decision:
+    code: DEC
+    description: "Decision record summary with rationale, alternatives, and authority."
+  process:
+    code: PRC
+    description: "Operational process or playbook page."
+  lesson:
+    code: LES
+    description: "Retrospective or validated learning page."
+  evidence_source:
+    code: SRC
+    description: "Evidence/source index page (metadata only when source content is restricted)."
+
+entity_types:
+  - agent
+  - product
+  - product_component
+  - persona
+  - customer_pain
+  - customer_question
+  - instructional_concept
+  - evidence_source
+  - knowledge_claim
+  - initiative
+  - task
+  - decision
+  - process
+  - deliverable
+  - competitor
+  - channel
+
+relationship_types:
+  supports:
+    allowed_sources: [evidence_source, knowledge_claim, deliverable, decision]
+    allowed_targets: [knowledge_claim, decision, initiative, instructional_concept]
+    directionality: directed
+    inverse_label: supported_by
+    cardinality: many_to_many
+    cycles_allowed: false
+  addresses:
+    allowed_sources: [product, product_component, initiative, deliverable, instructional_concept]
+    allowed_targets: [customer_pain, customer_question]
+    directionality: directed
+    inverse_label: addressed_by
+    cardinality: many_to_many
+    cycles_allowed: false
+  depends_on:
+    allowed_sources: [initiative, task, deliverable, process, product_component]
+    allowed_targets: [initiative, task, deliverable, process, product_component, decision]
+    directionality: directed
+    inverse_label: required_by
+    cardinality: many_to_many
+    cycles_allowed: false
+  supersedes:
+    allowed_sources: [decision, knowledge_claim, process, deliverable, product, evidence_source]
+    allowed_targets: [decision, knowledge_claim, process, deliverable, product, evidence_source]
+    directionality: directed
+    inverse_label: superseded_by
+    cardinality: many_to_one
+    cycles_allowed: false
+  derived_from:
+    allowed_sources: [knowledge_claim, deliverable, decision, product_component]
+    allowed_targets: [evidence_source, knowledge_claim, deliverable, decision]
+    directionality: directed
+    inverse_label: source_for
+    cardinality: many_to_many
+    cycles_allowed: false
+  assigned_to:
+    allowed_sources: [task, initiative, deliverable]
+    allowed_targets: [agent]
+    directionality: directed
+    inverse_label: assigned
+    cardinality: many_to_one
+    cycles_allowed: false
+  approved_by:
+    allowed_sources: [decision, initiative, deliverable, process]
+    allowed_targets: [agent]
+    directionality: directed
+    inverse_label: approved
+    cardinality: many_to_many
+    cycles_allowed: false
+  owned_by:
+    allowed_sources: [product, product_component, initiative, process, deliverable, knowledge_claim, channel]
+    allowed_targets: [agent]
+    directionality: directed
+    inverse_label: owns
+    cardinality: many_to_one
+    cycles_allowed: false
+  part_of:
+    allowed_sources: [product_component, task, deliverable, knowledge_claim, instructional_concept]
+    allowed_targets: [product, initiative, deliverable, process, instructional_concept]
+    directionality: directed
+    inverse_label: contains
+    cardinality: many_to_one
+    cycles_allowed: false
+  targets:
+    allowed_sources: [product, product_component, initiative, deliverable, channel]
+    allowed_targets: [persona, customer_pain, customer_question]
+    directionality: directed
+    inverse_label: targeted_by
+    cardinality: many_to_many
+    cycles_allowed: false
+  evidenced_by:
+    allowed_sources: [knowledge_claim, customer_pain, customer_question, decision, initiative]
+    allowed_targets: [evidence_source]
+    directionality: directed
+    inverse_label: evidences
+    cardinality: many_to_many
+    cycles_allowed: false
+  competes_with:
+    allowed_sources: [product, competitor]
+    allowed_targets: [product, competitor]
+    directionality: symmetric
+    inverse_label: competes_with
+    cardinality: many_to_many
+    cycles_allowed: true
+  used_in:
+    allowed_sources: [product_component, instructional_concept, evidence_source, process]
+    allowed_targets: [product, deliverable, channel, initiative]
+    directionality: directed
+    inverse_label: uses
+    cardinality: many_to_many
+    cycles_allowed: false
+  teaches:
+    allowed_sources: [product, product_component, deliverable]
+    allowed_targets: [instructional_concept]
+    directionality: directed
+    inverse_label: taught_by
+    cardinality: many_to_many
+    cycles_allowed: false
+  prerequisite_for:
+    allowed_sources: [instructional_concept]
+    allowed_targets: [instructional_concept]
+    directionality: directed
+    inverse_label: requires_prerequisite
+    cardinality: many_to_many
+    cycles_allowed: false
+  related_to:
+    allowed_sources: ["*"]
+    allowed_targets: ["*"]
+    directionality: symmetric
+    inverse_label: related_to
+    cardinality: many_to_many
+    cycles_allowed: true
+
+# Layers that may default to `internal` when a stored record carries no classification.
+# Knowledge, wiki, graph, observation, and promotion layers intentionally fail closed.
+layer_default_classification:
+  initiative: internal
+  task: internal
+  episodic: internal
+
+observation_types:
+  - correction
+  - recurring_preference
+  - successful_approach
+  - failed_approach
+  - new_fact
+  - unresolved_question
+  - process_improvement
+
+observation_promotion_policy:
+  min_confidence_for_candidate: 0.50
+  min_confidence_for_promotion: 0.70
+  min_replications_for_rule: 2
+  duplicate_similarity_threshold: 0.85
+  owner_approval_materialities:
+    - material_business_rule
+    - strategy_or_governance
+  protected_target_layers:
+    - "01 - Business Constitution"
+    - "05 - Decisions and Approvals"
+    - "10 - Governance"
+    - "99 - Archive"
+
+canonical_id_prefixes:
+  INIT:
+    pattern: "^INIT-[0-9]{6}$"
+    layer: "03 - Active Initiatives"
+  TASK:
+    pattern: "^TASK-[0-9]{6}$"
+    layer: "03 - Active Initiatives"
+  DEC:
+    pattern: "^DEC-[0-9]{6}$"
+    layer: "05 - Decisions and Approvals"
+  APR:
+    pattern: "^APR-[0-9]{6}$"
+    layer: "05 - Decisions and Approvals/Owner Approval Queue"
+  KB:
+    pattern: "^KB-[0-9]{6}$"
+    layer: "02 - Shared Business Knowledge"
+  EVD:
+    pattern: "^EVD-[0-9]{6}$"
+    layer: "08 - Research and Evidence/Raw Research"
+  HOF:
+    pattern: "^HOF-[0-9]{6}$"
+    layer: "04 - Episodic Memory"
+  CHG:
+    pattern: "^CHG-[0-9]{6}$"
+    layer: "11 - Staging and Review"
+  QA:
+    pattern: "^QA-[0-9]{6}$"
+    layer: "09 - Business Deliverables"
+  MEM:
+    pattern: "^MEM-[0-9]{6}$"
+    layer: "07 - Agent Working Memory"
+  PAGE:
+    pattern: "^PAGE-[A-Z]+-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Compiled Wiki"
+  ENT:
+    pattern: "^ENT-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Entities"
+  REL:
+    pattern: "^REL-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Relationships"
+  MRG:
+    pattern: "^MRG-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Merge Proposals"
+  CNF:
+    pattern: "^CNF-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Conflicts"
+  OBS:
+    pattern: "^OBS-[0-9]{6}$"
+    layer: "06 - Performance and Learning/Observations"
+  PRM:
+    pattern: "^PRM-[0-9]{6}$"
+    layer: "11 - Staging and Review/Observation Promotions"
+  AUD:
+    pattern: "^AUD-[A-Z0-9-]+$"
+    layer: "10 - Governance/Audit Log"
+  ROL:
+    pattern: "^ROL-[0-9]{6}$"
+    layer: "10 - Governance"
+

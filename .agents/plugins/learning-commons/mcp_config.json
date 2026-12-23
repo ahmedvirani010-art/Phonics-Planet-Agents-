@@ -1,0 +1,11 @@
+{
+  "owner": "owner",
+  "mcpServers": {
+    "Learning_Commons": {
+      "command": "python3",
+      "args": [
+        ".agents/plugins/learning-commons/mcp_bridge.py"
+      ]
+    }
+  }
+}

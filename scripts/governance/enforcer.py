@@ -10,12 +10,13 @@ import os
 import re
 import secrets
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from core.exceptions import GovernanceViolationError, PromptInjectionDetectedError
 from scripts.validation.schema_validator import validate_record
 
 if TYPE_CHECKING:
@@ -211,20 +212,12 @@ VALID_EXECUTION_OUTCOMES = {"succeeded", "failed", "uncertain"}
 VALID_RECONCILIATION_STATES = {"reconciled_succeeded", "reconciled_failed"}
 
 
-class GovernanceViolationError(Exception):
-    """Raised when an action violates Phonics Planet governance policy."""
-
-
 class ApprovalReplayError(GovernanceViolationError):
     """Raised when a single-use approval is replayed across any lifecycle state."""
 
 
 class AuditPersistenceError(GovernanceViolationError):
     """Raised when strict audit logging fails to persist an authoritative audit record."""
-
-
-class PromptInjectionDetectedError(GovernanceViolationError):
-    """Raised when external research contains embedded instruction-override attempts."""
 
 
 def load_registered_agents(agents_dir: Path = AGENTS_DIR) -> set[str]:
@@ -349,7 +342,7 @@ class TrustedExecutionAuthority:
             )
         if not agent_id or not isinstance(agent_id, str):
             raise GovernanceViolationError("Cannot issue principal for empty or non-string agent_id")
-        ts = now or datetime.now(timezone.utc)
+        ts = now or datetime.now(UTC)
         exp = ts + timedelta(seconds=ttl_seconds)
         inits = frozenset(assigned_initiatives or ())
         tasks = frozenset(assigned_tasks or ())
@@ -389,8 +382,8 @@ class TrustedExecutionAuthority:
             raise GovernanceViolationError(
                 f"Unauthenticated: invalid or forged ExecutionPrincipal signature for '{principal.agent_id}'"
             )
-        check_time = now or datetime.now(timezone.utc)
-        expires_at = datetime.fromisoformat(principal.expires_at.replace("Z", "+00:00"))
+        check_time = now or datetime.now(UTC)
+        expires_at = datetime.fromisoformat(principal.expires_at)
         if check_time >= expires_at:
             raise GovernanceViolationError(
                 f"Unauthenticated: ExecutionPrincipal session '{principal.session_id}' expired at {principal.expires_at}"
@@ -440,7 +433,7 @@ class GovernanceEnforcer:
         strict_persist: bool = False,
     ) -> None:
         entry = ActionLogEntry(
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             agent_id=agent_id,
             action=action,
             resource=resource,
@@ -458,7 +451,7 @@ class GovernanceEnforcer:
         if self.drive_client is None:
             return
         self._audit_seq += 1
-        ts_compact = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        ts_compact = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         audit_id = f"AUD-{ts_compact}-{self._audit_seq:04d}-{secrets.token_hex(4)}"
         path = f"10 - Governance/Audit Log/{audit_id}.json"
         payload = {
@@ -482,7 +475,7 @@ class GovernanceEnforcer:
                 "path": path,
                 "payload": payload,
                 "error": str(exc),
-                "failed_at": datetime.now(timezone.utc).isoformat(),
+                "failed_at": datetime.now(UTC).isoformat(),
             }
             self.failed_audit_entries.append(failed_record)
             logger.error("Audit log persistence failed for %s: %s", path, exc)
@@ -505,7 +498,7 @@ class GovernanceEnforcer:
             try:
                 self.drive_client.transport.write_json(item["path"], item["payload"])
                 recovered += 1
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - kept in the queue for the next retry
                 item["last_retry_error"] = str(exc)
                 still_failed.append(item)
         self.failed_audit_entries = still_failed
@@ -770,8 +763,8 @@ class GovernanceEnforcer:
                     f"Approval {approval_id} external action payload mismatch"
                 )
 
-        check_time = now or datetime.now(timezone.utc)
-        expires_at = datetime.fromisoformat(apr["expires_at"].replace("Z", "+00:00"))
+        check_time = now or datetime.now(UTC)
+        expires_at = datetime.fromisoformat(apr["expires_at"])
         if check_time >= expires_at:
             self._log(agent_id, action, resource, False, "Approval expired", approval_id=approval_id, session_id=verified.session_id)
             raise GovernanceViolationError(f"Approval {approval_id} expired at {apr['expires_at']}")
@@ -828,7 +821,7 @@ class GovernanceEnforcer:
             raise GovernanceViolationError("Cannot reserve execution without an attached DriveMemoryClient")
         verified = self.authenticate_agent(principal, now=now)
         exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
-        check_time = now or datetime.now(timezone.utc)
+        check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
             binding = self.verify_level3_approval(
@@ -931,7 +924,7 @@ class GovernanceEnforcer:
             raise GovernanceViolationError("DriveMemoryClient required")
         verified = self.authenticate_agent(principal, now=now)
         exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
-        check_time = now or datetime.now(timezone.utc)
+        check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
             if not self.drive_client.transport.exists(exec_path):
@@ -949,8 +942,11 @@ class GovernanceEnforcer:
                 raise GovernanceViolationError(
                     f"Action binding mismatch for {approval_id}: expected '{rec.get('action')}', got '{action}'"
                 )
-            if rec.get("action_payload_hash") is not None:
-                if action_payload is not None and canonical_content_hash(action_payload) != rec.get("action_payload_hash"):
+            if (
+                rec.get("action_payload_hash") is not None
+                and action_payload is not None
+                and canonical_content_hash(action_payload) != rec.get("action_payload_hash")
+            ):
                     raise GovernanceViolationError(
                         f"Payload binding mismatch for {approval_id}: execution payload does not match reserved hash"
                     )
@@ -997,7 +993,7 @@ class GovernanceEnforcer:
             )
         verified = self.authenticate_agent(principal, now=now)
         exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
-        check_time = now or datetime.now(timezone.utc)
+        check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
             if not self.drive_client.transport.exists(exec_path):
@@ -1011,8 +1007,11 @@ class GovernanceEnforcer:
                 raise GovernanceViolationError(
                     f"Reservation mismatch for {approval_id}: invalid reservation_id or actor"
                 )
-            if rec.get("action_payload_hash") is not None and action_payload is not None:
-                if canonical_content_hash(action_payload) != rec.get("action_payload_hash"):
+            if (
+                rec.get("action_payload_hash") is not None
+                and action_payload is not None
+                and canonical_content_hash(action_payload) != rec.get("action_payload_hash")
+            ):
                     raise GovernanceViolationError(
                         f"Payload binding mismatch for {approval_id} at outcome recording"
                     )
@@ -1063,7 +1062,7 @@ class GovernanceEnforcer:
         if verified.agent_id != "owner":
             raise GovernanceViolationError("Only 'owner' may reconcile an uncertain execution state")
         exec_path = f"05 - Decisions and Approvals/Execution Ledger/EXEC-{approval_id}.json"
-        check_time = now or datetime.now(timezone.utc)
+        check_time = now or datetime.now(UTC)
 
         with self.drive_client.writer.lock(exec_path):
             rec = self.drive_client.transport.read_json(exec_path)

@@ -10,8 +10,6 @@ import pytest
 from integrations.google_drive.drive_memory import (
     ConcurrencyConflictError,
     DriveMemoryClient,
-    DriveMemoryError,
-    DriveUnavailableError,
     DuplicateEvidenceError,
     InMemoryTestDriveTransport,
     PermissionDeniedError,
@@ -77,7 +75,7 @@ def _p(enforcer: GovernanceEnforcer, agent_id: str, inits=None, tasks=None):
 
 
 def test_rem002_unknown_actor_with_valid_approval_denied_first():
-    transport, enforcer, drive = _make_env()
+    _transport, enforcer, drive = _make_env()
     owner = _p(enforcer, "owner")
     init_path = "03 - Active Initiatives/Product Development/INIT-000101.json"
     init_rec = {
@@ -296,7 +294,7 @@ def test_rem005_and_rem011_lifecycle_and_independent_qa_gate():
 
 
 def test_rem007_and_rem009_concurrent_cas_digest_tamper_and_idempotency():
-    transport, enforcer, drive = _make_env()
+    _transport, enforcer, drive = _make_env()
     cos = _p(enforcer, "agent-chief-of-staff")
     init_rec = {
         **_env("INIT-000104", "identified", "agent-chief-of-staff"),

@@ -1,5 +1,7 @@
 # Phonics Planet Agents OS • Phase 1 review
 
+> **Historical record.** Release evidence for skill pack 2.1. Not current instructions. See the [system design](../../architecture/system-overview.md).
+
 13 December 2026 | Candidate 2.1.0 | All 18 skill files revised
 
 **Recommendation**  Use the corrected pack for offline evaluation. Hold production adoption until the actual permission, storage, lifecycle and independent review paths have passed the controlled tests. No live business operation was attempted.

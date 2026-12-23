@@ -11,10 +11,20 @@
     "expires_at"
   ],
   "properties": {
-    "id": { "type": "string", "pattern": "^APR-[0-9]{6}$" },
+    "id": {
+      "type": "string",
+      "pattern": "^APR-[0-9]{6}$"
+    },
     "status": {
       "type": "string",
-      "enum": ["pending", "approved", "rejected", "expired", "revoked", "superseded"]
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "expired",
+        "revoked",
+        "superseded"
+      ]
     },
     "scope": {
       "type": "string",
@@ -26,18 +36,43 @@
         "external_communication",
         "expenditure",
         "protected_memory_change",
-        "system_architecture_change"
+        "system_architecture_change",
+        "entity_merge",
+        "wiki_publish",
+        "observation_promotion",
+        "memory_rollout",
+        "evaluation_baseline_update"
       ]
     },
-    "authority_tier": { "type": "string", "enum": ["level_2", "level_3"] },
-    "target_record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
-    "target_record_version": { "type": "integer", "minimum": 1 },
+    "authority_tier": {
+      "type": "string",
+      "enum": [
+        "level_2",
+        "level_3"
+      ]
+    },
+    "target_record_id": {
+      "type": "string",
+      "pattern": "^[A-Z]+-[A-Z0-9-]+$"
+    },
+    "target_record_version": {
+      "type": "integer",
+      "minimum": 1
+    },
     "approved_by": {
       "type": "string",
-      "enum": ["owner", "agent-chief-of-staff"]
+      "enum": [
+        "owner",
+        "agent-chief-of-staff"
+      ]
     },
-    "expires_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
-    "authorized_action": { "type": "string", "minLength": 1 },
+    "expires_at": {
+      "$ref": "_base.schema.json#/$defs/iso_datetime"
+    },
+    "authorized_action": {
+      "type": "string",
+      "minLength": 1
+    },
     "approval_stage": {
       "type": "string",
       "enum": [
@@ -56,22 +91,47 @@
     },
     "conditions": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "action_payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "target_payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "binding_metadata": {
+      "type": "object"
+    },
+    "signature": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     }
   },
   "allOf": [
-    { "$ref": "_base.schema.json#/$defs/record_envelope" },
+    {
+      "$ref": "_base.schema.json#/$defs/record_envelope"
+    },
     {
       "if": {
-        "properties": { "authority_tier": { "const": "level_3" } },
-        "required": ["authority_tier"]
+        "properties": {
+          "authority_tier": {
+            "const": "level_3"
+          }
+        },
+        "required": [
+          "authority_tier"
+        ]
       },
       "then": {
-        "required": ["authorized_action", "approval_stage", "target_content_hash"]
+        "required": [
+          "authorized_action",
+          "approval_stage",
+          "target_content_hash"
+        ]
       }
     }
   ]

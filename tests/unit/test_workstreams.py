@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -25,7 +25,7 @@ from scripts.governance.enforcer import (
 from scripts.validation.schema_validator import validate_lifecycle_transition, validate_record
 from scripts.validation.validate_repo import validate_repository
 
-NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
 FUTURE_ISO = (NOW + timedelta(days=7)).isoformat().replace("+00:00", "Z")
 PAST_ISO = (NOW - timedelta(days=1)).isoformat().replace("+00:00", "Z")

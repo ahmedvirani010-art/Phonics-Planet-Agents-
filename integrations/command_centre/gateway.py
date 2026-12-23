@@ -6,11 +6,15 @@ GovernanceEnforcer without introducing a secondary database or duplicating workf
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
-from scripts.governance.enforcer import ExecutionPrincipal, GovernanceViolationError, canonical_content_hash
+from scripts.governance.enforcer import (
+    ExecutionPrincipal,
+    GovernanceViolationError,
+    canonical_content_hash,
+)
 
 
 class ExecutiveCommandCentre:
@@ -21,7 +25,7 @@ class ExecutiveCommandCentre:
 
     @staticmethod
     def _now_iso() -> str:
-        return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
     def list_agents_and_tasks(self, principal: ExecutionPrincipal) -> dict[str, Any]:
         """List registered agents and their assigned TASK-* records."""
@@ -302,7 +306,7 @@ class ExecutiveCommandCentre:
         try:
             master_index = self.drive.get_master_index(verified)
             master_ok = True
-        except Exception:
+        except Exception:  # noqa: BLE001 - health check reports failure
             master_ok = False
         return {
             "master_index_reachable": master_ok,

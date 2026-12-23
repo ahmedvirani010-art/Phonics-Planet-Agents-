@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/provenance.schema.json",
+  "title": "Claim-Level Provenance and Bitemporal Definitions",
+  "$defs": {
+    "classification": {
+      "type": "string",
+      "enum": ["public", "internal", "restricted", "owner_only"]
+    },
+    "derivation_type": {
+      "type": "string",
+      "enum": ["verbatim", "normalized", "summarized", "inferred", "model_generated"]
+    },
+    "confidence_score": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "source_locator": {
+      "type": "object",
+      "required": ["source_record_id", "drive_locator"],
+      "properties": {
+        "source_record_id": { "type": "string", "minLength": 3 },
+        "drive_locator": { "type": "string", "minLength": 1 },
+        "source_version": { "type": "integer", "minimum": 1 },
+        "content_fingerprint": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" },
+        "section_locator": { "type": "string" },
+        "source_type": { "type": "string" },
+        "source_date": { "$ref": "_base.schema.json#/$defs/iso_date" }
+      }
+    },
+    "claim_provenance": {
+      "type": "object",
+      "required": [
+        "claim_id",
+        "claim_text",
+        "source_record_id",
+        "drive_locator",
+        "derivation_type",
+        "validation_status",
+        "confidence",
+        "recorded_at"
+      ],
+      "properties": {
+        "claim_id": { "type": "string", "pattern": "^CLM-[A-Z0-9-]+$" },
+        "claim_text": { "type": "string", "minLength": 1 },
+        "source_record_id": { "type": "string", "minLength": 3 },
+        "drive_locator": { "type": "string", "minLength": 1 },
+        "source_version": { "type": "integer", "minimum": 1 },
+        "content_fingerprint": { "type": "string", "pattern": "^[a-f0-9]{16,64}$" },
+        "section_locator": { "type": "string" },
+        "source_type": { "type": "string" },
+        "source_date": { "$ref": "_base.schema.json#/$defs/iso_date" },
+        "derivation_type": { "$ref": "#/$defs/derivation_type" },
+        "validation_status": { "$ref": "_base.schema.json#/$defs/validation_status" },
+        "confidence": { "$ref": "#/$defs/confidence_score" },
+        "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+        "recorded_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        "valid_from": { "type": ["string", "null"] },
+        "valid_to": { "type": ["string", "null"] }
+      }
+    },
+    "conflict_record": {
+      "type": "object",
+      "required": [
+        "conflict_id",
+        "target_id",
+        "competing_claim_ids",
+        "status",
+        "detected_at"
+      ],
+      "properties": {
+        "conflict_id": { "type": "string", "pattern": "^CNF-[A-Z0-9-]+$" },
+        "target_id": { "type": "string", "minLength": 3 },
+        "competing_claim_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 3 },
+          "minItems": 2
+        },
+        "summary": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["open", "under_review", "resolved", "escalated"]
+        },
+        "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+        "resolution_notes": { "type": "string" },
+        "detected_at": { "$ref": "_base.schema.json#/$defs/iso_datetime" },
+        "resolved_at": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

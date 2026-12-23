@@ -1,5 +1,7 @@
 # Technical remediation and integration contract
 
+> **Historical record.** Release evidence for skill pack 2.1. Not current instructions. See the [system design](../../architecture/system-overview.md).
+
 **Historical source-pack baseline** `fea259612d2f593f3a0e9ccc0f6c08bfbf4e71d8`. Reconfirm each historical gap against the target revision. This is a handoff specification, not implemented code. Do not claim closure from the new skills alone.
 
 | ID | Required change | Evidence required before closure | Priority |
