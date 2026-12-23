@@ -563,7 +563,10 @@ def test_racing_writers_never_write_without_holding_the_lease(tmp_path: Path) ->
 # --- Services that write without passing a token ---
 
 
-def test_memory_services_work_through_the_production_transport(tmp_path: Path) -> None:
+@pytest.mark.parametrize("external", [False, True], ids=["file-lock", "external-lock"])
+def test_memory_services_work_through_the_production_transport(
+    tmp_path: Path, external: bool
+) -> None:
     from integrations.google_drive.transport import InMemoryTestDriveTransport
     from services.memory_audit import DriveAuditLogger
     from tests.fixtures.memory import make_entity, seed_source
@@ -571,7 +574,8 @@ def test_memory_services_work_through_the_production_transport(tmp_path: Path) -
     from tests.unit.test_knowledge_wiki_service import _doc
 
     drive = SharedDrive()
-    host = writer_host(drive, AtomicFileLeaseLock(tmp_path / "writer.lock"))
+    lock = ExternalLock() if external else AtomicFileLeaseLock(tmp_path / "writer.lock")
+    host = writer_host(drive, lock)
     auth = ActorAuthenticator(secret=b"writer-fencing-test-secret-0123456789abc")
     cos = auth.issue("agent-chief-of-staff")
     audit = DriveAuditLogger(host)
@@ -602,7 +606,20 @@ def test_memory_services_work_through_the_production_transport(tmp_path: Path) -
     assert len(report.proposed_page_ids) == 1
 
     assert [e.reason_code for e in audit.list_events(resource_id="KB-005001")]
+
+    # Denials and checkpoints are logged outside a write, when no lease is held.
+    with pytest.raises(PermissionDeniedError):
+        memory.create_record(
+            "01 - Business Constitution",
+            "knowledge",
+            _make_kb("KB-005002", "not allowed"),
+            actor=auth.issue("agent-seo-marketplace"),
+        )
+    assert [e.result for e in audit.list_events(resource_id="KB-005002")] == ["denied"]
+    assert memory.save_checkpoint("TASK-000001", {"step": 1}, actor=cos) in drive.files
+    assert audit.list_events(operation="save_checkpoint")
     assert audit.write_failures == []
+    assert lock.current_lease() is None
 
 
 def test_wiki_compile_and_entity_merge_wait_for_the_lease(tmp_path: Path) -> None:

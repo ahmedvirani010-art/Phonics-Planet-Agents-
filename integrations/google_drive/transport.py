@@ -775,6 +775,7 @@ class SingleWriterDriveTransport:
     """
 
     WRITE_MARGIN_SECONDS = 5.0
+    requires_lease = True
 
     def __init__(
         self,
@@ -788,6 +789,8 @@ class SingleWriterDriveTransport:
         import secrets
         import threading
 
+        from services.writer_lock import tracked
+
         if role not in {"writer", "reader"}:
             raise ValueError(f"Invalid SingleWriterDriveTransport role: {role!r}")
 
@@ -798,7 +801,7 @@ class SingleWriterDriveTransport:
         self._highwater_fencing_token = 0
         self._writer_token: str | None = None
         self._write_executor = write_executor
-        self.writer_lock = writer_lock
+        self.writer_lock = tracked(writer_lock)
 
         if self.role == "writer":
             from core.exceptions import ConcurrencyConflictError
@@ -868,8 +871,7 @@ class SingleWriterDriveTransport:
         from core.exceptions import ConcurrencyConflictError
 
         if lease is None and fencing_token is None:
-            held_fn = getattr(self.writer_lock, "held_lease", None)
-            lease = held_fn() if callable(held_fn) else None
+            lease = self.writer_lock.held_lease()
             if lease is None:
                 raise ConcurrencyConflictError(
                     "SingleWriterDriveTransport requires an active lease and fencing token held "
@@ -906,12 +908,8 @@ class SingleWriterDriveTransport:
         seconds = (
             float(getattr(self._write_executor, "timeout_seconds", 30)) + self.WRITE_MARGIN_SECONDS
         )
-        open_fn = getattr(self.writer_lock, "open_write_window", None)
         try:
-            if callable(open_fn):
-                open_fn(lease, seconds=seconds)
-            else:
-                self.writer_lock.renew(lease.lease_id, holder=lease.holder, ttl_seconds=seconds)
+            self.writer_lock.open_write_window(lease, seconds=seconds)
         except PermissionDeniedError as exc:
             raise ConcurrencyConflictError(
                 f"Lease {lease.lease_id} now belongs to another writer; nothing was sent. ({exc})"
@@ -921,12 +919,8 @@ class SingleWriterDriveTransport:
         """Confirm the lease survived the remote call; never report a doubtful write as done."""
         from core.exceptions import ConcurrencyConflictError
 
-        close_fn = getattr(self.writer_lock, "close_write_window", None)
         try:
-            if callable(close_fn):
-                close_fn(lease)
-            else:
-                self.writer_lock.verify_ownership(lease)
+            self.writer_lock.close_write_window(lease)
         except (ConcurrencyConflictError, PermissionDeniedError) as exc:
             raise ConcurrencyConflictError(
                 f"Lease {lease.lease_id} was lost while changing {path}. The change may have "

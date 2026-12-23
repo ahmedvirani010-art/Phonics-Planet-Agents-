@@ -250,15 +250,58 @@ class _HeldLeases:
         return getattr(self._held, "lease", None)
 
 
+class TrackedLeaseLock(_HeldLeases):
+    """Adds lease tracking and write windows to a lock service that lacks them."""
+
+    def __init__(self, backend: WriterLockBackend) -> None:
+        super().__init__()
+        self._backend = backend
+
+    def acquire(
+        self, holder: str, *, ttl_seconds: float = 30.0, wait_timeout_seconds: float = 0.0
+    ) -> LeaseRecord:
+        return self._remember(
+            self._backend.acquire(
+                holder, ttl_seconds=ttl_seconds, wait_timeout_seconds=wait_timeout_seconds
+            )
+        )
+
+    def renew(self, lease_id: str, *, holder: str, ttl_seconds: float = 30.0) -> LeaseRecord:
+        return self._backend.renew(lease_id, holder=holder, ttl_seconds=ttl_seconds)
+
+    def release(self, lease_id: str, *, holder: str) -> None:
+        self._backend.release(lease_id, holder=holder)
+        self._forget(lease_id)
+
+    def verify_ownership(self, lease: LeaseRecord) -> LeaseRecord:
+        return self._backend.verify_ownership(lease)
+
+    def current_lease(self) -> LeaseRecord | None:
+        return self._backend.current_lease()
+
+    def open_write_window(self, lease: LeaseRecord, *, seconds: float) -> LeaseRecord:
+        return self.renew(lease.lease_id, holder=lease.holder, ttl_seconds=seconds)
+
+    def close_write_window(self, lease: LeaseRecord) -> LeaseRecord:
+        return self.verify_ownership(lease)
+
+
+def tracked(lock: Any) -> Any:
+    """Return `lock`, wrapped only if it does not already track leases."""
+    return lock if isinstance(lock, (_HeldLeases, type(None))) else TrackedLeaseLock(lock)
+
+
 @contextmanager
-def writer_lease(lock: Any, holder: str) -> Iterator[None]:
+def writer_lease(
+    lock: Any, holder: str, *, wait_timeout_seconds: float = 0.0
+) -> Iterator[None]:
     """Hold `lock` for the block. Re-entrant: reuses a live lease this thread already holds."""
     held = getattr(lock, "held_lease", lambda: None)()
     current = lock.current_lease() if held is not None else None
     if lock is None or (current is not None and current.lease_id == held.lease_id):
         yield
         return
-    lease = lock.acquire(holder)
+    lease = lock.acquire(holder, wait_timeout_seconds=wait_timeout_seconds)
     try:
         yield
     finally:
