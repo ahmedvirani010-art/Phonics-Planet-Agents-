@@ -1,11 +1,19 @@
 # MEM-06 to MEM-08 Consolidated Implementation & Verification Report
 
-> **Status correction:** issues #20, #21 and #22 were closed on 2026-12-21. Statements below that they are open are out of date. Test counts below predate the PR #34 review fixes.
+- **PR:** [#34](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/34), `feat/mem-06-08-learning-eval-governance` into `feat/mem-04-05-remediation-hybrid-retrieval`. Open, not merged.
+- **Depends on:** [PR #24](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/24), also open.
+- **Verified commit:** `d924773`. Commits after it change documents only.
 
-- **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
-- **Branch:** `feat/mem-06-08-learning-eval-governance`
-- **Issues Referenced:** [#20 MEM-06](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/20), [#21 MEM-07](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/21), [#22 MEM-08](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/22)
-- **Foundation Status:** Built directly on open, unmerged PR #24 (`feat/mem-04-05-remediation-hybrid-retrieval`, `MERGEABLE`, targeting `feat/cos-baseline`). No work from PR #23 or PR #24 was silently duplicated or overwritten.
+## Status at a glance
+
+| Question | Answer |
+|---|---|
+| Does the code pass its tests? | Yes: 276 tests on Ubuntu and Windows |
+| Does the synthetic evaluation pass? | Yes: 22 of 22, on invented data |
+| Has the owner reviewed the dataset? | **No.** `owner_reviewed` is `false` |
+| Has the owner approved the pilot exit criteria? | **No approval is recorded** |
+| Is it shown to be ready for production? | **No.** Nothing was run against live Google Drive |
+| Issues #20, #21, #22 | Closed by hand on 2026-12-21, before the later fixes. No owner acceptance was recorded with the closure. They stay closed at the owner's instruction; section 6 lists what is still owed |
 
 ## 1. Existing Architecture Reuse
 
@@ -45,47 +53,106 @@ All three workstreams extend the existing shared services rather than introducin
 - `services/memory_audit.py`: backward-compatible `decision`, `reviewer_id`, `approval_id`, `source_provenance`, and `consistency_epoch` fields persisted by `DriveAuditLogger`.
 - `services/memory_backup.py` & `services/rollout_controller.py`: non-destructive rollback preserving newer valid derived records by default (`skipped_newer_records`), `compute_authoritative_checksum()`, reconciliation scanner, and 5-stage rollout governance (`1. Synthetic testing -> 2. Read-only shadow evaluation -> 3. Owner-reviewed pilot -> 4. Controlled agent adoption -> 5. Production acceptance`).
 
-## 3. Concurrency, Backend Limitations & Non-Claims
+## 3. Stale-writer fencing
 
-1. **Cross-Platform Atomic Writer Coordination & Compensation (PR #34 Remediation Round):**
-   - Removed all unconditional `fcntl` imports across the codebase (`services/writer_lock.py` uses conditional `msvcrt` on Windows / `fcntl` on POSIX plus kernel-atomic `os.open(..., O_CREAT | O_EXCL | O_WRONLY)` with immediate handle close for NTFS safety, monotonic fencing counter, dead-PID & expired-TTL reclamation, atomic `os.replace` renewal, and owner-verified release).
-   - Replaced the non-atomic Drive JSON read-then-write lease (`WRITER_LEASE_PATH`) with mandatory `WriterLockBackend` (`AtomicFileLeaseLock` for `LocalDirectoryDriveTransport` / `coordination_lock_path`, `InMemoryAtomicLeaseLock` for `InMemoryTestDriveTransport`). Any transport without an atomic `WriterLockBackend` fails closed with `ConcurrencyConflictError`.
-   - All durable write paths (`MemoryService.create_record`, `update_record`, `save_checkpoint`, `resolve_conflict`, `ObservationLearningService`, `RolloutController`, `GraphMemoryService`, `KnowledgeWikiService`, and `GovernedGDriveWriter`) now coordinate through `CrossAgentConsistencyCoordinator` / atomic `WriterLockBackend`.
-   - `TransactionCompensationLog` captures pre-images before mutations and restores exact prior state on partial failures (including failed `bump_epoch()` across create, update, and observation promotion).
-   - Because Google Drive via `gdrive` CLI lacks native multi-file atomic transactions or server-side compare-and-swap (CAS), multi-host production deployments must route writes through a single-writer host using `AtomicFileLeaseLock` or an external distributed lock backend implementing `WriterLockBackend`.
-2. **MEM-07 Verifiable Baseline Approval Governance:**
-   - Replaced CLI string assertions (`--approved-by`, `--approved-change-ref`) with verifiable owner `APR-*` records (`scope="evaluation_baseline_update"`, `approved_by="owner"`) validated via `ApprovalService.verify_approval()` and strictly bound to all three hashes: `(dataset_hash, baseline_hash, candidate_report_hash)`.
-   - `candidate_report_hash` is **mandatory** in `verify_baseline_approval()` and `compare_against_baseline()` — missing, empty, mismatched, or reused approvals targeting a different candidate report hash are rejected fail-closed with `ApprovalError` and audited (`BASELINE_APPROVAL_INVALID`).
-   - `tests/evaluation/datasets/memory_eval_v1.json` remains `"owner_reviewed": false` (no fabricated owner acceptance). `RolloutController.transition_phase("production")` blocks promotion whenever `evaluation_report["dataset_owner_reviewed"] is False`.
-3. **Synthetic Tests Only:** Passing synthetic tests and benchmarks does **not** constitute production acceptance or proof of live Google Drive operation.
-4. **Owner Gates Remaining Open:**
-   - Owner review and sign-off of `tests/evaluation/datasets/memory_eval_v1.json` (`owner_reviewed: false`).
-   - Explicit Owner `APR-*` (`scope="memory_rollout"`) bound to the MEM-07 `evaluation_report_hash` before any live `pilot -> production` transition.
-   - Issues `#20`, `#21`, and `#22` and PR `#34` remain open pending owner acceptance and live writer-topology deployment evidence.
+**Finding.** Up to commit `e4a31f6` an expired writer could still change Google Drive after failover. The earlier claim that this was prevented held only for the test transports. On that commit, 30 of the first 35 tests written for `test_writer_fencing.py` failed.
 
-## 4. Status Separation Matrix (PR #34)
+| Scenario | Before | Now |
+|---|---|---|
+| Old token on another writer instance | Written | Refused |
+| Old token, new writer has not written yet | Written | Refused |
+| No token: the transport used whoever's lease was current | Written | Refused; only the caller's own lease counts |
+| Old lease object | Refused | Refused |
+| Delete with an old token | Deleted | Refused |
+| Lease shorter than the `gdrive` call | Another writer could take over mid-upload | Lease covers the whole call |
+| Failover inside `GovernedGDriveWriter`, between its check and its write | Written | Refused |
+| `GDriveCliWriteExecutor` used on its own | Written | Refused |
+| Writer process killed mid-upload | Lease reclaimed at once | Lease kept until the write window ends |
+| Lease lost during an upload | Reported as success | Reported as an error; the upload itself cannot be recalled |
 
-| Area | Implemented | Tested | Owner-Approved | Production-Accepted |
-|---|---|---|---|---|
-| Cross-platform atomic writer lock (`services/writer_lock.py`, no unconditional `fcntl`) | Yes | Yes (`tests/unit/test_windows_compatibility.py`) | No | No |
-| Durable write-path coordination & `TransactionCompensationLog` across services | Yes | Yes (`tests/integration/test_coordinator_concurrency.py`) | No | No |
-| Multi-process & multi-instance `CrossAgentConsistencyCoordinator` concurrency + SIGKILL recovery | Yes | Yes (`tests/integration/test_coordinator_concurrency.py`) | No | No |
-| Governed `resolve_conflict()` with opaque restricted non-disclosure | Yes | Yes (`tests/integration/test_mem_06_07_08_integration.py`) | No | No |
-| MEM-06 lifecycle, hash-bound approval, replay ledger, compensation | Yes | Yes (`test_observation_learning_service.py`, `test_observation_governance.py`, `test_coordinator_concurrency.py`) | No | No |
-| MEM-07 verifiable `APR-*` baseline governance with mandatory `candidate_report_hash` binding | Yes | Yes (`tests/evaluation/test_mem07_evaluation_and_regression.py`) | No (`owner_reviewed: false`) | No |
-| Multi-host Drive CLI atomic CAS | Backend limit (external single-writer / lock service required) | N/A | N/A | No |
-| Live Google Drive production rollout | Gate enforced (`dataset_owner_reviewed` + owner `APR-*`) | Synthetic only | No | No |
+**Also corrected.** The earlier report said every durable write path took the lock. Wiki compile, merge proposals and merge application did not. On the production writer they either failed or used another writer's lease. They now take the lock. Audit events for denials, and checkpoints, failed on the production writer for the same reason and now work.
 
-## 5. Evidence Separation (Automated vs. Owner vs. Production)
-- **Automated Test Evidence (Local & CI):**
-  - `.venv/bin/ruff check .`: **PASS**
-  - `.venv/bin/python scripts/validation/validate_repo.py`: **PASS** (25 schemas, registry `1.4.0`, `approval` `1.3.0`, `evaluation-report` `1.1.0`)
-  - `.venv/bin/pytest -v tests/evaluation/test_mem07_evaluation_and_regression.py`: **4 passed** (`test_golden_dataset_valid_and_reproducible_zero_regression`, `test_temporal_first_id_regression_is_caught_by_baseline_comparator`, `test_verify_baseline_approval_rejects_mismatched_hashes_and_expired`, `test_cli_update_baseline_requires_verifiable_approval_file`)
-  - `.venv/bin/pytest -q`: **182 passed in 26.06s**
-  - `.venv/bin/python scripts/evaluation/run_memory_eval.py`: **PASS (`22/22`, `owner_reviewed=False`, 0 regressions, all 8 hard gates green, report hash `0f5a151ce7ee09e7`)**
-  - **CI Matrix:** `.github/workflows/memory-eval.yml` runs on both `ubuntu-latest` and `windows-latest` (see `docs/architecture/mem-06-08-remediation-audit.md` for exact run URLs).
-- **Owner Acceptance Evidence:** **PENDING** (`tests/evaluation/datasets/memory_eval_v1.json` remains `"owner_reviewed": false`; no owner `APR-*` issued).
-- **Production Deployment Evidence:** **NOT YET EXECUTED** (requires actual designated writer-topology deployment and owner-approved `pilot -> production` gate).
-- **Issues #20, #21, #22 & PR #34:** Kept **OPEN** (no auto-close, no merge).
+**Independent review.** A separate read-only reviewer attacked commit `39e0261`. Ordinary expiry and takeover held, including 848 writes by two real processes with random pauses and kills. It broke two edge cases (a reset token counter, and nested work after a lost lease) and found that graph and wiki writes were wrongly refused with an external or same-path lock. It also found weaker spots: unreadable lock files treated as empty, heartbeats shortening the write window, partial rollback after a lock-file error, and five gaps in the tests. All of these are fixed in `d924773`, each with a test.
 
+### Limits that remain
+1. **Drive cannot reject a stale upload.** One already sent cannot be recalled. The [runbook](./mem-06-08-design-and-runbook.md), section 4, lists the remaining cases: a suspended machine, an orphaned `gdrive` process, a late apply after a timeout, and clock differences.
+2. **One host only.** `AtomicFileLeaseLock` does not cover two hosts. No shared lock service is configured or tested here.
+3. **No transactions across files.** Records created by a failed operation are archived, not deleted, because the CLI writer cannot delete.
+4. **Rollback after a lost lease is skipped** on the production writer, even if nobody took over. It is audited and needs a manual check.
+5. **Some writes still take no lease, so the production writer refuses them:** persistent session memory, and `restore_snapshot` when called without a transaction. The rollout controller passes one.
+6. **The production writer cannot delete.** The CLI transport has no delete, so delete fencing is shown only on a stand-in.
+7. **A deleted counter file** restarts token numbering. The thread that held the old lease is still refused; a different thread reusing that number is not.
+8. **A leftover guard file** from another host blocks all writes until someone removes it. See the runbook.
+9. **Trusted code can bypass the lock** by passing the writer's private token to the executor directly. Fencing protects against stale writers, not hostile code in the same process.
+10. **The `gdrive` command was never run.** Tests use a stand-in for it.
 
+## 4. Changed files in this remediation
+
+| File | Change |
+|---|---|
+| `integrations/google_drive/transport.py` | Lease checks for write and delete, write window, bound executor, lease passed by the governed writer |
+| `services/writer_lock.py` | Write window, no shortening on renewal, per-thread lease tracking, wrapper for external locks, unreadable lock state is an error |
+| `services/consistency_service.py` | Wraps an external lock; rollback retries once if Drive or the lock file is briefly unavailable |
+| `services/knowledge_wiki_service.py`, `services/graph_memory_service.py` | Compile, publish and merge steps take the lock |
+| `services/memory_audit.py` | Events outside a write take a short lease |
+| `tests/integration/test_writer_fencing.py` | New: 67 adversarial tests |
+| `tests/unit/test_final_remediation.py` | One existing test edited: it called an unbound executor, which is now refused, so it binds one. Its assertions are unchanged |
+| `docs/architecture/mem-06-08-*.md` | This report, the runbook, and a history note on the older audit |
+
+No schema, dataset, baseline or CI file changed.
+
+## 5. Test evidence
+
+| Check | Result at `d924773` |
+|---|---|
+| `ruff check .` | Pass |
+| `validate_repo.py` | Pass: 25 schemas, registry `1.4.0`, `approval` `1.4.0`, `evaluation-report` `1.1.0` |
+| `pytest -q` | 276 passed (209 at `e4a31f6`) |
+| `run_memory_eval.py` | 22 of 22, 8 of 8 gates, no regression, report hash `fc126cab977d8a91` |
+| CI, Ubuntu and Windows | [Pass](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/actions/runs/51228525855) |
+| Removing each new safeguard, 34 cases | A test fails each time. One lease check is doubled on purpose; that case removes both |
+
+Earlier documents and the PR text quoted 149 and 182 tests, registry `1.3.0`, `approval` `1.3.0` and hash `0f5a151ce7ee09e7`. Those belong to older commits.
+
+Evaluation metrics: `P@5=0.8402`, `R@10=1.0`, `MRR=1.0`, `nDCG@10=0.9964`. Latency is measured in memory and says nothing about live Drive.
+
+## 6. Issue traceability
+
+"Shown" means shown by code and synthetic tests. It is not acceptance.
+
+### [#20](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/20) MEM-06: learning pipeline
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Observation schema and promotion workflow versioned | Shown | `observation` and `promotion-proposal` in `schema-versions.yaml`; `test_schema_registry.py` |
+| Low-confidence or unsupported observations stay candidates | Shown | `test_low_confidence_and_unsupported_observations_stay_candidates` |
+| Approval gates apply to material changes | Shown | `test_material_observation_requires_owner_hash_bound_approval_and_blocks_replay` |
+| Duplicate and conflict checks before promotion | Shown | `test_duplicate_and_conflict_checks_run_before_promotion`, `test_conflict_is_rechecked_at_promotion` |
+| Rejected, approved and deferred tested with provenance | Shown | `test_approved_rejected_and_deferred_lifecycle_preserves_provenance` |
+
+### [#21](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/21) MEM-07: evaluation
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Dataset and scoring method documented | Shown | Runbook section 2, `memory_eval_v1.json` |
+| Baseline and later results reproducible | Shown | `test_golden_dataset_valid_and_reproducible_zero_regression` |
+| Attribution, temporal and permission tests pass | Shown, synthetic | Evaluation gates above |
+| No unapproved regression | Shown | `test_temporal_first_id_regression_is_caught_by_baseline_comparator` |
+| Report records result, evidence, limits and owners | Shown | This report |
+| Scope: dataset is *owner-reviewed* | **Owed by the owner** | `owner_reviewed: false` |
+
+### [#22](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/22) MEM-08: consistency and governance
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Consistency rules documented and enforced in shared interfaces | Shown, with the limits in section 3 | `test_writer_fencing.py`, `test_cross_agent_consistency.py` |
+| Conflicting and unauthorized writes rejected or routed | Shown | `test_unauthorized_stale_and_conflicting_writes_blocked_and_audited` |
+| Audit identifies actor, record, source, time, decision | Shown | `test_memory_services_work_through_the_production_transport` |
+| Multi-agent tests show consistent retrieval | Shown, synthetic | `test_multi_agent_write_bumps_epoch_invalidates_cache_and_enforces_handoff_rules` |
+| Rollback restores the prior path without data loss | Shown, synthetic | `test_rollout_gates_and_zero_data_loss_rollback` |
+| Owner approves pilot exit criteria before production | **Owed by the owner** | No approval recorded. The code refuses `production` without it |
+
+## 7. Owed before production
+- **Owner:** review the dataset; approve the pilot exit criteria.
+- **Whoever deploys it:** name the writer host, choose a lock service if there is more than one host, and run a shadow evaluation against live Drive.
+- **Known gap on this branch:** rollout, promotion and merge approvals are plain records without an owner signature. Only baseline approvals are signed. The later branch `claude/sys-11-integrity-gaps` adds signatures for owner-only actions.

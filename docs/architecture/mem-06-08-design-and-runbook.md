@@ -21,6 +21,7 @@
 - **Dataset:** [`tests/evaluation/datasets/memory_eval_v1.json`](../../tests/evaluation/datasets/memory_eval_v1.json) (100% synthetic, composite keys `(case_id, role, as_of, valid_at)`)
 - **Baseline:** [`tests/evaluation/baselines/memory_eval_baseline_v1.json`](../../tests/evaluation/baselines/memory_eval_baseline_v1.json)
 - **Hard Release Gates:** zero unauthorized retrieval, zero excluded leaks, 100% temporal accuracy, 100% provenance completeness, 100% conflict detection accuracy, 100% context budget compliance, 100% abstention accuracy, and zero unapproved regressions against baseline.
+- **What a pass means:** the retrieval code behaves as expected on invented data. It is not owner acceptance of the dataset and not proof of production readiness (see section 5).
 - **Baseline Update Policy:** Only run `--update-baseline` when an intentional change is reviewed and documented.
 - **Approval signature:** baseline approvals need an HMAC `signature` made with `PP_OWNER_APPROVAL_KEY` (32+ characters) via `python scripts/evaluation/sign_approval.py <approval.json>`. Verification fails closed without the key. Keep the key out of agent environments: anyone holding it can sign.
 
@@ -59,13 +60,41 @@ flowchart LR
 2. **Unavailable-Writer Behaviour (Fail-Closed):**
    - When `writer_available=False` (or the writer host/lock backend is unreachable), reads continue through `read_transport`, while **all mutations fail closed** with `DriveUnavailableError`. No agent may fall back to an uncoordinated direct Drive CLI write.
 3. **Lease Renewal, Timeout & Fencing:**
-   - Long-running transactions auto-renew leases via `ManagedLeaseSession` heartbeat (`auto_renew_lease=True`, interval `ttl / 3`).
+   - Long-running transactions auto-renew leases via `ManagedLeaseSession` heartbeat (`auto_renew_lease=True`, interval `ttl / 3`). Renewing never shortens a lease.
    - Transactions exceeding `transaction_timeout_seconds` abort with `ConcurrencyConflictError` and roll back safely.
-   - Immediately prior to persisting changes and advancing `Memory-Epoch.json`, the coordinator verifies live lease ownership (`verify_ownership()`) and enforces strictly monotonic high-water fencing tokens at the persistence boundary (`.locks/fencing-highwater.json` for `LocalDirectoryDriveTransport`, `_highwater_fencing_token` on `InMemoryTestDriveTransport` and `SingleWriterDriveTransport`).
-   - If a stale writer attempts to commit or roll back after a newer writer has acquired a higher fencing token, the write/rollback is rejected and audited (`ROLLBACK_SKIPPED_STALE_FENCING_TOKEN`) without overwriting newer canonical data.
-4. **Failover & Recovery Procedure:**
-   - Confirm the previous writer process has stopped (or wait for its lease TTL to expire).
-   - On the same host, `AtomicFileLeaseLock._control_mutex()` automatically reclaims guards owned by a dead PID under a serialized `.reclaim` mutex while **never** evicting a live delayed process by age alone.
-   - Run `RolloutController.reconcile_memory_state()` to check for unclassified KB records, open conflicts, dangling edges, or invalid canonical references before reopening writes.
-   - Verify the latest `Memory-Epoch.json` and `AUD-*` audit trail; promote a replacement writer host with a higher fencing token before flipping `writer_available=True`.
+   - **Production writer (`SingleWriterDriveTransport`).** Every write and delete must hold the lease that is current in the lock backend at that moment. An old token is refused even if the new writer has not written yet. A call without a token may use only the calling thread's own lease, never another writer's. The thread that took the lease is matched by lease ID, so a reset counter that issues the same token twice does not revive an old writer.
+   - **Lost lease.** Nested work under a lost lease fails instead of taking a new one. An audit event is the exception: it takes a short lease of its own.
+   - **Damaged lock state.** If the lock file cannot be read, or the counter file (`.fence`) cannot be read or is damaged, no lease is granted. If the counter file was *deleted*, numbering restarts at 1 and a long-running writer refuses writes; restart it after reading back recent records.
+   - **Write window.** After the upload file is prepared and just before `gdrive` starts, the lease is extended to the CLI timeout plus 5 seconds. Heartbeats do not shorten it, and one transport sends one change at a time. Nobody can take over during that time. If the writer process dies, its lease is kept until the window ends, because its `gdrive` child may still be running.
+   - **After the call** ownership is checked again. If the lease was lost, the caller gets `ConcurrencyConflictError` telling it to read back. It is never reported as a success.
+   - A `gdrive` timeout is reported as *outcome unknown*: Drive may still apply the upload.
+   - `GDriveCliWriteExecutor` refuses to run unless it is bound to a `SingleWriterDriveTransport`. `GovernedGDriveWriter` uses that transport's lock and passes it the lease it verified.
+   - Test transports keep a high-water token (`.locks/fencing-highwater.json`, `_highwater_fencing_token`). They refuse a token older than the newest one *used*, not the newest one *issued*; the coordinator's ownership check covers the gap.
+   - If a stale writer attempts to roll back, the rollback is skipped and audited (`ROLLBACK_SKIPPED_STALE_FENCING_TOKEN`). On the production transport this also applies when the lease expired and nobody took over, so check the touched records by hand.
+4. **What fencing cannot prevent.** The `gdrive` CLI path has no conditional write: Drive accepts whatever arrives. An upload that has already been sent cannot be recalled. A stale write can still land if:
+   - the writer machine is suspended after the last check and before the upload leaves it;
+   - the writer process is killed and its `gdrive` child keeps running past the write window;
+   - Drive applies an upload after the client timed out;
+   - the clocks of two hosts differ by more than the 5 second margin;
+   - the counter file is deleted and a thread that did not take the old lease reuses its token number;
+   - two hosts use separate `AtomicFileLeaseLock` files. That lock covers **one host**. Failover to another host needs a shared lock service implementing `WriterLockBackend`.
+5. **Failover & Recovery Procedure:**
+   1. Set `writer_available=False` on the old writer and stop its process.
+   2. On the old host, confirm no `gdrive` process is still running. If the host cannot be reached, treat its last write as unknown.
+   3. Wait until the lease has expired. On one host the lock does this by itself, including the write window.
+   4. Read back the records written most recently, the latest `Memory-Epoch.json` and the `AUD-*` trail. Look for a version that went backwards.
+   5. Run `RolloutController.reconcile_memory_state()` for unclassified KB records, open conflicts, dangling edges and invalid references.
+   6. Start the new writer against the **same** lock backend, so its fencing token is higher, then set `writer_available=True`.
+   - `AtomicFileLeaseLock._control_mutex()` reclaims guards owned by a dead PID and never evicts a live delayed process by age alone. A guard left by another host, or an empty one, is never reclaimed: every acquire then fails after 5 seconds. Confirm no writer is running, then delete the `.guard` file by hand.
 
+## 5. Status
+
+Three separate things. One does not imply the next.
+
+| Status | State | Evidence |
+|---|---|---|
+| Synthetic evaluation | Passed, 22 of 22 | `run_memory_eval.py`, invented data |
+| Owner review of the dataset | **Not done** | `owner_reviewed: false` in `memory_eval_v1.json` |
+| Production readiness | **Not shown** | No run against live Google Drive |
+
+`RolloutController` refuses the `production` phase until the dataset is owner-reviewed and the owner approves the report.

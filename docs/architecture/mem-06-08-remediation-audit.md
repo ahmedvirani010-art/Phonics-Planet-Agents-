@@ -1,6 +1,6 @@
 # PR #34 — Final Remediation & Architecture Integrity Audit Report
 
-> **Status correction:** issues #20, #21 and #22 were closed on 2026-12-21. Statements below that they are open are out of date. Test counts below predate the PR #34 review fixes.
+> **Historical record of commit `8781a04`.** Its test counts, hashes, issue status and fencing claims are superseded by the [implementation report](./mem-06-08-implementation-report.md). In particular, F1 and F3 did not hold on the production Google Drive path until the later fencing fix.
 
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`
 - **PR:** [#34](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/34) (`feat/mem-06-08-learning-eval-governance` → `feat/mem-04-05-remediation-hybrid-retrieval`)
