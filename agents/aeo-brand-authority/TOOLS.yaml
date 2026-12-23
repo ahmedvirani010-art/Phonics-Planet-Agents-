@@ -5,10 +5,10 @@ authorized_tools:
   google_drive:
     permissions: [read, append_provisional, update_assigned_area, write_own_working_memory, create_update_assigned_drafts]
     scope:
-      - "02 - Shared Business Knowledge/AEO & Brand Authority/"
-      - "07 - Agent Working Memory/AEO & Brand Authority/"
+      - "02 - Shared Business Knowledge/AEO Intelligence/"
+      - "07 - Agent Working Memory/AEO and Brand Authority/"
       - "08 - Research and Evidence/"
-      - "09 - Business Deliverables/AEO & Brand Authority/"
+      - "09 - Business Deliverables/Marketing Content/"
       - "03 - Active Initiatives/"
     restrictions:
       - never_overwrite_constitution
@@ -27,6 +27,7 @@ authorized_tools:
       - never_post_comments_or_messages
 
 prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
   - external_web_or_cms_publishing
   - live_etsy_or_tpt_publishing
   - external_community_posting

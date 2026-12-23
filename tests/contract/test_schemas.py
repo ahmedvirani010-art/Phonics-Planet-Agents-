@@ -21,7 +21,7 @@ def test_all_schemas_valid_draft_2020_12_and_refs_resolve():
     svc = ValidationService()
     errors = svc.validate_all_schemas()
     assert errors == []
-    assert len(svc.available_schemas()) == 16
+    assert len(svc.available_schemas()) == 28
 
 
 @pytest.mark.parametrize("schema_name,record", sorted(make_valid_records().items()))
@@ -108,7 +108,7 @@ def test_unresolvable_schema_reference_detected(tmp_path: Path):
 def test_lifecycle_transitions_regression():
     validate_lifecycle_transition("identified", "researching")
     validate_lifecycle_transition("quality_review", "in_progress")
-    with pytest.raises(ValueError, match="Invalid lifecycle transition"):
+    with pytest.raises(ValueError, match="Invalid initiative lifecycle transition"):
         validate_lifecycle_transition("identified", "completed")
-    with pytest.raises(ValueError, match="Unknown current status"):
+    with pytest.raises(ValueError, match="Unknown current initiative status"):
         validate_lifecycle_transition("nonexistent_state", "researching")

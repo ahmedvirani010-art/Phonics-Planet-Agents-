@@ -5,8 +5,8 @@ Authoritative business memory, AEO audits, and authority deliverables reside exc
 ## Authorized Drive Locations
 - **Read:** `00 - Master Index and Context/`, `01 - Business Constitution/`, `02 - Shared Business Knowledge/`, `05 - Decisions and Approvals/`, `06 - Performance and Learning/`
 - **Read & Append Provisional:** `08 - Research and Evidence/` (AEO observation logs and citation-readiness evidence)
-- **Update Assigned Area:** `02 - Shared Business Knowledge/AEO & Brand Authority/`, `03 - Active Initiatives/` (assigned `TASK-*` / `INIT-*`), and `09 - Business Deliverables/AEO & Brand Authority/`
-- **Read-Write Own Working Memory:** `07 - Agent Working Memory/AEO & Brand Authority/`
+- **Update Assigned Area:** `02 - Shared Business Knowledge/AEO Intelligence/`, `03 - Active Initiatives/` (assigned `TASK-*` / `INIT-*`), and `09 - Business Deliverables/Marketing Content/`
+- **Read-Write Own Working Memory:** `07 - Agent Working Memory/AEO and Brand Authority/`
 
 ## Update Rules
 - **Category A (Automatic):** Append verified AEO observation records (`EVD-*`), working notes, draft Q&A/schema artifacts in `07 - Agent Working Memory/` or assigned `09 - Business Deliverables/` drafts, and `TASK-*` progress updates.

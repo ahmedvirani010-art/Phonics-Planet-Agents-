@@ -1,5 +1,7 @@
 # Technical Change Control Policy
 
+Owner: owner
+
 ## 1. Change Classifications
 | Category | Examples | Approving Authority |
 | :--- | :--- | :--- |

@@ -1,5 +1,7 @@
 {
+  "owner": "owner",
   "name": "learning-commons",
   "description": "Learning Commons Knowledge Graph MCP server for K-12 academic standards and learning components.",
-  "homepage": "https://docs.learningcommons.org/knowledge-graph/using-knowledge-graph/mcp-server"
+  "homepage": "https://docs.learningcommons.org/knowledge-graph/using-knowledge-graph/mcp-server",
+  "status": "active"
 }

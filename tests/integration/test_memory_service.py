@@ -12,8 +12,8 @@ from core.exceptions import (
     WriteVerificationError,
 )
 from integrations.google_drive.transport import GDriveCliTransport, InMemoryTestDriveTransport
-from services.memory_service import DrivePathBuilder, MemoryService
-from tests.fixtures.memory import AUTH, COS
+from services.memory_service import DrivePathBuilder, MemoryService, RetrievalRequest
+from tests.fixtures.memory import AUTH, COS, OWNER, PI
 from tests.fixtures.records import FUTURE_ISO, NOW, PAST_ISO, make_valid_records
 
 
@@ -43,18 +43,15 @@ def _make_memory() -> tuple[InMemoryTestDriveTransport, MemoryService]:
 def test_memory_1_to_3_master_index_initiative_and_scoped_knowledge_retrieval():
     _, mem = _make_memory()
     records = make_valid_records()
-    assert mem.get_master_index()["schema_version"] == "1.0.0"
+    assert mem.get_master_index(caller=COS)["schema_version"] == "1.0.0"
 
     mem.create_record("03 - Active Initiatives", "initiative", records["initiative"], actor=COS)
-    ctx = mem.get_context(
-        "agent-product-innovation",
-        initiative_id="INIT-000001",
-        knowledge_ids=["KB-000001"],
+    resp = mem.retrieve_context(
+        RetrievalRequest(initiative_id="INIT-000001", knowledge_ids=["KB-000001"]),
+        caller=PI,
     )
-    assert ctx["master_index_version"] == "1.0.0"
-    assert ctx["initiative"]["id"] == "INIT-000001"
     # Context retrieval boundary: only requested KB-000001 is returned, never KB-000099
-    assert [k["id"] for k in ctx["knowledge"]] == ["KB-000001"]
+    assert {item.record_id for item in resp.items} == {"INIT-000001", "KB-000001"}
 
 
 def test_memory_4_to_8_create_update_duplicate_version_mismatch_and_checkpoint():
@@ -101,7 +98,7 @@ def test_memory_4_to_8_create_update_duplicate_version_mismatch_and_checkpoint()
     )
     assert updated.verified is True
     assert updated.checkpoint_path is not None
-    cp = mem.load_checkpoint("pre-update-INIT-000001-v1")
+    cp = mem.load_checkpoint("pre-update-INIT-000001-v1", caller=COS)
     assert cp["record_version"] == 1
 
     # Stale writer rejected
@@ -133,7 +130,7 @@ def test_memory_9_and_10_checkpoint_failure_and_verification_failure():
             actor=COS,
         )
     transport.fail_checkpoint_writes = False
-    assert mem.get_record("03 - Active Initiatives", "INIT-000001")["record_version"] == 1
+    assert mem.get_record("03 - Active Initiatives", "INIT-000001", caller=COS)["record_version"] == 1
 
     # Corrupted/partial write caught by verify_write
     transport.corrupt_next_write = True
@@ -145,7 +142,7 @@ def test_memory_11_transport_outage_and_missing_mapping():
     transport, mem = _make_memory()
     transport.available = False
     with pytest.raises(DriveUnavailableError):
-        mem.get_master_index()
+        mem.get_master_index(caller=COS)
 
     cli = GDriveCliTransport(file_id_map={})
     with pytest.raises(FileNotFoundError, match="No Drive file ID mapped"):
@@ -173,11 +170,14 @@ def test_memory_12_protected_layer_and_nested_path_rejection():
         DrivePathBuilder.record_path("../01 - Business Constitution", "KB-000001")
 
 
+QUEUE = "05 - Decisions and Approvals/Owner Approval Queue"
+
+
 def test_memory_13_approval_verification_delegates_to_approval_service():
     _, mem = _make_memory()
     apr = make_valid_records()["approval"]
     mem.create_record(
-        "05 - Decisions and Approvals/Owner Approval Queue", "approval", apr, actor=COS
+        "05 - Decisions and Approvals/Owner Approval Queue", "approval", apr, actor=OWNER
     )
 
     verified = mem.verify_approval(
@@ -187,9 +187,9 @@ def test_memory_13_approval_verification_delegates_to_approval_service():
 
     # Regression for Phase 0 bug: non-owner approval for Level 3 scope rejected by MemoryService too
     non_owner = {**apr, "id": "APR-000002", "approved_by": "agent-chief-of-staff"}
-    mem.create_record(
-        "05 - Decisions and Approvals/Owner Approval Queue", "approval", non_owner, actor=COS
-    )
+    with pytest.raises(PermissionDeniedError, match="Only 'owner'"):
+        mem.create_record(QUEUE, "approval", non_owner, actor=COS)
+    mem.create_record(QUEUE, "approval", non_owner, actor=OWNER)
     with pytest.raises(PermissionDeniedError, match="approved by 'owner'"):
         mem.verify_approval(
             "APR-000002",
@@ -201,7 +201,7 @@ def test_memory_13_approval_verification_delegates_to_approval_service():
 
     expired = {**apr, "id": "APR-000003", "expires_at": PAST_ISO, "status": "approved"}
     mem.create_record(
-        "05 - Decisions and Approvals/Owner Approval Queue", "approval", expired, actor=COS
+        "05 - Decisions and Approvals/Owner Approval Queue", "approval", expired, actor=OWNER
     )
     with pytest.raises(PermissionDeniedError, match="expired"):
         mem.verify_approval(

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from core.exceptions import GovernanceViolationError
+from core.timeutil import format_iso_utc as _iso
 
 KNOWN_PRINCIPALS: frozenset[str] = frozenset(
     {
@@ -31,10 +32,6 @@ KNOWN_PRINCIPALS: frozenset[str] = frozenset(
         "skill-educational-quality-assurance",
     }
 )
-
-
-def _iso(dt: datetime) -> str:
-    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _parse(value: str) -> datetime:
@@ -70,6 +67,54 @@ class ActorAuthenticator:
     ) -> None:
         self._secret = secret or os.urandom(32)
         self._known = known_agents
+
+    @classmethod
+    def from_env(
+        cls,
+        env_var: str = "PP_IDENTITY_SIGNING_SECRET",
+        *,
+        require_configured: bool = False,
+        known_agents: frozenset[str] = KNOWN_PRINCIPALS,
+    ) -> ActorAuthenticator:
+        """Create an ActorAuthenticator using a persistent signing secret from env."""
+        from core.exceptions import ConfigurationError
+
+        raw = os.environ.get(env_var, "").strip()
+        if not raw:
+            if require_configured:
+                raise ConfigurationError(
+                    f"Missing required identity signing secret environment variable: {env_var}"
+                )
+            return cls(known_agents=known_agents)
+        if len(raw) < 32:
+            raise ConfigurationError(
+                f"Invalid {env_var}: signing secret must be at least 32 characters"
+            )
+        return cls(secret=raw.encode("utf-8"), known_agents=known_agents)
+
+    @classmethod
+    def from_config(
+        cls,
+        config: object,
+        *,
+        known_agents: frozenset[str] = KNOWN_PRINCIPALS,
+    ) -> ActorAuthenticator:
+        """Create an ActorAuthenticator from an AppConfig instance."""
+        from core.exceptions import ConfigurationError
+
+        raw = getattr(config, "identity_signing_secret", None)
+        environment = getattr(config, "environment", "development")
+        if not raw:
+            if environment == "production":
+                raise ConfigurationError(
+                    "AppConfig.identity_signing_secret is required in production"
+                )
+            return cls(known_agents=known_agents)
+        if len(str(raw)) < 32:
+            raise ConfigurationError(
+                "AppConfig.identity_signing_secret must be at least 32 characters"
+            )
+        return cls(secret=str(raw).encode("utf-8"), known_agents=known_agents)
 
     def _sign(self, agent_id: str, issued_at: str, expires_at: str) -> str:
         msg = f"{agent_id}|{issued_at}|{expires_at}".encode()

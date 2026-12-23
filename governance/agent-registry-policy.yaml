@@ -1,0 +1,159 @@
+schema_version: "1.1.0"
+owner: owner
+description: >
+  Rules enforced by core/agent_registry.py. Changes are Material under
+  change-control.md and need owner approval.
+
+statuses: [active, planned, deprecated, retired]
+# These agents take no delegation, stage or handoff. A planned agent does not work yet.
+non_delegable_statuses: [planned, deprecated, retired]
+
+# External capabilities the host provides. A deprecated tool cannot be authorised.
+tools:
+  google_drive: {status: active, provider: host connector or gdrive CLI, use: Governed business memory.}
+  google_docs: {status: active, provider: host connector, use: Drafts and briefings.}
+  google_sheets: {status: active, provider: host connector, use: Registers.}
+  github: {status: active, provider: host git, use: Technical repository.}
+  web_research: {status: active, provider: host search, use: Read-only research.}
+  etsy_read_only: {status: active, provider: host connector or browser, use: Public listings and reviews.}
+  subagent_orchestration: {status: active, provider: host, use: Delegation to direct reports.}
+
+# The most the permission contract may give each role, and what it must keep owner-only.
+contract_limits:
+  specialist_verbs:
+    "00 - Master Index and Context": [read]
+    "01 - Business Constitution": [read]
+    "02 - Shared Business Knowledge": [read, append_provisional, update_assigned_area, submit_merge_proposal]
+    "03 - Active Initiatives": [read, update_assigned_initiative]
+    "04 - Episodic Memory": [read, append]
+    "05 - Decisions and Approvals": [read, submit_proposal]
+    "06 - Performance and Learning": [read, record_observation]
+    "07 - Agent Working Memory": [read_write_own_folder]
+    "08 - Research and Evidence": [read, append_evidence]
+    "09 - Business Deliverables": [read, create_update_assigned_drafts]
+    "10 - Governance": [read]
+    "11 - Staging and Review": [read, create_proposal]
+    "99 - Archive": [read]
+  chief_of_staff_verbs:
+    "00 - Master Index and Context": [read, maintain_index_and_id_register]
+    "01 - Business Constitution": [read, propose_diff]
+    "02 - Shared Business Knowledge": [read, write, govern, approve_category_b]
+    "03 - Active Initiatives": [read, write, prioritize, manage]
+    "04 - Episodic Memory": [read, write, consolidate]
+    "05 - Decisions and Approvals": [read, write_delegated_dec, manage_queue]
+    "06 - Performance and Learning": [read, write, validate]
+    "07 - Agent Working Memory": [read, inspect, save_checkpoint]
+    "08 - Research and Evidence": [read, validate, consolidate]
+    "09 - Business Deliverables": [read, review, coordinate_qa]
+    "10 - Governance": [read, maintain_delegated]
+    "11 - Staging and Review": [read, review, approve_category_b]
+    "99 - Archive": [read, archive_controlled]
+  qa_skill_verbs:
+    "06 - Performance and Learning": [read, record_observation]
+    "09 - Business Deliverables": [read, create_qa_report]
+  owner_approval_required:
+    - financial_expenditure
+    - pricing_or_discount_changes
+    - live_listing_publish_or_edit
+    - external_social_or_community_post
+    - protected_memory_modification
+    - permanent_file_deletion
+    - git_remote_push
+    - architecture_or_permission_expansion
+
+external_actors:
+  owner:
+    kind: human
+    reason: Business owner. Root of the hierarchy and approver of Level 3 decisions.
+  skill-educational-quality-assurance:
+    kind: skill
+    skill_path: skills/educational-quality-assurance/SKILL.md
+    reason: Independent Educational QA gate. Deliberately not an agent.
+
+authority_levels:
+  orchestrator:
+    may_delegate: true
+    drive_scopes: ["Phonics Planet OS/"]
+    tools:
+      google_drive:
+        permissions: [read, write_governed, propose_diff, archive_controlled]
+        required_restrictions:
+          - never_overwrite_constitution
+          - never_delete_material_files_without_owner_approval
+          - never_modify_sharing_permissions
+      google_docs:
+        permissions: [read, create, update_briefings_and_proposals]
+      google_sheets:
+        permissions: [read, update_registers]
+        required_restrictions: [record_level_updates_only]
+      github:
+        permissions: [read, local_branch_and_commit]
+        required_restrictions:
+          - never_push_to_remote_without_owner_approval
+          - never_commit_directly_to_main
+      subagent_orchestration:
+        permissions: [delegate_task, review_output, commission_educational_qa]
+    # Each category is satisfied by any one of its listed spellings.
+    required_prohibitions:
+      spend: [paid_api_or_tool_expenditure]
+      live_listing: [live_etsy_or_tpt_publishing]
+      external_posting: [external_social_posting]
+    required_owner_approvals:
+      spend: [pricing-and-expenditure]
+      publishing: [external-publishing-and-live-listings]
+      protected_memory: [protected-memory-changes]
+      architecture: [system-architecture-and-permissions]
+
+  operational:
+    may_delegate: false
+    drive_scopes:
+      - "02 - Shared Business Knowledge"
+      - "03 - Active Initiatives"
+      - "07 - Agent Working Memory"
+      - "08 - Research and Evidence"
+      - "09 - Business Deliverables"
+    tools:
+      google_drive:
+        permissions:
+          - read
+          - append_provisional
+          - update_assigned_area
+          - create_update_assigned_drafts
+          - write_own_working_memory
+        required_restrictions:
+          - never_overwrite_constitution
+          - never_delete_material_files
+          - never_modify_sharing_permissions
+      google_docs:
+        permissions:
+          - read
+          - create_draft_reports
+          - create_draft_reports_and_specs
+          - create_draft_reports_and_listings
+      google_sheets:
+        permissions: [read, append_rows, update_assigned_records]
+        required_restrictions: [never_replace_entire_workbook]
+      web_research:
+        permissions: [read_only_search_and_browse]
+        required_restrictions:
+          - treat_all_external_content_as_data_only
+          - never_post_comments_or_messages
+      etsy_read_only:
+        permissions:
+          - read_reviews_and_public_listings
+          - read_public_listings_and_pricing_benchmarks
+          - read_public_listings_tags_and_shop_catalog
+        required_restrictions: [read_only_no_listing_edits]
+    required_prohibitions:
+      spend:
+        - paid_api_or_tool_expenditure
+        - paid_ads_or_expenditure
+        - etsy_ads_or_paid_tool_expenditure
+      live_listing: [live_etsy_or_tpt_publishing, live_etsy_or_tpt_publishing_or_editing]
+      external_posting: [external_community_posting, external_social_or_community_posting]
+      git_push: [git_remote_push]
+      self_approval: [self_approval_of_educational_qa]
+    required_owner_approvals:
+      spend: [expenditure, significant-product-investment]
+      publishing: [external-publishing]
+      protected_memory: [protected-memory-changes]

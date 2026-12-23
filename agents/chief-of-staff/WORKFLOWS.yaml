@@ -1,10 +1,24 @@
 schema_version: "1.0.0"
 agent_id: agent-chief-of-staff
+skills:
+  - memory-retrieval
+  - memory-handoff
+  - approval-verification
+  - decision-proposal
+  - evidence-validation
+  - knowledge-promotion
+  - task-delegation
+  - initiative-prioritization
+  - deliverable-quality-assurance
+  - weekly-executive-review
+  - memory-health-review
+  - controlled-pilot-assurance
 
 owned_workflows:
   - id: daily-triage-and-reconciliation
     cadence: daily
     owner_interrupt: exceptions_only
+    skills: [memory-retrieval, task-delegation, initiative-prioritization, memory-handoff]
     steps:
       - reconcile_active_initiatives
       - flag_blocked_and_owner_action_required
@@ -14,6 +28,7 @@ owned_workflows:
   - id: weekly-executive-review
     cadence: weekly
     target_owner_time: "20-30 min"
+    skills: [memory-retrieval, weekly-executive-review, decision-proposal, initiative-prioritization]
     steps:
       - consolidate_agent_summaries
       - update_priority_register
@@ -24,6 +39,7 @@ owned_workflows:
   - id: midweek-approval-checkpoint
     cadence: weekly_midweek
     target_owner_time: "10-15 min"
+    skills: [memory-retrieval, decision-proposal, approval-verification, task-delegation]
     steps:
       - present_urgent_blockers_and_approvals
       - record_owner_decisions_to_ledger
@@ -31,18 +47,31 @@ owned_workflows:
 
   - id: product-to-listing-orchestration
     trigger: new_product_initiative_or_opportunity
+    skills: [memory-retrieval, task-delegation, deliverable-quality-assurance, decision-proposal, approval-verification, memory-handoff]
     steps:
       - route_to_customer_intelligence_if_unvalidated
       - route_to_product_innovation_for_spec_and_va_brief
       - commission_independent_educational_qa
       - route_to_seo_marketplace_for_listing_package
+      - route_to_aeo_brand_authority_if_relevant
       - route_to_faceless_marketing_for_launch_content
+      - commission_post_draft_qa_for_new_claims
       - submit_level_3_launch_approval_to_owner
 
   - id: monthly-memory-and-strategy-audit
     cadence: monthly
+    skills: [memory-retrieval, memory-health-review, knowledge-promotion, evidence-validation]
     steps:
       - audit_knowledge_freshness_review_due
       - resolve_knowledge_conflicts
       - archive_completed_initiatives
       - review_kpis_and_bottlenecks
+
+  - id: controlled-pilot-assurance
+    trigger: owner_authorized_pilot_readiness_review
+    skills: [memory-retrieval, controlled-pilot-assurance, deliverable-quality-assurance, approval-verification]
+    steps:
+      - verify_readiness_gate_and_sandbox_controls
+      - review_negative_control_test_evidence
+      - coordinate_scoped_business_pilot_without_external_effects
+      - report_pilot_evidence_register_and_limits

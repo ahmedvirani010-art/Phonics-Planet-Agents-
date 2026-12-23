@@ -1,6 +1,6 @@
 # ADR-0001: Incremental Derived Wiki & Bitemporal Graph Memory over Google Drive
 
-- **Status:** Proposed — Pending Owner Approval
+- **Status:** Accepted by the business owner on 2026-12-22. Recorded after the code merged in PR 23; the approval did not precede the merge
 - **Date:** 2026-12-20
 - **Related issues:** [#15 MEM-01](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/15), [#16 MEM-02](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/16), [#17 MEM-03](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/17)
 
@@ -53,6 +53,16 @@ Issue #15 requires an explicit separation between session memory, task/initiativ
 - Live Drive records are **not** auto-migrated.
 - Any derived wiki or graph folder can be rebuilt deterministically from authoritative source records or restored via `services/memory_backup.py` (`snapshot_prefixes` / `restore_snapshot`) without affecting source or protected layers.
 
+## Amendment: SYS-02 (Issue #26)
+
+Supersedes "Existing `MemoryService` signatures remain backward-compatible" for two items only: `MemoryService.get_context()` and `RetrievalRequest.include_legacy_kb` are removed. Owner approved the removal plan. Details: [`sys-02-legacy-removal.md`](./sys-02-legacy-removal.md).
+
+## Amendment: `main` is the base (2026-12-23)
+
+The memory work and `main` had grown apart ([#62](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/62)). The owner chose `main` as authoritative. Its `DriveMemoryClient`, `GovernanceEnforcer` and `WorkflowRunner` run the pipeline. `MemoryService` keeps knowledge, retrieval and learning. Both write through one policy, [`core/write_policy.py`](../../core/write_policy.py).
+
+This restores three modules that SYS-02 had removed: `enforcer.py`, `schema_validator.py` and `drive_memory.py`.
+
 ## Approval Gate
 
-Requires explicit Business Owner approval before writing derived wiki/graph records to live Google Drive. Note: code integration via PR does not retroactively alter the original Issue #15 pre-implementation approval sequencing; formal ADR-0001 approval must be recorded before merge and tracked separately from operational acceptance.
+The architecture decision is accepted (see Status). Writing derived wiki or graph records to live Google Drive still requires separate, explicit Business Owner approval. Operational acceptance is also separate. Issue #15 asked for approval before implementation; that sequencing was not met.

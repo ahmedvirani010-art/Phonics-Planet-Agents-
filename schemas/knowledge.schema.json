@@ -39,7 +39,8 @@
         "commercial_intelligence",
         "seo_intelligence",
         "aeo_intelligence",
-        "marketing_intelligence"
+        "marketing_intelligence",
+        "owner_policy"
       ]
     },
     "statement": {
@@ -62,6 +63,9 @@
     },
     "limitations": {
       "type": "string"
+    },
+    "protected_policy": {
+      "type": "boolean"
     },
     "classification": {
       "$ref": "provenance.schema.json#/$defs/classification"

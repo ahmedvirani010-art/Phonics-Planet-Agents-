@@ -22,6 +22,7 @@ from core.exceptions import (
     SchemaValidationError,
 )
 from core.identity import ActorPrincipal, Reader
+from core.timeutil import format_iso_utc
 from integrations.google_drive.transport import DriveTransport
 from services.memory_authz import WRITE_ACTION, Listener, ListenerMixin, MemoryAuthorizer
 from services.memory_taxonomy import (
@@ -29,13 +30,13 @@ from services.memory_taxonomy import (
     INFERRED_DERIVATIONS,
     MemoryTaxonomy,
     canonical_fingerprint,
-    format_iso_utc,
     is_in_half_open_interval,
     parse_iso_datetime,
     provenance_errors,
     slugify_id,
 )
 from services.validation_service import ValidationService
+from services.writer_lock import LeasedService, under_writer_lease
 
 WIKI_PAGES_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki"
 WIKI_HISTORY_PREFIX = "02 - Shared Business Knowledge/Compiled Wiki History"
@@ -114,7 +115,7 @@ class _VerifiedSource:
     version: int | None
 
 
-class KnowledgeWikiService(ListenerMixin):
+class KnowledgeWikiService(LeasedService, ListenerMixin):
     """Compiles authoritative Drive records into provenance-tracked derived wiki pages.
 
     Invariants:
@@ -138,6 +139,7 @@ class KnowledgeWikiService(ListenerMixin):
         runs_prefix: str = COMPILATION_RUNS_PREFIX,
         agent_clearances: dict[str, str] | None = None,
         auto_publish_policy_approved: bool = False,
+        consistency_coordinator: Any = None,
     ) -> None:
         self.transport = transport
         self.taxonomy = taxonomy or MemoryTaxonomy.from_yaml()
@@ -145,6 +147,7 @@ class KnowledgeWikiService(ListenerMixin):
         self.authz = authorizer or MemoryAuthorizer(
             taxonomy=self.taxonomy, clearances=agent_clearances
         )
+        self._consistency = consistency_coordinator
         self.pages_prefix = pages_prefix.strip("/")
         self.history_prefix = history_prefix.strip("/")
         self.proposals_prefix = proposals_prefix.strip("/")
@@ -328,6 +331,7 @@ class KnowledgeWikiService(ListenerMixin):
 
     # --- Compilation ---
 
+    @under_writer_lease
     def compile_sources(
         self,
         sources: list[SourceDocumentInput],
@@ -522,6 +526,7 @@ class KnowledgeWikiService(ListenerMixin):
         )
         return report
 
+    @under_writer_lease
     def publish_proposed_page(
         self,
         page_id: str,
@@ -574,26 +579,36 @@ class KnowledgeWikiService(ListenerMixin):
             raise MemoryConflictError("Source classification changed; recompile before publishing")
 
         now_iso = format_iso_utc(now or datetime.now(UTC))
-        if current is not None:
-            self.transport.write_json(
-                self._history_path(page_id, int(current.get("record_version", 1))), current
+        def _publish() -> dict[str, Any]:
+            if current is not None:
+                self.transport.write_json(
+                    self._history_path(page_id, int(current.get("record_version", 1))), current
+                )
+            page = dict(proposal)
+            page.update(
+                {
+                    "status": "active",
+                    "validation_status": "validated",
+                    "approval_status": "approved",
+                    "published_by": principal.agent_id,
+                    "published_at": now_iso,
+                    "updated_at": now_iso,
+                }
             )
-        page = dict(proposal)
-        page.update(
-            {
-                "status": "active",
-                "validation_status": "validated",
-                "approval_status": "approved",
-                "published_by": principal.agent_id,
-                "published_at": now_iso,
-                "updated_at": now_iso,
-            }
+            self._validator.validate_record(page, "knowledge-page")
+            self.transport.write_json(path, page)
+            self._recompute_backlinks()
+            self._notify("wiki_published")
+            return page
+
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="publish_proposed_page",
+            resource_type="knowledge-page",
+            resource_id=page_id,
+            classification=cls,
+            fn=_publish,
         )
-        self._validator.validate_record(page, "knowledge-page")
-        self.transport.write_json(path, page)
-        self._recompute_backlinks()
-        self._notify("wiki_published")
-        return page
 
     def mark_missing_sources_stale(
         self,
@@ -608,21 +623,31 @@ class KnowledgeWikiService(ListenerMixin):
         )
         reader = Reader(principal.agent_id, True)
         now_iso = format_iso_utc(now or datetime.now(UTC))
-        stale_ids: list[str] = []
-        for path in self.transport.list_paths(f"{self.pages_prefix}/"):
-            page = self.transport.read_json(path)
-            if not self.authz.can_read(reader, self._live_classification(page)):
-                continue
-            src_ids = set(page.get("source_fingerprints", {}).keys())
-            if src_ids and not src_ids.issubset(existing_source_ids):
-                if page.get("status") != "stale":
-                    page["status"] = "stale"
-                    page["updated_at"] = now_iso
-                    self.transport.write_json(path, page)
-                stale_ids.append(page["id"])
-        if stale_ids:
-            self._notify("wiki_stale")
-        return stale_ids
+        def _mark() -> list[str]:
+            stale_ids: list[str] = []
+            for path in self.transport.list_paths(f"{self.pages_prefix}/"):
+                page = self.transport.read_json(path)
+                if not self.authz.can_read(reader, self._live_classification(page)):
+                    continue
+                src_ids = set(page.get("source_fingerprints", {}).keys())
+                if src_ids and not src_ids.issubset(existing_source_ids):
+                    if page.get("status") != "stale":
+                        page["status"] = "stale"
+                        page["updated_at"] = now_iso
+                        self.transport.write_json(path, page)
+                    stale_ids.append(page["id"])
+            if stale_ids:
+                self._notify("wiki_stale")
+            return stale_ids
+
+        return self._run_locked(
+            actor_id=principal.agent_id,
+            operation="mark_missing_sources_stale",
+            resource_type="knowledge-page",
+            resource_id="batch",
+            classification="internal",
+            fn=_mark,
+        )
 
     def _recompute_backlinks(self) -> None:
         paths = self.transport.list_paths(f"{self.pages_prefix}/")

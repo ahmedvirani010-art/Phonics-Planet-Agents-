@@ -30,6 +30,7 @@ authorized_tools:
       - read_only_no_listing_edits
 
 prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
   - live_etsy_or_tpt_publishing
   - external_community_posting
   - customer_direct_messaging

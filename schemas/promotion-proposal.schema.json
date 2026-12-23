@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/promotion-proposal.schema.json",
+  "title": "Observation Promotion Proposal (MEM-06)",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": [
+    "observation_ids",
+    "target_record_type",
+    "target_layer",
+    "proposed_payload",
+    "classification",
+    "required_authority",
+    "duplicate_check_summary",
+    "conflict_check_summary",
+    "payload_hash"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^PRM-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": ["proposed", "under_review", "approved", "promoted", "rejected", "deferred", "stale"]
+    },
+    "observation_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^OBS-[0-9]{6}$" },
+      "minItems": 1
+    },
+    "target_record_type": {
+      "type": "string",
+      "enum": ["knowledge", "entity", "wiki_page", "change_proposal"]
+    },
+    "target_layer": { "type": "string", "minLength": 1 },
+    "proposed_payload": { "type": "object" },
+    "classification": { "$ref": "provenance.schema.json#/$defs/classification" },
+    "required_authority": { "type": "string", "enum": ["agent-chief-of-staff", "owner"] },
+    "materiality": {
+      "type": "string",
+      "enum": ["routine", "material_business_rule", "strategy_or_governance"]
+    },
+    "duplicate_check_summary": { "type": "string", "minLength": 1 },
+    "conflict_check_summary": { "type": "string", "minLength": 1 },
+    "payload_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
+    "review_decision_notes": { "type": "string" },
+    "approval_id": { "type": ["string", "null"] },
+    "promoted_record_id": { "type": ["string", "null"] },
+    "deferred_until": { "type": ["string", "null"] }
+  }
+}

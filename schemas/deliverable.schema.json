@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonicsplanet.local/schemas/deliverable.schema.json",
+  "title": "Deliverable Record",
+  "allOf": [{ "$ref": "_base.schema.json#/$defs/record_envelope" }],
+  "required": ["initiative_id", "deliverable_type", "summary"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^(DELIV|SPEC|LIST|AEO|MKT)-[0-9]{6}$" },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "submitted_for_review",
+        "revision_requested",
+        "qa_passed",
+        "accepted",
+        "rejected",
+        "archived"
+      ]
+    },
+    "initiative_id": { "type": "string", "pattern": "^INIT-[0-9]{6}$" },
+    "task_id": { "type": "string", "pattern": "^TASK-[0-9]{6}$" },
+    "deliverable_type": {
+      "type": "string",
+      "enum": [
+        "customer_research",
+        "opportunity_assessment",
+        "product_specification",
+        "listing_audit",
+        "listing_draft",
+        "aeo_content",
+        "marketing_campaign",
+        "executive_packet"
+      ]
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "introduced_educational_claims": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "review_notes": { "type": "string" },
+    "reviewed_by": { "$ref": "_base.schema.json#/$defs/agent_id" }
+  }
+}

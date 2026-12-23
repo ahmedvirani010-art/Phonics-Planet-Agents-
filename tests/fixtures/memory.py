@@ -10,6 +10,7 @@ from integrations.google_drive.transport import InMemoryTestDriveTransport
 from services.graph_memory_service import APPROVALS_PREFIX, merge_payload_hash
 from services.memory_cache import MemoryCache
 from services.memory_service import MASTER_INDEX_PATH, MemoryService
+from tests.fixtures.records import LEVEL_3, signed
 
 AUTH = ActorAuthenticator(secret=b"phonics-test-secret-key-0123456789")
 OWNER = AUTH.issue("owner", ttl_seconds=86400 * 365)
@@ -176,7 +177,7 @@ def make_merge_approval(
         "related_records": [proposal["surviving_entity_id"], *proposal["candidate_entity_ids"]],
         "record_version": 1,
         "scope": scope,
-        "authority_tier": "level_3" if approved_by == "owner" else "level_2",
+        **(LEVEL_3 if approved_by == "owner" else {"authority_tier": "level_2"}),
         "target_record_id": proposal["proposal_id"],
         "target_record_version": (
             proposal["record_version"] if target_version is None else target_version
@@ -195,6 +196,7 @@ def make_merge_approval(
             else binding_metadata
         ),
     }
+    record = signed(record)
     transport.write_json(f"{APPROVALS_PREFIX}/{approval_id}.json", record)
     return record
 

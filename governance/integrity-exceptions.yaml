@@ -1,0 +1,33 @@
+schema_version: "1.0.0"
+owner: owner
+description: >
+  Accepted integrity warnings. Checked by core/component_integrity.py. An entry
+  fails CI once it expires or stops applying. It cannot waive a broken reference.
+
+exceptions:
+  - {kind: unused-skill, subject: controlled-pilot-assurance, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: unused-skill, subject: initiative-prioritization, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: unused-skill, subject: memory-health-review, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: unused-skill, subject: task-delegation, owner: owner, review_by: 2027-03-31,
+     reason: On-demand Chief of Staff skill.}
+  - {kind: no-runtime-caller, subject: services/handoff_service.py, owner: owner,
+     review_by: 2027-03-31, reason: No handoff entrypoint exists yet (SYS01-e590b114).}
+  - {kind: no-runtime-caller, subject: services/retrieval_evaluation.py, owner: owner,
+     review_by: 2027-03-31, reason: Retrieval benchmark harness; run from tests only.}
+  - {kind: no-runtime-caller, subject: scripts/workflow/runner.py, owner: owner,
+     review_by: 2027-03-31, reason: Called by the host that runs the pipeline; no entrypoint here.}
+  - {kind: no-runtime-caller, subject: integrations/command_centre/gateway.py, owner: owner,
+     review_by: 2027-03-31, reason: Called by the host that serves the owner; no entrypoint here.}
+  - {kind: unused-plugin, subject: learning-commons, owner: owner, review_by: 2027-03-31,
+     reason: Host-loaded MCP plugin that no component names (SYS01-M05).}
+  - {kind: declarative-workflow-steps, subject: "agents/*/WORKFLOWS.yaml", owner: owner,
+     review_by: 2027-03-31, reason: Steps are agent instructions, not executable code (SYS01-M02).}
+  - {kind: finding, rule: PP409, subject: "integrations/command_centre/gateway.py:reject_deliverable",
+     owner: owner, review_by: 2027-03-31, reason: Owner action in the command centre contract.}
+  - {kind: finding, rule: PP409, subject: "integrations/google_drive/drive_memory.py:verify_live_connectivity",
+     owner: owner, review_by: 2027-03-31, reason: Manual check against live Drive.}
+  - {kind: finding, rule: PP409, subject: "core/identity.py:from_env", owner: owner,
+     review_by: 2027-03-31, reason: The host calls it to load the signing secret.}

@@ -1,5 +1,12 @@
 schema_version: "1.0.0"
 agent_id: agent-product-innovation
+skills:
+  - memory-retrieval
+  - memory-handoff
+  - approval-verification
+  - decision-proposal
+  - evidence-validation
+  - product-opportunity-and-va-specification
 
 assigned_workflows:
   - id: opportunity-scoring-and-concept-triage

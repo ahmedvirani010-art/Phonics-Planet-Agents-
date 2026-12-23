@@ -1,24 +1,236 @@
-# Phonics Planet OS — Architecture Overview
+# Phonics Planet OS: System Design
 
-## 1. Three-Environment Separation
-1. **Google Drive (`Phonics Planet OS/`)** — Single authoritative persistent business memory across 13 top-level layer folders (`00 - Master Index and Context` through `11 - Staging and Review`, plus `99 - Archive`).
-2. **GitHub (`Phonics-Planet-Agents-`)** — Technical definitions, reusable skills, Draft 2020-12 JSON Schemas, controlled vocabularies, governance contracts, Python services/validators, ADRs, and synthetic tests.
-3. **Local Workspace** — Temporary execution, processing, and draft preparation.
+**This is the authoritative architecture description.** Other documents and their status are listed in [`docs/README.md`](../README.md).
 
-## 2. Orchestrator + Phase 1 Sub-Agent Architecture
-- **Orchestrator:** `agent-chief-of-staff` owns intake/triage, `INIT-*` prioritization, delegation, deliverable QA, Master Memory Index governance, and async Owner Approval Queue consolidation.
-- **5 Phase 1 Specialists:**
-  1. `agent-customer-intelligence`
-  2. `agent-product-innovation`
-  3. `agent-seo-marketplace`
-  4. `agent-aeo-brand-authority`
-  5. `agent-faceless-marketing`
-- **Independent On-Demand Gate:** `skill-educational-quality-assurance` (commissioned by CoS; never self-approved by authoring agents).
+## 1. Precedence
 
-## 3. Runtime Enforcement & Memory Controls
-- **Data Contracts & Taxonomy:** [`schemas/`](../../schemas/) (Draft 2020-12) and [`schemas/memory-taxonomy.yaml`](../../schemas/memory-taxonomy.yaml) validated by [`services/validation_service.py`](../../services/validation_service.py) and [`scripts/validation/validate_repo.py`](../../scripts/validation/validate_repo.py).
-- **Drive Memory Interface:** [`services/memory_service.py`](../../services/memory_service.py) and [`integrations/google_drive/drive_memory.py`](../../integrations/google_drive/drive_memory.py) enforce optimistic concurrency (`record_version`), pre-update checkpoints, post-write verification (`verify_write`), protected-layer blocks, and version-bound/expiry-checked approvals.
-- **Compiled Knowledge Wiki (MEM-02):** [`services/knowledge_wiki_service.py`](../../services/knowledge_wiki_service.py) provides idempotent compilation, claim-level provenance validation, source-change fingerprinting, stale/conflict handling, integrity audits, and permission-filtered retrieval.
-- **Entity, Relationship & Temporal Graph (MEM-03):** [`services/graph_memory_service.py`](../../services/graph_memory_service.py) provides canonical entities, controlled typed edges, bitemporal history, 6-stage entity resolution, merge proposals, supersession, and per-hop permission-filtered traversal.
-- **Governance Enforcer:** [`services/governance_service.py`](../../services/governance_service.py) and [`scripts/governance/enforcer.py`](../../scripts/governance/enforcer.py) enforce default-deny agent allowlists, Level 3 Owner Approval gates, draft-vs-publish scope separation, external prompt-injection detection, and immutable action logging.
-- **Architecture Inventory & ADR:** [`mem-01-current-state-inventory.md`](./mem-01-current-state-inventory.md) and [`adr-0001-memory-architecture.md`](./adr-0001-memory-architecture.md).
+When two sources disagree, the higher one wins for its subject.
+
+| Subject | Authority |
+|---|---|
+| Runtime behaviour and data shape | Code and [`schemas/`](../../schemas/) |
+| Permissions and approval authority | [`governance/`](../../governance/) |
+| Agent instructions | The order in [`AGENTS.md`](../../AGENTS.md) §1 |
+| Architecture | This document, then [ADR-0001](./adr-0001-memory-architecture.md) |
+| Operations | The [rollout and writer runbook](./mem-06-08-design-and-runbook.md) |
+
+Historical documents never override any of these. A mismatch between this document and the code is a defect in this document.
+
+## 2. Environments
+
+| Environment | Holds |
+|---|---|
+| Google Drive (`Phonics Planet OS/`) | All business memory, in 13 layer folders: `00` to `11`, and `99 - Archive` |
+| GitHub (this repository) | Definitions, skills, workflows, schemas, governance, Python services and synthetic tests. No business data or credentials |
+| Local workspace | Temporary work only |
+
+## 3. What runs
+
+The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
+
+```mermaid
+flowchart TB
+  subgraph Definitions
+    AG[agents/] --- SK[skills/] --- WF[workflows/] --- GV[governance/]
+  end
+  subgraph Core
+    CO[registry, workflow engine, identity, config]
+  end
+  subgraph Services
+    MS[MemoryService]
+    CS[CrossAgentConsistencyCoordinator]
+    HR[HybridRetrievalService]
+    KW[Wiki and graph]
+    OL[Observation learning]
+    RC[RolloutController]
+    GS[GovernanceService]
+  end
+  subgraph Pipeline
+    WR[WorkflowRunner]
+    CC[ExecutiveCommandCentre]
+    DC[DriveMemoryClient]
+    GE[GovernanceEnforcer]
+  end
+  WP[WritePolicy]
+  TR[DriveTransport]
+  DR[(Google Drive)]
+  Definitions --> CO
+  CO --> Services
+  MS --> CS
+  MS --> HR
+  MS --> KW
+  MS --> OL
+  RC --> MS
+  CS --> GS
+  CO --> Pipeline
+  WR --> DC
+  CC --> DC
+  DC --> GE
+  DC --> WP
+  MS --> WP
+  DC --> TR
+  MS --> TR
+  CS --> TR
+  TR --> DR
+```
+
+## 4. Component map
+
+### Core
+
+| Module | Role |
+|---|---|
+| `core/agent_registry.py` | Loads agent definitions |
+| `core/agent_integrity.py` | Agent rules from [`agent-registry-policy.yaml`](../../governance/agent-registry-policy.yaml) |
+| `core/component_integrity.py` | Skill, pipeline-contract and exception checks |
+| `core/doc_integrity.py` | Documentation checks |
+| `core/code_integrity.py` | Secret, dependency, duplicate-ID, removed-name and test-reach checks |
+| `core/findings.py` | Validator findings and rule table |
+| `core/timeutil.py` | UTC timestamp format |
+| `core/workflow_engine.py` | Loads and checks pipeline definitions. It does not execute them |
+| `core/identity.py` | Signed actor identity |
+| `core/execution_context.py` | Context passed between services |
+| `core/config.py` | Settings from environment variables |
+| `core/logging.py` | Structured logging with secret redaction |
+| `core/exceptions.py` | Error types |
+
+### Memory services
+
+| Module | Role |
+|---|---|
+| `services/memory_service.py` | Entry point for reading and writing memory |
+| `services/consistency_service.py` | Governed writes: lock, epoch, conflicts, compensation |
+| `services/writer_lock.py` | Single-writer lease and fencing |
+| `services/memory_authz.py` | Authorisation and classification clearance |
+| `services/memory_audit.py` | Append-only audit events. In memory unless a Drive logger is passed in |
+| `services/memory_taxonomy.py` | Vocabularies, classification and time rules |
+| `services/memory_interfaces.py` | Service protocols |
+| `services/memory_cache.py` | Permission-scoped cache |
+| `services/memory_backup.py` | Snapshot and restore of derived records |
+| `services/session_memory.py` | Session and working memory |
+| `services/canonical_registry.py` | Canonical ID formats and references |
+| `services/validation_service.py` | JSON Schema validation and lifecycle transitions |
+
+### Knowledge, retrieval, learning, rollout
+
+| Module | Role |
+|---|---|
+| `services/knowledge_wiki_service.py` | Compiled wiki with claim provenance |
+| `services/graph_memory_service.py` | Entities, relationships and history |
+| `services/retrieval_service.py` | Hybrid retrieval |
+| `services/retrieval_filters.py` | Request, authority, metadata and time filters |
+| `services/retrieval_semantic.py` | Local TF-IDF similarity |
+| `services/retrieval_ranker.py` | Ranking and context budget |
+| `services/retrieval_explainability.py` | Explanations that leak nothing restricted |
+| `services/retrieval_evaluation.py` | Retrieval quality and latency measures |
+| `services/memory_evaluation_suite.py` | Evaluation gates and baseline regression |
+| `services/observation_learning_service.py` | Observations and governed promotion |
+| `services/rollout_controller.py` | Rollout phases, reconciliation and rollback |
+
+### Governance, integrations, scripts
+
+| Module | Role |
+|---|---|
+| `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
+| `services/approval_service.py` | Approval record verification, including the owner signature |
+| `core/write_policy.py` | The one set of write rules both Drive clients call: folders, record types, ownership, approved and validated claims, QA completion gate |
+| `core/authority_integrity.py` | Checks that no contract, instruction or step grants authority the policy withholds |
+| `core/canonical.py` | Drive path normalization and the content hash approvals and QA bind to |
+| `services/content_safety.py` | Prompt-injection detection |
+| `services/handoff_service.py` | Handoff validation. No runtime caller |
+| `integrations/google_drive/drive_memory.py` | `DriveMemoryClient`: governed records, QA gates and the pipeline's storage |
+| `integrations/command_centre/gateway.py` | `ExecutiveCommandCentre`: owner view and owner actions ([contract](../contracts/executive-command-centre-contract.md)) |
+| `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
+| `integrations/plugins/registry.py` | Plugin manifest loading. No runtime caller |
+| `scripts/governance/enforcer.py` | `GovernanceEnforcer`: signed sessions, owner approvals and the single-use execution ledger |
+| `scripts/validation/schema_validator.py` | Schema and lifecycle validation used by `DriveMemoryClient` |
+| `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |
+| `scripts/validation/system_inventory.py` | Inventory and reference graph |
+| `scripts/evaluation/run_memory_eval.py` | Evaluation gate run by CI |
+| `scripts/evaluation/sign_approval.py` | Owner signs an approval record |
+
+## 5. Agents
+
+`agent-chief-of-staff` orchestrates. It owns intake, prioritisation, delegation, deliverable QA, the master index and the owner approval queue. These are instructions to the agent, not services. Five specialists: customer intelligence, product innovation, SEO marketplace, AEO brand authority, faceless marketing. Educational quality review is a separate on-demand skill; authoring agents do not approve their own work.
+
+The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml). `WorkflowRunner` runs them and stops at a missing, failed or stale QA record or approval. Gates marked `manual` there are checks an agent makes; code does not enforce them.
+
+Agents, skills, schemas, workflows, tools and plugins carry a status. The validator and loaders refuse a reference to a deprecated one. The host loads plugins by itself, so also remove a deprecated plugin's folder. A `planned` agent takes no delegation, stage or handoff. Tools and their status are in the [registry policy](../../governance/agent-registry-policy.yaml).
+
+## 6. Retrieval
+
+`MemoryService.retrieve()` picks the path from the rollout state. The two paths return different response types.
+
+```mermaid
+flowchart LR
+  A[retrieve] --> B{active_retrieval_mode}
+  B -->|hybrid: pilot, production| H[retrieve_hybrid]
+  B -->|otherwise, or no state| C[retrieve_context]
+```
+
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A record read through `MemoryService` or `DriveMemoryClient` without a verified caller is denied, unless `MemoryService` was built with `strict_auth=False`. Both apply classification clearance. `DriveMemoryClient` treats a record with no classification as readable.
+
+## 7. Write path
+
+`create_record()` and `update_record()` go through `CrossAgentConsistencyCoordinator`.
+
+```mermaid
+flowchart TB
+  A[Caller] --> B{Protected layer or forbidden folder?}
+  B -->|yes| X[Deny]
+  B -->|no| C[Verify identity, governance and clearance]
+  C --> D[Take writer lock]
+  D --> E[Idempotency, epoch and conflict checks]
+  E --> F[Validate schema, write, verify]
+  F --> G[Advance epoch and audit]
+  F -->|failure| R[Compensate]
+```
+
+Two clients write records: `DriveMemoryClient` (pipeline, command centre) and `MemoryService` (knowledge, retrieval, learning). Both call [`write_policy.py`](../../core/write_policy.py) before each record write, as do observation promotion and conflict resolution. It decides:
+
+- **Folder.** Specialists write inside their `TOOLS.yaml` scope. The Chief of Staff writes where the [permission contract](../../governance/permission-contract.yaml) lets it: not the constitution, and in working memory only checkpoints.
+- **Record type.** The ID prefix fixes the schema, the file is named after the ID, a record never replaces one with another ID, and each folder accepts listed types only.
+- **Assignment.** Specialists change only their own tasks, initiatives and deliverables. They create no tasks or initiatives, and cannot change another agent's handoff or evidence.
+- **Claims.** A file only takes the record its name says. Only the owner writes or changes owner instructions, approved approvals, owner-reserved decisions and change proposals, and authoritative knowledge. The Chief of Staff may only triage an instruction, and apply an owner-approved proposal. Specialists sign evidence, handoffs and knowledge as themselves and change no one else's. Changed content loses its acceptance, and only the owner moves a deliverable off an initiative. Specialists cannot mark anything approved, validated, accepted or QA-passed, or approve an initiative. Only the owner lowers a classification.
+- **QA.** Only the QA skill or owner writes an educational or claim QA verdict, and only under its own name. An initiative is completed, or created as completed, only with passing QA on the current content of every product specification that carries its ID.
+- **Handoffs.** The sender must be the writer. Specialists hand off only to the Chief of Staff.
+
+An append never changes an existing record, so a specialist corrects an observation by adding a new one. Services that own a record type (graph, wiki, promotions, rollout) write it themselves under their own checks.
+
+**Owner-gated actions** run only through `GovernanceEnforcer.reserve_execution`. It reads the approval from Drive and checks the owner signature, action, stage, scope, target ID, version and content. Each single-use approval works once, and an action payload needs its own hash in the approval. Approval conditions are confirmed by the calling code, not proven. The [workflow runner](../../scripts/workflow/runner.py) uses it at stage 10, checks that the approved target is one of this initiative's QA-checked deliverables, and rechecks passed QA before every later stage. It publishes nothing for an initiative that is missing, blocked, waiting on the owner, completed or stopped.
+
+Two classes are named `GDriveCliTransport`. The one in `transport.py` is read-only; `MemoryService` writes to production through `SingleWriterDriveTransport` with a designated writer (see the runbook). The one in `drive_memory.py`, used by `DriveMemoryClient`, writes only when built with `allow_writes=True`, and does not use that writer lease.
+
+## 8. External dependencies
+
+| Dependency | Use |
+|---|---|
+| `gdrive` CLI with its own OAuth | Production reads and writes |
+| `PP_*` variables, see [`.env.example`](../../.env.example) | Configuration |
+| `PP_OWNER_APPROVAL_KEY` | Signs and checks every owner approval. Without it they are all refused. Keep it out of agent environments |
+| Learning Commons MCP ([plugin](../../.agents/plugins/learning-commons/plugin.json)), `LCOMMON_API_KEY` | Academic standards lookup |
+| `jsonschema`, `PyYAML` | Runtime Python packages |
+
+## 9. Owner-only steps
+
+- Approve material changes ([change control](../../governance/change-control.md)).
+- Sign each owner approval with `scripts/evaluation/sign_approval.py`. The same key checks the signature, so an owner-gated action must run where agents cannot read the key.
+- Approve live Drive writes, migration or backfill.
+- Move rollout to `production`, with a passing report on an owner-reviewed dataset.
+- Merge pull requests.
+
+## 10. Ownership and exceptions
+
+The owner holds material decisions. Change classes and approvers are in [change control](../../governance/change-control.md). Validator exceptions live in [`integrity-exceptions.yaml`](../../governance/integrity-exceptions.yaml), each with an owner, a reason and a review date. CI fails after that date. Only medium and low findings can be waived. Rule IDs are in [`findings.py`](../../core/findings.py).
+
+## 11. Not enforced or not finished
+
+| Gap | Issue |
+|---|---|
+| `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
+| Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
+| Whoever holds the approval key can sign approvals. The owner accepted this | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
+| The rules bind agents that call this code, not code running in the same process. That code can reach `transport` directly, issue any principal, pass its own `now`, or call methods that take no verified caller: the lease methods, `execute_mutation`, `bump_epoch`, `verify_approval`, `verify_write`, `verify_deliverable_qa`, rollout snapshot and reconciliation, wiki and merge-log reads, and `cleanup_expired`. The repository has no process boundary, so these rules bind an agent only if its host gives it a narrow interface and issues its identity | none |
+| Gates bind only what goes through this code. An agent with its own Drive or Etsy connector is outside it | none |
+| Checks of written instructions match known phrasings, so unusual wording can pass | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |
+| Some behaviour is not tested; see [test coverage](./sys-06-test-coverage.md) | [#30](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/30) |

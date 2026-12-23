@@ -10,12 +10,20 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 | **GitHub (`Phonics-Planet-Agents-`)** | Agent definitions, skills, workflows, JSON Schemas, governance enforcement, and validation tests. **Zero live business data or credentials.** |
 | **Local Workspace** | Temporary execution, analysis, draft preparation, and synthetic testing. |
 
-## Development & Stabilization Status
+## Operational & Governance Status
 
-- **Current Branch:** `feat/architecture-stabilization` (local incremental build; not pushed to remote without owner approval)
-- **Operational Readiness:** *In stabilization & synthetic verification* — not classified as operationally ready until all workstreams and synthetic failure tests pass and owner-required GitHub/Drive gates are resolved.
+- **Repository Model:** Protected `main` branch recommended (pending owner consolidation and branch-protection setup; all agent changes developed on isolated feature branches without unapproved remote pushes).
+- **Operational Readiness:** *Controlled Business Pilot Ready (Pending Owner GitHub & Pilot Sign-Off)* — runtime governance enforcement, Drive memory controls, QA gates, and automated control tests verified; live Drive writes, live listing edits, and paid spend remain gated by explicit Level 3 Owner Approval.
+## Documentation
 
-### Phase 1 Roster
+- [System design](./docs/architecture/system-overview.md): the authoritative description, including known gaps.
+- [Documentation map](./docs/README.md): which documents are current.
+
+## Status
+
+Synthetic tests only. Live Drive rollout needs owner approval; see the system design.
+
+### Core Workforce Roster
 - **Orchestrator:** [`agents/chief-of-staff/`](./agents/chief-of-staff/)
 - **Specialists (5):**
   1. [`agents/customer-intelligence/`](./agents/customer-intelligence/)
@@ -28,7 +36,33 @@ Technical instruction manual, agent definitions, reusable skills, JSON Schema Dr
 ## Quick Validation
 
 ```bash
-.venv/bin/pytest
+pip install -e ".[dev]"
 ```
+
+```bash
+pytest && python scripts/validation/validate_repo.py && ruff check .
+```
+
+## Integrity Gate
+
+```bash
+python scripts/validation/validate_repo.py
+```
+
+Exits 1 on any critical or high finding. Medium findings print as warnings. Each line is `LEVEL: RULE severity path:line: message`, then the fix.
+
+```bash
+python scripts/validation/validate_repo.py --format json --out /tmp/integrity.json
+```
+
+JSON holds `passed`, `summary`, `waived` and `findings` (`rule`, `severity`, `path`, `line`, `message`, `remediation`, `waived`). Rules are in [`core/findings.py`](./core/findings.py); exceptions in [`governance/integrity-exceptions.yaml`](./governance/integrity-exceptions.yaml).
+
+## System Inventory
+
+```bash
+python scripts/validation/system_inventory.py --out outputs/system-inventory
+```
+
+Writes `inventory.json`, `graph.json` and `findings.json`. Findings are review leads, not deletion approval. See the [integrity audit](./docs/architecture/sys-01-system-integrity-audit.md).
 
 See [`AGENTS.md`](./AGENTS.md) for the canonical 8-level instruction precedence hierarchy and [`governance/technical-guardrails.md`](./governance/technical-guardrails.md) for non-negotiable guardrails.

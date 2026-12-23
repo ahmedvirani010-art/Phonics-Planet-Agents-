@@ -1,5 +1,7 @@
 # MEM-01–MEM-03 Final Integration Plan (Issues #15, #16, #17)
 
+> **Historical record.** The plan was carried out and merged in PR 23. Not current instructions. See the [system design](./system-overview.md).
+
 - **Status:** Implemented on `feat/memory-architecture-mem-01-03` — Pending Owner Review & Merge Approval (Code Integration Only; Operational Acceptance Separate)
 - **Date:** 2026-12-20
 - **Repository:** `ahmedvirani010-art/Phonics-Planet-Agents-`

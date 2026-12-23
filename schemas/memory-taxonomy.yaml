@@ -1,5 +1,5 @@
-schema_version: "1.0.0"
-description: "Controlled taxonomy for MEM-02 compiled wiki pages and MEM-03 canonical entities and typed relationships."
+schema_version: "1.1.0"
+description: "Controlled taxonomy for MEM-02 compiled wiki pages, MEM-03 entities/relationships, MEM-06 observations, and MEM-08 canonical IDs."
 
 access_classifications:
   # Ordered from least restrictive to most restrictive; derived records inherit the max rank.
@@ -170,8 +170,91 @@ relationship_types:
     cycles_allowed: true
 
 # Layers that may default to `internal` when a stored record carries no classification.
-# Knowledge, wiki and graph layers are intentionally absent: they fail closed.
+# Knowledge, wiki, graph, observation, and promotion layers intentionally fail closed.
 layer_default_classification:
   initiative: internal
   task: internal
   episodic: internal
+
+observation_types:
+  - correction
+  - recurring_preference
+  - successful_approach
+  - failed_approach
+  - new_fact
+  - unresolved_question
+  - process_improvement
+
+observation_promotion_policy:
+  min_confidence_for_candidate: 0.50
+  min_confidence_for_promotion: 0.70
+  min_replications_for_rule: 2
+  duplicate_similarity_threshold: 0.85
+  owner_approval_materialities:
+    - material_business_rule
+    - strategy_or_governance
+  protected_target_layers:
+    - "01 - Business Constitution"
+    - "05 - Decisions and Approvals"
+    - "10 - Governance"
+    - "99 - Archive"
+
+canonical_id_prefixes:
+  INIT:
+    pattern: "^INIT-[0-9]{6}$"
+    layer: "03 - Active Initiatives"
+  TASK:
+    pattern: "^TASK-[0-9]{6}$"
+    layer: "03 - Active Initiatives"
+  DEC:
+    pattern: "^DEC-[0-9]{6}$"
+    layer: "05 - Decisions and Approvals"
+  APR:
+    pattern: "^APR-[0-9]{6}$"
+    layer: "05 - Decisions and Approvals/Owner Approval Queue"
+  KB:
+    pattern: "^KB-[0-9]{6}$"
+    layer: "02 - Shared Business Knowledge"
+  EVD:
+    pattern: "^EVD-[0-9]{6}$"
+    layer: "08 - Research and Evidence/Raw Research"
+  HOF:
+    pattern: "^HOF-[0-9]{6}$"
+    layer: "04 - Episodic Memory"
+  CHG:
+    pattern: "^CHG-[0-9]{6}$"
+    layer: "11 - Staging and Review"
+  QA:
+    pattern: "^QA-[0-9]{6}$"
+    layer: "09 - Business Deliverables"
+  MEM:
+    pattern: "^MEM-[0-9]{6}$"
+    layer: "07 - Agent Working Memory"
+  PAGE:
+    pattern: "^PAGE-[A-Z]+-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Compiled Wiki"
+  ENT:
+    pattern: "^ENT-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Entities"
+  REL:
+    pattern: "^REL-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Relationships"
+  MRG:
+    pattern: "^MRG-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Merge Proposals"
+  CNF:
+    pattern: "^CNF-[A-Z0-9-]+$"
+    layer: "02 - Shared Business Knowledge/Knowledge Graph/Conflicts"
+  OBS:
+    pattern: "^OBS-[0-9]{6}$"
+    layer: "06 - Performance and Learning/Observations"
+  PRM:
+    pattern: "^PRM-[0-9]{6}$"
+    layer: "11 - Staging and Review/Observation Promotions"
+  AUD:
+    pattern: "^AUD-[A-Z0-9-]+$"
+    layer: "10 - Governance/Audit Log"
+  ROL:
+    pattern: "^ROL-[0-9]{6}$"
+    layer: "10 - Governance"
+

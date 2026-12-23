@@ -4,8 +4,8 @@ Authoritative keyword ledgers, listing drafts, audit reports, and marketplace be
 
 ## Authorized Drive Locations
 - **Read:** `00 - Master Index and Context/`, `01 - Business Constitution/`, `02 - Shared Business Knowledge/`, `05 - Decisions and Approvals/`, `06 - Performance and Learning/`, `08 - Research and Evidence/`
-- **Update Assigned Area:** `02 - Shared Business Knowledge/SEO and Marketplace/` (keyword banks, tag standards, audit templates) and `03 - Active Initiatives/` (assigned `INIT-*` / `TASK-*`)
-- **Create & Update Assigned Drafts:** `09 - Business Deliverables/Marketplace Listings/` (draft listings, Seller Audit Reports, mockup/video briefs)
+- **Update Assigned Area:** `02 - Shared Business Knowledge/SEO Intelligence/` (keyword banks, tag standards, audit templates) and `03 - Active Initiatives/` (assigned `INIT-*` / `TASK-*`)
+- **Create & Update Assigned Drafts:** `09 - Business Deliverables/Listing Recommendations/` (draft listings, Seller Audit Reports, mockup/video briefs)
 - **Read-Write Own Working Memory:** `07 - Agent Working Memory/SEO and Marketplace/`
 
 ## Update Rules

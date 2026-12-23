@@ -1,5 +1,12 @@
 schema_version: "1.0.0"
 agent_id: agent-aeo-brand-authority
+skills:
+  - memory-retrieval
+  - memory-handoff
+  - approval-verification
+  - decision-proposal
+  - evidence-validation
+  - aeo-community-authority
 
 assigned_workflows:
   - id: aeo-question-and-entity-architecture

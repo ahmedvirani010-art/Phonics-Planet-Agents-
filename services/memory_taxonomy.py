@@ -33,6 +33,9 @@ AGENT_MAX_CLASSIFICATION: dict[str, str] = {
 DEFAULT_CLASSIFICATIONS: tuple[str, ...] = ("public", "internal", "restricted", "owner_only")
 
 
+# Set on a record that a failed transaction created but could not delete.
+ORPHAN_MARKER = "rolled_back_orphan"
+
 def canonical_fingerprint(payload: Any) -> str:
     """Compute a deterministic SHA-256 hex digest for JSON-serializable content."""
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
@@ -61,11 +64,6 @@ def parse_iso_datetime(value: str | datetime) -> datetime:
     except ValueError as exc:
         raise TemporalValidationError(f"Invalid ISO timestamp: {value!r}") from exc
     return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
-
-
-def format_iso_utc(dt: datetime) -> str:
-    """Format a datetime as canonical UTC ISO-8601 with trailing 'Z'."""
-    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def validate_interval(

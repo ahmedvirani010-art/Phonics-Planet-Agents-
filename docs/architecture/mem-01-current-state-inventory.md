@@ -1,5 +1,7 @@
 # MEM-01 — Current-State Memory Architecture Inventory & Approval Package
 
+> **Historical record.** Snapshot of 2026-12-20; some components and diagrams have since changed. Not current instructions. See the [system design](./system-overview.md).
+
 - **Status:** Proposed — Pending Owner Approval
 - **Date:** 2026-12-20
 - **Related issue:** [#15 MEM-01](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/15)

@@ -41,9 +41,6 @@ def test_unclassified_legacy_kb_record_fails_closed() -> None:
             "statement": "Missing classification must never be readable.",
         },
     )
-    ctx = svc.get_context(OWNER, knowledge_ids=["KB-999999"])
-    assert ctx["knowledge"] == []
-
     resp = svc.retrieve_context(RetrievalRequest(knowledge_ids=["KB-999999"]), caller=OWNER)
     assert resp.items == ()
 

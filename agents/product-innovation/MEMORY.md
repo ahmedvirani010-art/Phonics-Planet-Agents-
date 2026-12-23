@@ -4,7 +4,7 @@ Authoritative product specifications, opportunity scores, and catalogue records 
 
 ## Authorized Drive Locations
 - **Read:** `00 - Master Index and Context/`, `01 - Business Constitution/`, `02 - Shared Business Knowledge/`, `05 - Decisions and Approvals/`, `06 - Performance and Learning/`, `08 - Research and Evidence/`
-- **Update Assigned Area:** `02 - Shared Business Knowledge/Product Innovation/` (catalogue specs, opportunity registers, bundle architecture) and `03 - Active Initiatives/` (assigned `INIT-*` / `TASK-*`)
+- **Update Assigned Area:** `02 - Shared Business Knowledge/Product Intelligence/` (catalogue specs, opportunity registers, bundle architecture) and `03 - Active Initiatives/` (assigned `INIT-*` / `TASK-*`)
 - **Create & Update Assigned Drafts:** `09 - Business Deliverables/Product Specifications/` (draft product specs, VA briefs, pricing/bundle proposals)
 - **Read-Write Own Working Memory:** `07 - Agent Working Memory/Product Innovation/`
 

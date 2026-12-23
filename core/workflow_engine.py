@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 
 from core.agent_registry import AgentRegistry
+from core.component_integrity import LIFECYCLES, check_pipeline
 from core.config import REPO_ROOT
 from core.exceptions import WorkflowError
 
@@ -54,7 +55,12 @@ class WorkflowEngine:
             raise WorkflowError(f"Failed to load workflow {path}: {exc}") from exc
         if not isinstance(raw, dict):
             raise WorkflowError(f"Workflow {path} must be a YAML mapping")
-        return self.validate_definition(raw)
+        definition = self.validate_definition(raw)
+        # File-backed pipelines must also satisfy their component contracts.
+        errors = check_pipeline(raw, path.resolve().parent.parent, self.registry)
+        if errors:
+            raise WorkflowError("\n".join(errors))
+        return definition
 
     def validate_definition(self, raw: dict[str, Any]) -> WorkflowDefinition:
         workflow_id = str(raw.get("id") or "").strip()
@@ -65,6 +71,11 @@ class WorkflowEngine:
         if not workflow_id or not orchestrator or not isinstance(raw_stages, list) or not raw_stages:
             raise WorkflowError("Workflow must define 'id', 'orchestrator', and non-empty 'stages'")
 
+        status = raw.get("status", "active")
+        if status not in LIFECYCLES:
+            raise WorkflowError(f"Workflow '{workflow_id}' has invalid status '{status}'")
+        if status == "deprecated":
+            raise WorkflowError(f"Workflow '{workflow_id}' is deprecated")
         if not self.registry.is_known_actor(orchestrator):
             raise WorkflowError(f"Unknown workflow orchestrator: '{orchestrator}'")
 
@@ -79,6 +90,8 @@ class WorkflowEngine:
                 raise WorkflowError(f"Duplicate workflow stage: '{stage_name}'")
             if not self.registry.is_known_actor(owner):
                 raise WorkflowError(f"Stage '{stage_name}' has unknown owner '{owner}'")
+            if not self.registry.is_invocable(owner):
+                raise WorkflowError(f"Stage '{stage_name}' has inactive owner '{owner}'")
             seen_names.add(stage_name)
             deps = tuple(str(d) for d in (entry.get("depends_on") or ()))
             stages.append(
@@ -178,7 +191,16 @@ class WorkflowEngine:
             raise WorkflowError(
                 "'10_authorized_implementation' cannot bypass '9_owner_approval'"
             )
-        if "5_independent_educational_qa" not in impl_ancestors:
+        for gate_stage in (
+            "5_independent_educational_qa",
+            "8b_gtm_educational_claim_qa",
+            "8c_cos_deliverable_qa",
+        ):
+            if gate_stage not in impl_ancestors:
+                raise WorkflowError(
+                    f"'10_authorized_implementation' cannot bypass '{gate_stage}'"
+                )
+        if stage_map["8b_gtm_educational_claim_qa"].owner != qa_stage.owner:
             raise WorkflowError(
-                "'10_authorized_implementation' cannot bypass '5_independent_educational_qa'"
+                f"'8b_gtm_educational_claim_qa' must be owned by '{qa_stage.owner}'"
             )
