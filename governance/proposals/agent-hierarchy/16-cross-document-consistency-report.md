@@ -1,0 +1,106 @@
+# 16 — Cross-document consistency report
+
+**Owner:** business owner.
+
+| Field | Value |
+|---|---|
+| Version | 0.8 |
+| Revision date | 2026-12-24 |
+| Status | Draft. Author's check. Not independent QA |
+| Sources | documents 00 to 23; `schemas/`, pipeline file at `0bd0561` |
+| Depends on | the versions listed in [00](./00-master-index.md) |
+| Unresolved | conflicts in section 4 |
+
+Index: [00](./00-master-index.md). Checks marked **script** were run by a script that is not stored here. Checks marked **read** were done by reading.
+
+## 1. Consistency
+
+| Check | How | Result |
+|---|---|---|
+| Eleven role IDs, reporting lines and status agree between tree and role table | script | pass |
+| Every agent ID used anywhere is a target or a current ID | script | pass |
+| Stage labels and names in 09 equal 11 | script | pass, 25 of 25 |
+| All 13 current code stages are mapped | script | pass |
+| Deliverable and QA types exist today or are listed as additions | script | pass |
+| Delegation and handoff rules agree in 09, 11, 13, 14 | read | pass. **Version 0.3 was wrong:** QA handoff right (AH-055) |
+| Skills in 09 section 8 match the stage contracts | script and read | pass. **Version 0.4 was wrong:** stage 5d (AH-071) |
+| Folder rights in 14 match the record map | read | pass. **Version 0.3 was wrong:** Director and CoS rights (AH-055) |
+| Package Drive scopes, once corrected, match the record map | script | pass. **Not checked before 0.5** (AH-072) |
+| Expected results in 15 follow the routes in 11 | script for file and claims QA; read for the rest | pass. **Version 0.4 was wrong** (AH-070) |
+| Statements about who may write match the code | probes in 08 | pass for the rows listed there. **Version 0.4 was wrong** (AH-067) |
+| Every function named in 09 section 6.4 exists | script | pass |
+| Stage owners and current IDs in 22 equal 11 and the pipeline file | script | pass |
+| Every `P-`, `G-` and `S-` item has a refusal test in 23 | script | pass; three are not tried in full |
+| Every "No" in 13 section 3 has a refusal test in 23 | script | pass, 11 of 11. **Not checked before 0.8:** two rows had no rule and no test (AH-082, AH-084) |
+| Skill holders agree in 05, 09, 10 and 21 | read | pass. **Version 0.7 of this report missed a contradiction** (AH-086) |
+| Files named in 21 to 23 exist, or are marked new | script | pass |
+| 12, 13 and 14 are unchanged since `a98433b` | script | pass |
+| AH-075 to AH-087 each have a changed line in 05, 06, 09, 10, 11 or 15 | script | pass |
+| Knowledge rules match code and the runbook | read | pass |
+
+## 2. Cross-document
+
+| Check | How | Result |
+|---|---|---|
+| Every stage has exactly one actor and 15 filled fields | script | pass. **Version 0.3 was wrong:** the script then tested for at least one actor (AH-054) |
+| Every stage input has a producer | read | pass; the first inputs and the build, proof and export come from the owner |
+| No planned role is responsible outside stage 8 | script | pass |
+| Every output names a writer | script and read | pass |
+| Every gate names an approver | script | pass |
+| Every RACI row has one accountable role | script | pass |
+| Every migration dependency has an owner | read | pass; the implementer is a role, not a named person |
+| Every finding has a correction, status and remaining dependency | script | pass, 87 of 87 |
+
+## 3. Traceability
+
+| Check | How | Result |
+|---|---|---|
+| The 38 original findings and their IDs are kept | script | pass |
+| The 16 original corrections are kept | script | pass; PC-06, PC-08 and PC-09 reworded |
+| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-33 added |
+| F-01 to F-11 of the QA report | read | all still outstanding; mapped in 01 and 04 |
+| Every reference and link resolves | script | pass |
+| No figure, email, Drive ID, owner name or secret | script | pass |
+| Status claims are supported | read | no approval, simulation or implementation is claimed |
+
+## 4. Conflicts between sources and the governing principles
+
+Recorded, not resolved.
+
+| Principle | Source that differs | State |
+|---|---|---|
+| Director manages operations | Drive documents of 2026-12-15 reserve assignment to the CoS | Q-02, AH-037 |
+| Independent QA reports to the CoS | the PRD trace lists QA under the Director; the package adds a dotted line | Q-05, AH-016; PRD text not seen |
+| CoS keeps strategic authority | package gives the Director "complete control" | PC-15 |
+| Owner-reserved decisions | the package asks approval for every action | Q-06, AH-019 |
+| No bypass of gates | code lets an initiative start without approval (probe P1) | Q-20, #69 |
+| Governed promotion | the package sends every promotion to the owner | Q-13, AH-022 |
+| Independent review | code lets the owner write a QA verdict | noted in 13 section 4 |
+
+## 5. Implementation-readiness findings
+
+| Question | Answer |
+|---|---|
+| Undefined handoffs? | none in the pipeline |
+| Errors in the design files? | none known. AH-075 to AH-087 are corrected; MIG-03 in 15 now matches 06 |
+| Missing scenarios in 15? | none known. The three named in version 0.7 are SIM-F32 to SIM-F34 |
+| Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
+| Unresolved dependencies shown as done? | none found |
+| Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
+| Missing code behaviour? | yes: `G-1` to `G-9`; until `G-6`, people drive the waits and rework |
+| Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-8` until changed |
+
+## 6. Limits
+
+The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version |
+| 0.4 | 2026-12-24 | false passes corrected; checks rerun on version 0.4 |
+| 0.5 | 2026-12-24 | three more false passes corrected; four checks added |
+| 0.6 | 2026-12-24 | Phase B checks added |
+| 0.7 | 2026-12-24 | checks for version 0.6; open points in 15 |
+| 0.8 | 2026-12-24 | a check that every refused right has a test; version 0.6 passed when it should have failed |

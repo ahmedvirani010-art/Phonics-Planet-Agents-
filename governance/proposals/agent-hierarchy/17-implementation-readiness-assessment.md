@@ -1,0 +1,114 @@
+# 17 — Implementation-readiness assessment
+
+**Owner:** business owner.
+
+| Field | Value |
+|---|---|
+| Version | 0.8 |
+| Revision date | 2026-12-24 |
+| Status | Draft. Author's assessment, not the independent review |
+| Sources | this set at the revision commit; issues #45, #46 |
+| Depends on | [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [16](./16-cross-document-consistency-report.md) |
+| Unresolved | Q-02, Q-15, Q-18, Q-20, Q-21, Q-27, Q-30; approval of the version 0.7 hashes; signature for Q-03 and Q-28 |
+
+Index: [00](./00-master-index.md).
+
+## 1. Verdict
+
+**Not ready for implementation. Phase B design is drafted and tried on a copy.** (Proposed)
+
+Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are in [18](./18-review-response-r1.md) and [19](./19-review-response-r2.md). The owner closed Phase A on 2026-12-24 and approved the version 0.5 design files as the basis for Phase B, in chat. Phase B is in [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) and [23](./23-phase-b-migration-and-tests.md). No one has reviewed it.
+
+| Gate | State |
+|---|---|
+| Phase A | closed by the owner, 2026-12-24 |
+| AI review R1 | fail, on version 0.3 |
+| AI review R2 | fail, on version 0.4 |
+| Owner test | no result table supplied; the owner approved the files |
+| Human review (#45) | reported done by the owner; role, independence and verdict not supplied |
+| Owner approval of the hash list (#46) | version 0.5 given in chat for design work. Version 0.7 of six files **not yet approved**. No signature |
+| Phase B design | drafted, checked by its author, corrected, tried again on a copy; not reviewed by anyone else |
+| Phase C prerequisites | open: 23 section 8 |
+| Simulations | none run. The copy tests rules, not the SIM and MIG scenarios |
+
+## 2. Can a reviewer reconstruct the design?
+
+| # | Question | Where | Answer |
+|---|---|---|---|
+| 1 | The existing system | 02 | **Yes**, for the repository. Live use is unverified |
+| 2 | The approved target system | 09 | **No.** A target exists, approved in chat as a design basis. No signed approval |
+| 3 | Why each change is needed | 03 section 8, 04 | **Partly.** No evidence of a recurring bottleneck, and no measure of owner time (Q-26, Q-30) |
+| 4 | Who owns each responsibility | 09 sections 3 and 6, 13 | **Yes**, proposed |
+| 5 | How each workflow works | 11 | **Yes on paper** for the pipeline and QA. Waits and rework are driven by people until G-6 exists. WF-01 and WF-08 to WF-12 are catalogue entries; today's instructions still define them |
+| 6 | Which agent can do each action | 13, 14 section 6 | **Yes** by role and layer. The code-level action lists are in 21 section 2 |
+| 7 | Which approvals are mandatory | 09 section 7, 11 gates | **Yes**, proposed |
+| 8 | How evidence and knowledge move | 14 | **Yes**, proposed. Old records without a classification limit it |
+| 9 | How migration runs | 05 section 7, 06 | **Yes** as a plan. Change list per commit in 23 |
+| 10 | How success is shown | 15 | **Yes** as a plan. No result exists |
+
+## 3. Readiness by area
+
+| Area | Design | Missing before code |
+|---|---|---|
+| Hierarchy and IDs | complete | approval |
+| Decision rights | complete | Q-02, Q-22 |
+| Stages and gates | complete | `G-1` to `G-9`; `G-6` not tried |
+| QA | complete except UFLI reference | edition and date (Q-15) |
+| Records and schemas | additions listed | approval; text tried on a copy |
+| Permissions | additions listed, with file and function | approval of each |
+| Knowledge | complete | K-F1 to K-F3 |
+| Performance | complete on paper | export fields confirmed; first export |
+| Skills | split defined | three skill texts, delegation and review skills |
+| Migration | states and drain defined | Drive read; rollback with real records |
+
+## 4. Main risks
+
+| Risk | Control |
+|---|---|
+| Draft taken as approved | status line in every file; no hash approved |
+| This check taken as independent | #45 needs a person outside the authorship |
+| Design built on missing PRDs | recorded as unverified; reviewer decides if it matters |
+| Memory gaps carried into new roles | Q-27 before Phase C |
+| Merge conflicts with two open branches | Q-21 before Phase C |
+| Open control gaps visible in a public repository | Q-17; make it private, recommended, or move detail to Drive |
+| More steps than one owner can carry | baseline product and time limit (Q-30) |
+
+## 5. Hash list for approval
+
+**Not yet approved.** On 2026-12-24 the owner approved the version 0.5 files (`a98433b`) in chat, then asked for corrections. That changed 05, 06, 09, 10, 11 and 15, so the list below needs a new approval. 12, 13 and 14 are the files already approved in chat.
+
+Two points need attention before signing. `G-9` ends a right that today's specialists have: to edit an initiative they are assigned to. And P-1 now says exactly what the Director may change on a task.
+
+One signature covers all lines. If any file changes, its line and the approval are void. This file is not on the list, so adding a signature changes nothing approved.
+
+| File | SHA-256 |
+|---|---|
+| `05-agent-and-component-migration-matrix.md` | `f1600899edd86676bb01e482e4fd3f4dfc799455065ed827c3aeb77b2c4b83af` |
+| `06-integration-roadmap.md` | `8dfddd84f2bec88ed44451075c76a6f924169f9b915c779f098d462050994e5c` |
+| `09-target-specification.md` | `4f5a3775cad8a77a52ddd223ceb109d5626aa4a01824dda920b24e0e5d38ad28` |
+| `10-package-corrections.md` | `f873135550ec22966b57687a9dce47f2d68744fb58544c5f9145fbddaa5beeda` |
+| `11-workflow-operating-model.md` | `2f4f5f877178f8c70df7f020d5c96ab3b3ed3aa86493b124d65bfac171c0de0b` |
+| `12-agent-performance-framework.md` | `695e52268e3f31a7ec8ceccc7bf7fa75074c403bd7815f05fe33d8c68d9ad8cf` |
+| `13-decision-authority-matrix.md` | `606737446fcab082f7e004bbc61ba4557aa0fb81510c682b7e0a978771793d7c` |
+| `14-cross-agent-knowledge-protocol.md` | `e92a3ba3cd6e420adbb5abadb777a67883b734b92177ef497fbdd496999930bd` |
+| `15-simulation-and-acceptance-plan.md` | `ae888a62c71ab716c83d60d37e78c22b0a7fd7f8b9cf66cc082fe8a90925bade` |
+
+| Approval field | Value |
+|---|---|
+| Reviewer and role | |
+| Independence statement | |
+| Reviewer verdict | |
+| Approved by | |
+| Date | |
+| Decision record | |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version |
+| 0.4 | 2026-12-24 | review R1 result; gates and gaps updated; hashes renewed |
+| 0.5 | 2026-12-24 | review R2 result; owner test; hashes renewed |
+| 0.6 | 2026-12-24 | Phase A closed by the owner; Phase B state |
+| 0.7 | 2026-12-24 | version 0.6 of four files; hashes renewed; new approval needed |
+| 0.8 | 2026-12-24 | version 0.7 of six files; hashes renewed; new approval needed |
