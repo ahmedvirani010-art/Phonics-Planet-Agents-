@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `governance/approval-workflow.yaml`, `governance/permission-contract.yaml`, `core/write_policy.py`, `core/agent_integrity.py` at `0bd0561`; package `RESPONSIBILITIES.md` files; owner choices in [07](./07-owner-decisions-and-open-questions.md) |
@@ -29,13 +29,13 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 |---|---|---|---|---|---|
 | Owner | - | builds files; performs live actions | everything reserved; may overrule any role | anything | - |
 | Chief of Staff | strategy, priority, owner packets | `INIT`, `DEC`, briefings, knowledge custody, QA commissioning | commercial decision, screening stop, deliverable acceptance, validated knowledge | completeness (8c), approval validity (10) | owner |
-| Product Director | commercial outcome, scope or schedule change, initiative suspension | product `TASK`, sequencing, routing, release package | screening advance or hold; acceptance of a handoff into the next stage | handoff completeness | CoS |
+| Product Director | commercial outcome, scope or schedule change, initiative suspension | product `TASK`, sequencing, routing, release package | screening advance or hold; acceptance of a handoff addressed to it | handoff completeness | CoS |
 | Opportunity Intelligence | advance, hold, stop; price corridor evidence | screening and commercial case | nothing | sources of its own figures | Director |
 | Customer Intelligence | research conclusions | customer brief, `EVD` | nothing | evidence quality and duplicates | Director |
 | Instructional Intelligence | instructional approach, deviations | blueprint | nothing | its originality check | Director |
 | Product Architect | structure, bundle, price corridor draft | `SPEC`, manifest | nothing | rights list, file list | Director |
 | SEO-AEO-Listing | keywords, copy, tests | `LIST`, `AEO`, ledger | nothing | claim sources | Director |
-| Performance Analyst | improvements, experiments | performance review, `OBS` | nothing | export quality | Director |
+| Performance Analyst | improvements, experiments | export `EVD`, performance review, `OBS` | nothing | export quality | Director |
 | Independent QA | corrections | verdicts | nothing beyond its verdict | QA-1 to QA-6 | CoS |
 | Development (planned) | nothing | nothing | nothing | nothing | - |
 | Content Distribution (planned) | nothing | nothing | nothing | nothing | - |
@@ -80,23 +80,29 @@ R does the work. A answers for it, one per row. C is asked. I is told. Sp is the
 | Task assignment to specialists | - | I | A/R | I | - | all active |
 | 1 Screening | - | I | A | R | - | Opportunity |
 | 1 gate, advance or hold | - | I | A/R | C | - | Opportunity |
-| 1 gate, stop | I | A | R | C | - | Opportunity |
+| 1 stop | I | A/R | C | C | - | Opportunity |
 | 2 Customer evidence | - | I | A | R | - | Customer |
-| 2 gate | C | A | R | R | - | Opportunity |
+| 2b Commercial case | - | I | A | R | - | Opportunity |
+| 2 gate | C | A/R | C | C | - | Opportunity |
 | 3A Instructional design | - | I | A | R | - | Instructional |
 | 3B Product architecture | - | I | A | R | - | Architect |
 | 4 QA-1 to QA-3 | I | A | I | C | R | authors |
-| 4 gate | A | R | C | I | I | Architect |
+| 4 gate | C | A/R | C | I | I | Architect |
+| 4 approval | A/R | C | I | I | I | Architect |
 | UFLI deviation decision | A | R | I | C | C | Instructional |
 | 5 Listing and AEO drafts | - | I | A | R | - | SEO-AEO-Listing |
-| 5b Build | A/R | I | C | R | - | Architect, manifest only |
+| 5b Build | A/R | I | C | C | - | Architect |
+| 5b-M File manifest | C | I | A | R | - | Architect |
 | 5c QA-4 | I | A | I | C | R | Architect |
+| 5d Listing finalisation | - | I | A | R | - | SEO-AEO-Listing |
 | 8b QA-5 | I | A | I | C | R | SEO-AEO-Listing |
+| 8b-P Release package | - | I | A/R | C | - | all |
 | 8b-R QA-6 | I | A | C | I | R | all |
 | 8c Acceptance | I | A/R | C | I | C | - |
 | 9 Owner approval | A/R | C | I | - | I | - |
-| 10 Implementation | R | A | I | - | - | - |
-| 11 Performance review | R, export | A | C | R | - | Analyst |
+| 10 Implementation | R, live action | A/R | I | - | - | - |
+| 11 Performance review | C, export | I | A | R | - | Analyst |
+| 11 gate | I | A/R | C | C | - | Analyst |
 | Knowledge, validated | I | A/R | C | C | C | observer |
 | Knowledge, authoritative | A/R | C | - | - | C | - |
 | Agent, permission or architecture change | A | R | C | - | C | - |
@@ -129,3 +135,4 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.4 | 2026-12-24 | review R1: rows follow the one-actor stages |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft |
 | Sources | as listed |
@@ -57,7 +57,7 @@ Read-only.
 | Agent Hierarchy PRD, Agent Transformation PRD | repository branches by file name; Drive by title, then by text, 2026-12-24 | compatibility **Unverified**. Waived by the owner on 2026-12-24, not as a ledger record. A second-hand trace exists in the change specification below |
 | System Integrity PRD | same | issues #25 to #32, #69 and the `sys-` documents used instead |
 | Workflow engineering planning documents | same | pipeline file and issue #47 used instead |
-| Independent review findings behind the revision brief | not supplied; reviewer not named | the brief's instructions used; the findings themselves **Unverified** |
+| Review findings behind the revision brief | not supplied; reviewer not named | the brief's instructions used; the findings themselves **Unverified** |
 | Live Drive records, live host, Etsy account | not read for this set | open work, clearances in use and export fields **Unverified** |
 
 The earlier draft specification 0.2.1 and decision pack on `claude/elegant-tesla-a0tgu9` were read for 09.
@@ -137,6 +137,19 @@ F1 to F21 are from the delta register, K-F1 to K-F3 from the corpus inventory, b
 | Etsy adapter on PR #35 | five read capabilities: shop, shop listings, listing, inventory, public search. No statistics or orders |
 | Repository visibility | public |
 
+## Checks made for version 0.4
+
+All in memory or on a scratch copy, at `46590b1`.
+
+| Check | Result |
+|---|---|
+| Workflow IDs in current and package agent files | eight shared by different agents |
+| Registry load with a copied agent under a new ID and `planned` status | refused: workflow already defined |
+| `capture_observation` as two specialists and the QA actor | all accepted |
+| `append_provisional_evidence` to layer `08` | specialist accepted; CoS refused |
+| `QA` without version and hash | `educational_qa` refused; `deliverable_qa` accepted |
+| Runner, completion and handoff rules behind AH-053 to AH-058 | read in code, not executed |
+
 ## Review log, 2026-12-24
 
 Self-review by the author. Not independent QA.
@@ -164,6 +177,7 @@ Self-review by the author. Not independent QA.
 | R-19 | Approval table moved out of the approved file (AH-044) |
 | R-20 | PC-09 reason corrected after a probe |
 | R-21 | Stage map evidence for AH-012: issue #40 body, not its comments |
+| R-22 | Outside AI review R1, twenty items: [18](./18-review-response-r1.md) |
 
 ## Evidence by finding
 
@@ -207,7 +221,7 @@ Self-review by the author. Not independent QA.
 | AH-036 | Verified | package `IDENTITY.md` files; issue #46 |
 | AH-037 | Unverified | Drive: Organisation Structure and Delegation and Authority Matrix (both 2026-12-15) |
 | AH-038 | Verified | Drive: Owner Decision Worksheet (2026-12-24), OD-08 |
-| AH-039 | Verified | `skills/specialist/product-opportunity-and-va-specification/SKILL.md` steps 3 and 5 |
+| AH-039 | Verified | `skills/specialist/product-opportunity-and-va-specification/SKILL.md` step 3 and "Operating decisions" |
 | AH-040 | Verified | 09 version 0.2 section 5; pipeline `3_commercial_validation` |
 | AH-041 | Verified | `schemas/quality-review.schema.json`; `core/write_policy.py` `verify_deliverable_qa` |
 | AH-042 | Verified | `schemas/deliverable.schema.json`; `schemas/agent-handoff.schema.json` |
@@ -218,6 +232,23 @@ Self-review by the author. Not independent QA.
 | AH-047 | Verified | 09 version 0.2 section 8; `core/write_policy.py` `_check_layer` |
 | AH-048 | Verified | 06 steps C3 and C4; `core/workflow_engine.py`; `core/agent_registry.py` `is_invocable` |
 | AH-049 | Verified | `docs/architecture/mem-01-current-state-inventory.md` line 41; `docs/releases/pp-agents-os-2.1/REVIEW.md` line 44 |
+| AH-050 | Verified | 11 version 0.3, stages 5, 5c, 8b |
+| AH-051 | Verified | `core/agent_integrity.py` `check_workflows`, `check_authority`; package `WORKFLOWS.yaml` |
+| AH-052 | Verified | `schemas/quality-review.schema.json`; `core/write_policy.py` `verify_deliverable_qa` |
+| AH-053 | Verified | `core/write_policy.py` `check_completion`; `scripts/workflow/runner.py` `_verify_stage_8b_gtm_claim_qa`, `_verify_approved_target`, `_recheck_passed_gates` |
+| AH-054 | Verified | 11 version 0.3 section 4; `scripts/workflow/runner.py` `run` |
+| AH-055 | Verified | 09 section 6, 12 section 1, 13 section 2, 14 section 6; `governance/permission-contract.yaml` |
+| AH-056 | Verified | `core/write_policy.py` `_check_record` |
+| AH-057 | Verified | 05 version 0.3 section 7; `schemas/task.schema.json`; `schemas/initiative.schema.json`; `scripts/workflow/runner.py` |
+| AH-058 | Verified | `scripts/workflow/runner.py` `run`; `core/workflow_engine.py` |
+| AH-059 | Verified for tools; Proposed for checks | 11 version 0.3 section 5.3; `governance/agent-registry-policy.yaml` tools; `skills/educational-quality-assurance/SKILL.md` |
+| AH-060 | Verified | 11 version 0.3 section 3 |
+| AH-061 | Verified | 11 version 0.3 WF-08 |
+| AH-062 | Verified | 00 and 17 version 0.3 |
+| AH-063 | Verified | `governance/approval-workflow.yaml`; `schemas/agent-handoff.schema.json`; stage 10 |
+| AH-064 | Verified | `governance/approval-workflow.yaml` `owner_cadence` |
+| AH-065 | Verified | 15 version 0.3 |
+| AH-066 | Verified | 01, 04, 09, 10, 11, 16 version 0.3 |
 
 ## Change history
 
@@ -225,3 +256,4 @@ Self-review by the author. Not independent QA.
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | baseline hashes, missing sources, new checks, log and evidence rows |
+| 0.4 | 2026-12-24 | review R1 checks and evidence rows |

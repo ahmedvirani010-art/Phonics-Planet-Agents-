@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package `EVALUATION.md` files; `schemas/evidence.schema.json`, `schemas/observation.schema.json`; Etsy adapter on PR #35; KPI table in the earlier change specification ([08](./08-source-and-evidence-index.md)) |
@@ -19,7 +19,7 @@ Index: [00](./00-master-index.md). No target, budget or sales figure is given he
 
 **Fact.** No sales source exists in the repository. The adapter on PR #35 reads the shop, listings and inventory. It returns no visits, orders or revenue. Which fields the owner's Etsy account can export is **Unverified**.
 
-So these are **human-supplied**: the owner exports, the CoS stores each export as an `EVD` (`shop_analytics`), and the Director tasks the analyst.
+So these are **human-supplied**: the owner exports, the Director tasks the analyst, the analyst stores each export as an `EVD` (`shop_analytics`), and the CoS verifies it. The CoS cannot store it: code refuses that write (AH-055).
 
 | Set | Supplied by | How often |
 |---|---|---|
@@ -27,7 +27,7 @@ So these are **human-supplied**: the owner exports, the CoS stores each export a
 | Orders and fees, without buyer details | **owner, by hand** | monthly |
 | Promotion and paid-spend log | **owner, by hand** | when it happens |
 | Build hours | **owner, by hand** | per product |
-| Change log: price, title, tags, images | CoS, from launch records; owner for manual edits | when it happens |
+| Change log: price, title, tags, images | CoS, in the launch `HOF`; owner for manual edits | when it happens |
 | Public listing facts | analyst, read-only page | at each review |
 
 Buyer names, addresses, emails and messages are removed before the file is stored.
@@ -39,7 +39,7 @@ Buyer names, addresses, emails and messages are removed before the file is store
 | `period_start`, `period_end` | dates covered, shop time zone | date | yes | export |
 | `exported_at` | when it was taken | date-time | yes | owner |
 | `listing_id` | Etsy listing number | text | yes | export |
-| `spec_ref` | matching `SPEC` | record ID | yes | launch record |
+| `spec_ref` | matching `SPEC` | record ID | yes | launch `HOF` |
 | `views` | listing views | whole number | if offered | export |
 | `visits` | listing visits | whole number | yes | export |
 | `favourites` | saves | whole number | no | export |
@@ -173,7 +173,25 @@ An experiment (`EXP`) and a review share the `performance_review` record. A less
 | Stale-approval stops | gate stops for hash or expiry | audit events | only if events are stored |
 | Owner time | hours logged by the owner | **owner, by hand** | no |
 
-## 11. Reporting and use
+## 11. Owner time (AH-064)
+
+**Facts.** `governance/approval-workflow.yaml` sets a weekly review of 20 to 30 minutes, a midweek review of 10 to 15, a daily digest of 2 to 3 and a monthly review of 30 to 60. The target design asks for more than reviews.
+
+| Owner step per product | Measured time |
+|---|---|
+| Initiative approval | not measured |
+| UFLI deviation decisions, if any | not measured |
+| Specification approval | not measured |
+| Build | not measured |
+| Hashes, page images, test print | not measured |
+| Release approval and live action | not measured |
+| Monthly export, all products | not measured |
+
+- Log these on the first product. Log elapsed days per stage as well.
+- Set a limit before the second product. If owner time without the build exceeds the review cadence for a month, the CoS proposes fewer steps or roles.
+- Agent count is not a benefit in itself. The comparison is a product made on today's six-agent pipeline (Q-30).
+
+## 12. Reporting and use
 
 The CoS adds these to the weekly briefing, with monthly detail. Each item shows source, count and "unknown" where data is absent. Results lead to a fix in instructions, skills or data. They never lead to an automatic change of an agent's rights: that is an owner decision.
 
@@ -182,3 +200,4 @@ The CoS adds these to the weekly briefing, with monthly detail. Each item shows 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.4 | 2026-12-24 | review R1: analyst stores the export; owner-time measures |

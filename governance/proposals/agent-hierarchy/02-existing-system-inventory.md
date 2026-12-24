@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis |
 | Sources | repository at `feat/cos-baseline` @ `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e` |
@@ -508,6 +508,9 @@ These declare no inputs, outputs, gates or failure handling. They inherit the ag
 | Gates read the latest verdict per review type and record | `core/write_policy.py` |
 | A deliverable's author cannot be changed | `core/write_policy.py` |
 | Extra fields in a record are accepted without a check | schemas allow additional properties; probed 2026-12-24 |
+| The runner starts at stage 1 each time, reads no checkpoint and does not follow `on_fail` | `scripts/workflow/runner.py` |
+| Claims QA is tested only if the author lists claims | `core/write_policy.py`, `scripts/workflow/runner.py` |
+| Two agents may not share a workflow ID, whatever their status | `core/agent_integrity.py` |
 | Unknown evidence scores 0 | `product-opportunity-and-va-specification` step 3 |
 
 ## D. Governance and architecture
@@ -826,3 +829,4 @@ Unmerged branch documents are not part of the existing system; see [08](./08-sou
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | C.3 and C.4 added; missing sources updated |
+| 0.4 | 2026-12-24 | three behaviours added to C.4 |

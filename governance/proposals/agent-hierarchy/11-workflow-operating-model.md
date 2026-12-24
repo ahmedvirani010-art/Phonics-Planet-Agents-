@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
 | Depends on | [09](./09-target-specification.md) records and permissions; [13](./13-decision-authority-matrix.md) rights |
-| Unresolved | Q-15, Q-16, Q-22, Q-23, Q-24 |
+| Unresolved | Q-15, Q-16, Q-22, Q-23, Q-24, Q-30 |
 
 Index: [00](./00-master-index.md). Everything here is a recommendation awaiting approval unless marked as a fact. "New" skills and `S-` or `P-` items do not exist yet.
 
@@ -22,15 +22,27 @@ Index: [00](./00-master-index.md). Everything here is a recommendation awaiting 
 | WF-03 | Independent QA, QA-1 to QA-6 | Independent QA | CoS commission | `QA` | CoS commissions; verdict is QA's alone |
 | WF-04 | Rework | Director routes | returned `HOF` or failed `QA` | new record version | rule W-1 or W-2 |
 | WF-05 | Escalation | whoever finds it | rule W-3 | `HOF` or `owner_action_required` | CoS, then owner |
-| WF-06 | Performance review, stage 11 | Performance Analyst | owner export and review date | `performance_review`, `OBS` | CoS validates |
+| WF-06 | Performance review, stages 11 and 11 gate | Performance Analyst | owner export and review date | `performance_review`, `OBS` | CoS validates |
 | WF-07 | Knowledge promotion | CoS | eligible `OBS` | `KB` | CoS or owner ([14](./14-cross-agent-knowledge-protocol.md)) |
-| WF-08 | Bundle and series proposal | Product Architect | Director `TASK` | `SPEC` draft for the bundle | enters WF-02 at the 2 gate |
+| WF-08 | Bundle and series proposal | Product Architect | Director `TASK` | `HOF` describing the bundle | enters WF-02 at stage 1; Instructional Intelligence checks progression at 3A; the `SPEC` starts at 3B |
 | WF-09 | Listing audit of a live product | SEO-AEO-Listing | Director `TASK` | `listing_audit` | any live edit needs its own `APR` |
 | WF-10 | Daily reconciliation, weekly review, midweek approvals, monthly audit | CoS | calendar | `BRIEF`, updated records | as today |
 | WF-11 | CoS fallback delegation | CoS | Director unavailable past the next daily reconciliation | `TASK` with the reason logged | CoS |
 | WF-12 | Pilot assurance | CoS | owner authorisation | evidence report | owner |
 
 The repository has no scheduler or dispatcher (fact). A host or person starts each step.
+
+### 1.1 What the runner cannot do (AH-058)
+
+**Facts.** `scripts/workflow/runner.py` runs every stage in one pass. It saves a checkpoint after each stage but never reads one, so a second run starts at stage 1. It runs stages one after another. It stops on a failure and does not follow `on_fail`. Each stage has one owner.
+
+| Transition | Phase 1 handling | Needs code (Phase B, B5; Phase C, C4) |
+|---|---|---|
+| Waits of days: 4 approval, 5b, 9, 11 | host or person starts the next step when the record exists | resume from verified records: G-6 |
+| 5 beside 5b | run in either order; 5d waits for both | none if run in sequence |
+| Rework after a failure | Director issues a new `TASK` | failure routes: G-6 |
+
+Until G-6 exists, no document may claim that the pipeline runs unattended.
 
 SEO, AEO and listing work share one agent in stage 5 but stay three separately testable parts (#46): keyword ledger (`EVD`), AEO content (`AEO`), listing draft (`LIST`). Each has its own record, check and rework.
 
@@ -41,7 +53,7 @@ SEO, AEO and listing work share one agent in stage 5 but stay three separately t
 | W-1 Rework | Return with named defects. The author issues a new version. After two rounds on the same defect, escalate to the CoS. Two is an assumption |
 | W-2 QA rework | The author fixes, never the reviewer. A new version needs every check of that stage again. An old verdict never carries over |
 | W-3 Escalation | Specialist to Director; Director to CoS; CoS to owner. Independent QA goes straight to the CoS. Anyone may go to the CoS about a safety, IP or approval breach |
-| W-4 Binding | Every handoff names record ID, version and hash. A mismatch stops the stage |
+| W-4 Binding | Every handoff names record ID, version and hash (S-8). A mismatch stops the stage |
 | W-5 No bypass | A missing, failed, stale or expired gate blocks all later stages. No role may waive one |
 | W-6 Planned roles | A task, stage or handoff to a planned role is refused |
 | W-7 Unknowns | Unknown stays unknown. It is never zero, never a pass and never a reason to reject on its own |
@@ -57,9 +69,9 @@ SEO, AEO and listing work share one agent in stage 5 but stay three separately t
 |---|---|---|
 | Question | Is this worth researching? | Is this worth designing? |
 | Evidence | catalogue and public marketplace data | the same, plus the customer brief |
-| Score | shown for order of work only; unknown weight stated; thresholds not applied | full 0 to 5 score; today's thresholds apply |
+| Score | no total. Ideas are ordered on known criteria; unknown weight stands in its own column and never lowers the order | full 0 to 5 score; today's thresholds apply |
 | Outcomes | advance, hold, stop | build, pilot, reposition, do not build |
-| Decided by | Director; CoS for a stop | CoS on the Director's recommendation; owner if reserved |
+| Decided by | Director for advance or hold; CoS for a stop | CoS on the Director's recommendation; owner if reserved |
 
 ### 3.1 Screening criteria
 
@@ -96,7 +108,7 @@ Low search volume, many competitors or a thin margin estimate lead to **hold** o
 
 | Outcome | Record | Reopens when |
 |---|---|---|
-| Hold | Director's `HOF` with condition and date | the condition is met or the date arrives |
+| Hold | Director's `HOF` with condition and date. The condition may not need stage 2 evidence; that case advances | the condition is met or the date arrives |
 | Stop at screening | CoS `DEC` with `reconsideration_triggers` | new evidence removes the disqualifier, or the owner asks |
 | Do not build at validation | CoS `DEC` with reasons and unknown weight | a named trigger, or new customer evidence |
 
@@ -118,7 +130,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Required output | screening section of `opportunity_assessment`: criteria table (section 3), known and unknown weight, recommendation advance, hold or stop |
 | Output schema | `deliverable`, `opportunity_assessment` |
 | Evidence requirements | each known rating cites an `EVD` or a catalogue record; unknown is written as unknown |
-| Acceptance criteria | every criterion rated or marked unknown; no total compared with the build thresholds |
+| Acceptance criteria | every criterion rated or marked unknown; no total compared with the build thresholds; ideas ranked on known criteria only, with unknown weight in its own column |
 | Failure conditions | invented figure; missing rating basis; stop proposed on unknown evidence |
 | Retry and rework | Director returns it with reasons; rework rule W-1 |
 | Authorised next stage | 1 gate |
@@ -131,20 +143,40 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Field | Contract |
 |---|---|
 | Trigger | stage 1 `HOF` received |
-| Responsible | `agent-product-director`; `agent-chief-of-staff` confirms a stop |
+| Responsible | `agent-product-director` |
 | Required inputs | screening section; open hard disqualifiers |
 | Input validation | assessment version matches the `HOF` |
-| Permitted skills and tools | `memory-retrieval`, `memory-handoff`; CoS: `decision-proposal` |
-| Required output | advance or hold: `HOF` stating the reason. Stop: `DEC` |
-| Output schema | `agent-handoff`; `decision` |
-| Evidence requirements | a stop cites direct evidence for one hard disqualifier (section 3) |
-| Acceptance criteria | outcome is one of three; a hold names its reopening condition and date |
-| Failure conditions | Director records a stop alone; stop rests on an unknown |
-| Retry and rework | CoS rejects an unsupported stop; it becomes a hold or advance |
-| Authorised next stage | 2 on advance; none on hold or stop |
-| Handoff | `HOF` to Customer Intelligence through a new `TASK`; stop goes to the CoS |
-| Approval | CoS for a stop. The owner may reopen any stop |
-| Record creation and ownership | Director owns the `HOF`; CoS owns the `DEC` |
+| Permitted skills and tools | `memory-retrieval`, `memory-handoff` |
+| Required output | `HOF`: advance, hold, or refer for a stop, with the reason |
+| Output schema | `agent-handoff` |
+| Evidence requirements | a hold names a condition that can be met without stage 2 evidence; a referral cites one hard disqualifier (section 3.2) |
+| Acceptance criteria | outcome is one of three; a hold has a date |
+| Failure conditions | Director stops an idea; hold waits for customer evidence that only stage 2 can give; referral rests on an unknown |
+| Retry and rework | a second hold on the same idea goes to the CoS |
+| Authorised next stage | 2 on advance; 1 stop on referral; none on hold |
+| Handoff | `TASK` to Customer Intelligence, or `HOF` to the CoS |
+| Approval | Director for advance or hold |
+| Record creation and ownership | Director owns the `HOF` |
+
+### Stage 1 stop — Stop confirmation
+
+| Field | Contract |
+|---|---|
+| Trigger | Director's referral |
+| Responsible | `agent-chief-of-staff` |
+| Required inputs | screening section; Director's `HOF` |
+| Input validation | assessment version matches the `HOF` |
+| Permitted skills and tools | `decision-proposal`, `memory-retrieval` |
+| Required output | `DEC`: stop confirmed, or referral refused |
+| Output schema | `decision` |
+| Evidence requirements | direct evidence for one hard disqualifier, named in `rationale` |
+| Acceptance criteria | `reconsideration_triggers` filled |
+| Failure conditions | stop without a named disqualifier; stop on an unknown |
+| Retry and rework | a refused referral returns to the 1 gate as advance or hold |
+| Authorised next stage | none on a stop; 1 gate on refusal |
+| Handoff | `HOF` to the Director |
+| Approval | **CoS.** The owner may reopen any stop |
+| Record creation and ownership | CoS owns the `DEC` |
 
 ### Stage 2 — Customer evidence
 
@@ -161,30 +193,50 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Acceptance criteria | each stage 1 unknown is answered or stays unknown with a reason; contrary evidence present |
 | Failure conditions | uncited pain; duplicate evidence counted twice; personal data |
 | Retry and rework | Director returns it; W-1. More research needs a new `TASK` |
-| Authorised next stage | 2 gate |
+| Authorised next stage | 2b |
 | Handoff | `HOF` to the Director |
 | Approval | none |
 | Record creation and ownership | Customer Intelligence creates and owns the brief and its `EVD` |
+
+### Stage 2b — Commercial case
+
+| Field | Contract |
+|---|---|
+| Trigger | Director `TASK` after the stage 2 brief is accepted |
+| Responsible | `agent-opportunity-intelligence` |
+| Required inputs | stage 1 assessment; customer brief; owner-approved cost inputs |
+| Input validation | brief version matches the `HOF`; cost inputs approved or marked hypothetical |
+| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `opportunity-screening-and-commercial-model` (new) |
+| Required output | new version of `opportunity_assessment` with scenarios and full score |
+| Output schema | `deliverable`, `opportunity_assessment` |
+| Evidence requirements | section 3.3 minimum evidence met; unknown weight stated |
+| Acceptance criteria | downside case shown; free substitutes addressed; reversal condition and review date set |
+| Failure conditions | missing customer evidence; invented input |
+| Retry and rework | Director returns it; W-1. A research gap returns to 2 |
+| Authorised next stage | 2 gate |
+| Handoff | `HOF` to the Director, who forwards it to the CoS with a recommendation |
+| Approval | none |
+| Record creation and ownership | Opportunity Intelligence owns the assessment |
 
 ### Stage 2 gate — Commercial validation
 
 | Field | Contract |
 |---|---|
-| Trigger | accepted stage 2 brief |
-| Responsible | `agent-opportunity-intelligence` updates the case; `agent-product-director` recommends; `agent-chief-of-staff` decides |
-| Required inputs | new version of `opportunity_assessment` with scenarios and full score; customer brief |
-| Input validation | assessment cites the brief's version; cost inputs are owner-approved or marked hypothetical |
-| Permitted skills and tools | `opportunity-screening-and-commercial-model` (new), `evidence-validation`, `decision-proposal` |
-| Required output | validated case and `DEC`: build, pilot, reposition or do not build |
-| Output schema | `deliverable`, `opportunity_assessment`; `decision` |
-| Evidence requirements | section 3 minimum evidence met; unknown weight stated |
-| Acceptance criteria | downside case shown; free substitutes addressed; reversal condition and review date set |
-| Failure conditions | Director's recommendation used as the decision; missing customer evidence; rejection without a reopening condition |
-| Retry and rework | back to 1 or 2 for named gaps; W-1 |
+| Trigger | Director's `HOF` with the case and a recommendation |
+| Responsible | `agent-chief-of-staff` |
+| Required inputs | `opportunity_assessment` from 2b; customer brief; Director's recommendation |
+| Input validation | assessment cites the brief's version |
+| Permitted skills and tools | `decision-proposal`, `memory-retrieval` |
+| Required output | `DEC`: build, pilot, reposition or do not build |
+| Output schema | `decision` |
+| Evidence requirements | cites both records by version and hash |
+| Acceptance criteria | reasons, reversal condition and review date stated |
+| Failure conditions | Director's recommendation used as the decision; rejection without a reopening condition |
+| Retry and rework | back to 2 or 2b for named gaps |
 | Authorised next stage | 3A on build or pilot |
-| Handoff | `HOF` to Instructional Intelligence through a `TASK` |
-| Approval | CoS. Owner if significant investment, pricing or strategy is involved |
-| Record creation and ownership | Opportunity Intelligence owns the assessment; CoS owns the `DEC` |
+| Handoff | `HOF` to the Director, who tasks Instructional Intelligence |
+| Approval | **CoS.** Owner if significant investment, pricing or strategy is involved |
+| Record creation and ownership | CoS owns the `DEC` |
 
 ### Stage 3A — Instructional design
 
@@ -242,29 +294,49 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Failure conditions | any fail or needs-revision; stale hash; undeclared deviation |
 | Retry and rework | W-2: author fixes, new version, all three retested |
 | Authorised next stage | 4 gate |
-| Handoff | verdicts to the CoS; Director may read |
+| Handoff | the `QA` record itself, read by the CoS; no `HOF`. Director may read |
 | Approval | none to issue a verdict |
 | Record creation and ownership | Independent QA creates and owns each `QA` |
 
-### Stage 4 gate — Implementation decision and specification approval
+### Stage 4 gate — Implementation decision
 
 | Field | Contract |
 |---|---|
 | Trigger | three passes on one `SPEC` version |
-| Responsible | `agent-chief-of-staff` decides; `owner` approves |
+| Responsible | `agent-chief-of-staff` |
 | Required inputs | `SPEC`, three `QA`, commercial `DEC`, deviation list |
-| Input validation | hashes current; each deviation has an owner `DEC` |
+| Input validation | hashes current; each entry in `ufli_deviations` names an approved owner `DEC` |
 | Permitted skills and tools | `decision-proposal`, `approval-verification` |
-| Required output | CoS `DEC`; signed `APR` for the exact `SPEC` hash |
+| Required output | `DEC`; pending `APR` for the exact `SPEC` hash |
 | Output schema | `decision`; `approval` (`product_investment`) |
 | Evidence requirements | approval packet has the eight governance fields |
-| Acceptance criteria | signature valid; target ID, version and hash match; not expired |
-| Failure conditions | missing, stale or unsigned approval; undecided deviation |
-| Retry and rework | rejected: back to 3A or 3B with reasons, or a stop `DEC`. Expired: new request |
+| Acceptance criteria | packet complete; target ID, version and hash match |
+| Failure conditions | undecided deviation; stale verdict |
+| Retry and rework | rejected: back to 3A or 3B with reasons, or a stop `DEC` |
+| Authorised next stage | 4 approval |
+| Handoff | packet to the owner |
+| Approval | **CoS.** Mandatory |
+| Record creation and ownership | CoS owns the `DEC` and queues the pending `APR` |
+
+### Stage 4 approval — Specification approval
+
+| Field | Contract |
+|---|---|
+| Trigger | pending `APR` and packet |
+| Responsible | `owner` |
+| Required inputs | packet; `SPEC`; three `QA`; `DEC` |
+| Input validation | signature key held by the owner only |
+| Permitted skills and tools | none for an agent |
+| Required output | signed `APR` or a rejection |
+| Output schema | `approval` (`product_investment`) |
+| Evidence requirements | target ID, version, hash and expiry |
+| Acceptance criteria | signature valid and unexpired |
+| Failure conditions | missing, stale or unsigned approval |
+| Retry and rework | rejected: back to 4 gate with reasons. Expired: new request |
 | Authorised next stage | 5 and 5b |
-| Handoff | `HOF` to the Director |
-| Approval | **CoS, then owner.** Mandatory |
-| Record creation and ownership | CoS owns the `DEC` and queues the pending `APR`; the owner signs |
+| Handoff | result to the CoS, who tells the Director |
+| Approval | **Owner.** Mandatory |
+| Record creation and ownership | Owner signs the `APR` |
 
 ### Stage 5 — Search, AEO and listing draft
 
@@ -280,8 +352,8 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Evidence requirements | keywords cite the ledger; each educational claim listed in `introduced_educational_claims` |
 | Acceptance criteria | claims within the `SPEC`; UFLI rule of Q-15 followed; AI and digital-delivery disclosures present |
 | Failure conditions | live edit; claim not in the `SPEC`; undeclared claim field |
-| Retry and rework | W-1. After 5c the author updates the draft to cite the manifest version and hash |
-| Authorised next stage | 8b, once 5c has passed |
+| Retry and rework | W-1 |
+| Authorised next stage | 5d |
 | Handoff | `HOF` to the Director |
 | Approval | specification `APR` must exist. No live edit |
 | Record creation and ownership | SEO-AEO-Listing creates and owns `LIST` and `AEO` |
@@ -291,20 +363,40 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Field | Contract |
 |---|---|
 | Trigger | specification `APR` |
-| Responsible | `owner` (Q-16); `agent-product-architect` records the files |
+| Responsible | `owner` |
 | Required inputs | approved `SPEC`; brand assets |
 | Input validation | builder uses the approved version |
-| Permitted skills and tools | owner's design tools; `product-specification` (new) for the file list. No agent build tool in Phase 1 |
-| Required output | product files; `product_file_manifest` |
-| Output schema | `deliverable`, `product_file_manifest` (S-2, S-6) |
+| Permitted skills and tools | owner's design tools. No agent build tool in Phase 1 |
+| Required output | product files; hash list from the hash script (section 5.4); render and print proof |
+| Output schema | files; no record at this step |
 | Evidence requirements | name, version, page count and SHA-256 per file; who computed the hash |
-| Acceptance criteria | files match the `SPEC` file list; hashes recorded from the final files |
+| Acceptance criteria | files match the `SPEC` file list; hashes taken from the final files |
 | Failure conditions | file changed after hashing; undeclared departure from the `SPEC` |
-| Retry and rework | a needed `SPEC` change returns to 3B and repeats 4 and the 4 gate |
-| Authorised next stage | 5c |
-| Handoff | manifest `HOF` to the Director, who asks the CoS to commission QA |
+| Retry and rework | a needed `SPEC` change returns to 3B and repeats 4, the 4 gate and 4 approval |
+| Authorised next stage | 5b-M |
+| Handoff | files, hash list and proof to the Product Architect through the Director |
 | Approval | covered by the specification `APR`. Paid help needs its own `APR` |
-| Record creation and ownership | Owner makes the files; Product Architect creates and owns the manifest |
+| Record creation and ownership | Owner makes the files |
+
+### Stage 5b-M — File manifest
+
+| Field | Contract |
+|---|---|
+| Trigger | files, hash list and proof received |
+| Responsible | `agent-product-architect` |
+| Required inputs | hash list; proof; approved `SPEC` |
+| Input validation | file count and names equal the `SPEC` file list |
+| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `product-specification` (new), manifest part only |
+| Required output | `product_file_manifest` |
+| Output schema | `deliverable`, `product_file_manifest` (S-2, S-6) |
+| Evidence requirements | name, version, page count, SHA-256, who computed it, proof reference |
+| Acceptance criteria | every file listed once |
+| Failure conditions | missing proof; file not in the `SPEC` |
+| Retry and rework | W-1; a file change returns to 5b |
+| Authorised next stage | 5c |
+| Handoff | `HOF` to the Director, who asks the CoS to commission QA |
+| Approval | none |
+| Record creation and ownership | Product Architect owns the manifest |
 
 ### Stage 5c — Final-file QA
 
@@ -312,19 +404,39 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 |---|---|
 | Trigger | CoS commissioning `TASK` |
 | Responsible | `agent-independent-qa` |
-| Required inputs | the files; manifest; approved `SPEC` |
-| Input validation | recomputed hashes equal the manifest |
-| Permitted skills and tools | `educational-quality-assurance`, `evidence-validation` |
+| Required inputs | files or page images; owner's hash list and proof; manifest; approved `SPEC` |
+| Input validation | manifest hashes equal the owner's hash list, rerun on the delivered files |
+| Permitted skills and tools | `memory-retrieval`, `educational-quality-assurance`, `evidence-validation` |
 | Required output | QA-4 verdict on the manifest |
 | Output schema | `quality-review`, `final_file_qa` (S-3, S-4) |
-| Evidence requirements | page-by-page result; print test result or a stated gap |
+| Evidence requirements | page-by-page result; print proof seen. No proof means `needs_revision` |
 | Acceptance criteria | files match the `SPEC`; no blocking defect; opens and prints as specified |
-| Failure conditions | hash mismatch; missing file; content differs from the `SPEC` |
+| Failure conditions | hash mismatch; missing file or proof; content differs from the `SPEC` |
 | Retry and rework | W-2: back to 5b; new manifest version; full retest |
-| Authorised next stage | 8b |
-| Handoff | verdict to the CoS; Director may read |
+| Authorised next stage | 5d |
+| Handoff | the `QA` record itself, read by the CoS; no `HOF`. Director may read |
 | Approval | none to issue a verdict |
 | Record creation and ownership | Independent QA creates and owns the `QA` |
+
+### Stage 5d — Listing finalisation
+
+| Field | Contract |
+|---|---|
+| Trigger | QA-4 pass and Director `TASK` |
+| Responsible | `agent-seo-aeo-listing-optimizer` |
+| Required inputs | `LIST` and `AEO` drafts from 5; passed manifest |
+| Input validation | manifest version equals the version QA-4 passed |
+| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `marketplace-listing-optimization` |
+| Required output | final `LIST` and `AEO` versions |
+| Output schema | `deliverable` (`LIST`, `AEO`) |
+| Evidence requirements | cites manifest ID, version and hash; page and file counts taken from the manifest |
+| Acceptance criteria | counts, sizes and claims equal the manifest and `SPEC` |
+| Failure conditions | cites another version; claim not in the `SPEC` |
+| Retry and rework | W-1 |
+| Authorised next stage | 8b |
+| Handoff | `HOF` to the Director, who asks the CoS to commission QA |
+| Approval | none. No live edit |
+| Record creation and ownership | SEO-AEO-Listing owns the records |
 
 ### Stage 8 — Marketing preparation
 
@@ -350,29 +462,49 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | CoS commissioning `TASK` after 5c passes |
+| Trigger | CoS commissioning `TASK` after 5d |
 | Responsible | `agent-independent-qa` |
-| Required inputs | `LIST` and `AEO` records; `SPEC`; manifest; QA-1 to QA-4 |
+| Required inputs | final `LIST` and `AEO`; in Phase 2 also `MKT`; `SPEC`; manifest; QA-1 to QA-4 |
 | Input validation | listing cites the passed manifest version and hash |
-| Permitted skills and tools | `educational-quality-assurance`, `evidence-validation` |
-| Required output | QA-5 verdict per record that makes educational or marketing claims |
+| Permitted skills and tools | `memory-retrieval`, `educational-quality-assurance`, `evidence-validation` |
+| Required output | QA-5 verdict on **every** `LIST`, `AEO` and `MKT`, whatever its author declares about claims |
 | Output schema | `quality-review`, `gtm_claim_qa` |
 | Evidence requirements | claim table: claim, source, result |
 | Acceptance criteria | every claim matches the `SPEC` and files; UFLI rule followed; page counts exact |
-| Failure conditions | unsupported claim; outcome promise; count mismatch |
-| Retry and rework | W-2: back to stage 5 |
-| Authorised next stage | 8b-R |
-| Handoff | verdict to the CoS; Director may read |
+| Failure conditions | unsupported claim; claim present but not declared; outcome promise; count mismatch |
+| Retry and rework | W-2: back to 5d for `LIST` and `AEO`; to 8 for `MKT` |
+| Authorised next stage | 8b-P |
+| Handoff | the `QA` record itself, read by the CoS; no `HOF`. Director may read |
 | Approval | none to issue a verdict |
 | Record creation and ownership | Independent QA creates and owns the `QA` |
+
+### Stage 8b-P — Release package
+
+| Field | Contract |
+|---|---|
+| Trigger | QA-5 passes |
+| Responsible | `agent-product-director` |
+| Required inputs | every record of the release with its verdict |
+| Input validation | each listed hash is current |
+| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff` |
+| Required output | `executive_packet` |
+| Output schema | `deliverable`, `executive_packet` |
+| Evidence requirements | record ID, version, hash and verdict per line |
+| Acceptance criteria | nothing missing; nothing from outside the release |
+| Failure conditions | stale hash; missing verdict |
+| Retry and rework | W-1 |
+| Authorised next stage | 8b-R |
+| Handoff | `HOF` to the CoS, asking for QA-6 |
+| Approval | none |
+| Record creation and ownership | Director owns the package |
 
 ### Stage 8b-R — Release acceptance QA
 
 | Field | Contract |
 |---|---|
 | Trigger | CoS commissioning `TASK` on the Director's release package |
-| Responsible | `agent-independent-qa`; Director prepares the package |
-| Required inputs | `executive_packet` listing every record ID, version, hash and verdict |
+| Responsible | `agent-independent-qa` |
+| Required inputs | release package from 8b-P |
 | Input validation | all listed hashes recomputed |
 | Permitted skills and tools | `evidence-validation`, `memory-retrieval` |
 | Required output | QA-6 verdict on the package |
@@ -382,9 +514,9 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Failure conditions | stale or missing verdict; record outside the package |
 | Retry and rework | W-2: the failed check repeats, then this one |
 | Authorised next stage | 8c |
-| Handoff | verdict to the CoS; Director may read |
+| Handoff | the `QA` record itself, read by the CoS; no `HOF`. Director may read |
 | Approval | none to issue a verdict |
-| Record creation and ownership | Director owns the package; Independent QA owns the `QA` |
+| Record creation and ownership | Independent QA owns the `QA` |
 
 ### Stage 8c — CoS deliverable acceptance
 
@@ -431,18 +563,18 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Field | Contract |
 |---|---|
 | Trigger | valid `APR` |
-| Responsible | `agent-chief-of-staff` coordinates; the owner performs the live action |
+| Responsible | `agent-chief-of-staff` |
 | Required inputs | `APR`; exact listing and files |
 | Input validation | scope, version, hash, expiry and single use rechecked |
 | Permitted skills and tools | `approval-verification`; `GovernanceEnforcer.reserve_execution` |
-| Required output | execution entry; launch record |
+| Required output | execution entry; launch `HOF` |
 | Output schema | execution ledger entry (written by the enforcer) |
-| Evidence requirements | what was published, when, from which hash |
+| Evidence requirements | what was published, when, from which hash; reported by the owner, who performs the live action |
 | Acceptance criteria | live result equals the approved content |
 | Failure conditions | any mismatch or missing approval halts the step |
 | Retry and rework | no silent retry; `owner_action_required` |
 | Authorised next stage | 11 |
-| Handoff | `HOF` with launch facts to the Director |
+| Handoff | launch `HOF` to the Director: listing number, date, price, bound hashes |
 | Approval | **Owner**, by the stage 9 `APR`, one per action |
 | Record creation and ownership | the enforcer writes the ledger; CoS writes the `HOF` |
 
@@ -451,20 +583,40 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Field | Contract |
 |---|---|
 | Trigger | review date reached and owner export received |
-| Responsible | `agent-performance-analyst`; CoS validates |
-| Required inputs | owner export; launch record; assessment forecast |
+| Responsible | `agent-performance-analyst` |
+| Required inputs | owner export; launch `HOF`; assessment forecast |
 | Input validation | export checks of [12](./12-agent-performance-framework.md) section 3 |
 | Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `performance-review-method` (new) |
-| Required output | `performance_review`; `OBS` per finding; feedback `HOF` |
-| Output schema | `deliverable`, `performance_review` (S-2); `observation` |
+| Required output | `EVD` holding the export; `performance_review`; `OBS` per finding |
+| Output schema | `evidence`; `deliverable`, `performance_review` (S-2); `observation` |
 | Evidence requirements | every figure traced to an export field; sample size and gaps stated |
 | Acceptance criteria | observed, estimated and unknown kept apart; no causal claim without a valid test |
 | Failure conditions | figure without a source; unknown shown as zero; KPI target invented |
 | Retry and rework | W-1. Missing data: publish the review as incomplete with the gap named |
-| Authorised next stage | 1 or 2 gate through a new `TASK`; or close |
+| Authorised next stage | 11 gate |
+| Handoff | `HOF` to the Director, who forwards it to the CoS |
+| Approval | none |
+| Record creation and ownership | Performance Analyst owns the `EVD`, the review and the `OBS` |
+
+### Stage 11 gate — Review validation
+
+| Field | Contract |
+|---|---|
+| Trigger | review received |
+| Responsible | `agent-chief-of-staff` |
+| Required inputs | `performance_review`; export `EVD` |
+| Input validation | CoS did not collect the export |
+| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `decision-proposal` |
+| Required output | review accepted or returned; `EVD` verified; next action |
+| Output schema | `agent-handoff`; `decision` if commercial |
+| Evidence requirements | figures traced to export fields |
+| Acceptance criteria | no causal claim without a valid test |
+| Failure conditions | CoS alters the figures |
+| Retry and rework | returned to the analyst; W-1 |
+| Authorised next stage | 1 or 2b through a new `TASK`; or close |
 | Handoff | `HOF` to the Director; `OBS` to the promotion route ([14](./14-cross-agent-knowledge-protocol.md)) |
-| Approval | CoS for validated knowledge; owner for authoritative |
-| Record creation and ownership | Performance Analyst owns the review; CoS owns validation |
+| Approval | **CoS** to `validated`; owner to `authoritative` |
+| Record creation and ownership | CoS owns the `HOF` or `DEC` |
 
 ## 5. Independent QA workflows (AH-015 to AH-017, AH-027, AH-028, AH-041)
 
@@ -475,12 +627,12 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Name | Instructional accuracy | Curriculum and UFLI alignment | Product specification | Final file and deliverable | Listing and marketing claims | Release acceptance |
 | Stage | 4 | 4 | 4 | 5c | 8b | 8b-R |
 | Review type | `educational_qa` | `curriculum_alignment_qa` (S-3) | `specification_qa` (S-3) | `final_file_qa` (S-3) | `gtm_claim_qa` | `release_acceptance_qa` (S-3) |
-| Target | `SPEC` | `SPEC` | `SPEC` | file manifest | each `LIST`, `AEO` with claims | release package |
+| Target | `SPEC` | `SPEC` | `SPEC` | file manifest | every `LIST`, `AEO` and `MKT` | release package |
 | Scope | decodability, answer keys, scripts, no picture guessing | order, terms and prerequisites against the fixed UFLI reference | completeness, rights, buildability, file list | the built files against the `SPEC` | every claim, count, age range, disclosure | all verdicts current and complete |
 | Inputs | `SPEC`, blueprint, scope `KB` | the same, UFLI reference (Q-15) | `SPEC`, brand and print rules | files, manifest, `SPEC` | listing, `SPEC`, manifest | package, every `QA` |
-| Evidence | result per word, sentence and answer | reference location per skill; deviation list | page-by-page result; rights per asset | recomputed hashes; page results; print test or stated gap | claim, source, result | verdict and current hash, side by side |
+| Evidence | result per word, sentence and answer | reference location per skill; deviation list | page-by-page result; rights per asset | hash script output; page results; print proof | claim, source, result | verdict and current hash, side by side |
 | Accepted when | no untaught pattern outside heart words; every key correct | each skill matches or has a declared deviation | no blank content; file list equals page table | hashes match; content equals `SPEC` | every claim supported; UFLI naming rule met | QA-1 to QA-5 pass on current versions |
-| Fail returns to | 3A or 3B | 3A | 3B | 5b | 5 | the stage that failed |
+| Fail returns to | 3A or 3B | 3A | 3B | 5b | 5d, or 8 | the stage that failed |
 
 ### 5.1 Rules for all six
 
@@ -491,9 +643,10 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Independence | The reviewer wrote no part of the target. The CoS may ask for a second reviewer or a person; the Director may not choose one |
 | Verdict | `pass`, `fail`, `needs_revision` |
 | Dispute | The author gives evidence to the CoS. The CoS may order a new review. It may not change a verdict |
-| Binding | record ID, version and content hash, as code requires today |
+| Binding | record ID, version and content hash. **Fact:** the schema demands both only for `educational_qa` and `gtm_claim_qa`; the gate code compares them for any type. S-3 extends the schema rule to the four new types |
 | Retest | rule W-2; QA-6 repeats after any other retest |
-| UFLI deviation | listed in `ufli_deviations` (S-5): location, difference, reason, risk. Each needs an owner `DEC`, even on a pass |
+| UFLI deviation | listed in `ufli_deviations` (S-5): location, difference, reason, risk. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one (G-3) |
+| Gate coverage | completion, release and recheck code must test all six types (G-1). Today it knows three |
 | Limit | QA-1 to QA-6 are model reviews. They do not replace the human reviewer of #45 and #49 |
 
 ### 5.2 Defect severity
@@ -508,16 +661,31 @@ Today a `pass` with an entry in `blocking_issues` is invalid (fact). Severity ne
 
 ### 5.3 Checklists
 
-- **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing.
-- **QA-2:** reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage; no claim of endorsement.
+These add to the test program in `skills/educational-quality-assurance/SKILL.md`; they do not replace it. That program already covers stated English variety, letter-sound accuracy, every token of connected text, progression, accessibility and final files.
+
+- **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing; English variety stated; sentences and passages checked token by token; letter-sound and word-part mapping correct; each picture names the intended word and sound.
+- **QA-2:** reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage; no claim of endorsement; heart words appear no earlier than the reference teaches them, or are declared; no copied word chain, lesson script or template.
 - **QA-3:** blueprint version cited; exact content on every page; one key or rubric per question; rights per asset; page table equals file list; print size and margins stated.
-- **QA-4:** all files present; hashes recomputed; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder.
+- **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen.
 - **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI rule; no outcome promise.
 - **QA-6:** every record in the package has a current hash; every required verdict exists and passes; deviations decided; approvals unexpired; open minor defects listed for the owner.
 
+### 5.4 File proof (AH-059)
+
+**Fact.** No declared agent tool hashes a binary Drive file, renders a PDF or prints.
+
+| Proof | Who | How |
+|---|---|---|
+| SHA-256 per file | owner, on the final files | a small fixed script, written and tested in Phase C; it prints name, size, page count and hash |
+| Rendered pages | owner | page images exported from the final PDF |
+| Print | owner | one low-ink test print, photographed; any fault noted |
+
+QA-4 reads these. It may not pass on a promise or a gap.
+
 ## 6. Checks that must hold
 
-- Every stage has one responsible role and one writer per record.
+- Every stage has one actor and one writer per record. Stage 8 has none in Phase 1.
+- Every required input is produced by an earlier stage or supplied by the owner.
 - No planned role appears as responsible in Phase 1.
 - Each gate names an approver.
 - Stage order here equals [09](./09-target-specification.md) section 5.
@@ -529,3 +697,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.4 | 2026-12-24 | review R1: one actor per stage, seven steps added, listing finalised after file QA, claims QA on every listing, bundle route, checklist gaps, host limits |

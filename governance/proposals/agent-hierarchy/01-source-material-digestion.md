@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Analysis only |
 | Sources | the three uploaded files; hashes in [08](./08-source-and-evidence-index.md) |
@@ -206,11 +206,24 @@ Each role folder holds `AGENTS.md`, `EVALUATION.md`, `IDENTITY.md`, `MEMORY.md`,
 
 Record types named: `INIT`, `TASK`, `HOF`, `DEC`, `OPP`, `PER`, `PAIN`, `EVD`, `KB`, `QA`, `APR`, `AEO`, `EXP`, `LL`, `CHG`, `va_ready_spec`, `listing_audit`, `optimized_listing_draft`, `mockup_and_video_brief`. Gaps: [04](./04-consistency-and-conflict-register.md) AH-021, AH-027.
 
+### 3.3 Who made what
+
+As the owner stated on 2026-12-24.
+
+| Item | Made by |
+|---|---|
+| First agent structure | Gemini |
+| Review and customization of it | owner |
+| Customized and expanded package; Final QA Report | ChatGPT |
+| Documents 00 to 18 | Claude |
+
+None of these is independent of the package under #45.
+
 ## 4. Customization document
 
 | # | Content | Class | Carried into package |
 |---|---|---|---|
-| C-1 | Stage 1: commercial and build-time triage first; stop weak concepts | Explicit decision | Yes |
+| C-1 | Stage 1: commercial and build-time triage first; stop weak concepts | Explicit decision | Yes. **This set departs from it:** a weak score alone cannot stop an idea before research; only a hard disqualifier can (AH-039, Q-22) |
 | C-2 | Stage 2: pain brief only for winners, from the existing knowledge base and low-star competitor reviews | Explicit | Yes |
 | C-3 | Stage 3: instructional design then architecture, pains built in | Explicit | Yes (QA report splits it into 3A and 3B) |
 | C-4 | Stage 4: independent QA → CoS implementation decision → owner approval inbox | Explicit | Yes |
@@ -269,3 +282,4 @@ Verdict: **BLOCKED**. Operating model acceptable in principle. Status below is a
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | revision brief added as a source |
+| 0.4 | 2026-12-24 | authorship; departure from C-1 recorded |

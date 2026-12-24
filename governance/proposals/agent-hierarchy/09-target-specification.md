@@ -4,16 +4,19 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
 | Depends on | [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) |
-| Unresolved | Q-03, Q-15, Q-18, Q-21 to Q-29 |
+| Unresolved | Q-03, Q-15, Q-18, Q-21 to Q-30 |
 
-This file fixes structure, identifiers, records and access. Stage detail is in 11, rights in 13, knowledge rules in 14. Index: [00](./00-master-index.md).
+This file fixes structure, identifiers, records and access. Stage detail is in 11, rights in 13, knowledge rules in 14.
 
-`Q-` answers are provisional: recommendations used for drafting. Q-22 to Q-29 are not yet answered. They are not the hash-bound approval that issue #46 requires. The Hierarchy, Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
+**Precedence.** If normative files differ: this file for structure, records and access; 11 for stages; 13 for rights; 14 for knowledge. Repository governance files outrank all of them.
+ Index: [00](./00-master-index.md).
+
+`Q-` answers are provisional: recommendations used for drafting. Q-22 to Q-30 are not yet answered. They are not the hash-bound approval that issue #46 requires. The Hierarchy, Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
 
 ## 1. Hierarchy (Q-03, Q-04; AH-001, AH-002)
 
@@ -85,29 +88,38 @@ The Director's delegation right needs its own scoped skill, not the orchestrator
 
 Full contracts: [11](./11-workflow-operating-model.md) section 4.
 
-| Label | Stage | Responsible | Current code ID |
+| Label | Stage | Actor | Current code ID |
 |---|---|---|---|
-| 1 | Preliminary commercial screening | Opportunity Intelligence | `2_opportunity_assessment` |
-| 1 gate | Screening decision | Director; CoS confirms a stop | none (new) |
+| 1 | Preliminary commercial screening | Opportunity Intelligence | none (new) |
+| 1 gate | Screening decision | Director | none (new) |
+| 1 stop | Stop confirmation | CoS | none (new) |
 | 2 | Customer evidence | Customer Intelligence | `1_customer_research` |
-| 2 gate | Commercial validation | Director recommends; CoS decides | `3_commercial_validation` |
+| 2b | Commercial case | Opportunity Intelligence | `2_opportunity_assessment` |
+| 2 gate | Commercial validation | CoS | `3_commercial_validation` |
 | 3A | Instructional design | Instructional Intelligence | none (new) |
 | 3B | Product architecture | Product Architect | `4_product_specification` |
 | 4 | Accuracy, UFLI and specification QA | Independent QA | `5_independent_educational_qa` |
-| 4 gate | Implementation decision and specification approval | CoS decides; owner approves | none (new) |
+| 4 gate | Implementation decision | CoS | none (new) |
+| 4 approval | Specification approval | Owner | none (new) |
 | 5 | Search, AEO and listing draft | SEO-AEO-Listing | `6_seo_assessment`, `7_aeo_assessment` |
-| 5b | Build of product files | Owner (Q-16) | none (new) |
+| 5b | Build of product files | Owner | none (new) |
+| 5b-M | File manifest | Product Architect | none (new) |
 | 5c | Final-file QA | Independent QA | none (new) |
+| 5d | Listing finalisation | SEO-AEO-Listing | none (new) |
 | 8 | Marketing preparation | none in Phase 1 | `8_marketing_preparation` |
 | 8b | Listing and claims QA | Independent QA | `8b_gtm_educational_claim_qa` |
+| 8b-P | Release package | Director | none (new) |
 | 8b-R | Release acceptance QA | Independent QA | none (new) |
 | 8c | CoS deliverable acceptance | CoS | `8c_cos_deliverable_qa` |
 | 9 | Owner approval | Owner | `9_owner_approval` |
 | 10 | Authorised implementation | CoS | `10_authorized_implementation` |
-| 11 | Performance review | Performance Analyst; CoS validates | `11_performance_review` |
+| 11 | Performance review | Performance Analyst | `11_performance_review` |
+| 11 gate | Review validation | CoS | none (new) |
 
 - **Owner choice, 2026-12-24:** the commercial screen runs before research. Kept. Version 0.2 also put full validation before research; the revision brief asks for validation after customer evidence, so it moved to the 2 gate.
-- Existing code IDs keep their meaning. Order and dependencies change in Phase C.
+- All 13 current code IDs keep their meaning and their order. Screening is a new step placed before them. Version 0.3 wrongly put screening on `2_opportunity_assessment`; that ID now names stage 2b (AH-066).
+- Each stage has one actor, because the runner signs in one owner per stage (AH-054). The seven added steps are 1 stop, 2b, 4 approval, 5b-M, 5d, 8b-P and 11 gate. They split work already described; they add no new owner approval.
+- What the runner cannot do yet: [11](./11-workflow-operating-model.md) section 1.1.
 - In Phase 1, 8b, 8b-R, 8c and 9 must not require stage 8 or its content calendar (AH-011).
 - No external VA in Phase 1. The customization document and the OD-07 wording say otherwise and need correction (AH-031).
 
@@ -122,7 +134,7 @@ One writer per record. No new memory system, folder family or ID prefix is propo
 | Handoff | `HOF` | sender | `03 - Active Initiatives` | yes; route missing (P-3) |
 | Screening and commercial case (`OPP`) | `DELIV`, `opportunity_assessment` | Opportunity Intelligence | `09 - Business Deliverables/Opportunity Assessments` | yes; folder right missing (P-4) |
 | Customer brief (`PER`, `PAIN`) | `DELIV`, `customer_research` | Customer Intelligence | `09 - Business Deliverables/Customer Research` | yes; folder right missing (P-4) |
-| Source evidence, keyword ledger, sales export | `EVD` | the collector | `08 - Research and Evidence` | yes |
+| Source evidence, keyword ledger, sales export | `EVD` | the collector; the Performance Analyst for the sales export | `08 - Research and Evidence` | yes |
 | Screening stop, commercial decision | `DEC` | CoS; owner if reserved | `05 - Decisions and Approvals/Decision Ledger` | yes |
 | Instructional blueprint | `DELIV`, `instructional_blueprint` | Instructional Intelligence | `09 - Business Deliverables/Instructional Blueprints` | **no** (S-2) |
 | Product specification (`va_ready_spec`) | `SPEC`, `product_specification` | Product Architect | `09 - Business Deliverables/Product Specifications` | yes |
@@ -133,6 +145,7 @@ One writer per record. No new memory system, folder family or ID prefix is propo
 | Built-file list | `DELIV`, `product_file_manifest` | Product Architect, from the owner's files | `09 - Business Deliverables/File Manifests` | **no** (S-2, S-6) |
 | Release package | `DELIV`, `executive_packet` | Director | `09 - Business Deliverables/Release Packages` | yes |
 | Approval request and approval | `APR` | CoS queues `pending`; owner approves | `05 - Decisions and Approvals/Owner Approval Queue` | yes |
+| Launch facts | `HOF`, with the execution ledger entry | CoS; the enforcer writes the ledger | `03 - Active Initiatives` | yes; bound hashes missing (S-8) |
 | Performance review (`EXP`) | `DELIV`, `performance_review` | Performance Analyst | `09 - Business Deliverables/Performance Reviews` | **no** (S-2) |
 | Lesson (`LL`) | `OBS` | the observer | `06 - Performance and Learning/Observations` | yes |
 | Durable knowledge | `KB` | specialist provisional; CoS validated; owner authoritative | `02 - Shared Business Knowledge` | yes |
@@ -147,11 +160,12 @@ All optional or new enum values. Old records stay valid.
 |---|---|---|
 | S-1 | `_base` | the new agent IDs; old IDs stay |
 | S-2 | `deliverable` | types `instructional_blueprint`, `product_file_manifest`, `performance_review` |
-| S-3 | `quality-review` | review types `curriculum_alignment_qa`, `specification_qa`, `final_file_qa`, `release_acceptance_qa` |
+| S-3 | `quality-review` | review types `curriculum_alignment_qa`, `specification_qa`, `final_file_qa`, `release_acceptance_qa`; version and hash required for all four, as for the two types that need them today |
 | S-4 | `quality-review` | reviewed stages `final_files`, `release_package` |
-| S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects |
-| S-6 | `deliverable` | `files` list: name, version, SHA-256, page count |
+| S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects; each deviation has `decision_ref` |
+| S-6 | `deliverable` | `files` list: name, version, SHA-256, page count, who computed it, proof reference |
 | S-7 | `task` | reviewer, input references, exclusions, due date, reason |
+| S-8 | `agent-handoff` | `bound_refs` list: record ID, version, hash |
 
 ### 6.2 Permission additions for Phase C
 
@@ -160,22 +174,36 @@ Each is a permission expansion and needs owner approval at #46.
 | ID | Addition |
 |---|---|
 | P-1 | Director creates and reassigns product `TASK` inside an approved initiative |
-| P-2 | Recipient Director may accept or return a `HOF` addressed to it |
-| P-3 | Handoff routes: specialist and Director, Director and CoS, QA to CoS |
+| P-2 | Any `to_agent` may set `accepted`, `rejected` or `needs_revision` on a `HOF` addressed to it, and nothing else |
+| P-3 | Handoff routes: specialist and Director, Director and CoS. Independent QA sends no `HOF`; its verdict record is the result |
 | P-4 | One writable `09` subfolder per writer, as in the record map |
 | P-5 | `agent-independent-qa` takes over the QA skill's write right, limited to `Quality Assurance`, own working memory and observations |
 | P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role |
 | P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
 | P-8 | Logged CoS fallback delegation to the Director's reports |
 
-No role gains publishing, spending, pricing, approval or deletion rights.
+No role gains publishing, spending, pricing, approval or deletion rights. No role needs layer `06` in its `TOOLS.yaml`: observations go through the memory service, which allows them today (probe, [18](./18-review-response-r1.md)).
+
+### 6.3 Gate and engine changes for Phase C
+
+These tighten or complete existing code. None may be left out of the switch.
+
+| ID | Change | Why |
+|---|---|---|
+| G-1 | Completion, release and recheck code tests all six QA types | today it tests three (AH-053) |
+| G-2 | Claims QA is required for every `LIST`, `AEO` and `MKT`, whatever the author declares | an empty claims list skips it today (AH-053) |
+| G-3 | The 4 gate refuses a `ufli_deviations` entry without an approved owner `DEC` | AH-052 |
+| G-4 | 8c covers the records in the release package only, and refuses a package that omits a release record | AH-046 |
+| G-5 | Only the CoS or owner writes `deliverable_qa` | today the QA actor may also write one; it could block a gate, not pass it |
+| G-6 | Resume from verified records, and failure routes | AH-058 |
+| G-7 | New workflow IDs, so old and new definitions load together | AH-051 |
 
 ## 7. Approval scope (Q-06; AH-019, AH-036)
 
 | Approval | When | Existing `APR` scope and stage | Covers |
 |---|---|---|---|
 | Initiative | before stage 1 | `draft_preparation`, `draft_approval` | research, drafting, assignment and QA in scope until expiry |
-| Specification | 4 gate | `product_investment`, `production_investment_approval` | stage 5 drafting and the 5b build of that exact version |
+| Specification | 4 approval | `product_investment`, `production_investment_approval` | stage 5 drafting and the 5b build of that exact version |
 | Final package | stage 9 | `live_listing_publish`, `publishing_approval` | the exact listing, which cites the manifest version and hash |
 | Owner-gated action | each time | the matching scope | one signed, hash-bound approval per action |
 
@@ -194,7 +222,7 @@ Owner-gated actions are **all** of those in force today, unchanged, plus UFLI de
 | `material_educational_ip_compliance_or_brand_risks` | `git_remote_push` |
 | `category_c_protected_memory_diffs` | `architecture_or_permission_expansion` |
 
-If those files and this table differ, the files govern. A UFLI deviation has no `APR` scope; it is an owner-reserved `DEC`.
+If those files and this table differ, the files govern. `governance/approval-workflow.yaml` itself needs an update for the new tiers and approval points (AH-063). A UFLI deviation has no `APR` scope; it is an owner-reserved `DEC`.
 
 ## 8. Skill split (AH-005, AH-032)
 
@@ -295,3 +323,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.1 | 2026-12-24 | first draft |
 | 0.2 | 2026-12-24 | self-review fixes, owner stage-order choice |
 | 0.3 | 2026-12-24 | screening split from validation; record map; skill split; capability classes; detail moved to 11 to 14 |
+| 0.4 | 2026-12-24 | review R1: one actor per stage, code IDs kept, S-8, G-1 to G-7, wider P-2, no QA handoff, precedence rule moved here |

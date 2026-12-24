@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. A list only: no package file is edited or stored here |
 | Sources | uploaded package, hash in [08](./08-source-and-evidence-index.md) |
@@ -21,7 +21,7 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 |---|---|---|---|
 | PC-01 | Approval inbox folder | 52 | AH-018, Q-11 |
 | PC-02 | QA report folder | 3 | AH-017, Q-11 |
-| PC-03 | QA commissioning by the Director | 9 | AH-016, Q-05 |
+| PC-03 | QA commissioning by the Director, and "dotted-line" wording | 20 | AH-016, Q-05 |
 | PC-04 | Specialist-to-specialist handoffs | 17 | AH-008, Q-10 |
 | PC-05 | Approval for every action | 31 | AH-019, Q-06 |
 | PC-06 | Stage numbers | 40 | AH-012, Q-07 |
@@ -39,6 +39,8 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | PC-18 | Decision records written by a specialist | 4 | AH-045 |
 | PC-19 | `EXP` and `LL` drafts in layer `06` | 7 | AH-020, AH-021, Q-24 |
 | PC-20 | One skill in three roles | 3 | AH-032 |
+| PC-21 | Workflow IDs held by current agents | 3 | AH-051 |
+| PC-22 | Layer `06` in Drive scopes | 2 | AH-020, AH-055 |
 
 ## PC-01 — Approval inbox folder
 
@@ -118,19 +120,30 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 ## PC-03 — QA commissioning by the Director
 
 - **Current:** Director commissions QA, and QA accepts that trigger
-- **Corrected:** Director requests; only the Chief of Staff commissions. Remove the Director's commissioning tool. The Chief of Staff's own commissioning right stays. Other "dotted-line" wording means visibility only and may stay
+- **Corrected:** Director requests; only the Chief of Staff commissions. Remove the Director's commissioning tool. The Chief of Staff's own commissioning right stays. Replace every "dotted-line" phrase with "may read verdicts; no reporting or tasking authority"
 - **Reason:** Reviewed party must not direct the reviewer
 - **Reference:** AH-016, Q-05
 
 | File | Lines |
 |---|---|
-| `chief-of-staff/AGENTS.md` | 40 |
-| `independent-qa/AGENTS.md` | 8 |
-| `independent-qa/WORKFLOWS.yaml` | 11, 23 |
+| `chief-of-staff/AGENTS.md` | 38, 40 |
+| `chief-of-staff/IDENTITY.md` | 31 |
+| `chief-of-staff/RESPONSIBILITIES.md` | 7 |
+| `chief-of-staff/SOUL.md` | 10 |
+| `chief-of-staff/WORKFLOWS.yaml` | 40 |
+| `independent-qa/AGENTS.md` | 8, 16 |
+| `independent-qa/EVALUATION.md` | 5 |
+| `independent-qa/IDENTITY.md` | 24 |
+| `independent-qa/README.md` | 3 |
+| `independent-qa/RESPONSIBILITIES.md` | 9 |
+| `independent-qa/SOUL.md` | 9 |
+| `independent-qa/WORKFLOWS.yaml` | 11, 21, 23 |
 | `product-architect/AGENTS.md` | 13 |
-| `product-director/AGENTS.md` | 18, 25 |
+| `product-director/AGENTS.md` | 18, 20, 25 |
+| `product-director/IDENTITY.md` | 34 |
 | `product-director/README.md` | 3 |
 | `product-director/RESPONSIBILITIES.md` | 7 |
+| `product-director/SOUL.md` | 9 |
 | `product-director/TOOLS.yaml` | 37 |
 | `product-director/WORKFLOWS.yaml` | 22, 25 |
 
@@ -489,6 +502,31 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | `instructional-intelligence/WORKFLOWS.yaml` | 9 |
 | `product-architect/WORKFLOWS.yaml` | 9 |
 
+## PC-21 — Workflow IDs held by current agents
+
+- **Current:** eight IDs repeat those of current agents
+- **Corrected:** the new IDs in [05](./05-agent-and-component-migration-matrix.md) section 7.4
+- **Reason:** The registry refuses to load two definitions with one workflow ID
+- **Reference:** AH-051
+
+| File | Lines |
+|---|---|
+| `content-distribution/WORKFLOWS.yaml` | 11, 25, 36 |
+| `product-architect/WORKFLOWS.yaml` | 23 |
+| `seo-aeo-listing-optimizer/WORKFLOWS.yaml` | 23, 34, 44, 55 |
+
+## PC-22 — Layer `06` in Drive scopes
+
+- **Current:** two roles list layer `06`
+- **Corrected:** remove it; observations go through the memory service
+- **Reason:** The scope is refused by the registry policy and is not needed
+- **Reference:** AH-020, AH-055
+
+| File | Lines |
+|---|---|
+| `independent-qa/TOOLS.yaml` | 10 |
+| `performance-analyst/TOOLS.yaml` | 12 |
+
 ## Not a text correction
 
 | Item | Needed | Reference |
@@ -505,3 +543,4 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`dd6985c`) |
 | 0.3 | 2026-12-24 | PC-06, PC-08 and PC-09 corrected; PC-17 to PC-20 added |
+| 0.4 | 2026-12-24 | review R1: PC-03 covers all "dotted-line" wording; PC-21 and PC-22 added |

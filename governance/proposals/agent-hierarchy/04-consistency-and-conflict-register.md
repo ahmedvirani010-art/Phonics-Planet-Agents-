@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -19,7 +19,7 @@ Index: [00](./00-master-index.md).
 |---|---|
 | Owner decision | a design exists; it waits for the owner |
 | Designed | a design exists; approval and implementation wait |
-| Corrected in design | an error or name in the draft set is fixed; sources or code are unchanged |
+| Corrected in design | an error or name in the draft set is fixed; sources or code are unchanged. It does not mean approved: see "Remaining dependencies" |
 | Tracked elsewhere | belongs to #53 or #69 |
 
 **No finding is closed.** Closing needs approval, implementation and a passing test. "Label" is the strength of the evidence, not progress.
@@ -32,30 +32,30 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 |---|---|---|
 | 1 | Reporting hierarchy | AH-001, AH-002, AH-037 |
 | 2 | Agent IDs and registry references | AH-003 |
-| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045 |
-| 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010 |
+| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054 |
+| 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056 |
 | 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006 |
-| 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048 |
-| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045 |
-| 9 | Tool permissions | AH-004, AH-020, AH-024 |
+| 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061 |
+| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056 |
+| 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
-| 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044 |
-| 12 | Autonomy and APR controls | AH-019 |
-| 13 | Educational QA and UFLI alignment | AH-027 |
-| 14 | Final product QA after production | AH-028, AH-042 |
-| 15 | Performance monitoring and knowledge promotion | AH-021, AH-022, AH-023, AH-047 |
+| 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063 |
+| 12 | Autonomy and APR controls | AH-019, AH-064 |
+| 13 | Educational QA and UFLI alignment | AH-027, AH-052, AH-059 |
+| 14 | Final product QA after production | AH-028, AH-042, AH-059 |
+| 15 | Performance monitoring and knowledge promotion | AH-021, AH-022, AH-023, AH-047, AH-055 |
 | 16 | Phase 1 and Phase 2 boundaries | AH-011, AH-029, AH-030 |
-| 17 | Human and VA responsibilities | AH-031, AH-037 |
-| 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049 |
-| 19 | Test coverage | AH-033 |
-| 20 | Migration and deprecation | AH-034, AH-043, AH-048 |
+| 17 | Human and VA responsibilities | AH-031, AH-037, AH-064 |
+| 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049, AH-066 |
+| 19 | Test coverage | AH-033, AH-065 |
+| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063 |
 
 **Note, area 9:** Package `TOOLS.yaml` Drive scope is narrower than the `MEMORY.md` read list for the Director. Current agents do the same: `TOOLS.yaml` scope governs writes. The QA report's F-06 is right on layer `06`, and partly a terminology difference for read lists.
 
 ## Summary
 
-49 findings: 20 owner decision, 20 designed, 8 corrected in design, 1 tracked elsewhere.
+66 findings: 28 designed, 21 owner decision, 16 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -108,6 +108,23 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-047 | Version 0.2 misstated who promotes knowledge | Error in version 0.2 | Verified | - | Corrected in design |
 | AH-048 | Roadmap moved the QA actor and stage owners before roles are active | Error in version 0.1 of 06 | Verified | - | Corrected in design |
 | AH-049 | Older tracked files hold a private Drive reference and a shared chat link | Existing exposure | Verified | - | Owner decision |
+| AH-050 | Listing must cite files that are built after it | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-051 | Old and new agent files cannot load together | Genuine conflict | Verified | - | Designed |
+| AH-052 | New QA types and deviations have no schema link | Genuine gap | Verified | - | Designed |
+| AH-053 | Claims QA can be skipped, and gate code knows three QA types | Genuine conflict | Verified | - | Designed |
+| AH-054 | Seven stages named several actors, and two had inputs nobody produced | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-055 | Access text did not match code or itself | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-056 | Recipients cannot answer a handoff | Genuine gap | Verified | - | Designed |
+| AH-057 | Drain and rollback lists were incomplete, and one claim was wrong | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-058 | The runner cannot wait, resume or follow a failure route | Genuine gap | Verified | - | Designed |
+| AH-059 | File proof and some phonics checks were missing | Genuine gap | Verified for tools; Proposed for checks | - | Designed |
+| AH-060 | Ideas could be starved without being stopped | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-061 | Bundle route skipped screening, evidence and design | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-062 | Precedence rule was outside the approved files | Process gap | Verified | - | Corrected in design |
+| AH-063 | Two files and one record were missing from the migration | Genuine gap | Verified | - | Designed |
+| AH-064 | Owner time and coordination cost were not estimated | Genuine gap | Verified | - | Owner decision |
+| AH-065 | No test for instructions hidden in outside text | Genuine gap | Verified | - | Designed |
+| AH-066 | Errors in references and in the consistency report | Error in version 0.3 | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -327,7 +344,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** Yes
 - **Issue:** #46
 - **Label:** Verified
-- **Correction:** Screen first, by owner choice. Full validation after research
+- **Correction:** Screen first, by owner choice. It is a new step; the 13 current stages keep their IDs and order
 - **Revised status:** Owner decision
 - **Related documents:** [11](./11-workflow-operating-model.md) §3
 - **Remaining dependencies:** Q-07 signed approval
@@ -446,7 +463,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** Yes
 - **Issue:** #48
 - **Label:** Verified
-- **Correction:** No wider layer `06` right needed
+- **Correction:** No wider layer `06` right needed; specialists already record through the memory service (probe)
 - **Revised status:** Designed
 - **Related documents:** [14](./14-cross-agent-knowledge-protocol.md) §3, [09](./09-target-specification.md) §6
 - **Remaining dependencies:** Q-12, Q-24; PC-19
@@ -499,7 +516,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Label:** Proposed
 - **Correction:** Analyst drafts, CoS validates
 - **Revised status:** Designed
-- **Related documents:** [11](./11-workflow-operating-model.md) stage [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md)
+- **Related documents:** [11](./11-workflow-operating-model.md) stage 11, [12](./12-agent-performance-framework.md)
 - **Remaining dependencies:** B5
 
 ### AH-024 — Learning Commons claimed but not declared
@@ -584,7 +601,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Label:** Verified
 - **Correction:** 5b manifest and 5c final-file QA
 - **Revised status:** Designed
-- **Related documents:** [11](./11-workflow-operating-model.md) stages 5b, 5c
+- **Related documents:** [11](./11-workflow-operating-model.md) stages 5b, 5b-M, 5c, 5d
 - **Remaining dependencies:** S-2, S-3, S-6; Q-23
 
 ### AH-029 — Planned roles hold a capability that is active today
@@ -759,7 +776,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 
 ### AH-039 — Screening before research uses a score built for validation
 
-- **Files:** `skills/specialist/product-opportunity-and-va-specification/SKILL.md` steps 3 and 5
+- **Files:** `skills/specialist/product-opportunity-and-va-specification/SKILL.md` step 3 and "Operating decisions"
 - **Existing:** Unknown scores 0 with the full denominator. Demand and pain are 35 of 100 points; build needs 75; under 55 is skip or defer.
 - **Proposed:** Version 0.2 of 09 ran this before customer research and let weak concepts stop.
 - **Nature:** Genuine conflict
@@ -944,9 +961,299 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Related documents:** [14](./14-cross-agent-knowledge-protocol.md) §9
 - **Remaining dependencies:** Q-29
 
+### AH-050 — Listing must cite files that are built after it
+
+- **Files:** 11 version 0.3, stages 5, 5c, 8b
+- **Existing:** 8b checked the listing against the built files.
+- **Proposed:** Stage 5 ran before the build and was updated under "rework".
+- **Nature:** Error in version 0.3
+- **Risk:** A dependency graph cannot return to stage 5; the listing has no defined final step.
+- **Resolution:** Add 5d after file QA.
+- **Depends on:** AH-028
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Stage 5d
+- **Revised status:** Corrected in design
+- **Related documents:** [11](./11-workflow-operating-model.md) §4, [09](./09-target-specification.md) §5
+- **Remaining dependencies:** B5. Review item R1-01
+
+### AH-051 — Old and new agent files cannot load together
+
+- **Files:** `core/agent_integrity.py` `check_workflows`, `check_authority`; package `WORKFLOWS.yaml`
+- **Existing:** A workflow ID may appear once in the registry, whatever the agent status. Drive scopes and tools are checked per level.
+- **Proposed:** Eight package IDs repeat current ones; tool policy came after the agent files.
+- **Nature:** Genuine conflict
+- **Risk:** The registry refuses to load at C2 and after a rollback.
+- **Resolution:** New IDs; tool policy in C1; proof on a scratch registry.
+- **Depends on:** AH-034, AH-048
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Eight new IDs; C1 and C5 reordered
+- **Revised status:** Designed
+- **Related documents:** [05](./05-agent-and-component-migration-matrix.md) §7.4, [06](./06-integration-roadmap.md) Phase C
+- **Remaining dependencies:** G-7, PC-21; T-17. Review item R1-02
+
+### AH-052 — New QA types and deviations have no schema link
+
+- **Files:** `schemas/quality-review.schema.json`; `core/write_policy.py` `verify_deliverable_qa`
+- **Existing:** Version and hash are required for two types only. Gate code compares them for any type.
+- **Proposed:** Four new types; deviations need an owner decision.
+- **Nature:** Genuine gap
+- **Risk:** A record without a hash validates, then fails late at the gate. An undecided deviation has nothing to stop it.
+- **Resolution:** Extend the schema rule; add `decision_ref`; check it at the 4 gate.
+- **Depends on:** AH-027, AH-041
+- **Owner approval:** Yes, with Q-23
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** S-3, S-5, G-3
+- **Revised status:** Designed
+- **Related documents:** [09](./09-target-specification.md) §6, [11](./11-workflow-operating-model.md) §5.1
+- **Remaining dependencies:** B5; T-18. Review item R1-03
+
+### AH-053 — Claims QA can be skipped, and gate code knows three QA types
+
+- **Files:** `core/write_policy.py` `check_completion`; `scripts/workflow/runner.py` `_verify_stage_8b_gtm_claim_qa`, `_verify_approved_target`, `_recheck_passed_gates`
+- **Existing:** Claims QA runs only if the author lists claims. Completion, release and recheck test three types.
+- **Proposed:** Six checks; version 0.3 kept "with claims".
+- **Nature:** Genuine conflict
+- **Risk:** An author who declares nothing avoids claims QA. New checks could be missing at release. CoS acceptance still applies, but it is not claims QA.
+- **Resolution:** Claims QA on every listing and AEO record; all gates test six types.
+- **Depends on:** AH-041
+- **Owner approval:** Yes (gate change)
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** G-1, G-2
+- **Revised status:** Designed
+- **Related documents:** [09](./09-target-specification.md) §6.3, [11](./11-workflow-operating-model.md) §4
+- **Remaining dependencies:** B5; T-18. Review item R1-04
+
+### AH-054 — Seven stages named several actors, and two had inputs nobody produced
+
+- **Files:** 11 version 0.3 section 4; `scripts/workflow/runner.py` `run`
+- **Existing:** The runner signs in one owner per stage.
+- **Proposed:** Two or three actors in 1 gate, 2 gate, 4 gate, 5b, 8b-R, 10 and 11.
+- **Nature:** Error in version 0.3
+- **Risk:** Unclear accountability; stages cannot run as written.
+- **Resolution:** One actor per stage; separate steps for the case, the manifest and the release package.
+- **Depends on:** AH-040
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Seven steps added
+- **Revised status:** Corrected in design
+- **Related documents:** [11](./11-workflow-operating-model.md) §4, [09](./09-target-specification.md) §5, [13](./13-decision-authority-matrix.md) §4
+- **Remaining dependencies:** B5. Review item R1-05
+
+### AH-055 — Access text did not match code or itself
+
+- **Files:** 09 section 6, 12 section 1, 13 section 2, 14 section 6; `governance/permission-contract.yaml`
+- **Existing:** QA may write only to its own folder. The CoS may not append evidence.
+- **Proposed:** 14 gave QA a handoff right and the Director four extra write rights; 12 had the CoS store exports.
+- **Nature:** Error in version 0.3
+- **Risk:** Refused writes, or rights granted by accident.
+- **Resolution:** QA sends no handoff. Director rights reduced. The analyst stores the export and the CoS verifies it.
+- **Depends on:** AH-020, AH-025
+- **Owner approval:** No
+- **Issue:** #48
+- **Label:** Verified
+- **Correction:** Matrix rewritten
+- **Revised status:** Corrected in design
+- **Related documents:** [14](./14-cross-agent-knowledge-protocol.md) §6, [12](./12-agent-performance-framework.md) §1
+- **Remaining dependencies:** P-3, P-5; T-05, T-11. Review item R1-06, R1-11
+
+### AH-056 — Recipients cannot answer a handoff
+
+- **Files:** `core/write_policy.py` `_check_record`
+- **Existing:** Only the sender, CoS or owner may change a handoff.
+- **Proposed:** P-2 gave the right to the Director only.
+- **Nature:** Genuine gap
+- **Risk:** Specialists cannot return incomplete work.
+- **Resolution:** Any recipient may set the answer status, nothing else.
+- **Depends on:** AH-008, AH-045
+- **Owner approval:** Yes
+- **Issue:** #47, #48
+- **Label:** Verified
+- **Correction:** P-2 widened
+- **Revised status:** Designed
+- **Related documents:** [09](./09-target-specification.md) §6.2, [14](./14-cross-agent-knowledge-protocol.md) §6
+- **Remaining dependencies:** B3; SIM-S17, SIM-F28. Review item R1-07
+
+### AH-057 — Drain and rollback lists were incomplete, and one claim was wrong
+
+- **Files:** 05 version 0.3 section 7; `schemas/task.schema.json`; `schemas/initiative.schema.json`; `scripts/workflow/runner.py`
+- **Existing:** Seven task statuses; initiatives list assigned agents; the runner reads no checkpoint.
+- **Proposed:** Two statuses covered. "Runs restart at the last passed gate."
+- **Nature:** Error in version 0.3
+- **Risk:** Work left behind on a switch or rollback.
+- **Resolution:** Cover every open item type; state that a new run starts at stage 1.
+- **Depends on:** AH-043
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Tables rewritten
+- **Revised status:** Corrected in design
+- **Related documents:** [05](./05-agent-and-component-migration-matrix.md) §7
+- **Remaining dependencies:** Drive read; MIG-07, MIG-10. Review item R1-08
+
+### AH-058 — The runner cannot wait, resume or follow a failure route
+
+- **Files:** `scripts/workflow/runner.py` `run`; `core/workflow_engine.py`
+- **Existing:** One pass, in order. `on_fail` is checked but not used.
+- **Proposed:** Steps that take days, and rework loops.
+- **Nature:** Genuine gap
+- **Risk:** The model reads as automatic when a person must drive it.
+- **Resolution:** State which steps are manual; scope the change.
+- **Depends on:** AH-057
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Manual steps listed; G-6
+- **Revised status:** Designed
+- **Related documents:** [11](./11-workflow-operating-model.md) §1.1, [09](./09-target-specification.md) §6.3
+- **Remaining dependencies:** B5, C4; T-19. Review item R1-09
+
+### AH-059 — File proof and some phonics checks were missing
+
+- **Files:** 11 version 0.3 section 5.3; `governance/agent-registry-policy.yaml` tools; `skills/educational-quality-assurance/SKILL.md`
+- **Existing:** No tool hashes, renders or prints a file. The current QA skill already covers English variety, letter-sound accuracy and connected text.
+- **Proposed:** QA-4 accepted "a stated gap" for print.
+- **Nature:** Genuine gap
+- **Risk:** A file passes unseen. A reader may think the short checklist replaces the skill.
+- **Resolution:** Owner supplies hashes, page images and a test print; checklist adds to the skill; heart-word order and picture checks added.
+- **Depends on:** AH-027, AH-028
+- **Owner approval:** Yes, with Q-15
+- **Issue:** #47, #49
+- **Label:** Verified for tools; Proposed for checks
+- **Correction:** Section 5.4 and longer checklists
+- **Revised status:** Designed
+- **Related documents:** [11](./11-workflow-operating-model.md) §5.3, §5.4
+- **Remaining dependencies:** hash script in C4; Q-15. Review item R1-10
+
+### AH-060 — Ideas could be starved without being stopped
+
+- **Files:** 11 version 0.3 section 3
+- **Existing:** A score with unknown as 0 set the order of work.
+- **Proposed:** The same score was kept "for order only"; a hold could wait for stage 2 evidence.
+- **Nature:** Error in version 0.3
+- **Risk:** Untested ideas sink to the bottom or wait for ever.
+- **Resolution:** Order by known criteria; ban circular holds; second hold goes to the CoS.
+- **Depends on:** AH-039
+- **Owner approval:** Yes, with Q-22
+- **Issue:** #46
+- **Label:** Verified
+- **Correction:** Rules added
+- **Revised status:** Corrected in design
+- **Related documents:** [11](./11-workflow-operating-model.md) §3
+- **Remaining dependencies:** SIM-F21, SIM-F22. Review item R1-12
+
+### AH-061 — Bundle route skipped screening, evidence and design
+
+- **Files:** 11 version 0.3 WF-08
+- **Existing:** The Architect needs a blueprint and a commercial decision.
+- **Proposed:** Bundles entered at the 2 gate with a finished `SPEC`.
+- **Nature:** Error in version 0.3
+- **Risk:** Bundles avoid checks that single products need.
+- **Resolution:** Enter at stage 1.
+- **Depends on:** AH-032
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** WF-08 rewritten
+- **Revised status:** Corrected in design
+- **Related documents:** [11](./11-workflow-operating-model.md) §1
+- **Remaining dependencies:** SIM-S18. Review item R1-13
+
+### AH-062 — Precedence rule was outside the approved files
+
+- **Files:** 00 and 17 version 0.3
+- **Existing:** Approval covers a list of hashes.
+- **Proposed:** The rule on which file wins sat in 00, which is not listed.
+- **Nature:** Process gap
+- **Risk:** The rule could change after approval.
+- **Resolution:** Move it to 09.
+- **Depends on:** AH-044
+- **Owner approval:** No
+- **Issue:** #46
+- **Label:** Verified
+- **Correction:** Moved
+- **Revised status:** Corrected in design
+- **Related documents:** [09](./09-target-specification.md)
+- **Remaining dependencies:** Q-28. Review item R1-14
+
+### AH-063 — Two files and one record were missing from the migration
+
+- **Files:** `governance/approval-workflow.yaml`; `schemas/agent-handoff.schema.json`; stage 10
+- **Existing:** The approval file still speaks of VA specifications and has no Director or QA tier. Handoffs hold no hash.
+- **Proposed:** A "launch record" with no type.
+- **Nature:** Genuine gap
+- **Risk:** Stale approval rules; hash checks not enforceable.
+- **Resolution:** Add both files; launch facts travel in the CoS handoff.
+- **Depends on:** AH-019, AH-034
+- **Owner approval:** Yes for the approval file
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** S-8; 05 section 5; launch `HOF`
+- **Revised status:** Designed
+- **Related documents:** [05](./05-agent-and-component-migration-matrix.md) §5, [09](./09-target-specification.md) §6
+- **Remaining dependencies:** B2, B3. Review item R1-17
+
+### AH-064 — Owner time and coordination cost were not estimated
+
+- **Files:** `governance/approval-workflow.yaml` `owner_cadence`
+- **Existing:** Reviews of minutes per day and week, and a monthly review.
+- **Proposed:** More steps, seven QA and acceptance checks, an owner build and manual exports.
+- **Nature:** Genuine gap
+- **Risk:** The design may cost more owner time than it saves.
+- **Resolution:** Measure the first product; run one product on the current pipeline first.
+- **Depends on:** AH-037
+- **Owner approval:** Yes
+- **Issue:** #46
+- **Label:** Verified
+- **Correction:** Measures and a baseline product
+- **Revised status:** Owner decision
+- **Related documents:** [12](./12-agent-performance-framework.md) §11, [07](./07-owner-decisions-and-open-questions.md)
+- **Remaining dependencies:** Q-26, Q-30. Review item R1-15
+
+### AH-065 — No test for instructions hidden in outside text
+
+- **Files:** 15 version 0.3
+- **Existing:** Rule exists: outside content is data.
+- **Proposed:** Six roles read outside pages or reviews; no scenario tested the rule.
+- **Nature:** Genuine gap
+- **Risk:** False demand evidence or an attempted write.
+- **Resolution:** Two failing scenarios, with a scored run.
+- **Depends on:** AH-033
+- **Owner approval:** No
+- **Issue:** #49
+- **Label:** Verified
+- **Correction:** SIM-F25, SIM-F26
+- **Revised status:** Designed
+- **Related documents:** [15](./15-simulation-and-acceptance-plan.md) §2
+- **Remaining dependencies:** T-20. Review item R1-19
+
+### AH-066 — Errors in references and in the consistency report
+
+- **Files:** 01, 04, 09, 10, 11, 16 version 0.3
+- **Existing:** -
+- **Proposed:** Screening shown under a code ID with another meaning; departure from C-1 not noted; wrong skill step cited; a broken link; "dotted-line" wording allowed; the consistency report passed three false statements.
+- **Nature:** Error in version 0.3
+- **Risk:** Readers trust a wrong statement.
+- **Resolution:** Correct each; say in 16 what the script does and does not check.
+- **Depends on:** -
+- **Owner approval:** No
+- **Issue:** #45
+- **Label:** Verified
+- **Correction:** Corrected
+- **Revised status:** Corrected in design
+- **Related documents:** [16](./16-cross-document-consistency-report.md), [18](./18-review-response-r1.md)
+- **Remaining dependencies:** reviewer check. Review item R1-18, R1-20
+
 ## Change history
 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | status, correction, documents and dependencies added to all 38; AH-039 to AH-049 added |
+| 0.4 | 2026-12-24 | AH-050 to AH-066 added from review R1; four text errors fixed |

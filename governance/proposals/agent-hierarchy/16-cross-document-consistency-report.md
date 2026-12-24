@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's check. Not independent QA |
-| Sources | documents 00 to 17; `schemas/`, pipeline file at `0bd0561` |
+| Sources | documents 00 to 18; `schemas/`, pipeline file at `0bd0561` |
 | Depends on | the versions listed in [00](./00-master-index.md) |
 | Unresolved | conflicts in section 4 |
 
@@ -19,25 +19,26 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 |---|---|---|
 | Eleven role IDs, reporting lines and status agree between tree and role table | script | pass |
 | Every agent ID used anywhere is a target or a current ID | script | pass |
-| Stage labels and names in 09 equal 11 | script | pass, 18 of 18 |
+| Stage labels and names in 09 equal 11 | script | pass, 25 of 25 |
 | All 13 current code stages are mapped | script | pass |
 | Deliverable and QA types exist today or are listed as additions | script | pass |
-| Delegation and handoff rules agree in 09, 11, 13, 14 | read | pass |
+| Delegation and handoff rules agree in 09, 11, 13, 14 | read | pass. **Version 0.3 was wrong:** QA handoff right (AH-055) |
 | Skills in 09 section 8 match the stage contracts | read | pass |
-| Folder rights in 14 match the record map | read | pass |
+| Folder rights in 14 match the record map | read | pass. **Version 0.3 was wrong:** Director and CoS rights (AH-055) |
 | Knowledge rules match code and the runbook | read | pass |
 
 ## 2. Cross-document
 
 | Check | How | Result |
 |---|---|---|
-| Every stage has a responsible role and 15 filled fields | script | pass |
+| Every stage has exactly one actor and 15 filled fields | script | pass. **Version 0.3 was wrong:** the script then tested for at least one actor (AH-054) |
+| Every stage input has a producer | read | pass; the first inputs and the build, proof and export come from the owner |
 | No planned role is responsible outside stage 8 | script | pass |
 | Every output names a writer | script and read | pass |
 | Every gate names an approver | script | pass |
 | Every RACI row has one accountable role | script | pass |
 | Every migration dependency has an owner | read | pass; the implementer is a role, not a named person |
-| Every finding has a correction, status and remaining dependency | script | pass, 49 of 49 |
+| Every finding has a correction, status and remaining dependency | script | pass, 66 of 66 |
 
 ## 3. Traceability
 
@@ -45,7 +46,7 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 |---|---|---|
 | The 38 original findings and their IDs are kept | script | pass |
 | The 16 original corrections are kept | script | pass; PC-06, PC-08 and PC-09 reworded |
-| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-29 added |
+| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-30 added |
 | F-01 to F-11 of the QA report | read | all still outstanding; mapped in 01 and 04 |
 | Every reference and link resolves | script | pass |
 | No figure, email, Drive ID, owner name or secret | script | pass |
@@ -73,14 +74,16 @@ Recorded, not resolved.
 | Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
+| Missing code behaviour? | yes: `G-1` to `G-7`; until `G-6`, people drive the waits and rework |
 | Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-8` until changed |
 
 ## 6. Limits
 
-The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Nothing here tests code or a live host.
+The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
 
 ## Change history
 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.4 | 2026-12-24 | false passes corrected; checks rerun on version 0.4 |

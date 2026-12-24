@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -59,7 +59,10 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | Stage 5 QA | B | new owner; three review types | Q-04, Q-23 | runner check |
 | Stages 6, 7 | B | one owner | Q-07 | 8b inputs |
 | Stage 8 | B | optional in Phase 1 | CONF-STG8 confirmation | 8b, 8c, 9 inputs |
-| Build record, final-file QA, release QA (5b, 5c, 8b-R) | A | new stages and review types | Q-07, Q-23 | 8b, 9, schema |
+| Screening, commercial case, manifest, final-file QA, listing finalisation, release package and QA (1 to 1 stop, 5b, 5b-M, 5c, 5d, 8b-P, 8b-R) | A | new stages and review types | Q-07, Q-23 | 8b, 9, schema |
+| `governance/approval-workflow.yaml` | B | Director and QA tiers; four approval points; owner build in place of VA wording | Q-06, Q-16 | governance services, tests |
+| `schemas/agent-handoff.schema.json` | B | S-8 | - | handoff checks |
+| Eight shared workflow IDs | C | new IDs, section 7.4 | - | registry, history |
 | Stages 8b, 8c, 9, 10 | B / E | 8b owner; 8c scoped to the release package (AH-046); 10 unchanged | Q-04 | runner |
 | Stage 11 | B | Analyst drafts, CoS validates | Q-12 | schema |
 | CoS `product-to-listing-orchestration` | C | to Director lifecycle workflow | Q-03 | pipeline |
@@ -124,16 +127,22 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 
 ### 7.1 Before the switch
 
-**Facts.** Only its assignee or the CoS may change a specialist's task. The author of a deliverable cannot be changed. An in-progress task cannot be reassigned directly (probe P4, not rerun here).
+**Facts.** Only its assignee or the CoS may change a specialist's task. The CoS may correct another agent's handoff or evidence. Nobody may change the author of a deliverable. An in-progress task cannot be reassigned directly (probe P4, not rerun here). The runner starts every run at stage 1 and reads no checkpoint.
 
 | Open item under an old ID | Handling |
 |---|---|
-| `TASK` not started | CoS reassigns |
-| `TASK` in progress | finish it, or CoS sets `blocked` with a reason, then reassigns |
+| `TASK` `pending` | CoS reassigns |
+| `TASK` `in_progress` or `quality_review` | finish it; or CoS sets `blocked` with a reason, then reassigns |
+| `TASK` `blocked` or `owner_action_required` | clear the cause first, or CoS reassigns with the cause restated |
+| `INIT` with old IDs in `assigned_agents` | CoS adds the new IDs and removes the old ones, in one new version |
+| Pipeline run under way | finish it on the current pipeline before the switch. If it cannot finish, start a new run; records with a current hash are reused |
 | Draft deliverable | finish it, or the new role writes a new record that cites the old one; the old one is archived |
-| `HOF` waiting | recipient answers it before the switch |
+| `HOF` waiting | recipient or CoS answers it before the switch |
 | Pending `APR` | decided, or withdrawn and requested again |
 | Passed `QA` or approved `APR` | stays valid while the hash is unchanged |
+| Open `CHG` or `MRG` | decided, or withdrawn and proposed again by the new role |
+| `OBS` or `PRM` not decided | decided by the CoS or owner through the memory service; otherwise deferred with a date. The observer's ID stays |
+| Provisional `KB`, unverified `EVD` | CoS verifies, or names the new role that takes it over in a new version |
 
 Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether open items exist is **Unverified**: it needs a Drive read.
 
@@ -144,11 +153,13 @@ Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether
 | Code | revert C6; earlier steps may stay | revert C6 only |
 | Agent registry | old roles `active`, new roles `planned` | old roles `active`; new roles `retired`; IDs kept |
 | Permissions | revert with C6 | same; new roles lose every write right |
-| Workflow state | runs restart at the last passed gate | same; a stage that exists only in the new map returns to the nearest old gate and its check repeats |
-| New records | none | kept, readable; open ones are reissued by an old role and cite the original |
+| Workflow state | a new run on the current pipeline, from stage 1; records with a current hash are reused. Nothing resumes by itself | same. All 13 code IDs keep their order, so old records fit. Work from a step that exists only in the new map is kept as evidence, and the nearest old gate repeats |
+| New records | none | kept, readable. Open `TASK`: CoS reassigns to an old role by the table above. Open deliverable: an old role issues a new record that cites it. `INIT.assigned_agents` returns to old IDs |
 | Historical identity | unchanged | both old and new IDs stay valid for reading, for good |
 
 Rollback triggers: any gate bypass, a lost or unreadable record, an extra right, or a failed SIM-F scenario. Decided by the owner; the CoS may halt work at once. Simulated by MIG-10. **Not tested.**
+
+**Correction.** Version 0.3 said that a run restarts at the last passed gate. The runner does not do that (AH-057).
 
 ### 7.3 Dependency owners
 
@@ -161,9 +172,27 @@ Rollback triggers: any gate bypass, a lost or unreadable record, an extra right,
 | Memory findings under #69 | owner of #69 |
 | Simulation verdict | human reviewer (Q-18) |
 
+### 7.4 Workflow IDs that would clash (AH-051)
+
+**Fact.** The registry refuses to load if two agent definitions share a workflow ID, whatever their status. A test copy confirmed it. The package reuses eight IDs that old agents hold, so old and new definitions could not load together at M2 or after a rollback.
+
+| Existing ID, kept by the old agent | New ID |
+|---|---|
+| `bundle-and-series-architecture` | `architect-bundle-and-series-architecture` |
+| `aeo-question-and-entity-architecture` | `optimizer-aeo-question-and-entity-architecture` |
+| `citation-readiness-and-authority-audit` | `optimizer-citation-readiness-and-authority-audit` |
+| `listing-audit-and-deliverable-verification` | `optimizer-listing-audit-and-deliverable-verification` |
+| `draft-listing-and-visual-brief-production` | `optimizer-draft-listing-and-visual-brief-production` |
+| `faceless-product-showcase-creation` | `distribution-faceless-product-showcase-creation` |
+| `pinterest-and-organic-campaign-staging` | `distribution-pinterest-and-organic-campaign-staging` |
+| `creative-compliance-and-refresh-review` | `distribution-creative-compliance-and-refresh-review` |
+
+The Chief of Staff and Customer Intelligence keep their IDs, because the same agents keep their workflows.
+
 ## Change history
 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | skill split, record and permission additions, migration states, drain and rollback |
+| 0.4 | 2026-12-24 | review R1: full drain and rollback lists, resume claim corrected, eight workflow IDs, two missing files |

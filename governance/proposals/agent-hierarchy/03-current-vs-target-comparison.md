@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis |
 | Sources | [01](./01-source-material-digestion.md), [02](./02-existing-system-inventory.md) |
@@ -144,6 +144,8 @@ Later layers (stage gates, runtime, tests) stay hidden until these pass.
 | Product skill | one skill, one role | one skill, three roles | three skills, one role each |
 | QA | two reviews by the QA skill, one by the CoS | two reviews by an agent | six by the agent, one acceptance by the CoS |
 | QA commissioning | CoS | CoS or Director | CoS |
+| Claims QA | only if the author lists claims | as today | every listing and AEO record |
+| Pipeline order | 13 stages | six numbered stages | the 13 kept in order, screening in front, new steps between |
 | Final files | not checked | mentioned | manifest and QA-4 |
 | Learning records | named, no schema | `EXP`, `LL` in layer `06` | performance review, and observations |
 | Owner approvals | owner-gated actions | every action | initiative, specification, release, each owner-gated action |
@@ -154,7 +156,7 @@ Later layers (stage gates, runtime, tests) stay hidden until these pass.
 
 | Change | Reason | Basis |
 |---|---|---|
-| Middle layer | frees the CoS from product operations | package; no bottleneck evidence (Q-26) |
+| Middle layer | frees the CoS from product operations | package; no bottleneck evidence (Q-26); owner time not yet measured (Q-30) |
 | Split of the product role | separate commercial, teaching and layout work, each checked by another | package; skill steps already divide this way |
 | Merged search roles | one writer for listing and AEO copy | package |
 | QA as an agent | clear reviewer identity outside the Director's line | OD-01, QA report F-04 |
@@ -167,3 +169,4 @@ Later layers (stage gates, runtime, tests) stay hidden until these pass.
 |---|---|---|
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | section 8; two duty gaps settled in design |
+| 0.4 | 2026-12-24 | review R1: claims QA, pipeline order, owner time |
