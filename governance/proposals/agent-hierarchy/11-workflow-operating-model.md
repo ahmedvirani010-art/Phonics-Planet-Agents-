@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
@@ -128,6 +128,26 @@ Low search volume, many competitors or a thin margin estimate lead to **hold** o
 The CoS reviews holds and stops each month in WF-10, to catch wrong early rejections.
 
 ## 4. Stage contracts
+
+**Canonical stage map.** These are the stages of the owner brief of 2026-12-24, with the stage labels of [09](./09-target-specification.md). The other steps are controls inside them and add no new stage. Extra owner approval: only 4 approval.
+
+| Canonical stage | Contracts inside it | Phase 1 |
+|---|---|---|
+| 1 Commercial Triage | 1, 1 gate, 1 stop | runs |
+| 2 Targeted Customer Pain | 2, 2b, 2 gate | runs |
+| 3A Instructional Design | 3A | runs |
+| 3B Product Architecture | 3B | runs |
+| 4 Independent Educational QA | 4, 4 gate, 4 approval | runs |
+| 5 SEO/AEO/Listing Draft | 5, 5d | runs |
+| 5b Build and Production (owner) | 5b | runs |
+| 5c Independent Final Artifact QA | 5b-M, 5c | runs |
+| 8 Content Distribution | 8 | **bypassed** |
+| 8b Independent GTM Claim QA | 8b | runs |
+| 8c CoS Completeness and Evidence QA | 8b-P, 8b-R, 8c | runs |
+| 9 Owner Approval | 9 | runs |
+| 10 Authorised Implementation | 10 | runs |
+| 11 Post-launch Performance Review | 11, 11 gate | runs |
+
 
 `HOF` routes go through the Director. "Permitted" means at most these; the default is deny.
 
@@ -662,7 +682,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Dispute | The author gives evidence to the CoS. The CoS may order a new review. It may not change a verdict |
 | Binding | record ID, version and content hash. **Fact:** the schema demands both only for `educational_qa` and `gtm_claim_qa`; the gate code compares them for any type. S-3 extends the schema rule to the four new types |
 | Retest | rule W-2; QA-6 repeats after any other retest |
-| UFLI deviation | listed in `ufli_deviations` (S-5): location, difference, reason, risk. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one, or with one about another record or version (G-3). A new `SPEC` version needs the decision again |
+| UFLI deviation | listed in `ufli_deviations` (S-5) with every field of 09 section 6.1.1. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one, or with one about another record or version (G-3). A new `SPEC` version needs the decision again |
 | Gate coverage | completion, release and recheck code must test all six types (G-1). Today it knows three |
 | Limit | QA-1 to QA-6 are model reviews. They do not replace the human reviewer of #45 and #49 |
 
@@ -718,3 +738,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.5 | 2026-12-24 | review R2: 5d, 8, 9 and 10 contracts; image rule; two proposed phonics checks; possible merges |
 | 0.6 | 2026-12-24 | Phase B: stage ID rule, two pipeline files, UFLI naming check |
 | 0.7 | 2026-12-24 | check of Phase B: deviation decision bound to the specification; package contents at 8c |
+| 0.8 | 2026-12-24 | canonical stage map over the contracts; deviation fields point to 09 6.1.1 |

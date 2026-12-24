@@ -247,3 +247,17 @@ run("T10", lambda: P("agent-product-director"))
 | All | Independent reviewer sign-off | see [QA checklist](./qa-checklist.md) |
 
 SYS issues #25-#32 closed on 2026-12-23; their code is in `0bd0561` through PR #70.
+
+## Addendum, 2026-12-24
+
+Changes since the baseline. The rows above are not repeated or re-inventoried.
+
+| Item | Change | Hierarchy impact |
+|---|---|---|
+| `feat/cos-baseline` | none; still `0bd0561` | none |
+| `claude/stoic-einstein-7lpakf` `45b3889` | design set v0.7, documents only | is the #44 design; now on this branch |
+| `claude/stoic-einstein-7lpakf` `ec4247a` | four code commits, unmerged | drift listed in [22](./22-phase-b-workflow-and-qa.md) section 8 |
+| `claude/sys-69-read-limits` `12c61d7` | read-limit fix, unmerged | closes K-F3 if accepted |
+| 15 December authority matrix | now read: agents may not assign tasks | the Director conflicts; needs supersession |
+
+Current state by issue: [24](./24-issue-progress-register.md).

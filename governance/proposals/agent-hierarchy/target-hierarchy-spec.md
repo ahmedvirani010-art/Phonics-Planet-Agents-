@@ -1,5 +1,7 @@
 # Target Hierarchy Specification (draft for #46)
 
+> **SUPERSEDED 2026-12-24. History only.** It proposed one new agent. The current draft is [09](./09-target-specification.md); see the [decision pack](./decision-pack.md). Do not approve this file.
+
 **Owner:** business owner.
 
 **PROPOSED. NOT APPROVED. NOT IMPLEMENTED.** Version 0.2.1, 2026-12-23. Code baseline: `claude/sys-11-integrity-gaps` @ `9b27883` (unmerged).

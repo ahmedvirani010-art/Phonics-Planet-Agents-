@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-24 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -110,7 +110,7 @@ New fields are optional and new values are additions. All sample records of toda
 | S-2 | `schemas/deliverable.schema.json` | three new types |
 | S-3 | `schemas/quality-review.schema.json` | four new review types; version and hash required |
 | S-4 | same | stages `final_files`, `release_package` |
-| S-5 | same | `ufli_deviations`: `summary`, `decision_ref`. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`blocking`, `major`, `minor`, as in 11 section 5.2; the scratch copy used `critical` for the first), `summary`, `location` |
+| S-5 | same | `ufli_deviations`: every field of 09 section 6.1.1. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`blocking`, `major`, `minor`, as in 11 section 5.2; the scratch copy used `critical` for the first), `summary`, `location` |
 | S-6 | `schemas/deliverable.schema.json` | `files`: `name`, `version`, `sha256`, `page_count`, `computed_by`, `proof_ref`. Required for a manifest |
 | S-7 | `schemas/task.schema.json` | `reviewer`, `input_refs`, `exclusions`, `due_date`, `reason` |
 | S-8 | `schemas/agent-handoff.schema.json`, `schemas/deliverable.schema.json`, `schemas/decision.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash`. Optional in the schemas; code demands it for the package and for a deviation decision |
@@ -160,6 +160,23 @@ Until this is built, people start each stage by hand, as 11 section 1.1 says.
 
 The file-hash script in 06 step C4 only lists name, size, page count and SHA-256 of local files. It reads nothing from Drive and writes one text file. **Not written.**
 
+## 8. Code drift since this design
+
+**Fact.** Four code commits on `claude/stoic-einstein-7lpakf` (`45b3889..ec4247a`) were made after this design was tried. They are unmerged, have no pull request and are **not** part of this branch. CI passed on `ec4247a`. They must be reviewed under #69 before Phase C, and Phase C must then be tried again.
+
+| Commit behaviour | Effect on this design | Needed |
+|---|---|---|
+| `opportunity_assessment` is stored under `Product Specifications` and excluded from specification QA | 09 section 6 uses `Opportunity Assessments` | pick one folder |
+| Folder table per deliverable type; none for `customer_research` or the three new types | a task for those types is refused for a specialist | add four rows |
+| Task field `deliverable_type` must fit the assignee | P-1 and S-7 do not mention it | the Director may set it at creation only |
+| Agent findings use severity `S1` to `S4` | 09 6.1.1 and 11 use `blocking`, `major`, `minor` | reuse `S1` to `S4`: `S1` blocking, `S2` major, `S3` and `S4` minor |
+| Runner resumes from saved records; `required_records` per stage | G-6 is partly built; each new stage needs `required_records` | narrow G-6 |
+| Only the CoS or owner completes a task; level 3 work needs a signed approval | compatible | retest |
+| Owner approvals are checked with a public key | **every approval is refused until the key file is added** | owner adds the key before merge |
+| A host reviewer file `.claude/agents/independent-qa-reviewer.md` | not the registered Independent QA agent, and not the #45 reviewer | name it in the registry design or keep it outside |
+
+It also conflicts with PR #35 in `schemas/schema-versions.yaml`.
+
 ## Change history
 
 | Version | Date | Change |
@@ -167,3 +184,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-24 | matched to version 0.6; severity names corrected; title and tag rule |
 | 0.3 | 2026-12-24 | deviation decision bound to the specification; old verdicts limited; package contents tried |
+| 0.4 | 2026-12-24 | UFLI field list; code drift recorded |

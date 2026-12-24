@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's check. Not independent QA |
-| Sources | documents 00 to 23; `schemas/`, pipeline file at `0bd0561` |
+| Sources | documents 00 to 26; `schemas/`, pipeline file at `0bd0561` |
 | Depends on | the versions listed in [00](./00-master-index.md) |
 | Unresolved | conflicts in section 4 |
 
@@ -104,3 +104,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 0.6 | 2026-12-24 | Phase B checks added |
 | 0.7 | 2026-12-24 | checks for version 0.6; open points in 15 |
 | 0.8 | 2026-12-24 | a check that every refused right has a test; version 0.6 passed when it should have failed |
+| 0.9 | 2026-12-24 | files 24 to 26 and the reissued pack added. Author checks only; section 1 results were not rerun except role count, links and UFLI fields |

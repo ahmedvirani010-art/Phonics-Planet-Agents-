@@ -2,121 +2,209 @@
 
 **Owner:** business owner.
 
-**For the owner. Nothing implemented.** Revised 2026-12-23.
-Evidence: [delta register](./delta-register.md). Draft: [target specification](./target-hierarchy-spec.md). QA: [checklist](./qa-checklist.md).
-Reused: [system design](../../../docs/architecture/system-overview.md),
-[MEM-01 to 03 plan](../../../docs/architecture/mem-01-03-integration-plan.md), #15-#22.
-Code baseline: `feat/cos-baseline` @ `0bd0561`, confirmed by the owner on 2026-12-23. References to `9b27883` below still hold: it is
-contained in `0bd0561` and the six files changed since do not affect them.
-
-## 1. Bottom line
-
-- The owner sent a target hierarchy on 2026-12-23: Owner, Chief of Staff, Product Director, ten specialist functions.
-- It replaces the earlier six, eight and redesign rosters as the draft target. It is not yet a Decision Ledger record.
-- Draft mapping: one new agent (Product Director), five existing specialists, two new skills, one human VA role.
-- Two gaps: product production (function 05) and review of produced files (function 06).
-- No recurring bottleneck is shown (F8). Approving the hierarchy is a written exception to that rule.
-
-## 2. Current to target
-
-| Function | At `9b27883` | Proposed | Ref |
-|---|---|---|---|
-| Project Owner | owner | unchanged | F1 |
-| Chief of Staff | agent, delegates to five | delegates to Director; keeps QA, queue, stages 10-11 | F4, #47 |
-| Product Director | not implemented | new agent | F1, F8, #47 |
-| Five specialists | report to CoS | report to Director | F4, F18, #47 |
-| Product file QA | none | stage 5c after VA production | F7, #69 (from #58), #47 |
-| Independent QA | skill, stages 5 and 8b | same skill and independence; adds produced-file review at stage 5c | F7, #69 (from #58), #47 |
-| Instructional Intelligence, Performance Analyst | duties without skills | new skills | #47 |
-| Development | human VA, no stage | VA stage | #47 |
-
-Full mapping and RACI: [specification](./target-hierarchy-spec.md).
-
-## 3. Options
-
-| | A. Draft mapping (recommended) | B. Ten new specialist agents | C. No change |
-|---|---|---|---|
-| New agents | 1 | several (8 functions have no one-to-one agent) | 0 |
-| Matches the owner's hierarchy | yes | yes | no |
-| Cost | one level, two skills | large | none |
-| Risk | Director is a single point of failure unless CoS can bypass | unproven roles, more handoffs | target not met |
-
-## 4. Changes #47 must make that the old draft missed
-
-| Item | Why |
+| Field | Value |
 |---|---|
-| Handoff routing | specialists may hand only to CoS today |
-| Delegation rule | orchestrator may delegate only to direct reports (F4) |
-| Hardcoded IDs | five places, including `scripts/governance/enforcer.py` (F5) |
-| Post-production QA | no review of produced files exists |
+| Version | 1.0 DRAFT |
+| Revision date | 2026-12-24 (UTC) |
+| Status | **DRAFT. Not for signature. Nothing approved or implemented** |
+| Why draft | the PRD, the package ZIP and the two DOCX files have not been compared directly; no independent review |
+| Code baseline | `feat/cos-baseline` @ `0bd0561` |
+| Replaces | the 2026-12-23 pack (one new agent) |
 
-## 5. Knowledge and runtime delta (#42, #43)
+## Owner brief
 
-Corpus: [DISC-02 inventory](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), as of 2026-12-22. Its findings are written `K-F1` to `K-F20`.
+**Proposal.** Nine active and two planned roles. You → Chief of Staff → Product Director and Independent QA. The Director leads the specialists. QA never answers to the Director.
 
-| Area | Finding | Effect on the Director | Ref |
+**Where it stands.** The design is written. No code has changed. Building is blocked until a person reviews it (#45) and you sign the exact version (#46).
+
+**Not proven.** No agent has been observed running on a live host. No evidence shows today's six agents are a bottleneck.
+
+### What you decide
+
+| ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
-| Constitution | layer empty | no authoritative operating rules to bind it | K-F1 |
-| Classification | 35 business records unclassified | clearance `internal` cannot be relied on | K-F2, #69 (from #53) |
-| Read limits | no per-folder read check | a new role adds one more broad reader | K-F3 |
-| Scopes | `TOOLS.yaml` names folders Drive lacks | define Director scopes against real folders | K-F4, F11, F20 |
-| Retrieval | no specialist retrieval observed live | Director context is unproven | register section 3 |
-| Runtime | not observed | handoff behaviour known from code only | #43 |
+| D1 | Name the human reviewer. Give role, independence statement, verdict. You said a review was done; none of the three is on record. An AI review does not count | name a person who did not write the design | #45 |
+| D2 | Approve the exact version and hash, with each permission (`P-`), gate (`G-`) and record (`S-`) change | only after D1 passes | #46 |
+| D3 | The 15 December organisation documents do not allow an agent to assign tasks. Supersede them? | yes, by a dated decision | #46 |
+| D4 | Who accepts commercial validation? Your earlier worksheet said the Director | Director recommends, Chief of Staff decides | #46 |
+| D5 | Your stage list is kept. The design adds control steps inside stages. Keep them? | keep; review after one product | #46 |
+| D6 | UFLI reference edition and date | take them from your own copy | curriculum QA of any product |
+| D7 | Four unreviewed code commits sit on another branch. Once merged, **every approval is refused until you add a public key** | review them separately, under #69 | #47 |
+| D8 | Order before building | #69 fixes, then read limits, then pull request #35, then hierarchy | #47 |
+| D9 | Memory gaps: empty constitution, unclassified records, no per-folder read check | fix first; or accept in writing with a review date | #48 |
+| D10 | `APR-000001` was last recorded as pending and expires 2026-12-28 | decide or let it expire knowingly | - |
 
-Existing tests to reuse for #49: `test_cross_agent_consistency.py` (#22), `test_hybrid_retrieval.py` and
-`test_retrieval_parity.py` (#19, #26), `test_retrieval_authorization.py` (#19), `test_boundary_bypass.py` and
-`test_pipeline_end_to_end.py` (#30). None covers a Director chain.
+**Please also confirm two replacements.** Your earlier worksheet gave the Director "complete control" over product development (OD-02); your newer brief gives no control over QA, and this pack follows the newer one. It also said transformation documents stay in Drive only (OD-08); on 2026-12-24 you chose a redacted copy on GitHub.
 
-Blobs at `9b27883`: `system-overview.md` `af17bb82c9ded415dd65673c0491aca66db520e6`;
-`mem-01-current-state-inventory.md` `643197412ce9aa6745e8431a9d557cd01fef5051`.
+## 1. Current and proposed hierarchy
 
-## 6. Risks and open items
+Current: you → Chief of Staff → five specialist agents; Educational QA is a skill, not an agent.
 
-| Item | Owner |
+```text
+owner
+└── agent-chief-of-staff
+    ├── agent-product-director
+    │   ├── agent-opportunity-intelligence
+    │   ├── agent-customer-intelligence
+    │   ├── agent-instructional-intelligence
+    │   ├── agent-product-architect
+    │   ├── agent-seo-aeo-listing-optimizer
+    │   ├── agent-performance-analyst
+    │   ├── agent-development               planned, Phase 2
+    │   └── agent-content-distribution      planned, Phase 2
+    └── agent-independent-qa
+```
+
+Source: [09](./09-target-specification.md) section 1. Current system: [02](./02-existing-system-inventory.md).
+
+## 2. Roles: nine active, two planned
+
+Active: Chief of Staff, Product Director, Opportunity Intelligence, Customer Intelligence, Instructional Intelligence, Product Architect, SEO-AEO-Listing Optimizer, Performance Analyst, Independent QA. Planned: Development, Content Distribution. No Transformation Agent. Mandates: [09](./09-target-specification.md) section 3.
+
+## 3. Reporting and delegation
+
+As the tree shows. The Chief of Staff is the only enterprise orchestrator. The Director assigns work only to its six active specialists, inside an approved initiative. If the Director is unavailable, the Chief of Staff may delegate directly, with the reason logged. Nothing goes to a planned role. Table: [09](./09-target-specification.md) section 4.
+
+## 4. Responsibility boundaries
+
+| Role | May not |
 |---|---|
-| Which code line is authoritative: decided 2026-12-23, `feat/cos-baseline` @ `0bd0561` | closed |
-| Runtime stage gates (#69, from #58) | business owner |
-| Constitution layer empty at 2026-12-22 | business owner |
-| `APR-000001` pending, expires 2026-12-28 | business owner |
-| #36-#39 closed without evidence (F2) | business owner |
+| Director | write decisions; commission, choose, change or waive QA; change approved specifications; accept deliverables; approve anything reserved to you |
+| Specialists | approve; hand work to each other; write another role's records |
+| Independent QA | write anything but verdicts |
+| Planned roles | do anything |
 
-## 7. Traceability
+All 13 refusals and the rights: [13](./13-decision-authority-matrix.md) sections 2 and 3.
 
-| Finding | Where handled |
+## 5. RACI
+
+[13](./13-decision-authority-matrix.md) section 4. One accountable role per activity.
+
+## 6. Old-to-new mapping
+
+| Today | Becomes |
 |---|---|
-| F1, F3, F4 | #47 |
-| F5 | #47, #48 |
-| F6, F10, F12, F18, F19, F21 | fixed at `9b27883`, see register |
-| F7 | #69 (from #58) |
-| F9 | #69 (from #62) |
-| F11, F13, F20 | open, outside #47 |
-| F2, F8, F14-F17 | owner decision |
+| Chief of Staff, Customer Intelligence | unchanged |
+| Product Innovation | Opportunity Intelligence, Instructional Intelligence, Product Architect |
+| SEO Marketplace and AEO Brand Authority | SEO-AEO-Listing Optimizer |
+| Faceless Marketing | Content Distribution (planned) |
+| Educational QA actor | Independent QA agent; the skill stays as its method |
+| none | Product Director, Performance Analyst, Development (planned) |
 
-## 8. Owner decisions
+Old IDs stay readable. Detail: [05](./05-agent-and-component-migration-matrix.md) section 1.
 
-| # | Decision | Recommendation |
+## 7. Skills and workflows
+
+One product skill splits into three. Eight package workflow IDs are renamed to avoid clashes. Retired items are deprecated, not deleted. [09](./09-target-specification.md) section 8; [05](./05-agent-and-component-migration-matrix.md) sections 2, 3 and 7.4.
+
+## 8. Stage map
+
+[11](./11-workflow-operating-model.md) section 4 puts your stages first and the control steps inside them. Stage labels follow the code, so numbers differ from your brief:
+
+| Your brief | Design |
+|---|---|
+| Commercial Triage; Customer Pain; 3A; 3B | 1; 2; 3A; 3B |
+| Independent Educational QA | 4 |
+| SEO/AEO/Listing Draft | 5 |
+| Build (owner); Final Artifact QA | 5b; 5c |
+| GTM Claim QA; Completeness and Evidence QA | 8b; 8c |
+| Owner Approval; Implementation; Performance Review | 9; 10; 11 |
+
+Stage 8 is bypassed. 8b and 8c need no stage 8 output. 5c inspects the exported files. A changed file loses its pass.
+
+## 9. Phase 1 and Phase 2
+
+Phase 1: nine active roles, no content distribution, no delegation to planned roles. Phase 2: Development and Content Distribution, only after a new approval. Inactive capabilities: [09](./09-target-specification.md) section 9.
+
+## 10. Independent QA authority
+
+Reports to the Chief of Staff. Reads the exact target and its hash. Writes verdicts only. No agent may change a verdict; a dispute means a new review. A failed or stale verdict stops the pipeline. Every verdict names the target version and file hashes and the QA identity. [11](./11-workflow-operating-model.md) section 5.
+
+## 11. UFLI deviation controls
+
+Every deviation is a record with: reference and edition or date; sequence or skill; page and item; expected; actual; category; severity; instructional impact; rationale; correction or mitigation; reviewer disposition; owner approval status. Your decision is a separate record that the gate checks. No endorsement or affiliation is claimed. [09](./09-target-specification.md) section 6.1.1.
+
+## 12. Memory and context
+
+Least privilege. Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits are not enforced today (K-F3).
+
+## 13. Decision register
+
+D1 to D10 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
+
+## 14. Migration and rollback
+
+Six commits. New roles stay `planned` until one atomic switch. Before the switch: finish or reassign open work. Rollback reverts that one commit; new IDs and records stay readable. Triggers: a gate bypass, a lost record, an extra right. **Rollback with real records is untested.** [05](./05-agent-and-component-migration-matrix.md) section 7; [23](./23-phase-b-migration-and-tests.md).
+
+## 15. Target version and SHA-256
+
+Target specification: [09](./09-target-specification.md) **version 0.8**. The approval set, each file's SHA-256 and one combined SHA-256 are in [17](./17-implementation-readiness-assessment.md) section 5. **They are provisional.** They become final after the supplied files are compared.
+
+## Conflicts between sources
+
+| Conflict | Resolution in the design |
+|---|---|
+| Package: QA has a dotted line to the Director. Your brief: no control | no dotted line (Q-05) |
+| Package: eight workflow IDs clash with existing ones | renamed ([05](./05-agent-and-component-migration-matrix.md) 7.4) |
+| Worksheet: VA builds. Brief and QA report: you build | you build in Phase 1 (Q-16) |
+| Worksheet: Director has complete control | replaced, for you to confirm |
+| 15 December matrix: agents may not assign tasks | open (D3) |
+| QA report findings F-01 to F-11 | mapped in [01](./01-source-material-digestion.md) |
+| Package text errors | [10](./10-package-corrections.md) |
+
+These rest on the recorded digest of the package and documents. A direct comparison is outstanding.
+
+## Blockers
+
+| Gate | Blocker |
+|---|---|
+| Final hash | the four source files are not supplied |
+| #45 | no human reviewer on record |
+| #46 | #45; then your signature |
+| #47, #48 | #46; D7, D8, D9 |
+| #49 | #47, #48 |
+| Operational claim | no live host |
+
+## After approval: order of work
+
+| Step | Content | Issue |
 |---|---|---|
-| 1 | Record the hierarchy as a `DEC` | yes |
-| 2 | Function mapping (option) | A |
-| 3 | Approve the specification hash (#46) | after QA passes |
-| 4 | Written exception for F8 | yes, if 1 is yes |
-| 5 | CoS may delegate past the Director | yes |
-| 6 | Specialists may hand off to the Director | yes |
-| 7 | Code line for #47 (#69, from #62) | **decided 2026-12-23:** `feat/cos-baseline` @ `0bd0561` |
-| 8 | Keep DISC-02 record IDs and approval states in GitHub, or move them to Drive | move to Drive if `AGENTS.md` section 2 is read strictly; the pushed copy stays in git history |
-| 9 | How sales and conversion data reaches the Director (N1). The specification does not say | you export it, CoS passes it on in a `HOF` |
+| 0 | #69 control gaps; read limits; pull request #35 | #69 |
+| C1 | levels and IDs | #47 |
+| C2 | new roles as `planned` | #47 |
+| C3, C4 | write rules, record fields, two pipeline files | #47 |
+| C5 | permissions and context | #48 |
+| C6 | one switch | #47, #48 |
+| then | independent QA | #49 |
 
-## 9. Acceptance status (#44)
+Detail: [06](./06-integration-roadmap.md), [23](./23-phase-b-migration-and-tests.md).
 
-| Criterion | Status |
+## Reviewer sheet (#45)
+
+| Field | Entry |
 |---|---|
-| Existing documentation cited, not copied | PASS |
-| Every delta traces to #41-#43 evidence or an issue | PASS |
-| No unsupported completeness claim | PASS |
-| Current and target kept separate; Transformation Agent excluded | PASS |
-| Owner decisions separated; no implementation | PASS |
-| Ready for #46 | see [QA checklist](./qa-checklist.md) |
+| Reviewer name and role | |
+| Independence: did not write any reviewed file | |
+| Commit and files reviewed | |
+| Result per acceptance item of #41–#45 (PASS / FAIL / BLOCKED, with evidence) | |
+| Defects and severity | |
+| Verdict (PASS / CONDITIONAL PASS / FAIL) | |
+| Date | |
 
-## 10. Specification hash
+## Approval form (#46)
 
-SHA-256 of `target-hierarchy-spec.md`: `c453b80c0a5ac3467ccabbca8a35a5a88befdc1b8882fda7886867be6ec58889`
+Leave empty until #45 passes and the hash is final.
+
+| Field | Entry |
+|---|---|
+| Specification version | |
+| Combined SHA-256 | |
+| Role roster and statuses | |
+| Reporting structure | |
+| Decision rights | |
+| Delegation boundaries | |
+| QA independence | |
+| Workflow stage map | |
+| Migration scope | |
+| Exclusions | |
+| Approved by, date, decision record | |

@@ -1,0 +1,84 @@
+# 25 — Role access and context matrix
+
+**Owner:** business owner.
+
+| Field | Value |
+|---|---|
+| Version | 0.1 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED. For issue #48 |
+| Sources | [09](./09-target-specification.md) sections 6 and 6.2; [14](./14-cross-agent-knowledge-protocol.md) section 6; [21](./21-phase-b-registry-and-permissions.md) section 5; [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md); `governance/permission-contract.yaml` at `0bd0561` |
+| Depends on | #46 approval; #69 findings K-F1 to K-F3 |
+| Unresolved | Q-12, Q-14, Q-24 |
+
+No new Drive inventory and no new memory service or schema. If this file differs from 09 or 14, they hold.
+
+## 1. Layer rights
+
+`r` read. `p` propose or append provisional. `w` write its own records. `-` none. Planned roles (Development, Content Distribution) have **no access at all**.
+
+Columns: CoS Chief of Staff, PD Director, OI Opportunity, CI Customer, II Instructional, PA Architect, SL SEO-AEO-Listing, AN Analyst, QA Independent QA.
+
+| Layer | CoS | PD | OI | CI | II | PA | SL | AN | QA |
+|---|---|---|---|---|---|---|---|---|---|
+| `00` index | r w | r | r | r | r | r | r | r | r |
+| `01` constitution | r p | r | r | r | r | r | r | r | r |
+| `02` shared knowledge | r w | r | r p | r p | r p | r p | r p | r p | r |
+| `03` initiatives | r w | r, `TASK`, `HOF` | r, own `TASK` progress, `HOF` | same | same | same | same | same | r |
+| `04` episodic | r w | r | r p | r p | r p | r p | r p | r p | r |
+| `05` decisions | r w (`DEC`, pending `APR`) | r | r p | r p | r p | r p | r p | r p | r |
+| `06` performance | r w | r, own `OBS` | r, own `OBS` | same | same | same | same | same | r, own `OBS` |
+| `07` working memory | r, checkpoints | own | own | own | own | own | own | own | own |
+| `08` evidence | r, validate | r | r p | r p | r p | r p | r p | r p | r |
+| `09` deliverables | r, `deliverable_qa` | release packages | own folder | own folder | own folder | own folder | own folders | own folder | `Quality Assurance` |
+| `10` governance | r w | r | r | r | r | r | r | r | r |
+| `11` staging | r, review | r p | r p | r p | r p | r p | r p | r p | r |
+| `99` archive | archive | r | r | r | r | r | r | r | r |
+
+The contract is wider than need in places: it gives every specialist read on every layer. Narrowing reads needs the read limits now on `claude/sys-69-read-limits` (K-F3).
+
+## 2. Records, classification and context
+
+Clearance is `internal` for every new role. `restricted` stays with the CoS and owner.
+
+| Role | May create | Must be given (context) | Hands to | Provenance required |
+|---|---|---|---|---|
+| Director | `TASK`, `HOF`, release package | approved `INIT`, stage status, returned `HOF`s, verdicts | CoS; specialists | `bound_refs` on the package |
+| Opportunity | `opportunity_assessment`, `EVD` | idea, catalogue, public comparables, owner-approved cost inputs | Director | `EVD` per known rating; unknown stays unknown |
+| Customer | `customer_research`, `EVD` | screening advance, customer records | Director | source, origin, locator, limits; no customer identity |
+| Instructional | `instructional_blueprint` | customer brief, commercial `DEC`, scope and sequence, reference edition, Learning Commons (Q-14) | Director | mapped pattern per item; reference cited, not copied |
+| Architect | `SPEC`, `product_file_manifest` | locked blueprint version and hash, `DEC`, brand and print rules | Director | blueprint version; rights per asset |
+| SEO-AEO-Listing | `LIST`, `AEO`, keyword `EVD` | `SPEC`, buyer language, QA-passed claims | Director | claim sources |
+| Analyst | sales export `EVD`, `performance_review`, `OBS` | owner export, initiative objectives, launch facts | Director | export name, period, fields; CoS validates |
+| Independent QA | `QA` only | exact target version and hash, inputs listed in 11 section 5, earlier verdicts on the same target | CoS (verdict record; no `HOF`) | record ID, version, hash |
+| Development (planned) | nothing | nothing | - | - |
+| Content Distribution (planned) | nothing | nothing | - | - |
+
+Each role writes only its own working memory. Anything another role needs becomes a record.
+
+## 3. Open restrictions
+
+| Finding | Effect on this matrix | Owner |
+|---|---|---|
+| K-F1 constitution layer empty | no operating rules to read in `01` | #69, business owner |
+| K-F2 no business record classified | clearance cannot be relied on; some evidence cannot be cited | #69 (from #53) |
+| K-F3 no per-folder read check | every `-` and "own" above is a write rule only at the baseline | #69 |
+
+No role is given wider access to work around these.
+
+## 4. Owner decisions
+
+| ID | Question | Recommendation |
+|---|---|---|
+| Q-24 | Analyst: map `EXP` to a performance review and `LL` to an observation, or give layer `06` drafts (worksheet OD-03 B)? | map; no layer `06` right |
+| Q-14 | Learning Commons read-only for Instructional and QA? | yes |
+
+## 5. Tests
+
+Allowed and denied cases are P-1 to P-7 in [23](./23-phase-b-migration-and-tests.md) section 4. Read denial per folder has no test at the baseline: see [26](./26-hierarchy-test-crosswalk.md).
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version |

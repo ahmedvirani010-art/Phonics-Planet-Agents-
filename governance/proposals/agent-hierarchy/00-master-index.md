@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -12,6 +12,8 @@
 | Unresolved | outstanding decisions in [07](./07-owner-decisions-and-open-questions.md) |
 
 ## Executive summary
+
+**Start here:** the [decision pack](./decision-pack.md) (owner brief) and the [issue register](./24-issue-progress-register.md). Since version 0.8: the deviation record was widened (09 section 6.1.1), a canonical stage map was added (11 section 4), and code drift was recorded (22 section 8). The paragraphs below describe version 0.8 of this index.
 
 **What this is.** A design to move from six agents and a QA skill to nine active and two planned agents. Planning only: no agent, skill, permission, workflow, record or issue has changed.
 
@@ -68,23 +70,32 @@
 | 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.8 | analysis |
 | 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.7 | normative |
 | 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.7 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.8 | decisions |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.9 | decisions |
 | 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.8 | evidence |
-| 09 | [Target specification](./09-target-specification.md) | 0.7 | normative |
+| 09 | [Target specification](./09-target-specification.md) | 0.8 | normative |
 | 10 | [Package corrections](./10-package-corrections.md) | 0.7 | normative |
-| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.7 | normative |
+| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.8 | normative |
 | 12 | [Agent performance framework](./12-agent-performance-framework.md) | 0.4 | normative |
 | 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.5 | normative |
 | 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.5 | normative |
 | 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.7 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.8 | report |
-| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.8 | report, approval hash list |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.9 | report |
+| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.9 | report, approval hash list |
 | 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
 | 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
 | 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
 | 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.3 | design |
-| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.3 | design |
-| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.3 | design |
+| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.4 | design |
+| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.4 | design |
+| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.1 | report |
+| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.1 | design |
+| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.1 | report |
+| - | [Decision pack](./decision-pack.md) | 1.0 draft | owner brief |
+| - | [Delta register](./delta-register.md) | - | evidence |
+| - | [Discovery report](./issues-40-42-consolidated-report.md) | - | evidence |
+| - | [QA checklist](./qa-checklist.md) | - | form |
+| - | [Source register](./source-material-register-2026-12-24.md) | - | evidence |
+| - | [Superseded draft of 2026-12-23](./target-hierarchy-spec.md) | - | history |
 
 "Normative" files form the design; the owner approved version 0.5 in chat as the basis for Phase B; version 0.7 of 05, 06, 09, 10, 11 and 15 waits for approval. "Design" files say how to build it. If they differ, the normative file holds. If two of them differ, the precedence rule in 09 decides.
 
@@ -135,3 +146,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 0.6 | 2026-12-24 | Phase A closed; Phase B documents added |
 | 0.7 | 2026-12-24 | seven corrections in the design files; Phase B review next |
 | 0.8 | 2026-12-24 | check of Phase B; version 0.7 of six design files |
+| 0.9 | 2026-12-24 | files 24 to 26, pack reissued, discovery files listed |

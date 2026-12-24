@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-24 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -113,6 +113,18 @@ Every answer above still needs signed approval through #46. The table orders wha
 | Scope and people | Q-16, Q-19, Q-25 |
 | Publication | Q-17, Q-29 |
 
+## Brief of 2026-12-24 (second)
+
+Given in chat. Not a signed `DEC` or `APR`.
+
+| Topic | Answer or effect |
+|---|---|
+| Where the pack is kept | owner chose: GitHub, redacted. Replaces worksheet OD-08 for these documents |
+| PRD, ZIP and DOCX files | owner will attach them. Not yet received |
+| Director and QA | no appointment, control, override or waiver. Read as replacing OD-02 "complete control"; **to confirm** |
+| Q-02 | the 2026-12-15 Delegation and Authority Matrix has now been read: agents may not assign tasks. Explicit supersession needed |
+| New choices | D5 control steps inside stages; D7 four unmerged code commits; D10 `APR-000001`. See the [decision pack](./decision-pack.md) |
+
 ## Open questions that no decision settles
 
 | Question | Status |
@@ -135,3 +147,4 @@ Every answer above still needs signed approval through #46. The table orders wha
 | 0.6 | 2026-12-24 | owner answers on closing Phase A recorded; Q-32 and Q-33 added |
 | 0.7 | 2026-12-24 | Q-32 and Q-33 answered |
 | 0.8 | 2026-12-24 | approval of the 0.7 plan recorded; G-9 named |
+| 0.9 | 2026-12-24 | second brief recorded; Matrix read; pack decisions D1 to D10 |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
@@ -163,10 +163,32 @@ All optional or new enum values. Old records stay valid.
 | S-2 | `deliverable` | types `instructional_blueprint`, `product_file_manifest`, `performance_review` |
 | S-3 | `quality-review` | review types `curriculum_alignment_qa`, `specification_qa`, `final_file_qa`, `release_acceptance_qa`; version and hash required for all four, as for the two types that need them today |
 | S-4 | `quality-review` | reviewed stages `final_files`, `release_package` |
-| S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects; each deviation has `decision_ref` |
+| S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects; deviation fields in section 6.1.1 |
 | S-6 | `deliverable` | `files` list: name, version, SHA-256, page count, who computed it, proof reference |
 | S-7 | `task` | reviewer, input references, exclusions, due date, reason |
 | S-8 | `agent-handoff` | `bound_refs` list: record ID, version, hash. Also on `deliverable`, required for an `executive_packet` made after C6 (AH-081); and on `decision`, required for an owner decision on a UFLI deviation (AH-083) |
+
+#### 6.1.1 UFLI deviation record
+
+One entry per deviation. All fields are required in a new entry. Old records have no list and stay valid. Alignment is not endorsement or affiliation.
+
+| Field | Holds | Rule |
+|---|---|---|
+| `reference_name`, `reference_edition`, `reference_date` | the reference and its version or date | edition and date open (Q-15) |
+| `sequence_or_skill` | the lesson sequence or skill mapped | - |
+| `location` | exact page and item | - |
+| `expected` | expected sequence | - |
+| `actual` | actual sequence | - |
+| `category` | `order`, `prerequisite`, `terminology`, `heart_word`, `untaught_pattern`, `other` | proposed list |
+| `severity` | `blocking`, `major`, `minor` (11 section 5.2) | see the drift note in [22](./22-phase-b-workflow-and-qa.md) section 8 |
+| `instructional_impact` | effect on the learner | - |
+| `rationale` | why the deviation is made | - |
+| `mitigation` | correction or mitigation | - |
+| `reviewer_disposition` | `accept_with_mitigation` or `correction_required` | set by Independent QA only |
+| `owner_approval_status` | always written as `pending` by QA | information only; the gate reads the `DEC`, never this field (G-3) |
+| `decision_ref` | the owner `DEC` | absent until the owner decides |
+
+`correction_required` keeps the 4 gate closed even with a `DEC`.
 
 ### 6.2 Permission additions for Phase C
 
@@ -193,7 +215,7 @@ These tighten or complete existing code. None may be left out of the switch.
 |---|---|---|
 | G-1 | Completion, release and recheck code tests all six QA types | today it tests three (AH-053) |
 | G-2 | Claims QA is required for every `LIST`, `AEO` and `MKT`, whatever the author declares | an empty claims list skips it today (AH-053) |
-| G-3 | The 4 gate and 4 approval refuse a `ufli_deviations` entry without an approved owner `DEC` that names this `SPEC`, its version and hash in `bound_refs` | AH-052, AH-083 |
+| G-3 | The 4 gate and 4 approval refuse a `ufli_deviations` entry marked `correction_required`, or without an approved owner `DEC` that names this `SPEC`, its version and hash in `bound_refs` | AH-052, AH-083 |
 | G-4 | 8c covers the records in the release package only, and refuses a package whose `bound_refs` omits a current release record, or names one that is archived or not current. Archived records are left out of completion and release checks | AH-046, AH-081, AH-087 |
 | G-5 | Only the CoS or owner writes `deliverable_qa` | today the QA actor may also write one; it could block a gate, not pass it |
 | G-6 | Resume from verified records, and failure routes | AH-058 |
@@ -376,3 +398,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.5 | 2026-12-24 | review R2: code map (6.4), G-8, P-8 narrowed, Director answers handoffs only, faceless check |
 | 0.6 | 2026-12-24 | Phase B: one action table, wider code map, `bound_refs` on the package, two pipeline files, UFLI naming rule |
 | 0.7 | 2026-12-24 | check of Phase B: G-9; limits on P-1, P-6, G-3, G-4 and G-8; wider S-8; two skills not extended |
+| 0.8 | 2026-12-24 | UFLI deviation record widened to the full field list (6.1.1); G-3 follows |
