@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -31,13 +31,13 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | # | Area | Findings |
 |---|---|---|
 | 1 | Reporting hierarchy | AH-001, AH-002, AH-037 |
-| 2 | Agent IDs and registry references | AH-003 |
+| 2 | Agent IDs and registry references | AH-003, AH-076 |
 | 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054, AH-069, AH-074 |
 | 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056, AH-067 |
-| 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006 |
-| 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071 |
+| 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075 |
+| 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071, AH-077, AH-078, AH-081 |
 | 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079 |
 | 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
 | 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063 |
@@ -48,14 +48,14 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 16 | Phase 1 and Phase 2 boundaries | AH-011, AH-029, AH-030 |
 | 17 | Human and VA responsibilities | AH-031, AH-037, AH-064 |
 | 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049, AH-066 |
-| 19 | Test coverage | AH-033, AH-065, AH-070 |
-| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068 |
+| 19 | Test coverage | AH-033, AH-065, AH-070, AH-080 |
+| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080 |
 
 **Note, area 9:** Package `TOOLS.yaml` Drive scope is narrower than the `MEMORY.md` read list for the Director. Current agents do the same: `TOOLS.yaml` scope governs writes. The QA report's F-06 is right on layer `06`, and partly a terminology difference for read lists.
 
 ## Summary
 
-74 findings: 31 designed, 22 owner decision, 20 corrected in design, 1 tracked elsewhere.
+81 findings: 37 designed, 22 owner decision, 21 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -133,6 +133,13 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-072 | Package Drive scopes do not match the output folders | Genuine conflict | Verified | - | Designed |
 | AH-073 | The faceless and child-image check would stop in Phase 1 | Genuine gap | Verified | - | Designed |
 | AH-074 | The design may have more steps and roles than one owner needs | Question for the owner | Inferred | - | Owner decision |
+| AH-075 | A planned agent could act before the switch | Genuine gap in the design | Verified | - | Designed |
+| AH-076 | The code map in 09 misses some places | Gap in the design | Verified | - | Designed |
+| AH-077 | Some stage names would be read as outside actions | Naming conflict | Verified | - | Corrected in design |
+| AH-078 | One target file cannot serve both phases | Genuine conflict | Verified | - | Designed |
+| AH-079 | Customer Intelligence cannot store its brief | Genuine gap | Verified | - | Designed |
+| AH-080 | Existing tests describe the old roster | Gap in the plan | Verified | - | Designed |
+| AH-081 | The release package has no field for its contents | Genuine gap | Verified | - | Designed |
 
 ## Findings
 
@@ -1394,6 +1401,125 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Related documents:** [11](./11-workflow-operating-model.md) §1.2, [07](./07-owner-decisions-and-open-questions.md)
 - **Remaining dependencies:** Q-26, Q-30, Q-31. Review item R2 judgement
 
+### AH-075 — A planned agent could act before the switch
+
+- **Files:** `services/governance_service.py`, `scripts/governance/enforcer.py`; 06 step C2; 05 section 7
+- **Existing:** The two action lists decide by name. Agent status is not part of that decision; the pipeline and the handoff service do check it.
+- **Proposed:** C2 adds action rows while the agents are planned. 05 says planned agents are refused everywhere.
+- **Nature:** Genuine gap in the design
+- **Risk:** A new role could work before its checks are switched on.
+- **Resolution:** One action table for both services; only active agents get actions.
+- **Depends on:** AH-004
+- **Owner approval:** Yes
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** 06 step C2: action rows count only for active agents
+- **Revised status:** Designed
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §2
+- **Remaining dependencies:** Q-32, Q-33; P-6 test
+
+### AH-076 — The code map in 09 misses some places
+
+- **Files:** 09 section 6.4; `core/authority_integrity.py`; `governance/agent-registry-policy.yaml`; `scripts/validation/validate_repo.py`
+- **Existing:** The contract check accepts a fixed set of role names and needs an upper limit per role. The validator holds the pipeline path. A new file in `core/` must be named in the system overview.
+- **Proposed:** 09 lists the contract change without these.
+- **Nature:** Gap in the design
+- **Risk:** C5 fails validation, or the limit for the Director is forgotten.
+- **Resolution:** Add the lines to 09 section 6.4.
+- **Depends on:** AH-068
+- **Owner approval:** No
+- **Issue:** #47, #48
+- **Label:** Verified
+- **Correction:** Lines listed in 21 section 5 and 23 section 2
+- **Revised status:** Designed
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §5, [23](./23-phase-b-migration-and-tests.md) §2
+- **Remaining dependencies:** Q-33
+
+### AH-077 — Some stage names would be read as outside actions
+
+- **Files:** `core/component_integrity.py`; 11 stages 8b-P, 8b-R
+- **Existing:** A stage ID with a word such as "release" or "implementation" must come after owner approval.
+- **Proposed:** 11 names the stages "Release package" and "Release acceptance QA", before owner approval.
+- **Nature:** Naming conflict
+- **Risk:** The target pipeline is refused.
+- **Resolution:** Use other words in the stage IDs; the names in 11 may stay.
+- **Depends on:** AH-012
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** IDs chosen in 22 section 2
+- **Revised status:** Corrected in design
+- **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §2
+- **Remaining dependencies:** none in the design; code in C4
+
+### AH-078 — One target file cannot serve both phases
+
+- **Files:** 06 step C4; `core/workflow_engine.py`; `core/component_integrity.py`
+- **Existing:** A stage with an inactive owner is refused, even if it is optional.
+- **Proposed:** 06 plans one target file, tested for both phases.
+- **Nature:** Genuine conflict
+- **Risk:** Phase 1 does not load while Content Distribution is planned.
+- **Resolution:** Two files; stage 8 only in the second.
+- **Depends on:** AH-011, AH-048
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** 22 section 1
+- **Revised status:** Designed
+- **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §1
+- **Remaining dependencies:** Q-33; T-07
+
+### AH-079 — Customer Intelligence cannot store its brief
+
+- **Files:** `services/governance_service.py`, `scripts/governance/enforcer.py`; 09 section 6; PC-23
+- **Existing:** Its action list has no right to create a deliverable.
+- **Proposed:** It writes `customer_research` to its own folder.
+- **Nature:** Genuine gap
+- **Risk:** Stage 2 stops: its output cannot be saved.
+- **Resolution:** Add the action in C6, with the folder.
+- **Depends on:** AH-072
+- **Owner approval:** Yes
+- **Issue:** #48
+- **Label:** Verified
+- **Correction:** 21 section 2
+- **Revised status:** Designed
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §2
+- **Remaining dependencies:** P-4 and P-6 tests
+
+### AH-080 — Existing tests describe the old roster
+
+- **Files:** `tests/`; 06 Phase C
+- **Existing:** Tests expect six agents, old IDs and the 13-stage pipeline as working examples.
+- **Proposed:** 06 asks for the full suite at each step and does not plan these changes.
+- **Nature:** Gap in the plan
+- **Risk:** Red tests are waved through, or tests are weakened to pass.
+- **Resolution:** Change list per step; nothing deleted, skipped or loosened; reviewer sees each change.
+- **Depends on:** AH-033
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** 23 section 3
+- **Revised status:** Designed
+- **Related documents:** [23](./23-phase-b-migration-and-tests.md) §3
+- **Remaining dependencies:** Q-33; T-13
+
+### AH-081 — The release package has no field for its contents
+
+- **Files:** `schemas/deliverable.schema.json`; 09 G-4, S-8
+- **Existing:** No field lists bound records.
+- **Proposed:** G-4 refuses a package that omits a release record. S-8 adds the list to handoffs only.
+- **Nature:** Genuine gap
+- **Risk:** Omission cannot be detected by code.
+- **Resolution:** Allow `bound_refs` on the deliverable too, required for the package.
+- **Depends on:** AH-046, AH-063
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** 22 section 3
+- **Revised status:** Designed
+- **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §3
+- **Remaining dependencies:** Q-33; G-4 test
+
 ## Change history
 
 | Version | Date | Change |
@@ -1402,3 +1528,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.3 | 2026-12-24 | status, correction, documents and dependencies added to all 38; AH-039 to AH-049 added |
 | 0.4 | 2026-12-24 | AH-050 to AH-066 added from review R1; four text errors fixed |
 | 0.5 | 2026-12-24 | AH-067 to AH-074 added from review R2 |
+| 0.6 | 2026-12-24 | AH-075 to AH-081 added from Phase B design |

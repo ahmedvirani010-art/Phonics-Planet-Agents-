@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft |
 | Sources | as listed |
@@ -166,6 +166,15 @@ Write rules called in memory with sample records, code unchanged since `0bd0561`
 | CoS creates a task for a specialist | allowed |
 | Package Drive scopes against the record map | six roles lack a correct output folder |
 
+## Checks made for Phase B
+
+Run on a throwaway copy on 2026-12-24. Results and limits: [23](./23-phase-b-migration-and-tests.md) section 1. The copy and its scripts are not stored, so a reader cannot rerun them. The build steps are in 23 section 2.
+
+| Read for Phase B | Commit |
+|---|---|
+| PR #35, changed files | `c1ca1c4` |
+| `claude/sys-69-read-limits`, changed files | `12c61d7` |
+
 ## Review log, 2026-12-24
 
 Self-review by the author. Not independent QA.
@@ -195,6 +204,7 @@ Self-review by the author. Not independent QA.
 | R-21 | Stage map evidence for AH-012: issue #40 body, not its comments |
 | R-22 | Outside AI review R1, twenty items: [18](./18-review-response-r1.md) |
 | R-23 | Second review R2, seven items: [19](./19-review-response-r2.md) |
+| R-24 | Phase B design; seven new findings, none of them put into the approved files |
 
 ## Evidence by finding
 
@@ -274,6 +284,13 @@ Self-review by the author. Not independent QA.
 | AH-072 | Verified | package `TOOLS.yaml` of eight roles; `core/write_policy.py` `_specialist_allowed_scopes` |
 | AH-073 | Verified | `agents/faceless-marketing/RESPONSIBILITIES.md` |
 | AH-074 | Inferred | 11 section 4; 09 section 3 |
+| AH-075 | Verified | both action lists; probe at M2 |
+| AH-076 | Verified | `core/authority_integrity.py` `check_contract_limits`; `scripts/validation/validate_repo.py` `PIPELINE` |
+| AH-077 | Verified | `core/component_integrity.py` `_EXTERNAL_STAGE` |
+| AH-078 | Verified | `core/workflow_engine.py`; scratch run of both files |
+| AH-079 | Verified | both action lists, row `agent-customer-intelligence` |
+| AH-080 | Verified | scratch run of the full suite, 23 section 1 |
+| AH-081 | Verified | `schemas/deliverable.schema.json` properties |
 
 ## Change history
 
@@ -283,3 +300,4 @@ Self-review by the author. Not independent QA.
 | 0.3 | 2026-12-24 | baseline hashes, missing sources, new checks, log and evidence rows |
 | 0.4 | 2026-12-24 | review R1 checks and evidence rows |
 | 0.5 | 2026-12-24 | review R2 checks and evidence rows |
+| 0.6 | 2026-12-24 | Phase B checks and evidence rows |

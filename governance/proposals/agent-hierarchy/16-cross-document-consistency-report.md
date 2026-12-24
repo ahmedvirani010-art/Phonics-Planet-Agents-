@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's check. Not independent QA |
-| Sources | documents 00 to 20; `schemas/`, pipeline file at `0bd0561` |
+| Sources | documents 00 to 23; `schemas/`, pipeline file at `0bd0561` |
 | Depends on | the versions listed in [00](./00-master-index.md) |
 | Unresolved | conflicts in section 4 |
 
@@ -29,6 +29,10 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Expected results in 15 follow the routes in 11 | script for file and claims QA; read for the rest | pass. **Version 0.4 was wrong** (AH-070) |
 | Statements about who may write match the code | probes in 08 | pass for the rows listed there. **Version 0.4 was wrong** (AH-067) |
 | Every function named in 09 section 6.4 exists | script | pass |
+| Stage owners and current IDs in 22 equal 11 and the pipeline file | script | pass |
+| Every `P-`, `G-` and `S-` item has a refusal test in 23 | script | pass; four are not tried in full |
+| Files named in 21 to 23 exist, or are marked new | script | pass |
+| The nine approved files are unchanged since `a98433b` | script | pass |
 | Knowledge rules match code and the runbook | read | pass |
 
 ## 2. Cross-document
@@ -42,7 +46,7 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Every gate names an approver | script | pass |
 | Every RACI row has one accountable role | script | pass |
 | Every migration dependency has an owner | read | pass; the implementer is a role, not a named person |
-| Every finding has a correction, status and remaining dependency | script | pass, 74 of 74 |
+| Every finding has a correction, status and remaining dependency | script | pass, 81 of 81 |
 
 ## 3. Traceability
 
@@ -50,7 +54,7 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 |---|---|---|
 | The 38 original findings and their IDs are kept | script | pass |
 | The 16 original corrections are kept | script | pass; PC-06, PC-08 and PC-09 reworded |
-| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-31 added |
+| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-33 added |
 | F-01 to F-11 of the QA report | read | all still outstanding; mapped in 01 and 04 |
 | Every reference and link resolves | script | pass |
 | No figure, email, Drive ID, owner name or secret | script | pass |
@@ -75,6 +79,7 @@ Recorded, not resolved.
 | Question | Answer |
 |---|---|
 | Undefined handoffs? | none in the pipeline |
+| Errors in the approved files? | yes: AH-075 to AH-081, found in Phase B and left in place (Q-33) |
 | Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
@@ -92,3 +97,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | false passes corrected; checks rerun on version 0.4 |
 | 0.5 | 2026-12-24 | three more false passes corrected; four checks added |
+| 0.6 | 2026-12-24 | Phase B checks added |

@@ -4,46 +4,46 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [16](./16-cross-document-consistency-report.md) |
-| Unresolved | Q-02, Q-03, Q-15, Q-18, Q-20, Q-21, Q-26, Q-27, Q-28 |
+| Unresolved | Q-02, Q-15, Q-18, Q-20, Q-21, Q-27, Q-30, Q-32, Q-33; signature for Q-03 and Q-28 |
 
 Index: [00](./00-master-index.md).
 
 ## 1. Verdict
 
-**Not ready for implementation. Ready for the owner's own test, then an outside person.** (Proposed)
+**Not ready for implementation. Phase B design is drafted and tried on a copy.** (Proposed)
 
-Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are in [18](./18-review-response-r1.md) and [19](./19-review-response-r2.md). No one has yet reviewed version 0.5. The owner's test form is [20](./20-owner-test-guide.md).
+Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are in [18](./18-review-response-r1.md) and [19](./19-review-response-r2.md). The owner closed Phase A on 2026-12-24 and approved the version 0.5 design files as the basis for Phase B, in chat. Phase B is in [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) and [23](./23-phase-b-migration-and-tests.md). No one has reviewed it.
 
 | Gate | State |
 |---|---|
-| Phase A drafting | done |
+| Phase A | closed by the owner, 2026-12-24 |
 | AI review R1 | fail, on version 0.3 |
 | AI review R2 | fail, on version 0.4 |
-| Owner test | not started |
-| Human review (#45) | not started; no outside reviewer named |
-| Owner approval of the hash list (#46) | not given |
-| Phase B design | not started |
-| Phase C prerequisites | open: Q-20, Q-21, Q-27, Q-30, Q-31 |
-| Simulations | specified; none run |
+| Owner test | no result table supplied; the owner approved the files |
+| Human review (#45) | reported done by the owner; role, independence and verdict not supplied |
+| Owner approval of the hash list (#46) | given in chat for design work; no signature |
+| Phase B design | drafted; tried on a copy; not reviewed |
+| Phase C prerequisites | open: 23 section 8 |
+| Simulations | none run. The copy tests rules, not the SIM and MIG scenarios |
 
 ## 2. Can a reviewer reconstruct the design?
 
 | # | Question | Where | Answer |
 |---|---|---|---|
 | 1 | The existing system | 02 | **Yes**, for the repository. Live use is unverified |
-| 2 | The approved target system | 09 | **No.** A proposed target exists. None is approved |
+| 2 | The approved target system | 09 | **No.** A target exists, approved in chat as a design basis. No signed approval |
 | 3 | Why each change is needed | 03 section 8, 04 | **Partly.** No evidence of a recurring bottleneck, and no measure of owner time (Q-26, Q-30) |
 | 4 | Who owns each responsibility | 09 sections 3 and 6, 13 | **Yes**, proposed |
 | 5 | How each workflow works | 11 | **Yes on paper** for the pipeline and QA. Waits and rework are driven by people until G-6 exists. WF-01 and WF-08 to WF-12 are catalogue entries; today's instructions still define them |
-| 6 | Which agent can do each action | 13, 14 section 6 | **Yes** by role and layer. The code-level action lists are Phase B work (AH-004) |
+| 6 | Which agent can do each action | 13, 14 section 6 | **Yes** by role and layer. The code-level action lists are in 21 section 2 |
 | 7 | Which approvals are mandatory | 09 section 7, 11 gates | **Yes**, proposed |
 | 8 | How evidence and knowledge move | 14 | **Yes**, proposed. Old records without a classification limit it |
-| 9 | How migration runs | 05 section 7, 06 | **Yes** as a plan. Diff-level detail is Phase B |
+| 9 | How migration runs | 05 section 7, 06 | **Yes** as a plan. Change list per commit in 23 |
 | 10 | How success is shown | 15 | **Yes** as a plan. No result exists |
 
 ## 3. Readiness by area
@@ -52,14 +52,14 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 |---|---|---|
 | Hierarchy and IDs | complete | approval |
 | Decision rights | complete | Q-02, Q-22 |
-| Stages and gates | complete | Q-07, Q-23; Phase B dependency graph; `G-1` to `G-8` |
-| QA | complete except UFLI reference | Q-15 |
-| Records and schemas | additions listed | schema text and tests |
-| Permissions | additions listed, with file and function | action lists; approval of each |
+| Stages and gates | complete | `G-1` to `G-8`; `G-6` and part of `G-4` not tried |
+| QA | complete except UFLI reference | edition and date (Q-15) |
+| Records and schemas | additions listed | approval; text tried on a copy |
+| Permissions | additions listed, with file and function | approval of each |
 | Knowledge | complete | K-F1 to K-F3 |
 | Performance | complete on paper | export fields confirmed; first export |
 | Skills | split defined | three skill texts, delegation and review skills |
-| Migration | states and drain defined | Drive read; diff plan; rollback run |
+| Migration | states and drain defined | Drive read; rollback with real records |
 
 ## 4. Main risks
 
@@ -74,6 +74,8 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 | More steps than one owner can carry | baseline product and time limit (Q-30) |
 
 ## 5. Hash list for approval
+
+These are the files the owner approved in chat on 2026-12-24. They are unchanged. Seven corrections wait outside them (Q-33); if they go in, new hashes are needed.
 
 One signature covers all lines. If any file changes, its line and the approval are void. This file is not on the list, so adding a signature changes nothing approved.
 
@@ -105,3 +107,4 @@ One signature covers all lines. If any file changes, its line and the approval a
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1 result; gates and gaps updated; hashes renewed |
 | 0.5 | 2026-12-24 | review R2 result; owner test; hashes renewed |
+| 0.6 | 2026-12-24 | Phase A closed by the owner; Phase B state |

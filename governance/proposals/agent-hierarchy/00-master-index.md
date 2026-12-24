@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -14,6 +14,14 @@
 ## Executive summary
 
 **What this is.** A design to move from six agents and a QA skill to nine active and two planned agents. Planning only: no agent, skill, permission, workflow, record or issue has changed.
+
+**What is new: Phase B design.** You closed Phase A on 2026-12-24 and approved the version 0.5 design files as they are.
+
+- [21](./21-phase-b-registry-and-permissions.md): levels, actions, skills and access for each role.
+- [22](./22-phase-b-workflow-and-qa.md): the stage graph, gates and record changes.
+- [23](./23-phase-b-migration-and-tests.md): what changes in each commit, the tests, and rollback.
+- The design was tried on a copy of the repository. Old and new agents load together, and both rollbacks load.
+- Seven errors or gaps were found in the approved files. Those files are unchanged; you decide whether to correct them (Q-33).
 
 **What changed in version 0.5** (after AI review R2, which failed version 0.4)
 
@@ -38,13 +46,13 @@
 
 **What version 0.3 set:** screening apart from validation, listed Director rights, three product skills, six QA checks, stage contracts, one knowledge route, capability classes, migration states.
 
-**What is unresolved.** All 74 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
+**What is unresolved.** All 81 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
 
-**What needs owner approval.** Outside reviewer or written exception (Q-18), UFLI edition and naming (Q-15), new-role exception (Q-26), baseline product (Q-30), number of steps (Q-31), repository visibility (Q-17), older organisation documents (Q-02), then the roster and hash list (Q-03, Q-28). The rest is in 07.
+**What is still needed from the owner.** The outside reviewer's role and verdict (Q-18), the UFLI edition and date (Q-15), repository visibility (Q-17), older organisation documents (Q-02), and the choices before Phase C: Q-20, Q-21, Q-27, Q-30, Q-32, Q-33. Then a signature.
 
 **Ready for implementation:** nothing.
 
-**Ready for the next step:** your own test with 20, then the outside review under #45. Phase B design can be drafted in parallel, at the risk of rework.
+**Ready for the next step:** review of 21 to 23.
 
 **Must not be implemented yet:** new agents, permissions, schemas, pipeline, skills, Drive folders, and any deprecation.
 
@@ -55,11 +63,11 @@
 | 01 | [Source digestion](./01-source-material-digestion.md) | 0.4 | evidence |
 | 02 | [Existing system inventory](./02-existing-system-inventory.md) | 0.4 | evidence |
 | 03 | [Current against target](./03-current-vs-target-comparison.md) | 0.4 | analysis |
-| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.5 | analysis |
+| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.6 | analysis |
 | 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.5 | normative |
 | 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.5 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.5 | decisions |
-| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.5 | evidence |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.6 | decisions |
+| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.6 | evidence |
 | 09 | [Target specification](./09-target-specification.md) | 0.5 | normative |
 | 10 | [Package corrections](./10-package-corrections.md) | 0.5 | normative |
 | 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.5 | normative |
@@ -67,13 +75,16 @@
 | 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.5 | normative |
 | 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.5 | normative |
 | 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.5 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.5 | report |
-| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.5 | report, approval hash list |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.6 | report |
+| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.6 | report, approval hash list |
 | 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
 | 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
 | 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
+| 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.1 | design |
+| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.1 | design |
+| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.1 | design |
 
-"Normative" files form the design the owner would approve. If two of them differ, the precedence rule in 09 decides.
+"Normative" files form the design; the owner approved them in chat as the basis for Phase B. "Design" files say how to build it. If they differ, the normative file holds until the owner accepts the correction. If two of them differ, the precedence rule in 09 decides.
 
 ## Where each correction is
 
@@ -92,7 +103,7 @@
 
 ## Reading order for the reviewer
 
-The owner starts with 20. An outside reviewer: 00, 19, 18, 03, 09, 11, 13, 14, 05, 15, then 04 and 07. Use 02 and 08 to check facts.
+For Phase B: 23, 21, 22. For the whole set, an outside reviewer: 00, 19, 18, 03, 09, 11, 13, 14, 05, 15, then 04 and 07. Use 02 and 08 to check facts.
 
 ## Terms and IDs
 
@@ -119,3 +130,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 0.3 | 2026-12-24 | first index; numbered with the set |
 | 0.4 | 2026-12-24 | review R1 changes |
 | 0.5 | 2026-12-24 | review R2 changes; owner test guide |
+| 0.6 | 2026-12-24 | Phase A closed; Phase B documents added |
