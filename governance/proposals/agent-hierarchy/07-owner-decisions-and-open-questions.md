@@ -14,7 +14,7 @@
 | Q-04 | QA as agent or skill? | agent using the skill; skill only | agent using the skill | OD-01 B | B5, C3 | agent using the skill |
 | Q-05 | Who commissions QA? | CoS only; Director by dotted line | CoS only | - (package says dotted line) | B1 | CoS only |
 | Q-06 | What needs prior approval? | every action; initiative envelope plus Level 3 | envelope plus Level 3 | - | B2, C3 | initiative approval, specification approval after QA, and each owner-gated action |
-| Q-07 | Approve the canonical stage map and reorder? | QA report map; keep current order | QA report map | CONF-STG8 (bypass stage 8) | B5 | QA report map |
+| Q-07 | Approve the canonical stage map and reorder? | QA report map; keep current order | QA report map | CONF-STG8 (bypass stage 8) | B5 | **Chosen 2026-12-24:** commercial screen before research; overrides the "13 stages verbatim" note |
 | Q-08 | Who accepts commercial validation? | CoS; Director | Director does, CoS accepts | OD-02, CONF-OD02 (Director owns) | B5 | Director validates, CoS accepts |
 | Q-09 | May the CoS delegate past an unavailable Director? | logged fallback; no | logged fallback | - | B1 | logged fallback |
 | Q-10 | Handoff routes | via Director; peer | via Director | - | B3 | via Director |

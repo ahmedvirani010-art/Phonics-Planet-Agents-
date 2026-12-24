@@ -241,7 +241,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Proposed:** Commercial triage first; research only for winners.
 - **Nature:** Intentional change, needing approval
 - **Risk:** Stage inputs (`PER`, `PAIN`, `EVD` into stage 2) reverse. Recorded scope note says to preserve the 13 stages verbatim.
-- **Resolution:** Owner confirms reorder; redraw inputs and dependencies.
+- **Resolution:** Owner chose the reorder on 2026-12-24; redraw inputs and dependencies.
 - **Depends on:** AH-012
 - **Owner approval:** Yes
 - **Issue:** #46

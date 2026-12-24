@@ -100,7 +100,7 @@ The Director's delegation right needs its own scoped skill, not the orchestrator
 - The labels 5b and 5c follow the earlier draft and issues #40 and #46.
 - Stage 5 drafts listing copy from the approved specification. Stage 8b checks it against the final files passed at 5c.
 - No external VA in Phase 1. The customization document and the recorded OD-07 wording say otherwise; both need correction (AH-031).
-- **OPEN:** the current order runs research before the commercial screen. A recorded scope note asks to keep the 13 stages verbatim; this map changes them.
+- **Owner choice, 2026-12-24:** the commercial screen runs before research. This overrides the recorded scope note to keep the 13 stages verbatim. It is not yet a signed approval (section 16).
 
 ## 6. QA (Q-04, Q-05; AH-015 to AH-017, AH-027, AH-028)
 
@@ -247,7 +247,6 @@ Empty. The owner approves one exact version of this file by its SHA-256, after t
 ## 17. Open before #46
 
 - UFLI reference version and naming limits (Q-15); reviewer name (Q-18); PR #35 and the read-limits branch (Q-21).
-- Whether the new stage order overrides the recorded "13 stages verbatim" note (section 5).
 - A written exception for adding roles without recurring-bottleneck evidence (earlier finding F8; AH-037).
 - Constitution layer empty, records unclassified, no per-folder read limits (earlier findings K-F1 to K-F3) under #69.
 - Existing control gaps under #69 first (Q-20).
