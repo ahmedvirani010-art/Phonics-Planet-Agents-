@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -32,30 +32,30 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 |---|---|---|
 | 1 | Reporting hierarchy | AH-001, AH-002, AH-037 |
 | 2 | Agent IDs and registry references | AH-003, AH-076 |
-| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054, AH-069, AH-074 |
+| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054, AH-069, AH-074, AH-082, AH-084 |
 | 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056, AH-067 |
-| 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075 |
+| 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075, AH-086 |
 | 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071, AH-077, AH-078, AH-081 |
-| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079 |
+| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085 |
 | 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
-| 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063 |
+| 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063, AH-083 |
 | 12 | Autonomy and APR controls | AH-019, AH-064 |
-| 13 | Educational QA and UFLI alignment | AH-027, AH-052, AH-059, AH-073 |
-| 14 | Final product QA after production | AH-028, AH-042, AH-059 |
+| 13 | Educational QA and UFLI alignment | AH-027, AH-052, AH-059, AH-073, AH-083 |
+| 14 | Final product QA after production | AH-028, AH-042, AH-059, AH-087 |
 | 15 | Performance monitoring and knowledge promotion | AH-021, AH-022, AH-023, AH-047, AH-055 |
 | 16 | Phase 1 and Phase 2 boundaries | AH-011, AH-029, AH-030 |
 | 17 | Human and VA responsibilities | AH-031, AH-037, AH-064 |
 | 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049, AH-066 |
-| 19 | Test coverage | AH-033, AH-065, AH-070, AH-080 |
-| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080 |
+| 19 | Test coverage | AH-033, AH-065, AH-070, AH-080, AH-082, AH-084 |
+| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080, AH-085, AH-087 |
 
 **Note, area 9:** Package `TOOLS.yaml` Drive scope is narrower than the `MEMORY.md` read list for the Director. Current agents do the same: `TOOLS.yaml` scope governs writes. The QA report's F-06 is right on layer `06`, and partly a terminology difference for read lists.
 
 ## Summary
 
-81 findings: 31 designed, 22 owner decision, 27 corrected in design, 1 tracked elsewhere.
+87 findings: 31 designed, 22 owner decision, 33 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -140,6 +140,12 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-079 | Customer Intelligence cannot store its brief | Genuine gap | Verified | - | Corrected in design |
 | AH-080 | Existing tests describe the old roster | Gap in the plan | Verified | - | Corrected in design |
 | AH-081 | The release package has no field for its contents | Genuine gap | Verified | - | Corrected in design |
+| AH-082 | A role on an initiative could change the initiative | Genuine gap in the design | Verified | - | Corrected in design |
+| AH-083 | A decision about something else could cover a UFLI deviation | Genuine gap in the design | Verified | - | Corrected in design |
+| AH-084 | The Director's task right had no field limit | Genuine gap in the design | Verified | - | Corrected in design |
+| AH-085 | Old verdicts and inactive roles were not limited in the write rules | Genuine gap in the design | Verified | - | Corrected in design |
+| AH-086 | Two approval skills: three files, three answers | Contradiction in the set | Verified | - | Corrected in design |
+| AH-087 | An archived draft would block completion for good | Genuine gap | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -1501,7 +1507,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Correction:** version 0.6 of 05 section 5; 06 Phase C
 - **Revised status:** Corrected in design
 - **Related documents:** [23](./23-phase-b-migration-and-tests.md) §3
-- **Remaining dependencies:** approval of the new hashes; MIG-03 in 15 still expects unchanged results; T-13
+- **Remaining dependencies:** approval of the new hashes; T-13
 
 ### AH-081 — The release package has no field for its contents
 
@@ -1518,7 +1524,109 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Correction:** version 0.6 of 09 sections 6.1 and 6.3
 - **Revised status:** Corrected in design
 - **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §3
-- **Remaining dependencies:** approval of the new hashes; no scenario in 15 yet; G-4 test
+- **Remaining dependencies:** approval of the new hashes; T-23
+
+### AH-082 — A role on an initiative could change the initiative
+
+- **Files:** `core/write_policy.py` `_check_layer`; 09, 21, 23; 13 section 3; 15 SIM-F20
+- **Existing:** Code lets a specialist assigned to an initiative edit its record. Existing tests expect that.
+- **Proposed:** 13 and 14 give the Director and specialists no such right. 21 and 23 set no rule and no test, so the build would have allowed it.
+- **Nature:** Genuine gap in the design
+- **Risk:** The Director could suspend an initiative or change its staffing, priority or criteria.
+- **Resolution:** `G-9`: from the switch on, only the CoS or owner changes an `INIT`.
+- **Depends on:** AH-007, AH-045
+- **Owner approval:** Yes
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** version 0.7 of 09 sections 6.3 and 6.4; 05 section 7.1; 06 step C6; 15 SIM-F36
+- **Revised status:** Corrected in design
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §4, [23](./23-phase-b-migration-and-tests.md) §4.1
+- **Remaining dependencies:** approval of the new hashes, which ends a right that specialists have today; code in C3 and C6; T-22
+
+### AH-083 — A decision about something else could cover a UFLI deviation
+
+- **Files:** 09 G-3, S-8; 11 stage 4 gate; `schemas/decision.schema.json`
+- **Existing:** A decision record has no field for the record it is about.
+- **Proposed:** G-3 asks for an approved owner decision, but not that it concerns this specification.
+- **Nature:** Genuine gap in the design
+- **Risk:** A deviation passes the gate on an unrelated or outdated approval.
+- **Resolution:** `bound_refs` on the decision: specification, version and hash. G-3 checks it.
+- **Depends on:** AH-052, AH-063
+- **Owner approval:** Yes
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** version 0.7 of 09 sections 6.1, 6.3 and 6.4; 11 stage 4 gate and section 5.1; 15 SIM-F35
+- **Revised status:** Corrected in design
+- **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §3
+- **Remaining dependencies:** approval of the new hashes; T-18
+
+### AH-084 — The Director's task right had no field limit
+
+- **Files:** 09 P-1; 13 section 3; 21 section 4
+- **Existing:** Only the CoS or owner assigns tasks today.
+- **Proposed:** 13 lets the Director assign, order and pause. P-1 said only "creates and reassigns".
+- **Nature:** Genuine gap in the design
+- **Risk:** The Director could close a specialist's task or change its objective.
+- **Resolution:** P-1 names the fields and the three status values.
+- **Depends on:** AH-007
+- **Owner approval:** Yes
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** version 0.7 of 09 section 6.2; 15 SIM-F37
+- **Revised status:** Corrected in design
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §4
+- **Remaining dependencies:** approval of the new hashes; T-22
+
+### AH-085 — Old verdicts and inactive roles were not limited in the write rules
+
+- **Files:** `core/write_policy.py` `check`, `verify_deliverable_qa`; 09 P-6, G-8; 21 section 2
+- **Existing:** The write rules decide by name, not by status.
+- **Proposed:** G-8 keeps verdicts of the old skill valid, for every type. Only the action table looked at status.
+- **Nature:** Genuine gap in the design
+- **Risk:** A verdict by the old skill passes for checks it never did.
+- **Resolution:** Old verdicts count for two types and before the switch date. The write rules refuse any role that is not active.
+- **Depends on:** AH-053, AH-068, AH-075
+- **Owner approval:** Yes
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** version 0.7 of 05 sections 7.1 and 7.2; 09 sections 6.2 to 6.4; 15 SIM-F34 and SIM-F38
+- **Revised status:** Corrected in design
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §2 and 4, [22](./22-phase-b-workflow-and-qa.md) §3
+- **Remaining dependencies:** approval of the new hashes; T-18
+
+### AH-086 — Two approval skills: three files, three answers
+
+- **Files:** 05 section 2; 21 section 3; package `WORKFLOWS.yaml` of nine roles
+- **Existing:** Six current agents may use both skills.
+- **Proposed:** 05 gave them to every role that declares them, 21 to none, and the package declares them.
+- **Nature:** Contradiction in the set
+- **Risk:** The real agent files would not pass the validator.
+- **Resolution:** CoS and Customer Intelligence only, as today. PC-24 removes the package lines.
+- **Depends on:** AH-005
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** version 0.7 of 05 section 2; 09 section 8; 10 PC-24
+- **Revised status:** Corrected in design
+- **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §3
+- **Remaining dependencies:** approval of the new hashes; code in C2
+
+### AH-087 — An archived draft would block completion for good
+
+- **Files:** `core/write_policy.py` `split_deliverables`, `check_completion`; 05 section 7.1; 22 section 3
+- **Existing:** Completion checks every deliverable of the initiative, archived ones too.
+- **Proposed:** 05 says to archive old drafts at the switch.
+- **Nature:** Genuine gap
+- **Risk:** An initiative moved over the switch could never be completed, or people would remove records to finish it.
+- **Resolution:** Leave archived records out; the package must list every current record.
+- **Depends on:** AH-046, AH-053, AH-081
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** version 0.7 of 05 section 7.1; 09 sections 6.3 and 6.4; 15 SIM-S19 and SIM-F33
+- **Revised status:** Corrected in design
+- **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §3
+- **Remaining dependencies:** approval of the new hashes; T-23
 
 ## Change history
 
@@ -1530,3 +1638,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.5 | 2026-12-24 | AH-067 to AH-074 added from review R2 |
 | 0.6 | 2026-12-24 | AH-075 to AH-081 added from Phase B design |
 | 0.7 | 2026-12-24 | AH-075 to AH-081 corrected in the design files |
+| 0.8 | 2026-12-24 | AH-082 to AH-087 added from the check of Phase B |

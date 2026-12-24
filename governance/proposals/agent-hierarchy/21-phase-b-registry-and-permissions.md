@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.2 |
+| Version | 0.3 |
 | Revision date | 2026-12-24 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
-| Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.6 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
+| Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.7 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [10](./10-package-corrections.md) |
 | Unresolved | Q-20, Q-21, Q-27, Q-30 |
 
@@ -64,6 +64,8 @@ Both old tables become one-line calls. For today's actors the result is identica
 
 **Status rule (AH-075).** Neither copy looks at an agent's status today. If C2 only added rows, a planned role would have actions before the switch. So the loader leaves out every agent that is not `active`. Tried at M2, M4 and after rollback: planned, deprecated and retired agents are refused by the memory service, the enforcer and the pipeline.
 
+The action table alone is not enough. `core/write_policy.py` must refuse an inactive actor too, as its first rule (AH-085). Tried.
+
 **Actions per new role.** Everything not listed is refused.
 
 | Action | Director | Opportunity | Instructional | Architect | SEO-AEO-Listing | Performance | QA |
@@ -80,7 +82,7 @@ Both old tables become one-line calls. For today's actors the result is identica
 | `delegate_task` | yes | no | no | no | no | no | no |
 | `create_qa_report` | no | no | no | no | no | no | yes |
 
-An action is not enough: the write policy then limits folder, record and author.
+An action is not enough: the write policy then limits folder, record, field and author. `update_assigned_initiative` is the existing name of the action that covers `TASK` updates. It gives **no** right to edit an `INIT` after the switch (G-9).
 
 Customer Intelligence keeps its row and gains `create_deliverable_draft`, because it now stores its own `customer_research` (AH-079). Development and Content Distribution get a row, but the loader ignores it while they are `planned`.
 
@@ -92,6 +94,7 @@ Customer Intelligence keeps its row and gains `create_deliverable_draft`, becaus
 |---|---|---|
 | `memory-retrieval`, `evidence-validation` | add the new IDs | all |
 | `memory-handoff` | add the new IDs, without QA | all but QA, which sends no `HOF` |
+| `decision-proposal`, `approval-verification` | none (AH-086, PC-24) | CoS, Customer Intelligence, as today |
 | `task-delegation` and the other CoS-only skills | none | CoS |
 | **`product-task-coordination`** | new; the name is proposed here | Director |
 | `opportunity-screening-and-commercial-model` | new | Opportunity Intelligence |
@@ -105,7 +108,7 @@ Customer Intelligence keeps its row and gains `create_deliverable_draft`, becaus
 
 `product-task-coordination` covers: assign, order, return by handoff, assemble the release package. It must state what it does not cover: commissioning QA, writing a `DEC`, accepting a deliverable, changing scope. Old IDs stay in `allowed_agents` until C6, then go.
 
-Each new skill needs a link from an agent file. Without one, the validator reports an unused skill. Tried.
+Each new skill needs a link from an agent file. Without one, the validator reports an unused skill. The reverse also holds: a skill that an agent file names but may not use stops the validator. Both tried.
 
 ## 4. Records and routes (B3)
 
@@ -113,10 +116,12 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 
 | Item | Rule |
 |---|---|
-| **P-1** task | The Director may create or reassign a `TASK` if: the assignee is an active direct report; the initiative exists and is approved or running; and, for an existing task, it was already held by a report and stays in the same initiative |
+| **P-1** task | The Director may create or reassign a `TASK` if: the assignee is an active direct report; the initiative exists and is approved or running; and, for an existing task, it was already held by a report and stays in the same initiative. **Fields:** a new task is `pending`; on an existing one only the assignee, order, due date, reason, input references and related records may change, and the status only to `pending`, `in_progress` or `blocked`. A completed or cancelled task is closed to the Director |
 | **P-2** answer | The `to_agent` of a `submitted` `HOF` may set `accepted`, `rejected` or `needs_revision`. Only `status`, `updated_at` and `record_version` may change |
 | **P-3** route | A sender may address the CoS, its own manager, or its own active reports. Independent QA sends none |
 | **G-5** | Only the CoS or owner writes `deliverable_qa` |
+| **G-9** initiative | Only the CoS or owner changes an `INIT`. In force from C6. Today an assigned specialist may edit one, and existing tests expect it, so C3 to C5 leave that as it is |
+| **P-6** status | An actor that is not `active`, or not known, writes nothing |
 | Who reports to whom | read from the agent files, not written into code |
 
 `integrations/command_centre/gateway.py` must apply the same P-1 test in `create_proposed_assignment` and `delegate_authorized_task`, by calling the policy, not by copying it. **Not tried.**
@@ -130,7 +135,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 | Layer | `product_director` | `qa_skill` |
 |---|---|---|
 | `00`, `01`, `02`, `04`, `05`, `08`, `10`, `99` | read | as today |
-| `03` | read, update assigned initiative, assign product task | as today |
+| `03` | read, assign product task. The contract verb `update_assigned_initiative` covers `TASK` only | as today |
 | `06` | read, record observation | as today |
 | `07` | own folder | **own folder (new)** |
 | `09` | read, create release package | as today |
@@ -154,3 +159,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-24 | matched to version 0.6 of the design |
+| 0.3 | 2026-12-24 | initiative edits, task fields, inactive roles and two skills made explicit |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-24 |
 | Status | Draft |
 | Sources | as listed |
@@ -206,6 +206,7 @@ Self-review by the author. Not independent QA.
 | R-23 | Second review R2, seven items: [19](./19-review-response-r2.md) |
 | R-24 | Phase B design; seven new findings, none of them put into the approved files |
 | R-25 | the seven findings are now corrected in 05, 06, 09 and 11; 10, 12, 13, 14 and 15 unchanged |
+| R-26 | check of the Phase B design against 13, 14 and the code; six new findings, corrected in version 0.7 |
 
 ## Evidence by finding
 
@@ -292,6 +293,12 @@ Self-review by the author. Not independent QA.
 | AH-079 | Verified | both action lists, row `agent-customer-intelligence` |
 | AH-080 | Verified | scratch run of the full suite, 23 section 1 |
 | AH-081 | Verified | `schemas/deliverable.schema.json` properties |
+| AH-082 | Verified | `core/write_policy.py` `_check_layer`; `tests/security/test_write_authority.py`; run on the copy, before and after |
+| AH-083 | Verified | `schemas/decision.schema.json` properties; run on the copy, before and after |
+| AH-084 | Verified | 09 version 0.6 P-1 against 13 section 3; run on the copy, before and after |
+| AH-085 | Verified | `core/write_policy.py` `check`, `verify_deliverable_qa`; run on the copy, before and after |
+| AH-086 | Verified | 05 version 0.6 section 2, 21 version 0.2 section 3, package `WORKFLOWS.yaml` files; validator run on the copy |
+| AH-087 | Verified | `core/write_policy.py` `split_deliverables`; run on the copy, before and after |
 
 ## Change history
 
@@ -303,3 +310,4 @@ Self-review by the author. Not independent QA.
 | 0.5 | 2026-12-24 | review R2 checks and evidence rows |
 | 0.6 | 2026-12-24 | Phase B checks and evidence rows |
 | 0.7 | 2026-12-24 | review log |
+| 0.8 | 2026-12-24 | evidence rows for AH-082 to AH-087 |

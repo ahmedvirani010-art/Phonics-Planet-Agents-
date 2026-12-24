@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -21,8 +21,9 @@
 - [22](./22-phase-b-workflow-and-qa.md): the stage graph, gates and record changes.
 - [23](./23-phase-b-migration-and-tests.md): what changes in each commit, the tests, and rollback.
 - The design was tried on a copy of the repository. Old and new agents load together, and both rollbacks load.
-- Seven errors or gaps were found in the approved files. As you asked, 05, 06, 09 and 11 are corrected in one new version. **Their new hashes need your approval** ([17](./17-implementation-readiness-assessment.md) section 5).
-- One point is left open: 15 still expects the old test results during migration, and lacks three scenarios ([16](./16-cross-document-consistency-report.md) section 5).
+- Seven errors were corrected in version 0.6. A check of that version then found six more gaps. The first trial had missed them, because no test asked about them. The two that matter most: the Product Director could have suspended an initiative, and a UFLI deviation could have passed on an unrelated decision.
+- Version 0.7 of 05, 06, 09, 10, 11 and 15 closes them. Each refusal was tried on a rebuilt copy. **The new hashes need your approval** ([17](./17-implementation-readiness-assessment.md) section 5).
+- Every "No" in the Director's rights now has a test ([23](./23-phase-b-migration-and-tests.md) section 4.1).
 
 **What changed in version 0.5** (after AI review R2, which failed version 0.4)
 
@@ -47,7 +48,7 @@
 
 **What version 0.3 set:** screening apart from validation, listed Director rights, three product skills, six QA checks, stage contracts, one knowledge route, capability classes, migration states.
 
-**What is unresolved.** All 81 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
+**What is unresolved.** All 87 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
 
 **What is still needed from the owner.** The outside reviewer's role and verdict (Q-18), the UFLI edition and date (Q-15), repository visibility (Q-17), older organisation documents (Q-02), and the choices before Phase C: Q-20, Q-21, Q-27, Q-30. Then approval of the new hashes and a signature.
 
@@ -64,28 +65,28 @@
 | 01 | [Source digestion](./01-source-material-digestion.md) | 0.4 | evidence |
 | 02 | [Existing system inventory](./02-existing-system-inventory.md) | 0.4 | evidence |
 | 03 | [Current against target](./03-current-vs-target-comparison.md) | 0.4 | analysis |
-| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.7 | analysis |
-| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.6 | normative |
-| 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.6 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.7 | decisions |
-| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.7 | evidence |
-| 09 | [Target specification](./09-target-specification.md) | 0.6 | normative |
-| 10 | [Package corrections](./10-package-corrections.md) | 0.5 | normative |
-| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.6 | normative |
+| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.8 | analysis |
+| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.7 | normative |
+| 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.7 | normative |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.8 | decisions |
+| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.8 | evidence |
+| 09 | [Target specification](./09-target-specification.md) | 0.7 | normative |
+| 10 | [Package corrections](./10-package-corrections.md) | 0.7 | normative |
+| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.7 | normative |
 | 12 | [Agent performance framework](./12-agent-performance-framework.md) | 0.4 | normative |
 | 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.5 | normative |
 | 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.5 | normative |
-| 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.5 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.7 | report |
-| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.7 | report, approval hash list |
+| 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.7 | normative |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.8 | report |
+| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.8 | report, approval hash list |
 | 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
 | 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
 | 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
-| 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.2 | design |
-| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.2 | design |
-| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.2 | design |
+| 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.3 | design |
+| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.3 | design |
+| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.3 | design |
 
-"Normative" files form the design; the owner approved version 0.5 in chat as the basis for Phase B; version 0.6 of 05, 06, 09 and 11 waits for approval. "Design" files say how to build it. If they differ, the normative file holds. If two of them differ, the precedence rule in 09 decides.
+"Normative" files form the design; the owner approved version 0.5 in chat as the basis for Phase B; version 0.7 of 05, 06, 09, 10, 11 and 15 waits for approval. "Design" files say how to build it. If they differ, the normative file holds. If two of them differ, the precedence rule in 09 decides.
 
 ## Where each correction is
 
@@ -133,3 +134,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 0.5 | 2026-12-24 | review R2 changes; owner test guide |
 | 0.6 | 2026-12-24 | Phase A closed; Phase B documents added |
 | 0.7 | 2026-12-24 | seven corrections in the design files; Phase B review next |
+| 0.8 | 2026-12-24 | check of Phase B; version 0.7 of six design files |

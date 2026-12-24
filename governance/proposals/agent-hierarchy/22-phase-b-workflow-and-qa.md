@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.2 |
+| Version | 0.3 |
 | Revision date | 2026-12-24 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
-| Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.6; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
+| Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md) |
 | Unresolved | Q-15 (edition and date), Q-30 |
 
@@ -60,6 +60,8 @@ The 13 current IDs are kept. "After" is the stage that must be complete first.
 
 If QA finds a teaching error at stage 4, the return goes to 3B in code. The CoS then sends the blueprint part back to 3A by task, because code allows one route per stage.
 
+A "-" in the last column means that code has no route. The return named in 11 then goes by task, for example 4 approval back to 4 gate, or 2 gate back to 2 or 2b.
+
 **Stage names (AH-077).** Code treats a stage ID that contains words such as "release", "post", "upload" or "implementation" as an outside action, and requires owner approval before it. The names above avoid them for inside work.
 
 ## 3. Gates
@@ -69,15 +71,15 @@ A **runtime** gate is checked by code from stored records. A **manual** gate is 
 | Stage | Runtime proof | Tried |
 |---|---|---|
 | 4 | a current pass for `educational_qa`, `curriculum_alignment_qa` and `specification_qa` on every `SPEC` | rule tried |
-| 4 gate | the same, and an owner-approved `DEC` for each `ufli_deviations` entry (G-3) | rule tried |
+| 4 gate | the same, and, for each `ufli_deviations` entry, an owner-approved `DEC` that names this `SPEC`, version and hash (G-3) | rule tried |
 | 4 approval | a signed `APR` for the enforcer action `commit_product_investment`, bound to the `SPEC` hash | action exists; stage not run |
 | 5c | a current pass for `final_file_qa` on the manifest | rule tried |
 | 8b | a current pass for `gtm_claim_qa` on every `LIST`, `AEO` and `MKT`, whatever its author declares (G-2) | rule tried |
 | 8b-R | a current pass for `release_acceptance_qa` on the package | rule tried |
-| 8c | a current `deliverable_qa` by the CoS on the package (G-4) | rule tried |
+| 8c | a current `deliverable_qa` by the CoS on the package, and a complete contents list (G-4) | rule tried |
 | 9, 10 | as today | unchanged code |
 
-"Current" means the verdict names the stored version and hash. A verdict of the old QA skill counts if its hash still matches (G-8). Tried.
+"Current" means the verdict names the stored version and hash. A verdict of the old QA skill counts only for `educational_qa` and `gtm_claim_qa`, only if dated before the switch, and only if its hash still matches (G-8). The switch date is written into the profile file in C6. The old actor cannot write after the switch, so it cannot backdate a new verdict. Tried.
 
 The other 16 stages of the Phase 1 file have manual gates.
 
@@ -87,7 +89,16 @@ The other 16 stages of the Phase 1 file have manual gates.
 
 **Completion (G-1).** After C6 an initiative can be completed only with a specification, a manifest, a listing and a release package, all with their QA. An initiative left open from the old pipeline needs the missing checks first. There is no exception.
 
-**Release contents (AH-081).** 8c must refuse a package that omits a release record. The package record has no field for its contents. Proposed: `bound_refs`, the list of ID, version and hash from S-8, on the `deliverable` schema too, required for `executive_packet` made after C6. **Not tried.**
+**Release contents (AH-081, AH-087).** The package lists its records in `bound_refs`: ID, version, hash. 8c and completion check:
+
+| Rule | Tried |
+|---|---|
+| exactly one current package per initiative | yes |
+| every current specification, manifest, `LIST`, `AEO` and `MKT` of the initiative is listed | yes |
+| every listed record exists, is not archived, and has the listed version and hash | yes |
+| an archived record is left out, and needs no QA | yes |
+
+A draft that nobody archived still blocks the release. That is wanted: someone must finish or archive it. Only the author or the CoS can archive a record, and a package without a listing, manifest or specification is refused, so archiving cannot remove a needed check.
 
 ## 4. Schemas
 
@@ -102,9 +113,9 @@ New fields are optional and new values are additions. All sample records of toda
 | S-5 | same | `ufli_deviations`: `summary`, `decision_ref`. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`blocking`, `major`, `minor`, as in 11 section 5.2; the scratch copy used `critical` for the first), `summary`, `location` |
 | S-6 | `schemas/deliverable.schema.json` | `files`: `name`, `version`, `sha256`, `page_count`, `computed_by`, `proof_ref`. Required for a manifest |
 | S-7 | `schemas/task.schema.json` | `reviewer`, `input_refs`, `exclusions`, `due_date`, `reason` |
-| S-8 | `schemas/agent-handoff.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash` |
+| S-8 | `schemas/agent-handoff.schema.json`, `schemas/deliverable.schema.json`, `schemas/decision.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash`. Optional in the schemas; code demands it for the package and for a deviation decision |
 
-`decision_ref` is optional in the schema, so QA can record a deviation before the owner decides. The 4 gate then stays closed.
+`decision_ref` is optional in the schema, so QA can record a deviation before the owner decides. The 4 gate then stays closed. A new `SPEC` version needs a new decision, because the old one names the old hash.
 
 ## 5. UFLI naming (Q-15)
 
@@ -155,3 +166,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-24 | matched to version 0.6; severity names corrected; title and tag rule |
+| 0.3 | 2026-12-24 | deviation decision bound to the specification; old verdicts limited; package contents tried |

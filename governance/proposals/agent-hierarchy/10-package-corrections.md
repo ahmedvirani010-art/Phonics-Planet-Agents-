@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. A list only: no package file is edited or stored here |
 | Sources | uploaded package, hash in [08](./08-source-and-evidence-index.md) |
@@ -42,6 +42,7 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | PC-21 | Workflow IDs held by current agents | 3 | AH-051 |
 | PC-22 | Layer `06` in Drive scopes | 2 | AH-020, AH-055 |
 | PC-23 | Drive scopes against output folders | 8 | AH-072 |
+| PC-24 | Approval skills declared for roles that may not use them | 9 | AH-086 |
 
 ## PC-01 — Approval inbox folder
 
@@ -548,6 +549,27 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 
 Before Development is activated in Phase 2, it must lose `Product Specifications` too: that folder has one writer.
 
+## PC-24 — Two approval skills in nine roles
+
+- **Current:** `approval-verification` in nine roles, `decision-proposal` in seven of them
+- **Corrected:** both lines removed. The CoS and Customer Intelligence keep them, as today
+- **Reason:** The CoS prepares approvals and decisions; other roles recommend in a `HOF`. A skill that an agent file names but may not use stops the validator (tried, [23](./23-phase-b-migration-and-tests.md) section 1)
+- **Reference:** AH-086
+
+| File | Lines |
+|---|---|
+| `content-distribution/WORKFLOWS.yaml` | 6, 7 |
+| `development/WORKFLOWS.yaml` | 6 |
+| `independent-qa/WORKFLOWS.yaml` | 8 |
+| `instructional-intelligence/WORKFLOWS.yaml` | 6, 7 |
+| `opportunity-intelligence/WORKFLOWS.yaml` | 6, 7 |
+| `performance-analyst/WORKFLOWS.yaml` | 6, 7 |
+| `product-architect/WORKFLOWS.yaml` | 6, 7 |
+| `product-director/WORKFLOWS.yaml` | 6, 7, 16 |
+| `seo-aeo-listing-optimizer/WORKFLOWS.yaml` | 6, 7 |
+
+Line 16 of the Director file is inside a workflow. That step becomes a recommendation in a `HOF` to the CoS.
+
 ## Not a text correction
 
 | Item | Needed | Reference |
@@ -566,3 +588,4 @@ Before Development is activated in Phase 2, it must lose `Product Specifications
 | 0.3 | 2026-12-24 | PC-06, PC-08 and PC-09 corrected; PC-17 to PC-20 added |
 | 0.4 | 2026-12-24 | review R1: PC-03 covers all "dotted-line" wording; PC-21 and PC-22 added |
 | 0.5 | 2026-12-24 | review R2: PC-23 added; PC-03 gains one line |
+| 0.7 | 2026-12-24 | check of Phase B: PC-24 added |

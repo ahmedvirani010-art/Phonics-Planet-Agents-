@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -39,7 +39,9 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 
 | Skill | Class | Target holders | Risk |
 |---|---|---|---|
-| `memory-retrieval`, `memory-handoff`, `evidence-validation`, `approval-verification`, `decision-proposal` | B | all roles that declare them, QA included | over-grant if added blindly |
+| `memory-retrieval`, `evidence-validation` | B | all active roles | - |
+| `memory-handoff` | B | all active roles but Independent QA, which sends no `HOF` | - |
+| `approval-verification`, `decision-proposal` | E | CoS and Customer Intelligence, as today. The package declares them for the new roles too; that line goes (PC-24, AH-086) | an agent file that names a skill it may not use stops the validator |
 | `task-delegation` | B | CoS; Director through a scoped variant | authority bleed |
 | `controlled-pilot-assurance`, `deliverable-quality-assurance`, `initiative-prioritization`, `knowledge-promotion`, `memory-health-review`, `weekly-executive-review` | E | CoS | - |
 | `customer-intelligence-research` | E | Customer Intelligence | trigger wording |
@@ -79,6 +81,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | Authority levels | A | `product_director`, `independent_qa` |
 | `operational` level | E | unchanged; per-role exceptions only |
 | Permission contract | B | rename or add the QA role; `P-1` to `P-8` in 09. No wider layer `06` right for the analyst |
+| Initiative records | B | from C6 only the CoS or owner changes an `INIT` (`G-9`, AH-082). Today an assigned specialist may |
 | Action allowlists | A | seven new active roles and two planned ones; one table replaces the two lists (Q-32); only `active` agents get actions (AH-075) |
 | Customer Intelligence actions | B | may create its own deliverable (AH-079) |
 | Handoff routes | B | specialist↔Director, Director↔CoS |
@@ -98,7 +101,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `core/authority_integrity.py`, `scripts/validation/validate_repo.py` | B | new contract role; active pipeline path (AH-076) |
 | New `agent-actions.yaml` in `governance/`; new `agent_actions.py` and `pipeline_profiles.py` in `core/` | A | action table and its reader; gate rules per pipeline |
 | Existing tests that describe the old roster | B | moved to the new roles, none deleted, skipped or loosened (AH-080); list in [23](./23-phase-b-migration-and-tests.md) section 3 |
-| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-8` in 09 |
+| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-8` in 09. `S-8` also needs `schemas/decision.schema.json` and `schemas/agent-handoff.schema.json` |
 | Memory services (lock, consistency, retrieval, wiki, graph, rollout), approval service, canonical hashing | E | untouched |
 | `governance/change-control.md`, `governance/technical-guardrails.md`, `AGENTS.md` | E | untouched |
 | Historical documents, `.github/workflows/memory-eval.yml` | E | untouched |
@@ -140,12 +143,12 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `TASK` `pending` | CoS reassigns |
 | `TASK` `in_progress` or `quality_review` | finish it; or CoS sets `blocked` with a reason, then reassigns |
 | `TASK` `blocked` or `owner_action_required` | clear the cause first, or CoS reassigns with the cause restated |
-| `INIT` with old IDs in `assigned_agents` | CoS adds the new IDs and removes the old ones, in one new version |
+| `INIT` with old IDs in `assigned_agents` | CoS adds the new IDs and removes the old ones, in one new version. From the switch on, no other role can edit it |
 | Pipeline run under way | finish it on the current pipeline before the switch. If it cannot finish, start a new run; records with a current hash are reused |
-| Draft deliverable | finish it, or the new role writes a new record that cites the old one; the old one is archived |
+| Draft deliverable | finish it, or the new role writes a new record that cites the old one. The old one is archived by its author before the switch, or by the CoS after it. An archived record is no part of a release (AH-087) |
 | `HOF` waiting | its sender marks it answered or withdraws it after the recipient reports the result; if the sender cannot, the owner does. After the switch, P-2 lets the recipient answer |
 | Pending `APR` | the **owner** approves, rejects or revokes it. If still needed, the CoS queues a new request afterwards |
-| Passed `QA` or approved `APR` | stays valid while the hash is unchanged |
+| Passed `QA` or approved `APR` | stays valid while the hash is unchanged. A verdict of the old QA skill counts only for `educational_qa` and `gtm_claim_qa`, and only if dated before the switch (AH-085) |
 | Open `CHG` or `MRG` | decided, or withdrawn and proposed again by the new role |
 | `OBS` or `PRM` not decided | decided by the CoS or owner through the memory service; otherwise deferred with a date. The observer's ID stays |
 | Provisional `KB`, unverified `EVD` | CoS verifies, or names the new role that takes it over in a new version |
@@ -160,7 +163,7 @@ Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether
 |---|---|---|
 | Code | revert C6; earlier steps may stay | revert C6 only |
 | Agent registry | old roles `active`, new roles `planned` | old roles `active`; new roles `retired`; IDs kept |
-| Permissions | revert with C6 | same; new roles lose every write right |
+| Permissions | revert with C6 | same; new roles lose every write right, because the write rules refuse a role that is not `active` |
 | Workflow state | a new run on the current pipeline, from stage 1; records with a current hash are reused. Nothing resumes by itself | same. All 13 code IDs keep their order, so old records fit. Work from a step that exists only in the new map is kept as evidence, and the nearest old gate repeats |
 | New records | none | kept, readable. Open `TASK`: CoS reassigns to an old role by the table above. Open `HOF`: sender or owner closes it **before** new roles lose write rights; after that, the owner. Pending `APR`: owner. Open deliverable: an old role issues a new record that cites it. `INIT.assigned_agents` returns to old IDs |
 | Historical identity | unchanged | both old and new IDs stay valid for reading, for good |
@@ -206,3 +209,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.4 | 2026-12-24 | review R1: full drain and rollback lists, resume claim corrected, eight workflow IDs, two missing files |
 | 0.5 | 2026-12-24 | review R2: who may close handoffs and approvals corrected; link to the code map |
 | 0.6 | 2026-12-24 | Phase B: status rule for actions, two pipeline files, new files, test changes |
+| 0.7 | 2026-12-24 | check of Phase B: two skills stay where they are, initiative edits, old verdicts, archived records |

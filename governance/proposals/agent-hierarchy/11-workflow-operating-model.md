@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
@@ -322,7 +322,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Trigger | three passes on one `SPEC` version |
 | Responsible | `agent-chief-of-staff` |
 | Required inputs | `SPEC`, three `QA`, commercial `DEC`, deviation list |
-| Input validation | hashes current; each entry in `ufli_deviations` names an approved owner `DEC` |
+| Input validation | hashes current; each entry in `ufli_deviations` names an approved owner `DEC` whose `bound_refs` hold this `SPEC`, version and hash |
 | Permitted skills and tools | `decision-proposal`, `approval-verification` |
 | Required output | `DEC`; pending `APR` for the exact `SPEC` hash |
 | Output schema | `decision`; `approval` (`product_investment`) |
@@ -542,7 +542,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Trigger | QA-6 pass |
 | Responsible | `agent-chief-of-staff` |
 | Required inputs | release package; listing; `QA` records |
-| Input validation | CoS did not author the content |
+| Input validation | CoS did not author the content; the package names every current release record, and no archived one (G-4) |
 | Permitted skills and tools | `deliverable-quality-assurance` |
 | Required output | acceptance as `QA` (`deliverable_qa`) and an owner packet |
 | Output schema | `quality-review`; `approval` (pending) |
@@ -662,7 +662,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Dispute | The author gives evidence to the CoS. The CoS may order a new review. It may not change a verdict |
 | Binding | record ID, version and content hash. **Fact:** the schema demands both only for `educational_qa` and `gtm_claim_qa`; the gate code compares them for any type. S-3 extends the schema rule to the four new types |
 | Retest | rule W-2; QA-6 repeats after any other retest |
-| UFLI deviation | listed in `ufli_deviations` (S-5): location, difference, reason, risk. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one (G-3) |
+| UFLI deviation | listed in `ufli_deviations` (S-5): location, difference, reason, risk. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one, or with one about another record or version (G-3). A new `SPEC` version needs the decision again |
 | Gate coverage | completion, release and recheck code must test all six types (G-1). Today it knows three |
 | Limit | QA-1 to QA-6 are model reviews. They do not replace the human reviewer of #45 and #49 |
 
@@ -717,3 +717,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.4 | 2026-12-24 | review R1: one actor per stage, seven steps added, listing finalised after file QA, claims QA on every listing, bundle route, checklist gaps, host limits |
 | 0.5 | 2026-12-24 | review R2: 5d, 8, 9 and 10 contracts; image rule; two proposed phonics checks; possible merges |
 | 0.6 | 2026-12-24 | Phase B: stage ID rule, two pipeline files, UFLI naming check |
+| 0.7 | 2026-12-24 | check of Phase B: deviation decision bound to the specification; package contents at 8c |

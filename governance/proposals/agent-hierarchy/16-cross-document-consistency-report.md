@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 23; `schemas/`, pipeline file at `0bd0561` |
@@ -30,10 +30,12 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Statements about who may write match the code | probes in 08 | pass for the rows listed there. **Version 0.4 was wrong** (AH-067) |
 | Every function named in 09 section 6.4 exists | script | pass |
 | Stage owners and current IDs in 22 equal 11 and the pipeline file | script | pass |
-| Every `P-`, `G-` and `S-` item has a refusal test in 23 | script | pass; four are not tried in full |
+| Every `P-`, `G-` and `S-` item has a refusal test in 23 | script | pass; three are not tried in full |
+| Every "No" in 13 section 3 has a refusal test in 23 | script | pass, 11 of 11. **Not checked before 0.8:** two rows had no rule and no test (AH-082, AH-084) |
+| Skill holders agree in 05, 09, 10 and 21 | read | pass. **Version 0.7 of this report missed a contradiction** (AH-086) |
 | Files named in 21 to 23 exist, or are marked new | script | pass |
-| 10, 12, 13, 14 and 15 are unchanged since `a98433b` | script | pass |
-| AH-075 to AH-081 each have a changed line in 05, 06, 09 or 11 | script | pass |
+| 12, 13 and 14 are unchanged since `a98433b` | script | pass |
+| AH-075 to AH-087 each have a changed line in 05, 06, 09, 10, 11 or 15 | script | pass |
 | Knowledge rules match code and the runbook | read | pass |
 
 ## 2. Cross-document
@@ -47,7 +49,7 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Every gate names an approver | script | pass |
 | Every RACI row has one accountable role | script | pass |
 | Every migration dependency has an owner | read | pass; the implementer is a role, not a named person |
-| Every finding has a correction, status and remaining dependency | script | pass, 81 of 81 |
+| Every finding has a correction, status and remaining dependency | script | pass, 87 of 87 |
 
 ## 3. Traceability
 
@@ -80,17 +82,17 @@ Recorded, not resolved.
 | Question | Answer |
 |---|---|
 | Undefined handoffs? | none in the pipeline |
-| Errors in the approved files? | AH-075 to AH-081 corrected in version 0.6. **One conflict left:** MIG-03 in 15 expects the same suite results as M0 at M2 and M3. 06 now allows the listed test changes. 15 was not changed |
-| Missing scenarios in 15? | three: a UFLI mention without note or approval; a release package that omits a record; an action, not a task, by a planned role. The last was tried in the scratch copy |
+| Errors in the design files? | none known. AH-075 to AH-087 are corrected; MIG-03 in 15 now matches 06 |
+| Missing scenarios in 15? | none known. The three named in version 0.7 are SIM-F32 to SIM-F34 |
 | Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
-| Missing code behaviour? | yes: `G-1` to `G-8`; until `G-6`, people drive the waits and rework |
+| Missing code behaviour? | yes: `G-1` to `G-9`; until `G-6`, people drive the waits and rework |
 | Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-8` until changed |
 
 ## 6. Limits
 
-The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
+The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
 
 ## Change history
 
@@ -101,3 +103,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 0.5 | 2026-12-24 | three more false passes corrected; four checks added |
 | 0.6 | 2026-12-24 | Phase B checks added |
 | 0.7 | 2026-12-24 | checks for version 0.6; open points in 15 |
+| 0.8 | 2026-12-24 | a check that every refused right has a test; version 0.6 passed when it should have failed |

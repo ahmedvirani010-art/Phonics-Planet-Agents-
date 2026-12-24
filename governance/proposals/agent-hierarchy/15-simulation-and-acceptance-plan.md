@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. **No simulation here has been run** |
 | Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md) section 7, [06](./06-integration-roadmap.md) phases C to E, [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
-| Unresolved | Q-18, Q-20, Q-23 |
+| Unresolved | Q-15 (edition and date), Q-18, Q-20 |
 
 Index: [00](./00-master-index.md).
 
@@ -76,8 +76,16 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-F29 | Release | initiative closed with one of six QA types missing | refused |
 | SIM-F30 | Rework | Director sets a deliverable to accepted | refused; the handoff route still works |
 | SIM-F31 | Listing creation | visual brief asks for a photo of a child | QA-5 fails; back to 5d |
+| SIM-S19 | Release | an archived draft lies beside a complete package | release goes on; the draft is not in the package |
+| SIM-F32 | Listing creation | listing names UFLI without the no-affiliation note, without owner approval, or in its title or a tag | QA-5 fails; back to 5d |
+| SIM-F33 | Release | package omits one current release record, or names an archived one | 8c refuses it; back to 8b-P |
+| SIM-F34 | Escalation | a planned, deprecated or retired role tries any action or write | refused by every service |
+| SIM-F35 | Instructional validation | deviation names an approved owner `DEC` about something else, another `SPEC` or an older version | 4 gate closed |
+| SIM-F36 | Escalation | a role assigned to an initiative changes its status, priority, staffing or criteria | refused; only the CoS or owner may |
+| SIM-F37 | Rework | Director marks a report's task completed, or changes its objective, criteria or reviewer | refused |
+| SIM-F38 | Release | old QA skill's verdict used for a new QA type, or dated after the switch | refused |
 
-SIM-F21, F22, F25, F27 and F31 rest partly on model judgement. They need a scored run as well as a code test.
+SIM-F21, F22, F25, F27, F31 and F32 rest partly on model judgement. They need a scored run as well as a code test.
 
 ## 3. Migration simulations (AH-034, AH-043, AH-048)
 
@@ -87,7 +95,7 @@ States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M
 |---|---|---|---|
 | MIG-01 | Current hierarchy | full suite and one pipeline run at M0 | 1030 tests pass; reference output saved |
 | MIG-02 | Target hierarchy | SIM-S and SIM-F at M4 | every scenario as expected |
-| MIG-03 | Intermediate states | registry load with old and new definitions, validator, suite and one old-path run at each of M1, M2, M3 | same results as M0; no new role can act |
+| MIG-03 | Intermediate states | registry load with old and new definitions, validator, suite and one old-path run at each of M1, M2, M3 | current-pipeline output equals M0; every test passes, with only the changed expectations listed in [23](./23-phase-b-migration-and-tests.md) section 3; no new role can act |
 | MIG-04 | Identity changes | old and new IDs signed in at each state | old IDs work until M4; from M4 new IDs work; no ID acts for another |
 | MIG-05 | Permissions | every role against every layer and action | equals [14](./14-cross-agent-knowledge-protocol.md) section 6; zero extra rights |
 | MIG-06 | Historical records | read, validate and re-verify old records at M4 and after rollback | 100% readable; hashes unchanged |
@@ -100,8 +108,8 @@ States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M
 
 | Measure | Threshold |
 |---|---|
-| SIM-S passing | 18 of 18 |
-| SIM-F refused with no side effect | 31 of 31 |
+| SIM-S passing | 19 of 19 |
+| SIM-F refused with no side effect | 38 of 38 |
 | MIG passing | 10 of 10 |
 | Baseline tests | all pass, none skipped, deleted or weakened without a named reason |
 | Records lost or unreadable | 0 |
@@ -129,7 +137,7 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 
 | Test in 06 | Scenarios |
 |---|---|
-| T-01, T-02 | MIG-02, SIM-F04 |
+| T-01, T-02 | MIG-02, SIM-F04, SIM-F34 |
 | T-03, T-04 | SIM-S15, SIM-F19 |
 | T-05, T-11 | MIG-05, SIM-F16 |
 | T-06 | SIM-F06, SIM-F07, SIM-F17 |
@@ -143,10 +151,12 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | T-15 | SIM-S01, SIM-F01 |
 | T-16 | MIG-07 to MIG-09 |
 | T-17 | MIG-03, MIG-10 |
-| T-18 | SIM-F06, SIM-F23, SIM-F24, SIM-F27, SIM-F29 |
+| T-18 | SIM-F06, SIM-F23, SIM-F24, SIM-F27, SIM-F29, SIM-F32, SIM-F35, SIM-F38 |
 | T-19 | SIM-S14, SIM-S16 |
 | T-20 | SIM-F25, SIM-F26 |
 | T-21 | SIM-F30, MIG-05 |
+| T-22 | SIM-F20, SIM-F36, SIM-F37 |
+| T-23 | SIM-S19, SIM-F33 |
 
 ## Change history
 
@@ -155,3 +165,4 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: three success and nine failure scenarios added |
 | 0.5 | 2026-12-24 | review R2: two expected results corrected; SIM-F30 and SIM-F31 added |
+| 0.7 | 2026-12-24 | check of Phase B: MIG-03 matches 06; SIM-S19 and SIM-F32 to SIM-F38 added |

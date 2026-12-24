@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
@@ -166,7 +166,7 @@ All optional or new enum values. Old records stay valid.
 | S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects; each deviation has `decision_ref` |
 | S-6 | `deliverable` | `files` list: name, version, SHA-256, page count, who computed it, proof reference |
 | S-7 | `task` | reviewer, input references, exclusions, due date, reason |
-| S-8 | `agent-handoff` | `bound_refs` list: record ID, version, hash. Also on `deliverable`, required for an `executive_packet` made after C6 (AH-081) |
+| S-8 | `agent-handoff` | `bound_refs` list: record ID, version, hash. Also on `deliverable`, required for an `executive_packet` made after C6 (AH-081); and on `decision`, required for an owner decision on a UFLI deviation (AH-083) |
 
 ### 6.2 Permission additions for Phase C
 
@@ -174,12 +174,12 @@ Each is a permission expansion and needs owner approval at #46.
 
 | ID | Addition |
 |---|---|
-| P-1 | Director creates and reassigns product `TASK` inside an approved initiative |
+| P-1 | Director creates and reassigns product `TASK` inside an approved initiative. It creates a task as `pending`. On a task a report holds, it may change the assignee, order, due date, reason, input references and related records, and set `pending`, `in_progress` or `blocked`. Nothing else: not `completed` or `cancelled`, not the objective, deliverables, acceptance criteria or reviewer (AH-084) |
 | P-2 | Any `to_agent` may set `accepted`, `rejected` or `needs_revision` on a `HOF` addressed to it, and nothing else |
 | P-3 | Handoff routes: specialist and Director, Director and CoS. Independent QA sends no `HOF`; its verdict record is the result |
 | P-4 | One writable `09` subfolder per writer, as in the record map |
 | P-5 | `agent-independent-qa` takes over the QA skill's write right, limited to `Quality Assurance`, own working memory and observations |
-| P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role |
+| P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role. The write rules, not only the action list, refuse a role that is not `active` (AH-085) |
 | P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
 | P-8 | Logged CoS fallback delegation to the Director's reports, by `TASK` only. The CoS target list stays limited to its direct reports |
 
@@ -193,12 +193,13 @@ These tighten or complete existing code. None may be left out of the switch.
 |---|---|---|
 | G-1 | Completion, release and recheck code tests all six QA types | today it tests three (AH-053) |
 | G-2 | Claims QA is required for every `LIST`, `AEO` and `MKT`, whatever the author declares | an empty claims list skips it today (AH-053) |
-| G-3 | The 4 gate refuses a `ufli_deviations` entry without an approved owner `DEC` | AH-052 |
-| G-4 | 8c covers the records in the release package only, and refuses a package whose `bound_refs` omits a release record | AH-046 |
+| G-3 | The 4 gate and 4 approval refuse a `ufli_deviations` entry without an approved owner `DEC` that names this `SPEC`, its version and hash in `bound_refs` | AH-052, AH-083 |
+| G-4 | 8c covers the records in the release package only, and refuses a package whose `bound_refs` omits a current release record, or names one that is archived or not current. Archived records are left out of completion and release checks | AH-046, AH-081, AH-087 |
 | G-5 | Only the CoS or owner writes `deliverable_qa` | today the QA actor may also write one; it could block a gate, not pass it |
 | G-6 | Resume from verified records, and failure routes | AH-058 |
 | G-7 | New workflow IDs, so old and new definitions load together | AH-051 |
-| G-8 | Gate code accepts `agent-independent-qa` as QA actor and knows the new stages; verdicts by the old skill stay valid | the old actor is written into five places (AH-068) |
+| G-8 | Gate code accepts `agent-independent-qa` as QA actor and knows the new stages. A verdict of the old skill counts only for `educational_qa` and `gtm_claim_qa`, and only if dated before the switch | the old actor is written into five places (AH-068); it never did the four new checks (AH-085) |
+| G-9 | From the switch on, only the CoS or owner changes an `INIT`. Other roles report by `TASK` and `HOF` | 13 section 3 and 14 section 6 say so; code lets an assigned specialist edit one (AH-082) |
 
 ### 6.4 Where each change goes (AH-068)
 
@@ -206,7 +207,7 @@ These tighten or complete existing code. None may be left out of the switch.
 
 | Item | File | Function or table | Change |
 |---|---|---|---|
-| P-1 | `core/write_policy.py` | `_check_layer` | Director may create and reassign product `TASK`; today only the CoS or owner may |
+| P-1 | `core/write_policy.py` | `_check_layer` | Director may create and reassign product `TASK`, with the field limits of P-1; today only the CoS or owner may |
 | P-1 | the shared action table | row `agent-product-director` | `delegate_task` |
 | P-1 | `integrations/command_centre/gateway.py` | `create_proposed_assignment`, `delegate_authorized_task` | check that the assignee is an active direct report and the initiative is approved; today any registered agent is accepted |
 | P-1 | `governance/permission-contract.yaml` | layer `03` | a Director entry with task creation |
@@ -221,18 +222,20 @@ These tighten or complete existing code. None may be left out of the switch.
 | P-6 | the shared action table | row `agent-customer-intelligence` | `create_deliverable_draft`, so it can store `customer_research` (AH-079) |
 | P-6 | `services/memory_taxonomy.py`, `core/identity.py` | `AGENT_MAX_CLASSIFICATION`, principal list | `internal`; new IDs |
 | P-6 | `scripts/governance/enforcer.py` | `OWNER_APPROVAL_ACTIONS` | remove retired roles as requesters at C6; add none. The CoS requests |
+| P-6, P-5 | `core/write_policy.py` | `check` | refuse every actor that is not `active`, before any other rule |
 | P-7 | `governance/agent-registry-policy.yaml` | tool list per level | Learning Commons, read-only |
 | P-8 | none | - | no code needed for the record: the CoS may already assign a `TASK` to any registered agent. The reason must be logged |
 | G-1, G-2 | `core/write_policy.py` | `check_completion` | six types; claims QA always |
 | G-1, G-2 | `scripts/workflow/runner.py` | `_verify_stage_8b_gtm_claim_qa`, `_verify_approved_target`, `_recheck_passed_gates` | same |
-| G-3 | `core/component_integrity.py`, `scripts/workflow/runner.py` | `MANDATORY_GATES`, a new check | deviation decisions; the 4 gate and 4 approval |
-| G-4 | `scripts/workflow/runner.py`, `core/write_policy.py` | `_verify_stage_8c_cos_deliverable_qa`, `split_deliverables` | release package only |
+| G-3 | `core/component_integrity.py`, `scripts/workflow/runner.py` | `MANDATORY_GATES`, a new check | deviation decisions, bound to the `SPEC`; the 4 gate and 4 approval |
+| G-4 | `scripts/workflow/runner.py`, `core/write_policy.py` | `_verify_stage_8c_cos_deliverable_qa`, `split_deliverables` | release package only; archived records left out; contents list checked |
 | G-5 | `core/write_policy.py` | `_check_record` | drop the QA actor for `deliverable_qa` |
 | G-6 | `scripts/workflow/runner.py` | `run` | resume and failure routes |
 | G-8 | `core/workflow_engine.py` | `_validate_mandatory_gates` | QA actor; new gates |
-| G-8 | `core/write_policy.py` | `verify_deliverable_qa` | expected reviewer: new ID, or the old skill for older verdicts |
+| G-8 | `core/write_policy.py` | `verify_deliverable_qa` | expected reviewer: new ID, or the old skill for its two types and before the switch date |
 | G-8 | `integrations/command_centre/gateway.py` | `commission_independent_qa` | assignee |
 | G-8 | `scripts/governance/enforcer.py` | `load_registered_agents` | the old skill stays readable. New agents are found from their files |
+| G-9 | `core/write_policy.py` | `_check_layer` | refuse an `INIT` edit by any role but the CoS or owner, once the target pipeline is active |
 | G-1, G-3, G-8 | new `pipeline_profiles.py` in `core/` | - | gates, owners and order for each pipeline, read by engine, validator, runner and write policy; an unknown pipeline gets the strict set |
 | all | `scripts/validation/validate_repo.py`, `docs/architecture/system-overview.md` | `PIPELINE`; list of `core/` files | the path of the active pipeline; each new `core/` file must be named (AH-076) |
 
@@ -285,7 +288,8 @@ If those files and this table differ, the files govern. `governance/approval-wor
 |---|---|
 | Synthetic arithmetic check and scoring conventions | one reference file, owned by Opportunity Intelligence |
 | Page and item row format, asset rights fields | one reference file, owned by the Product Architect |
-| Evidence tagging, approval packet fields, handoff | existing shared skills `evidence-validation`, `decision-proposal`, `memory-handoff` |
+| Evidence tagging, handoff | existing shared skills `evidence-validation`, `memory-handoff` |
+| Approval packet fields | `decision-proposal`, which stays with the CoS and Customer Intelligence. Other roles put a recommendation in a `HOF` (AH-086) |
 
 Reference files hold method only. They are read-only to other roles, and no role stores results in them. A role that needs to change another role's record returns it through the Director.
 
@@ -371,3 +375,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.4 | 2026-12-24 | review R1: one actor per stage, code IDs kept, S-8, G-1 to G-7, wider P-2, no QA handoff, precedence rule moved here |
 | 0.5 | 2026-12-24 | review R2: code map (6.4), G-8, P-8 narrowed, Director answers handoffs only, faceless check |
 | 0.6 | 2026-12-24 | Phase B: one action table, wider code map, `bound_refs` on the package, two pipeline files, UFLI naming rule |
+| 0.7 | 2026-12-24 | check of Phase B: G-9; limits on P-1, P-6, G-3, G-4 and G-8; wider S-8; two skills not extended |
