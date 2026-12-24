@@ -135,6 +135,21 @@ def test_a_thin_specification_stops_the_run() -> None:
     assert "qa_criteria" in result.block_reason
 
 
+def test_an_invalid_saved_record_stops_the_run() -> None:
+    run = Run()
+
+    def broken_spec(ctx: dict, cfg: dict) -> dict:
+        run.deliverable(ctx, SPECS, "SPEC-000001", [])
+        path = f"{SPECS}/SPEC-000001.json"
+        held = run.drive.transport.read_json(path)
+        run.drive.transport.write_json(path, {**held, "summary": ""})
+        return {}
+
+    result = run.go(**{"4_product_specification": broken_spec})
+    assert result.blocked_at == "4_product_specification"
+    assert "not a valid product_specification" in result.block_reason
+
+
 def test_a_tool_failure_is_reported_as_blocked() -> None:
     run = Run()
 

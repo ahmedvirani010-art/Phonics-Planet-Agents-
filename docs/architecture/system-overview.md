@@ -26,7 +26,14 @@ Historical documents never override any of these. A mismatch between this docume
 
 ## 3. What runs
 
-The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
+The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, the Learning Commons bridge, the guided run and the two quality checks.
+
+**Guided run.** [`guided_run.py`](../../scripts/workflow/guided_run.py) lets one session work through the pipeline role by role. It starts no agents. Records stay in a folder outside the repository, and every save passes the same `WritePolicy`. It shows the next step, checks saved work, sends failed reviews back to their author stage, and ends at owner approval without publishing. It works out its position from saved records, never from checkpoints. Between specification QA and the listing, it also asks for a check of the finished files.
+
+- [`check_decodable.py`](../../scripts/quality/check_decodable.py) sorts every word into regular, taught exception or untaught. It checks spelling, not sound.
+- [`check_files.py`](../../scripts/quality/check_files.py) checks pages, paper size, fonts, text and hash of finished PDFs. It needs `pypdf`. It cannot judge pictures or layout.
+
+**Limits.** These rules protect only work that goes through this code. They cannot stop a manual edit in Drive or Etsy, and `human_reviewer` is a name, not proof of identity.
 
 ```mermaid
 flowchart TB

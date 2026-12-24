@@ -23,3 +23,18 @@
 | 13 | Record owner decisions | `prepare_owner_decision(principal, approval_id, decision, expected_version)` returns the record to sign; `record_owner_decision(..., decided_at, signature)` stores it. An approval without a valid owner signature is refused | `owner` only | `05 - Decisions and Approvals/Owner Approval Queue/` (`APR-*`) |
 | 14 | Retrieve weekly executive briefings | `retrieve_weekly_executive_briefings(principal)` | `owner`, `agent-chief-of-staff`, specialists (read) | `09 - Business Deliverables/Executive Briefings/` (`BRIEF-*`, `weekly-briefing.schema.json`) |
 | 15 | Retrieve verified memory sync status | `retrieve_memory_sync_status(principal)` | `owner`, `agent-chief-of-staff`, specialists (read) | `00 - Master Index and Context/` + `GovernanceEnforcer` audit health |
+
+## Rules on tasks and acceptance
+
+`WritePolicy` applies these to every client, not only to this interface.
+
+| Action | Refused when |
+|---|---|
+| Create a task (4) | it has no `deliverable_type`, that type is outside the assignee's folders, or an open task has the same initiative, assignee and objective |
+| Delegate a task (5) | a dependency is not `completed`, or the type does not fit the new assignee |
+| Complete a task | the caller is not the Chief of Staff or owner, or the task names no saved work |
+| Submit a deliverable (7) | `content` lacks a field that its type requires |
+| Accept a deliverable (8) | it was not submitted for review, or a specification has no passed educational QA for that version |
+| Start a `level_3` initiative | no live, signed owner approval names it |
+
+Delegation changes the task's status. It does not start an agent.

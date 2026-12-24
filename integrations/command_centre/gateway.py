@@ -27,7 +27,7 @@ class ExecutiveCommandCentre:
         self.drive = drive
 
     @staticmethod
-    def _now_iso() -> str:
+    def now_iso() -> str:
         return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
     def list_agents_and_tasks(self, principal: ExecutionPrincipal) -> dict[str, Any]:
@@ -67,7 +67,7 @@ class ExecutiveCommandCentre:
         verified = self.drive.enforcer.authenticate_agent(principal)
         if verified.agent_id != "owner":
             raise PermissionDeniedError("Only 'owner' may submit owner instructions")
-        now_iso = self._now_iso()
+        now_iso = self.now_iso()
         record: dict[str, Any] = {
             "id": instruction_id,
             "schema_version": "1.0.0",
@@ -126,7 +126,7 @@ class ExecutiveCommandCentre:
             **current,
             "assigned_to": assigned_to,
             "status": "in_progress" if current.get("status") == "pending" else current.get("status"),
-            "updated_at": self._now_iso(),
+            "updated_at": self.now_iso(),
             "record_version": expected_version + 1,
         }
         res = self.drive.update_record(folder, "task", task_id, updated, expected_version, principal=verified)
@@ -162,7 +162,7 @@ class ExecutiveCommandCentre:
         updated = {
             **current,
             "status": next_status,
-            "updated_at": self._now_iso(),
+            "updated_at": self.now_iso(),
             "record_version": expected_version + 1,
         }
         if review_notes is not None:
@@ -233,7 +233,7 @@ class ExecutiveCommandCentre:
         """Commission independent Educational QA for a target deliverable."""
         verified = self.drive.enforcer.authorize(principal, "commission_educational_qa", resource=target_path)
         target_doc = self.drive.read_path(target_path, principal=verified)
-        now_iso = self._now_iso()
+        now_iso = self.now_iso()
         qa_task = {
             "id": task_id,
             "schema_version": "1.0.0",
@@ -295,7 +295,7 @@ class ExecutiveCommandCentre:
             "status": decision,
             "approval_status": decision,
             "approved_by": "owner",
-            "updated_at": decided_at or self._now_iso(),
+            "updated_at": decided_at or self.now_iso(),
             "record_version": expected_version + 1,
         }
         updated.pop("signature", None)

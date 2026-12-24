@@ -38,6 +38,7 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "human_reviewer": { "type": "string", "minLength": 2 },
     "introduced_claims": {
       "type": "array",
       "items": { "type": "string" }

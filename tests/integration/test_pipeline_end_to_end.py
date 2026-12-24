@@ -227,11 +227,12 @@ class Run:
         self.drive.create_record(INITIATIVES, "agent-handoff", handoff, principal=ctx["principal"])
         return {}
 
-    def go(self, **changed: Any):
+    def go(self, resume: bool = False, **changed: Any):
         return WorkflowRunner(self.drive).run(
             "INIT-000001",
             {**self.handlers(), **changed},
             conditional_stages={s["stage"] for s in PIPELINE["stages"] if s.get("conditional")},
+            resume=resume,
         )
 
 

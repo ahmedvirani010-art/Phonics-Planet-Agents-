@@ -76,9 +76,9 @@ schemas:
     compatibility: backward_compatible
     notes: Shared classification, derivation_type, source_locator, and claim_provenance definitions.
   quality-review:
-    version: "1.0.0"
+    version: "1.1.0"
     compatibility: backward_compatible
-    notes: QA-* educational quality review contract.
+    notes: QA-* educational quality review contract. Optional human_reviewer since 1.1.0.
   relationship:
     version: "1.0.0"
     compatibility: backward_compatible
