@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -63,6 +63,8 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `governance/approval-workflow.yaml` | B | Director and QA tiers; four approval points; owner build in place of VA wording | Q-06, Q-16 | governance services, tests |
 | `schemas/agent-handoff.schema.json` | B | S-8 | - | handoff checks |
 | Eight shared workflow IDs | C | new IDs, section 7.4 | - | registry, history |
+| Two target pipeline files, one per phase, in `workflows/` | A | the Phase 1 file has no stage 8 (AH-078) | Q-07 | engine, validator, runner |
+| Today's 13-stage pipeline file | D | `deprecated` in C6; restored by rollback | - | history |
 | Stages 8b, 8c, 9, 10 | B / E | 8b owner; 8c scoped to the release package (AH-046); 10 unchanged | Q-04 | runner |
 | Stage 11 | B | Analyst drafts, CoS validates | Q-12 | schema |
 | CoS `product-to-listing-orchestration` | C | to Director lifecycle workflow | Q-03 | pipeline |
@@ -77,7 +79,8 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | Authority levels | A | `product_director`, `independent_qa` |
 | `operational` level | E | unchanged; per-role exceptions only |
 | Permission contract | B | rename or add the QA role; `P-1` to `P-8` in 09. No wider layer `06` right for the analyst |
-| Action allowlists | A | nine roles |
+| Action allowlists | A | seven new active roles and two planned ones; one table replaces the two lists (Q-32); only `active` agents get actions (AH-075) |
+| Customer Intelligence actions | B | may create its own deliverable (AH-079) |
 | Handoff routes | B | specialist↔Director, Director↔CoS |
 | Task creation | B | Director, product initiatives |
 | Skill allowlists | B | section 2 |
@@ -92,7 +95,10 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `docs/README.md` | B | only if new `docs/` files appear |
 | `core/agent_integrity.py`, `core/component_integrity.py`, `core/workflow_engine.py`, `core/write_policy.py`, `core/identity.py` | B | levels, gates, actor, routes, IDs |
 | `services/governance_service.py`, `services/memory_taxonomy.py`, `scripts/governance/enforcer.py`, `scripts/workflow/runner.py`, `integrations/command_centre/gateway.py` | B | IDs, stages, commissioning; function by function in 09 section 6.4 |
-| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-7` in 09 |
+| `core/authority_integrity.py`, `scripts/validation/validate_repo.py` | B | new contract role; active pipeline path (AH-076) |
+| New `agent-actions.yaml` in `governance/`; new `agent_actions.py` and `pipeline_profiles.py` in `core/` | A | action table and its reader; gate rules per pipeline |
+| Existing tests that describe the old roster | B | moved to the new roles, none deleted, skipped or loosened (AH-080); list in [23](./23-phase-b-migration-and-tests.md) section 3 |
+| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-8` in 09 |
 | Memory services (lock, consistency, retrieval, wiki, graph, rollout), approval service, canonical hashing | E | untouched |
 | `governance/change-control.md`, `governance/technical-guardrails.md`, `AGENTS.md` | E | untouched |
 | Historical documents, `.github/workflows/memory-eval.yml` | E | untouched |
@@ -120,7 +126,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 |---|---|---|---|
 | M0 | - | today's agents | unknown |
 | M1 | C1 | today's agents | IDs valid in schemas; cannot act |
-| M2 | C2 | today's agents | defined as `planned`; refused everywhere |
+| M2 | C2 | today's agents | defined as `planned`; refused everywhere, because the action table gives rights to `active` agents only (AH-075) |
 | M3 | C3 to C5 | today's agents | rules support them; still `planned`, so they own no stage |
 | M4 | C6 | new roles | active; old roles `deprecated` in the same commit |
 | M5 | drain check | new roles | no open work on an old ID |
@@ -199,3 +205,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.3 | 2026-12-24 | skill split, record and permission additions, migration states, drain and rollback |
 | 0.4 | 2026-12-24 | review R1: full drain and rollback lists, resume claim corrected, eight workflow IDs, two missing files |
 | 0.5 | 2026-12-24 | review R2: who may close handoffs and approvals corrected; link to the code map |
+| 0.6 | 2026-12-24 | Phase B: status rule for actions, two pipeline files, new files, test changes |

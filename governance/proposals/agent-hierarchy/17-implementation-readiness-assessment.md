@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [16](./16-cross-document-consistency-report.md) |
-| Unresolved | Q-02, Q-15, Q-18, Q-20, Q-21, Q-27, Q-30, Q-32, Q-33; signature for Q-03 and Q-28 |
+| Unresolved | Q-02, Q-15, Q-18, Q-20, Q-21, Q-27, Q-30; approval of the version 0.6 hashes; signature for Q-03 and Q-28 |
 
 Index: [00](./00-master-index.md).
 
@@ -26,7 +26,7 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 | AI review R2 | fail, on version 0.4 |
 | Owner test | no result table supplied; the owner approved the files |
 | Human review (#45) | reported done by the owner; role, independence and verdict not supplied |
-| Owner approval of the hash list (#46) | given in chat for design work; no signature |
+| Owner approval of the hash list (#46) | version 0.5 given in chat for design work. Version 0.6 of four files **not yet approved**. No signature |
 | Phase B design | drafted; tried on a copy; not reviewed |
 | Phase C prerequisites | open: 23 section 8 |
 | Simulations | none run. The copy tests rules, not the SIM and MIG scenarios |
@@ -75,17 +75,17 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 
 ## 5. Hash list for approval
 
-These are the files the owner approved in chat on 2026-12-24. They are unchanged. Seven corrections wait outside them (Q-33); if they go in, new hashes are needed.
+**Not yet approved.** On 2026-12-24 the owner approved the version 0.5 files (`a98433b`) in chat, then asked for the seven corrections in one new version. That changed 05, 06, 09 and 11, so the list below needs a new approval. 10, 12, 13, 14 and 15 are the files already approved in chat.
 
 One signature covers all lines. If any file changes, its line and the approval are void. This file is not on the list, so adding a signature changes nothing approved.
 
 | File | SHA-256 |
 |---|---|
-| `05-agent-and-component-migration-matrix.md` | `9d979ea4c427f6defbbbdc52a91179d47ad0d9ca3ad2f1f1eba449d201644441` |
-| `06-integration-roadmap.md` | `1833703d419cffa54319fc5e1210d0f22c662a375c9a0f9114b8eb818caa434d` |
-| `09-target-specification.md` | `3328855c3822001d1440786e15ba98a8412f14bc916773d744905bd86b5e1268` |
+| `05-agent-and-component-migration-matrix.md` | `ef8938d07471d22b48728ff5fe106f4d228a3296844835defec6ad45cb3ffe95` |
+| `06-integration-roadmap.md` | `c1de32391b698ebc906f0c9cfefd7e64d264eab62885ea825089c39d05fa2762` |
+| `09-target-specification.md` | `ad17f3a883b75803f266d79a70890ab5597b4b5fc3083b0096c191e3617ad5d4` |
 | `10-package-corrections.md` | `4bb73f0e4c9db3db52105077849355065690877f52170cf17e849cf6cc98fb55` |
-| `11-workflow-operating-model.md` | `da3a5abcb5321a9c87d305e799dbdbbfe44276de79e8a9c59b181c06195c344d` |
+| `11-workflow-operating-model.md` | `c9d7cfd729ff792ae2e7c1db487bb1fc575a4977099906b7261b4e9aa70da81e` |
 | `12-agent-performance-framework.md` | `695e52268e3f31a7ec8ceccc7bf7fa75074c403bd7815f05fe33d8c68d9ad8cf` |
 | `13-decision-authority-matrix.md` | `606737446fcab082f7e004bbc61ba4557aa0fb81510c682b7e0a978771793d7c` |
 | `14-cross-agent-knowledge-protocol.md` | `e92a3ba3cd6e420adbb5abadb777a67883b734b92177ef497fbdd496999930bd` |
@@ -108,3 +108,4 @@ One signature covers all lines. If any file changes, its line and the approval a
 | 0.4 | 2026-12-24 | review R1 result; gates and gaps updated; hashes renewed |
 | 0.5 | 2026-12-24 | review R2 result; owner test; hashes renewed |
 | 0.6 | 2026-12-24 | Phase A closed by the owner; Phase B state |
+| 0.7 | 2026-12-24 | version 0.6 of four files; hashes renewed; new approval needed |

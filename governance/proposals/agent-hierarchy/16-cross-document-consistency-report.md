@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 23; `schemas/`, pipeline file at `0bd0561` |
@@ -32,7 +32,8 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Stage owners and current IDs in 22 equal 11 and the pipeline file | script | pass |
 | Every `P-`, `G-` and `S-` item has a refusal test in 23 | script | pass; four are not tried in full |
 | Files named in 21 to 23 exist, or are marked new | script | pass |
-| The nine approved files are unchanged since `a98433b` | script | pass |
+| 10, 12, 13, 14 and 15 are unchanged since `a98433b` | script | pass |
+| AH-075 to AH-081 each have a changed line in 05, 06, 09 or 11 | script | pass |
 | Knowledge rules match code and the runbook | read | pass |
 
 ## 2. Cross-document
@@ -79,7 +80,8 @@ Recorded, not resolved.
 | Question | Answer |
 |---|---|
 | Undefined handoffs? | none in the pipeline |
-| Errors in the approved files? | yes: AH-075 to AH-081, found in Phase B and left in place (Q-33) |
+| Errors in the approved files? | AH-075 to AH-081 corrected in version 0.6. **One conflict left:** MIG-03 in 15 expects the same suite results as M0 at M2 and M3. 06 now allows the listed test changes. 15 was not changed |
+| Missing scenarios in 15? | three: a UFLI mention without note or approval; a release package that omits a record; an action, not a task, by a planned role. The last was tried in the scratch copy |
 | Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
@@ -98,3 +100,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 0.4 | 2026-12-24 | false passes corrected; checks rerun on version 0.4 |
 | 0.5 | 2026-12-24 | three more false passes corrected; four checks added |
 | 0.6 | 2026-12-24 | Phase B checks added |
+| 0.7 | 2026-12-24 | checks for version 0.6; open points in 15 |

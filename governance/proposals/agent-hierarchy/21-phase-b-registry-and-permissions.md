@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.2 |
 | Revision date | 2026-12-24 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
-| Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) at `a98433b`; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
+| Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.6 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [10](./10-package-corrections.md) |
-| Unresolved | Q-20, Q-21, Q-27, Q-30, Q-32, Q-33 |
+| Unresolved | Q-20, Q-21, Q-27, Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #48.
 
@@ -53,7 +53,7 @@ Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #
 
 **Problem (fact).** The list of allowed actions exists twice, in `services/governance_service.py` and `scripts/governance/enforcer.py`. The two differ on purpose in some actions, such as `record_observation` and `save_checkpoint`. The working-memory folders also exist twice.
 
-**Design (Q-32).** One table, read by both.
+**Design (Q-32, accepted by the owner on 2026-12-24).** One table, read by both.
 
 | New file | Content |
 |---|---|
@@ -136,7 +136,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 | `09` | read, create release package | as today |
 | `11` | read, create proposal | as today |
 
-The contract check in `core/authority_integrity.py` knows a fixed set of role names and needs `product_director` too. The policy file also needs an upper limit for the new role under `contract_limits`. 09 section 6.4 misses both (AH-076).
+The contract check in `core/authority_integrity.py` knows a fixed set of role names and needs `product_director` too. The policy file also needs an upper limit for the new role under `contract_limits`. Both are in 09 section 6.4 since version 0.6 (AH-076).
 
 `services/governance_service.py` `_may_write` picks the contract role from the agent's authority level. Release packages map to one new contract verb and one folder.
 
@@ -153,3 +153,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.2 | 2026-12-24 | matched to version 0.6 of the design |

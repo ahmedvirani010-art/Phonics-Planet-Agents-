@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.2 |
 | Revision date | 2026-12-24 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
-| Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md) at `a98433b`; repository code at `0bd0561`; scratch run of 2026-12-24 |
+| Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) |
-| Unresolved | Q-20, Q-21, Q-27, Q-30, Q-32, Q-33 |
+| Unresolved | Q-20, Q-21, Q-27, Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B6 and B7 of 06.
 
@@ -65,7 +65,7 @@ A copy of the repository was changed outside the repository, one commit per step
 
 ## 3. Existing tests that must change (AH-080)
 
-06 did not say that adding planned agents already breaks existing tests. The unedited suite cannot stay green after C2.
+Adding planned agents already breaks existing tests. 06 says so since version 0.6; MIG-03 in 15 does not yet. The unedited suite cannot stay green after C2.
 
 | Step | Failing | Why | Handling |
 |---|---|---|---|
@@ -168,7 +168,7 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 |---|---|
 | Signed approval of the hash list and of each `P-`, `G-` and `S-` item | owner |
 | Q-20, Q-21, Q-27, Q-30 | owner |
-| Corrections AH-075 to AH-081 put into the approved files (Q-33) | owner approves; new hashes |
+| Approval of the version 0.6 hashes in 17 | owner |
 | UFLI edition and date (Q-15) | owner; needed before the first product, not before code |
 | Outside review of this phase's design | a person outside the authorship |
 | Permission to change code | owner |
@@ -178,3 +178,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.2 | 2026-12-24 | matched to version 0.6 of the design |

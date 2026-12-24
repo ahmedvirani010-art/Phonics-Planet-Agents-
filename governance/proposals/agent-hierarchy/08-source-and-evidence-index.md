@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft |
 | Sources | as listed |
@@ -205,6 +205,7 @@ Self-review by the author. Not independent QA.
 | R-22 | Outside AI review R1, twenty items: [18](./18-review-response-r1.md) |
 | R-23 | Second review R2, seven items: [19](./19-review-response-r2.md) |
 | R-24 | Phase B design; seven new findings, none of them put into the approved files |
+| R-25 | the seven findings are now corrected in 05, 06, 09 and 11; 10, 12, 13, 14 and 15 unchanged |
 
 ## Evidence by finding
 
@@ -301,3 +302,4 @@ Self-review by the author. Not independent QA.
 | 0.4 | 2026-12-24 | review R1 checks and evidence rows |
 | 0.5 | 2026-12-24 | review R2 checks and evidence rows |
 | 0.6 | 2026-12-24 | Phase B checks and evidence rows |
+| 0.7 | 2026-12-24 | review log |

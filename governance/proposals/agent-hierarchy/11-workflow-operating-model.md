@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
@@ -130,6 +130,10 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 ## 4. Stage contracts
 
 `HOF` routes go through the Director. "Permitted" means at most these; the default is deny.
+
+**Stage IDs in code (AH-077).** Code reads a stage ID with a word such as "release", "post", "upload" or "implementation" as an outside action, and demands owner approval before it. Stages before stage 9 must avoid these words in their ID. So 8b-P is `8bp_package_assembly`, 8b-R is `8br_package_acceptance_qa` and the 4 gate is `5g_build_decision`. The stage names here do not change. Full list: [22](./22-phase-b-workflow-and-qa.md) section 2.
+
+**Two files (AH-078).** Phase 1 runs from a file without stage 8, Phase 2 from one with it. Code keeps search and AEO as two IDs, so stage 5 has two entries in each.
 
 ### Stage 1 — Preliminary commercial screening
 
@@ -363,7 +367,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Required output | `listing_draft` with title, tags, description, visual brief; optional `aeo_content`; audit for existing listings |
 | Output schema | `deliverable` (`LIST`, `AEO`) |
 | Evidence requirements | keywords cite the ledger; each educational claim listed in `introduced_educational_claims` |
-| Acceptance criteria | claims within the `SPEC`; UFLI rule of Q-15 followed; AI and digital-delivery disclosures present; visual and video briefs show no person on camera and no child image, real or synthetic |
+| Acceptance criteria | claims within the `SPEC`; any UFLI mention follows 09 section 7.1; AI and digital-delivery disclosures present; visual and video briefs show no person on camera and no child image, real or synthetic |
 | Failure conditions | live edit; claim not in the `SPEC`; undeclared claim field |
 | Retry and rework | W-1 |
 | Authorised next stage | 5d |
@@ -644,7 +648,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Scope | decodability, answer keys, scripts, no picture guessing | order, terms and prerequisites against the fixed UFLI reference | completeness, rights, buildability, file list | the built files against the `SPEC` | every claim, count, age range, disclosure | all verdicts current and complete |
 | Inputs | `SPEC`, blueprint, scope `KB` | the same, UFLI reference (Q-15) | `SPEC`, brand and print rules | files, manifest, `SPEC` | listing, `SPEC`, manifest | package, every `QA` |
 | Evidence | result per word, sentence and answer | reference location per skill; deviation list | page-by-page result; rights per asset | hash script output; page results; print proof | claim, source, result | verdict and current hash, side by side |
-| Accepted when | no untaught pattern outside heart words; every key correct | each skill matches or has a declared deviation | no blank content; file list equals page table | hashes match; content equals `SPEC` | every claim supported; UFLI naming rule met | QA-1 to QA-5 pass on current versions |
+| Accepted when | no untaught pattern outside heart words; every key correct | each skill matches or has a declared deviation | no blank content; file list equals page table | hashes match; content equals `SPEC` | every claim supported; each UFLI mention passes the naming check | QA-1 to QA-5 pass on current versions |
 | Fail returns to | 3A or 3B | 3A | 3B | 5b | 5d, or 8 | the stage that failed |
 
 ### 5.1 Rules for all six
@@ -680,7 +684,7 @@ These add to the test program in `skills/educational-quality-assurance/SKILL.md`
 - **QA-2:** reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage; no claim of endorsement; heart words appear no earlier than the reference teaches them, or are declared; no copied word chain, lesson script or template.
 - **QA-3:** blueprint version cited; exact content on every page; one key or rubric per question; rights per asset; page table equals file list; print size and margins stated.
 - **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen. Proposed, for a phonics expert to confirm: single-story a and g where the `SPEC` asks for them; minimum text size and line height as set in the `SPEC`.
-- **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI rule; no outcome promise; no person on camera and no child image, real or synthetic.
+- **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI naming check: the mention is factual and suggests no partnership or endorsement, the no-affiliation note is present, the owner approved this mention in this version, and the name is not in the title or tags; no outcome promise; no person on camera and no child image, real or synthetic.
 - **QA-6:** every record in the package has a current hash; every required verdict exists and passes; deviations decided; approvals unexpired; open minor defects listed for the owner.
 
 ### 5.4 File proof (AH-059)
@@ -712,3 +716,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: one actor per stage, seven steps added, listing finalised after file QA, claims QA on every listing, bundle route, checklist gaps, host limits |
 | 0.5 | 2026-12-24 | review R2: 5d, 8, 9 and 10 contracts; image rule; two proposed phonics checks; possible merges |
+| 0.6 | 2026-12-24 | Phase B: stage ID rule, two pipeline files, UFLI naming check |

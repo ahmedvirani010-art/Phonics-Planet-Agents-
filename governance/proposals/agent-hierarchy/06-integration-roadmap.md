@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. Each phase needs separate owner approval. Nothing is executed |
 | Sources | issues #40 to #49, #69; QA report sections 6 to 9 |
@@ -59,16 +59,18 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 **Prerequisites:** Phase B plan; PR #35 and read-limits decision; memory findings K-F1 to K-F3 closed or accepted (Q-27); control gaps P1, P2, P3, P7, P11 fixed under #69 (Q-20); baseline product decision (Q-30); approval to implement.
 
-One commit per step. C1 to C5 add support without switching: old agents keep every stage and new roles stay `planned`. A planned role cannot own a stage, so stage owners and the QA actor change only in C6 (AH-048).
+One commit per step. C1 to C5 add support without switching: old agents keep every stage and new roles stay `planned`. Any action row added before C6 counts only for `active` agents (AH-075). A planned role cannot own a stage, so stage owners and the QA actor change only in C6 (AH-048).
 
 | Step | Change | Files | Check | Issue |
 |---|---|---|---|---|
 | C1 | Authority levels, identity, schema enum (old IDs kept); per-level tools and Drive scopes; policy load of the new IDs | registry policy, `core/agent_integrity.py`, `core/identity.py`, `schemas/_base.schema.json` | registry loads; negative level and scope tests | #47, #48 |
-| C2 | New definitions as `planned`, with no delegation targets until C6; new workflow IDs; allowlists; skill matrix | `agents/`, `skills/`, governance services | registry loads old and new together; planned roles refused | #47 |
+| C2 | New definitions as `planned`, with no delegation targets until C6; new workflow IDs; one action table for both services, for `active` agents only; skill matrix | `agents/`, `skills/`, governance services, validator, `docs/architecture/system-overview.md` | registry loads old and new together; planned roles refused by every service | #47 |
 | C3 | Write policy, task creation, handoff routes and answers, new schema values, `G-1` to `G-5` for the new types, and `G-8`. Support for the new QA actor is added beside the current one | `core/write_policy.py`, `schemas/`, `scripts/workflow/runner.py` | allowed and denied tests; old verdicts still accepted | #47 |
-| C4 | Target pipeline as a separate, inactive file; engine, validator, runner and gateway able to load either; `G-6`; the file-hash script | `workflows/`, `core/`, `scripts/workflow/` | current pipeline output unchanged; target DAG tested both phases on a scratch registry; stop and resume tested | #47 |
-| C5 | Permission contract and folders | permission contract; Drive folders under separate approval | access tests | #48 |
+| C4 | Two target pipeline files, Phase 1 without stage 8 and Phase 2 with it (AH-078), both inactive; engine, validator, runner and gateway able to load either; `G-6`; the file-hash script | `workflows/`, `core/`, `scripts/workflow/` | current pipeline output unchanged; each target file tested on a scratch registry in its own phase; the Phase 2 file refused while its role is planned; stop and resume tested | #47 |
+| C5 | Permission contract with its limits and fixed role names (AH-076); folders | permission contract, `core/authority_integrity.py`, registry policy; Drive folders under separate approval | access tests | #48 |
 | C6 | Drain, freeze, switch: activate new roles, make the target pipeline current, move the QA actor, deprecate old roles and the old skill, update documents | all of section 5 in 05 | one atomic commit; full suite; SIM and MIG set | #47 |
+
+**Existing tests (AH-080).** From C2 on, some existing tests fail because they expect the old roster, and at C6 many do. "Full suite" therefore means: every existing test, with the changed expectations listed in [23](./23-phase-b-migration-and-tests.md) section 3. No test is deleted, skipped or loosened. The number of tests may only grow. The reviewer sees each changed expectation and its reason.
 
 - **Risk:** an intermediate step fails validation, because a role would report to a Director that is not yet active. B6 must prove each step on a scratch copy; merge C2 into C6 if it cannot.
 - **Rollback:** [05](./05-agent-and-component-migration-matrix.md) section 7.2.
@@ -107,7 +109,7 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 
 - **Files:** `tests/`, evaluation dataset, `scripts/validation/`.
 - **Dependencies:** synthetic fixtures for new roles.
-- **Risks:** tests rewritten to fit defects.
+- **Risks:** tests rewritten to fit defects (rule under Phase C).
 - **Accept when:** all pass; none skipped or weakened.
 - **Evidence:** run logs; denied cases shown failing closed. Issues #47–#49.
 
@@ -138,3 +140,4 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 | 0.3 | 2026-12-24 | additive-only steps before the switch; drain; simulations; new prerequisites |
 | 0.4 | 2026-12-24 | review R1: tool policy moved to C1, gate changes in C3 and C4, T-17 to T-20 |
 | 0.5 | 2026-12-24 | review R2: G-8 and T-21 |
+| 0.6 | 2026-12-24 | Phase B: action rows for active agents only, two pipeline files, rule for existing tests |

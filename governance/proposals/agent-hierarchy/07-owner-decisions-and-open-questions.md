@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -23,6 +23,14 @@ Index: [00](./00-master-index.md).
 | Design files at `a98433b` | "Approve v0.5 as is" | basis for Phase B: nine active and two planned roles, the stages in 11, and the recommendations used in that set |
 | Outside review | "Outside review is done" | reported by the owner. Role, independence and verdict **not supplied**; #45 stays open |
 | UFLI name | "Factual mention allowed" | with a no-affiliation note and owner approval for each use. Edition and date **not supplied** |
+
+**Later the same day, on Phase B.**
+
+| Topic | Answer | Recorded as |
+|---|---|---|
+| Q-32 action table | "One shared table" | design accepted; code still needs approval |
+| Q-33 corrections | "Correct in one new version" | version 0.6 of 05, 06, 09 and 11. The new hashes are **not yet approved** |
+| Next step | "Review Phase B first" | review pack; no code |
 
 "Prior" is a selection recorded in the Owner Decision Worksheet (Drive, 2026-12-24) by ID. It is not hash-bound and #46 is open, so it is treated as a recorded preference.
 
@@ -59,8 +67,8 @@ Index: [00](./00-master-index.md).
 | Q-29 | Redact the Drive folder ID and shared chat link in two older files? | redact; leave | redact, and turn the shared link off | - | - | **open** |
 | Q-30 | Finish one product on today's pipeline before the new roles go live? | yes; no; start with six or seven roles | yes: approve the design, run one baseline product, then compare | - | C | **open** |
 | Q-31 | Shorten the 25 steps? | keep; about 17; decide later | decide after the baseline product, with measured time (11 section 1.2) | - | C | **answered 2026-12-24** for design work: keep the steps in 11. May be reviewed after the baseline product |
-| Q-32 | One action table for both services, in place of two copies? | one table; two copies with a test that compares them | one table | - | C2 | **open**; 21 is drafted as recommended |
-| Q-33 | Put the corrections AH-075 to AH-081 into the approved files? | one new version before Phase C; leave them in 21 to 23 | one new version, then sign the new hashes | - | C | **open**; the approved files are unchanged |
+| Q-32 | One action table for both services, in place of two copies? | one table; two copies with a test that compares them | one table | - | C2 | **answered 2026-12-24:** one shared table |
+| Q-33 | Put the corrections AH-075 to AH-081 into the approved files? | one new version before Phase C; leave them in 21 to 23 | one new version, then sign the new hashes | - | C | **answered 2026-12-24:** one new version. Written; new hashes wait for approval |
 
 Q-20 rests on probes recorded on `claude/project-thread-kwrisi` @ `e11ff9b`; not re-run here.
 
@@ -90,8 +98,7 @@ Every answer above still needs signed approval through #46. The table orders wha
 | Q-20 Existing control gaps | fix first, under #69 |
 | Q-27 Memory findings | close before new roles go live |
 | Q-30 Baseline product | one product on today's pipeline first; it gives the missing evidence on bottlenecks and owner time |
-| Q-32 One action table | yes |
-| Q-33 Corrections from Phase B | one new version, then sign |
+| New hashes in 17 | approve after the review of Phase B |
 | `P-1` to `P-8`, `S-1` to `S-8`, `G-1` to `G-8` in 09 | approve each by name |
 
 ### Answer new questions, confirm provisional answers
@@ -124,3 +131,4 @@ Every answer above still needs signed approval through #46. The table orders wha
 | 0.4 | 2026-12-24 | review R1: Q-30 added; Q-02, Q-07, Q-15, Q-17, Q-18, Q-23, Q-26 updated |
 | 0.5 | 2026-12-24 | review R2: Q-31 added; Q-18, Q-26 and Q-30 updated |
 | 0.6 | 2026-12-24 | owner answers on closing Phase A recorded; Q-32 and Q-33 added |
+| 0.7 | 2026-12-24 | Q-32 and Q-33 answered |

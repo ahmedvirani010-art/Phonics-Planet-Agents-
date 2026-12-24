@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
+| Version | 0.2 |
 | Revision date | 2026-12-24 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
-| Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) at `a98433b`; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
+| Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.6; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md) |
-| Unresolved | Q-15 (edition and date), Q-30, Q-33 |
+| Unresolved | Q-15 (edition and date), Q-30 |
 
 Index: [00](./00-master-index.md). Covers task B5 of 06. Issue #47. "Tried" has the meaning given in 21.
 
@@ -99,7 +99,7 @@ New fields are optional and new values are additions. All sample records of toda
 | S-2 | `schemas/deliverable.schema.json` | three new types |
 | S-3 | `schemas/quality-review.schema.json` | four new review types; version and hash required |
 | S-4 | same | stages `final_files`, `release_package` |
-| S-5 | same | `ufli_deviations`: `summary`, `decision_ref`. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`critical`, `major`, `minor`), `summary`, `location` |
+| S-5 | same | `ufli_deviations`: `summary`, `decision_ref`. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`blocking`, `major`, `minor`, as in 11 section 5.2; the scratch copy used `critical` for the first), `summary`, `location` |
 | S-6 | `schemas/deliverable.schema.json` | `files`: `name`, `version`, `sha256`, `page_count`, `computed_by`, `proof_ref`. Required for a manifest |
 | S-7 | `schemas/task.schema.json` | `reviewer`, `input_refs`, `exclusions`, `due_date`, `reason` |
 | S-8 | `schemas/agent-handoff.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash` |
@@ -108,12 +108,13 @@ New fields are optional and new values are additions. All sample records of toda
 
 ## 5. UFLI naming (Q-15)
 
-**Owner's answer, 2026-12-24:** a factual mention is allowed. Design: QA-5 checks three things on any record that names UFLI.
+**Owner's answer, 2026-12-24:** a factual mention is allowed. Design: QA-5 checks four things on any record that names UFLI (09 section 7.1).
 
 | Check | Fails if |
 |---|---|
 | Factual | the text suggests partnership, endorsement or official status |
 | Note | the no-affiliation note is missing |
+| Place | the name is in a listing title or tag. The customization document forbids it; the owner has not changed that |
 | Approval | the owner has not approved this mention in this record version |
 
 The approval can be the stage 9 `APR`, if the package lists the mention. **The edition and date are still missing.** 11 requires them before stage 3A starts and for QA-2. A verdict is `pass`, `fail` or `needs_revision`; there is no conditional pass in the schema. So the target pipeline cannot take its first product past the 2 gate until you supply them.
@@ -153,3 +154,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.2 | 2026-12-24 | matched to version 0.6; severity names corrected; title and tag rule |

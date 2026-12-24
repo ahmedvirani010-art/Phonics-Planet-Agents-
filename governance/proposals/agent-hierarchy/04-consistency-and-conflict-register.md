@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -55,7 +55,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 
 ## Summary
 
-81 findings: 37 designed, 22 owner decision, 21 corrected in design, 1 tracked elsewhere.
+81 findings: 31 designed, 22 owner decision, 27 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -133,13 +133,13 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-072 | Package Drive scopes do not match the output folders | Genuine conflict | Verified | - | Designed |
 | AH-073 | The faceless and child-image check would stop in Phase 1 | Genuine gap | Verified | - | Designed |
 | AH-074 | The design may have more steps and roles than one owner needs | Question for the owner | Inferred | - | Owner decision |
-| AH-075 | A planned agent could act before the switch | Genuine gap in the design | Verified | - | Designed |
-| AH-076 | The code map in 09 misses some places | Gap in the design | Verified | - | Designed |
+| AH-075 | A planned agent could act before the switch | Genuine gap in the design | Verified | - | Corrected in design |
+| AH-076 | The code map in 09 misses some places | Gap in the design | Verified | - | Corrected in design |
 | AH-077 | Some stage names would be read as outside actions | Naming conflict | Verified | - | Corrected in design |
-| AH-078 | One target file cannot serve both phases | Genuine conflict | Verified | - | Designed |
-| AH-079 | Customer Intelligence cannot store its brief | Genuine gap | Verified | - | Designed |
-| AH-080 | Existing tests describe the old roster | Gap in the plan | Verified | - | Designed |
-| AH-081 | The release package has no field for its contents | Genuine gap | Verified | - | Designed |
+| AH-078 | One target file cannot serve both phases | Genuine conflict | Verified | - | Corrected in design |
+| AH-079 | Customer Intelligence cannot store its brief | Genuine gap | Verified | - | Corrected in design |
+| AH-080 | Existing tests describe the old roster | Gap in the plan | Verified | - | Corrected in design |
+| AH-081 | The release package has no field for its contents | Genuine gap | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -1413,10 +1413,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** Yes
 - **Issue:** #47
 - **Label:** Verified
-- **Correction:** 06 step C2: action rows count only for active agents
-- **Revised status:** Designed
+- **Correction:** version 0.6 of 05 sections 4, 5 and 7; 06 step C2; 09 section 6.4
+- **Revised status:** Corrected in design
 - **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §2
-- **Remaining dependencies:** Q-32, Q-33; P-6 test
+- **Remaining dependencies:** approval of the new hashes; code in C2; P-6 test
 
 ### AH-076 — The code map in 09 misses some places
 
@@ -1430,10 +1430,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** No
 - **Issue:** #47, #48
 - **Label:** Verified
-- **Correction:** Lines listed in 21 section 5 and 23 section 2
-- **Revised status:** Designed
+- **Correction:** version 0.6 of 05 section 5; 06 step C5; 09 section 6.4
+- **Revised status:** Corrected in design
 - **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §5, [23](./23-phase-b-migration-and-tests.md) §2
-- **Remaining dependencies:** Q-33
+- **Remaining dependencies:** approval of the new hashes; code in C2, C5 and C6
 
 ### AH-077 — Some stage names would be read as outside actions
 
@@ -1447,10 +1447,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** No
 - **Issue:** #47
 - **Label:** Verified
-- **Correction:** IDs chosen in 22 section 2
+- **Correction:** version 0.6 of 09 section 5; 11 section 4
 - **Revised status:** Corrected in design
 - **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §2
-- **Remaining dependencies:** none in the design; code in C4
+- **Remaining dependencies:** approval of the new hashes; code in C4
 
 ### AH-078 — One target file cannot serve both phases
 
@@ -1464,10 +1464,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** No
 - **Issue:** #47
 - **Label:** Verified
-- **Correction:** 22 section 1
-- **Revised status:** Designed
+- **Correction:** version 0.6 of 05 section 3; 06 step C4; 09 section 5; 11 section 4
+- **Revised status:** Corrected in design
 - **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §1
-- **Remaining dependencies:** Q-33; T-07
+- **Remaining dependencies:** approval of the new hashes; T-07
 
 ### AH-079 — Customer Intelligence cannot store its brief
 
@@ -1481,10 +1481,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** Yes
 - **Issue:** #48
 - **Label:** Verified
-- **Correction:** 21 section 2
-- **Revised status:** Designed
+- **Correction:** version 0.6 of 05 section 4; 09 section 6.4
+- **Revised status:** Corrected in design
 - **Related documents:** [21](./21-phase-b-registry-and-permissions.md) §2
-- **Remaining dependencies:** P-4 and P-6 tests
+- **Remaining dependencies:** approval of the new hashes; P-4 and P-6 tests
 
 ### AH-080 — Existing tests describe the old roster
 
@@ -1498,10 +1498,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** No
 - **Issue:** #47
 - **Label:** Verified
-- **Correction:** 23 section 3
-- **Revised status:** Designed
+- **Correction:** version 0.6 of 05 section 5; 06 Phase C
+- **Revised status:** Corrected in design
 - **Related documents:** [23](./23-phase-b-migration-and-tests.md) §3
-- **Remaining dependencies:** Q-33; T-13
+- **Remaining dependencies:** approval of the new hashes; MIG-03 in 15 still expects unchanged results; T-13
 
 ### AH-081 — The release package has no field for its contents
 
@@ -1515,10 +1515,10 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** No
 - **Issue:** #47
 - **Label:** Verified
-- **Correction:** 22 section 3
-- **Revised status:** Designed
+- **Correction:** version 0.6 of 09 sections 6.1 and 6.3
+- **Revised status:** Corrected in design
 - **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §3
-- **Remaining dependencies:** Q-33; G-4 test
+- **Remaining dependencies:** approval of the new hashes; no scenario in 15 yet; G-4 test
 
 ## Change history
 
@@ -1529,3 +1529,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.4 | 2026-12-24 | AH-050 to AH-066 added from review R1; four text errors fixed |
 | 0.5 | 2026-12-24 | AH-067 to AH-074 added from review R2 |
 | 0.6 | 2026-12-24 | AH-075 to AH-081 added from Phase B design |
+| 0.7 | 2026-12-24 | AH-075 to AH-081 corrected in the design files |
