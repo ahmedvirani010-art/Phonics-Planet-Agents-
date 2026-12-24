@@ -2,8 +2,16 @@
 
 **Owner:** business owner.
 
-**PROPOSED. Analysis only. Nothing here is approved or implemented.**
-Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [04](./04-consistency-and-conflict-register.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft. Analysis only |
+| Sources | the three uploaded files; hashes in [08](./08-source-and-evidence-index.md) |
+| Depends on | none |
+| Unresolved | authorship of the review findings |
+
+Index: [00](./00-master-index.md).
 
 Business figures in the sources are left out: this repository is public. In identifiers, the budget figure reads `N`.
 
@@ -14,6 +22,7 @@ Business figures in the sources are left out: this repository is public. In iden
 | Agent package ZIP (11 roles, 99 files) | all files | Proposal. Its sign-off statements are declarations, not an approval record |
 | `Agent changes.docx` | all | Owner customization notes. Not hash-bound |
 | Final QA report (24 December 2026) | all | Assessment. Advisory |
+| Owner's revision brief (2026-12-24, in the working session) | all | Owner instruction for this set: ten correction areas, five new documents. It cites an independent review; the reviewer is not named, so it is not counted as the #45 review |
 
 Hashes: [08](./08-source-and-evidence-index.md).
 
@@ -253,3 +262,10 @@ Verdict: **BLOCKED**. Operating model acceptable in principle. Status below is a
 | `product-architect/` | 9 | `AGENTS.md`, `EVALUATION.md`, `IDENTITY.md`, `MEMORY.md`, `README.md`, `RESPONSIBILITIES.md`, `SOUL.md`, `TOOLS.yaml`, `WORKFLOWS.yaml` |
 | `product-director/` | 9 | `AGENTS.md`, `EVALUATION.md`, `IDENTITY.md`, `MEMORY.md`, `README.md`, `RESPONSIBILITIES.md`, `SOUL.md`, `TOOLS.yaml`, `WORKFLOWS.yaml` |
 | `seo-aeo-listing-optimizer/` | 9 | `AGENTS.md`, `EVALUATION.md`, `IDENTITY.md`, `MEMORY.md`, `README.md`, `RESPONSIBILITIES.md`, `SOUL.md`, `TOOLS.yaml`, `WORKFLOWS.yaml` |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version (`acd402d`) |
+| 0.3 | 2026-12-24 | revision brief added as a source |

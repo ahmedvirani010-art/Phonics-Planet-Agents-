@@ -2,7 +2,16 @@
 
 **Owner:** business owner.
 
-**PROPOSED. No migration has been performed.** Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [04](./04-consistency-and-conflict-register.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED. No migration has been performed |
+| Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
+| Depends on | [04](./04-consistency-and-conflict-register.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md) |
+| Unresolved | Q-03, Q-21, Q-23, Q-25 |
+
+Index: [00](./00-master-index.md).
 
 Classes: **A** new, **B** modify, **C** migrate, **D** deprecate, **E** retain, **F** owner decision.
 
@@ -34,24 +43,24 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `task-delegation` | B | CoS; Director through a scoped variant | authority bleed |
 | `controlled-pilot-assurance`, `deliverable-quality-assurance`, `initiative-prioritization`, `knowledge-promotion`, `memory-health-review`, `weekly-executive-review` | E | CoS | - |
 | `customer-intelligence-research` | E | Customer Intelligence | trigger wording |
-| `product-opportunity-and-va-specification` | B, F | Opportunity, Instructional, Architect | two writers; VA wording |
+| `product-opportunity-and-va-specification` | C then D | split into three skills, one holder each ([09](./09-target-specification.md) section 8) | two writers if split halfway; do it in one change |
 | `marketplace-listing-optimization` | B | SEO-AEO-Listing | channel wording |
 | `aeo-community-authority` | B | SEO-AEO-Listing | community drafts unnamed |
 | `faceless-marketing-campaigns` | E, F | Content Distribution (planned) | orphaned in Phase 1 |
 | `educational-quality-assurance` | B | Independent QA | must stay CoS-commissioned |
 | Director delegation variant | A | Director | - |
-| Performance review method | F | Performance Analyst | role has no specialist skill |
+| `performance-review-method` | A | Performance Analyst | content from [12](./12-agent-performance-framework.md) |
 
 ## 3. Workflows
 
 | Component | Class | Change | Upstream | Downstream |
 |---|---|---|---|---|
-| Pipeline stages 1–4 | B | reorder, new owners, split 3 | Q-07, Q-08 | engine, validator, runner, tests |
-| Stage 5 QA | B | new owner | Q-04 | runner check |
+| Pipeline stages 1–4 | B | screening, research, validation, design and specification; new owners; two new gates | Q-07, Q-08, Q-22 | engine, validator, runner, tests |
+| Stage 5 QA | B | new owner; three review types | Q-04, Q-23 | runner check |
 | Stages 6, 7 | B | one owner | Q-07 | 8b inputs |
 | Stage 8 | B | optional in Phase 1 | CONF-STG8 confirmation | 8b, 8c, 9 inputs |
-| Post-build file check | A | new gate | Q-07 | 8b, 9, schema |
-| Stages 8b, 8c, 9, 10 | B / E | 8b owner; 10 unchanged | Q-04 | runner |
+| Build record, final-file QA, release QA (5b, 5c, 8b-R) | A | new stages and review types | Q-07, Q-23 | 8b, 9, schema |
+| Stages 8b, 8c, 9, 10 | B / E | 8b owner; 8c scoped to the release package (AH-046); 10 unchanged | Q-04 | runner |
 | Stage 11 | B | Analyst drafts, CoS validates | Q-12 | schema |
 | CoS `product-to-listing-orchestration` | C | to Director lifecycle workflow | Q-03 | pipeline |
 | CoS `daily-triage-and-reconciliation` | C | to inbox triage | Q-06 | weekly review |
@@ -64,7 +73,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 |---|---|---|
 | Authority levels | A | `product_director`, `independent_qa` |
 | `operational` level | E | unchanged; per-role exceptions only |
-| Permission contract | B | rename or add the QA role; Performance Analyst layer `06` draft right |
+| Permission contract | B | rename or add the QA role; `P-1` to `P-8` in 09. No wider layer `06` right for the analyst |
 | Action allowlists | A | nine roles |
 | Handoff routes | B | specialist↔Director, Director↔CoS |
 | Task creation | B | Director, product initiatives |
@@ -80,7 +89,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `docs/README.md` | B | only if new `docs/` files appear |
 | `core/agent_integrity.py`, `core/component_integrity.py`, `core/workflow_engine.py`, `core/write_policy.py`, `core/identity.py` | B | levels, gates, actor, routes, IDs |
 | `services/governance_service.py`, `services/memory_taxonomy.py`, `scripts/governance/enforcer.py`, `scripts/workflow/runner.py`, `integrations/command_centre/gateway.py` | B | IDs, stages, commissioning |
-| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/memory-taxonomy.yaml` | B | enum, deviation object, stage values |
+| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-7` in 09 |
 | Memory services (lock, consistency, retrieval, wiki, graph, rollout), approval service, canonical hashing | E | untouched |
 | `governance/change-control.md`, `governance/technical-guardrails.md`, `AGENTS.md` | E | untouched |
 | Historical documents, `.github/workflows/memory-eval.yml` | E | untouched |
@@ -91,7 +100,9 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 |---|---|---|---|
 | Orphaned skills | Yes | faceless marketing | dated exception (Q-19) |
 | Broken agent references | Yes | AH-003 | atomic change; validator |
-| Duplicate responsibilities | Yes | pricing, shared folders, 8c against QA | one writer per output |
+| Duplicate responsibilities | Yes | pricing, shared folders, 8c against QA | record map in 09; skill split |
+| Hidden QA failure | Yes | three checks sharing one review type (AH-041) | one type per check |
+| Work stranded on old IDs | Yes | open tasks and drafts (AH-043) | section 7 drain |
 | Conflicting authority | Yes | QA commissioning, stage 3, KB promotion | Q-05, Q-08, Q-13 |
 | Circular delegation | No in reporting. Data loop AH-010 | - | registry cycle check |
 | Unintended memory access | Yes | widening `operational` | per-role scopes; denied tests |
@@ -99,3 +110,60 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | Broken handoffs | Yes | AH-008 | route change and tests |
 | Inconsistent global instructions | Yes | universal approval | Q-06 |
 | Legacy left active | Yes under overlay install | AH-034 | replace, never overlay |
+
+## 7. Migration states and rollback (AH-034, AH-043, AH-048)
+
+| State | After step | Who works | New roles |
+|---|---|---|---|
+| M0 | - | today's agents | unknown |
+| M1 | C1 | today's agents | IDs valid in schemas; cannot act |
+| M2 | C2 | today's agents | defined as `planned`; refused everywhere |
+| M3 | C3 to C5 | today's agents | rules support them; still `planned`, so they own no stage |
+| M4 | C6 | new roles | active; old roles `deprecated` in the same commit |
+| M5 | drain check | new roles | no open work on an old ID |
+
+### 7.1 Before the switch
+
+**Facts.** Only its assignee or the CoS may change a specialist's task. The author of a deliverable cannot be changed. An in-progress task cannot be reassigned directly (probe P4, not rerun here).
+
+| Open item under an old ID | Handling |
+|---|---|
+| `TASK` not started | CoS reassigns |
+| `TASK` in progress | finish it, or CoS sets `blocked` with a reason, then reassigns |
+| Draft deliverable | finish it, or the new role writes a new record that cites the old one; the old one is archived |
+| `HOF` waiting | recipient answers it before the switch |
+| Pending `APR` | decided, or withdrawn and requested again |
+| Passed `QA` or approved `APR` | stays valid while the hash is unchanged |
+
+Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether open items exist is **Unverified**: it needs a Drive read.
+
+### 7.2 Rollback
+
+| Part | Before any record names a new ID | After |
+|---|---|---|
+| Code | revert C6; earlier steps may stay | revert C6 only |
+| Agent registry | old roles `active`, new roles `planned` | old roles `active`; new roles `retired`; IDs kept |
+| Permissions | revert with C6 | same; new roles lose every write right |
+| Workflow state | runs restart at the last passed gate | same; a stage that exists only in the new map returns to the nearest old gate and its check repeats |
+| New records | none | kept, readable; open ones are reissued by an old role and cite the original |
+| Historical identity | unchanged | both old and new IDs stay valid for reading, for good |
+
+Rollback triggers: any gate bypass, a lost or unreadable record, an extra right, or a failed SIM-F scenario. Decided by the owner; the CoS may halt work at once. Simulated by MIG-10. **Not tested.**
+
+### 7.3 Dependency owners
+
+| Dependency | Owner |
+|---|---|
+| Approve hash list, permissions, Drive folders | business owner |
+| Repository changes C1 to C6 | implementing engineer or coding agent, named at Phase C |
+| Drain check and task reassignment | CoS |
+| PR #35 and read-limits order | business owner |
+| Memory findings under #69 | owner of #69 |
+| Simulation verdict | human reviewer (Q-18) |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version (`acd402d`) |
+| 0.3 | 2026-12-24 | skill split, record and permission additions, migration states, drain and rollback |

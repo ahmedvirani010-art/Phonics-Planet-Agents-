@@ -2,7 +2,33 @@
 
 **Owner:** business owner.
 
-Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [04](./04-consistency-and-conflict-register.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft |
+| Sources | as listed |
+| Depends on | none |
+| Unresolved | inaccessible sources below |
+
+Index: [00](./00-master-index.md).
+
+## Recoverable baseline
+
+Commit `8f9ee45` holds the package as it stood before this revision. Restore any file from it with git.
+
+| File | SHA-256 at `8f9ee45` |
+|---|---|
+| `01-source-material-digestion.md` | `4b24e91218824f97459222a419c9ad9bb8ab50ac68c830870091f8d319fcc1fe` |
+| `02-existing-system-inventory.md` | `8a5ffe58ce3b94ae6c689139e7911108e0eeae2be38c0b87a8cdfa57874a22f2` |
+| `03-current-vs-target-comparison.md` | `21e7021e3fea210696fc2635260ecb9a6359314b9d818fa16e79f7ceac38b585` |
+| `04-consistency-and-conflict-register.md` | `dc335336681671d6450263b3af265de398bbdf979c70e380db7e56818f0f3cb8` |
+| `05-agent-and-component-migration-matrix.md` | `111b426c5e337e49e0cb60ad0f4ee5afd5c13ac99ea1602a084530400d48bea7` |
+| `06-integration-roadmap.md` | `90d941e9df35a82beb1867ba034d5ebda99b57d56668767dd821aaeab4f51255` |
+| `07-owner-decisions-and-open-questions.md` | `0563b9fc40d1f8cbcd9fc4881844efd6739a7bad6c73d176a37e7937205c09c7` |
+| `08-source-and-evidence-index.md` | `62e699a3e0c998c8d33c53fe8011b8ebef8613f97f11d71e5dbd520502bd916f` |
+| `09-target-specification.md` | `f750fe242c0df3a4b2999df92d63dbee510de6b31532f91c17b163a545fcf597` |
+| `10-package-corrections.md` | `5d2acd077f3a7cf437c8f4dd19a21054024e0badb311868c9a778ba940c07a74` |
 
 ## Uploaded sources (not stored here)
 
@@ -22,9 +48,19 @@ All three match the source register on `claude/elegant-tesla-a0tgu9`.
 | 03 Organisation Structure | 2026-12-15 | expansion conditions |
 | 04 Delegation and Authority Matrix | 2026-12-15 | cited through the prior change specification; not re-read |
 
-Read-only. A title search found no Agent Hierarchy or Transformation PRD. The owner waived both on 2026-12-24, in the working session, not as a ledger record.
+Read-only.
 
-Later documents in this set: [09 target specification](./09-target-specification.md), [10 package corrections](./10-package-corrections.md). The earlier draft specification 0.2.1 and decision pack on `claude/elegant-tesla-a0tgu9` were read for 09.
+## Inaccessible or missing sources
+
+| Source | Search | Effect |
+|---|---|---|
+| Agent Hierarchy PRD, Agent Transformation PRD | repository branches by file name; Drive by title, then by text, 2026-12-24 | compatibility **Unverified**. Waived by the owner on 2026-12-24, not as a ledger record. A second-hand trace exists in the change specification below |
+| System Integrity PRD | same | issues #25 to #32, #69 and the `sys-` documents used instead |
+| Workflow engineering planning documents | same | pipeline file and issue #47 used instead |
+| Independent review findings behind the revision brief | not supplied; reviewer not named | the brief's instructions used; the findings themselves **Unverified** |
+| Live Drive records, live host, Etsy account | not read for this set | open work, clearances in use and export fields **Unverified** |
+
+The earlier draft specification 0.2.1 and decision pack on `claude/elegant-tesla-a0tgu9` were read for 09.
 
 ## Repository
 
@@ -91,9 +127,19 @@ F1 to F21 are from the delta register, K-F1 to K-F3 from the corpus inventory, b
 | K-F2 | no business record classified | AH-026; #69 |
 | K-F3 | no per-folder read check | open; #69 |
 
+## Checks made for version 0.3
+
+| Check | Result |
+|---|---|
+| Score arithmetic: demand 20 and pain 15 unknown | highest possible 65 of 100 (AH-039) |
+| `validate_record` on a `QA` with an extra field; control with a bad verdict | extra field accepted; bad verdict refused. PC-09's earlier reason was wrong |
+| Runner and write-policy rules behind AH-041, AH-043, AH-045, AH-046 | read in code, not executed |
+| Etsy adapter on PR #35 | five read capabilities: shop, shop listings, listing, inventory, public search. No statistics or orders |
+| Repository visibility | public |
+
 ## Review log, 2026-12-24
 
-Self-review of 09 and 10 by their author. Not independent QA.
+Self-review by the author. Not independent QA.
 
 | ID | Fix |
 |---|---|
@@ -111,6 +157,13 @@ Self-review of 09 and 10 by their author. Not independent QA.
 | R-12 | QA report position added to Q-13 |
 | R-13 | Counts corrected |
 | R-14 | Step C2 targets clarified |
+| R-15 | Commercial validation moved after customer evidence (AH-040) |
+| R-16 | Director's `DEC` withdrawn (AH-045) |
+| R-17 | Who promotes knowledge corrected (AH-047) |
+| R-18 | Steps C3 and C4 made additive (AH-048) |
+| R-19 | Approval table moved out of the approved file (AH-044) |
+| R-20 | PC-09 reason corrected after a probe |
+| R-21 | Stage map evidence for AH-012: issue #40 body, not its comments |
 
 ## Evidence by finding
 
@@ -127,7 +180,7 @@ Self-review of 09 and 10 by their author. Not independent QA.
 | AH-009 | Proposed | package `chief-of-staff/TOOLS.yaml`; `core/agent_integrity.py` |
 | AH-010 | Inferred | package `opportunity-intelligence/*`, `seo-aeo-listing-optimizer/*` |
 | AH-011 | Verified | `workflows/end-to-end-product-pipeline.yaml`; `core/workflow_engine.py`; `core/component_integrity.py` |
-| AH-012 | Verified | pipeline YAML; package `product-director/AGENTS.md`; `Agent changes.docx`; QA report §4; issue #40 comments |
+| AH-012 | Verified | pipeline YAML; package `product-director/AGENTS.md`; `Agent changes.docx`; QA report §4; issue #40 body |
 | AH-013 | Verified | pipeline YAML stages 1–3 |
 | AH-014 | Verified | pipeline `3_commercial_validation`; package `chief-of-staff/IDENTITY.md` |
 | AH-015 | Verified | `core/write_policy.py`; `core/workflow_engine.py`; `governance/permission-contract.yaml` (`qa_skill`); `skills/educational-quality-assurance/SKILL.md` |
@@ -154,3 +207,21 @@ Self-review of 09 and 10 by their author. Not independent QA.
 | AH-036 | Verified | package `IDENTITY.md` files; issue #46 |
 | AH-037 | Unverified | Drive: Organisation Structure and Delegation and Authority Matrix (both 2026-12-15) |
 | AH-038 | Verified | Drive: Owner Decision Worksheet (2026-12-24), OD-08 |
+| AH-039 | Verified | `skills/specialist/product-opportunity-and-va-specification/SKILL.md` steps 3 and 5 |
+| AH-040 | Verified | 09 version 0.2 section 5; pipeline `3_commercial_validation` |
+| AH-041 | Verified | `schemas/quality-review.schema.json`; `core/write_policy.py` `verify_deliverable_qa` |
+| AH-042 | Verified | `schemas/deliverable.schema.json`; `schemas/agent-handoff.schema.json` |
+| AH-043 | Verified for ownership rules; Inferred for effect | `core/write_policy.py` `_check_layer`, `_check_owner_records`; `services/validation_service.py` |
+| AH-044 | Verified | 09 version 0.2 section 16; issue #46 |
+| AH-045 | Verified | `core/write_policy.py` `SPECIALIST_PROTECTED_PREFIXES`, `_check_record`; `schemas/decision.schema.json` |
+| AH-046 | Verified | `scripts/workflow/runner.py` `_verify_stage_8c_cos_deliverable_qa`; `core/write_policy.py` `split_deliverables` |
+| AH-047 | Verified | 09 version 0.2 section 8; `core/write_policy.py` `_check_layer` |
+| AH-048 | Verified | 06 steps C3 and C4; `core/workflow_engine.py`; `core/agent_registry.py` `is_invocable` |
+| AH-049 | Verified | `docs/architecture/mem-01-current-state-inventory.md` line 41; `docs/releases/pp-agents-os-2.1/REVIEW.md` line 44 |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version (`acd402d`) |
+| 0.3 | 2026-12-24 | baseline hashes, missing sources, new checks, log and evidence rows |

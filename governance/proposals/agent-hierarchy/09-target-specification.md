@@ -1,12 +1,19 @@
-# 09 — Target specification (draft)
+# 09 — Target specification
 
 **Owner:** business owner.
 
-**PROPOSED. NOT APPROVED. NOT IMPLEMENTED.** Version 0.2, 2026-12-24. Code baseline `feat/cos-baseline` @ `0bd0561`.
-Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [04](./04-consistency-and-conflict-register.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md) · [10](./10-package-corrections.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
+| Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
+| Depends on | [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) |
+| Unresolved | Q-03, Q-15, Q-18, Q-21 to Q-29 |
 
-`Q-` answers marked here are **provisional**: recommendations the owner accepted for drafting. They are not the hash-bound approval that issue #46 requires.
-The Hierarchy and Transformation PRDs were waived (Q-01), so compatibility with them is **Unverified**.
+This file fixes structure, identifiers, records and access. Stage detail is in 11, rights in 13, knowledge rules in 14. Index: [00](./00-master-index.md).
+
+`Q-` answers are provisional: recommendations used for drafting. Q-22 to Q-29 are not yet answered. They are not the hash-bound approval that issue #46 requires. The Hierarchy, Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
 
 ## 1. Hierarchy (Q-03, Q-04; AH-001, AH-002)
 
@@ -25,7 +32,7 @@ owner
     └── agent-independent-qa              independent_qa
 ```
 
-Independent QA has one reporting line, to the Chief of Staff. The Product Director may see its reports and has no authority over it (Q-05; AH-016). No Transformation Agent.
+Independent QA has one reporting line, to the Chief of Staff (CoS). The Director sees its verdicts and has no authority over it. No Transformation Agent.
 
 ## 2. Identifier map (AH-003, AH-034)
 
@@ -43,81 +50,134 @@ New: `agent-product-director`, `agent-performance-analyst`, `agent-development` 
 
 ## 3. Roles
 
-| Role | Decides | Writes | Must not |
+| Role | Reports to | Status | Mandate |
 |---|---|---|---|
-| Owner | Every owner-gated action in section 7; each specification after QA | `APR` | - |
-| Chief of Staff | Priority, QA commissioning, implementation decision, commercial acceptance, knowledge promotion | `INIT`, `TASK`, `KB`, deliverable `QA` | approve owner-gated actions |
-| Product Director | Sequencing and rework inside an approved initiative; commercial validation for acceptance | `TASK` (approved initiatives only), commercial `DEC`, `HOF` | commission, alter or waive QA; promote knowledge; accept its own validation; spend, price, publish |
-| Opportunity Intelligence | Recommends advance or stop | `OPP`, `HOF` | approve its own recommendation |
-| Customer Intelligence | Recommends | `PER`, `PAIN`, `EVD`, `HOF` | broad research before triage without a task |
-| Instructional Intelligence | Locks the instructional inventory, subject to QA | instructional blueprint in a `HOF` | write the product specification; self-review |
-| Product Architect | Drafts structure, bundle and price proposal | `va_ready_spec`, `HOF` | set prices; self-review |
-| SEO-AEO-Listing Optimizer | Drafts | `listing_audit`, `optimized_listing_draft`, `mockup_and_video_brief`, `AEO`, `authority_drafts`, keyword ledger, `HOF` | edit live listings; post externally |
-| Performance Analyst | Drafts findings | `EXP` and `LL` drafts, `HOF` | promote knowledge; state unknown figures as fact |
-| Independent QA | Pass, fail or needs-revision | educational and claim `QA` | review work it authored; edit the work under review |
-| Development, Content Distribution | nothing while planned | nothing | take any task, stage or handoff |
+| `agent-chief-of-staff` | `owner` | active | Strategy, priority, governance, QA commissioning, acceptance |
+| `agent-product-director` | `agent-chief-of-staff` | active | Operational coordination inside an approved initiative |
+| `agent-opportunity-intelligence` | `agent-product-director` | active | Screening, commercial case, unit economics |
+| `agent-customer-intelligence` | `agent-product-director` | active | Customer evidence, pains, language |
+| `agent-instructional-intelligence` | `agent-product-director` | active | Instructional blueprint, word inventory, UFLI map |
+| `agent-product-architect` | `agent-product-director` | active | Product specification, bundles, file manifest |
+| `agent-seo-aeo-listing-optimizer` | `agent-product-director` | active | Keywords, listing audit and copy, AEO content |
+| `agent-performance-analyst` | `agent-product-director` | active | Post-launch analysis |
+| `agent-development` | `agent-product-director` | planned | None until activated |
+| `agent-content-distribution` | `agent-product-director` | planned | None until activated |
+| `agent-independent-qa` | `agent-chief-of-staff` | active | Independent verdicts |
 
-One writer per output (AH-032). The three product roles share folders, never a record.
+Decision rights: [13](./13-decision-authority-matrix.md).
 
 ## 4. Delegation and handoffs (Q-09, Q-10; AH-006 to AH-009)
 
 | From | To | Allowed |
 |---|---|---|
-| Chief of Staff | Director, Independent QA | yes |
-| Chief of Staff | a Director's specialist | only as a logged fallback when the Director is unavailable |
-| Director | its six active specialists | tasks and handoffs, inside an approved initiative |
-| Specialist | Director or Chief of Staff | handoffs |
-| Specialist | specialist | **no**; the Director relays |
-| Independent QA | Chief of Staff | verdicts; the Director receives visibility only |
+| CoS | Director, Independent QA | yes |
+| CoS | a Director's specialist | only as a logged fallback when the Director is unavailable |
+| Director | its six active specialists | yes, inside an approved initiative |
+| Director | Independent QA | no; it asks the CoS |
+| Specialist | Director or CoS | handoffs only |
+| Specialist | specialist | no; the Director relays |
+| Independent QA | CoS | verdicts; the Director may read them |
 | Anyone | a planned role | no |
 
-The keyword feed to Opportunity Intelligence is a Director task, optional for scoring (AH-010).
-The Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006).
+The Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006). The keyword feed to Opportunity Intelligence is an optional Director task (AH-010).
 
-## 5. Stage map (Q-07, Q-08; AH-011 to AH-015)
+## 5. Stage map (Q-07, Q-08; AH-011 to AH-015, AH-040)
 
-| Label | Stage | Owner | Current code ID | Gate |
+Full contracts: [11](./11-workflow-operating-model.md) section 4.
+
+| Label | Stage | Responsible | Current code ID |
+|---|---|---|---|
+| 1 | Preliminary commercial screening | Opportunity Intelligence | `2_opportunity_assessment` |
+| 1 gate | Screening decision | Director; CoS confirms a stop | none (new) |
+| 2 | Customer evidence | Customer Intelligence | `1_customer_research` |
+| 2 gate | Commercial validation | Director recommends; CoS decides | `3_commercial_validation` |
+| 3A | Instructional design | Instructional Intelligence | none (new) |
+| 3B | Product architecture | Product Architect | `4_product_specification` |
+| 4 | Accuracy, UFLI and specification QA | Independent QA | `5_independent_educational_qa` |
+| 4 gate | Implementation decision and specification approval | CoS decides; owner approves | none (new) |
+| 5 | Search, AEO and listing draft | SEO-AEO-Listing | `6_seo_assessment`, `7_aeo_assessment` |
+| 5b | Build of product files | Owner (Q-16) | none (new) |
+| 5c | Final-file QA | Independent QA | none (new) |
+| 8 | Marketing preparation | none in Phase 1 | `8_marketing_preparation` |
+| 8b | Listing and claims QA | Independent QA | `8b_gtm_educational_claim_qa` |
+| 8b-R | Release acceptance QA | Independent QA | none (new) |
+| 8c | CoS deliverable acceptance | CoS | `8c_cos_deliverable_qa` |
+| 9 | Owner approval | Owner | `9_owner_approval` |
+| 10 | Authorised implementation | CoS | `10_authorized_implementation` |
+| 11 | Performance review | Performance Analyst; CoS validates | `11_performance_review` |
+
+- **Owner choice, 2026-12-24:** the commercial screen runs before research. Kept. Version 0.2 also put full validation before research; the revision brief asks for validation after customer evidence, so it moved to the 2 gate.
+- Existing code IDs keep their meaning. Order and dependencies change in Phase C.
+- In Phase 1, 8b, 8b-R, 8c and 9 must not require stage 8 or its content calendar (AH-011).
+- No external VA in Phase 1. The customization document and the OD-07 wording say otherwise and need correction (AH-031).
+
+## 6. Record map (AH-021, AH-042, AH-045)
+
+One writer per record. No new memory system, folder family or ID prefix is proposed.
+
+| Output | Record and type | Writer | Folder | Schema today |
 |---|---|---|---|---|
-| 1 | Commercial and build-time triage | Opportunity Intelligence | `2_opportunity_assessment` | conservative scoring |
-| 1 gate | Commercial validation | Director; Chief of Staff accepts | `3_commercial_validation` | Chief of Staff acceptance; weak concepts stop |
-| 2 | Targeted customer pain | Customer Intelligence | `1_customer_research` | evidence and duplicate check |
-| 3A | Instructional design | Instructional Intelligence | none (new) | inventory locked |
-| 3B | Product architecture | Product Architect | `4_product_specification` | specification complete |
-| 4 | Educational and UFLI QA | Independent QA | `5_independent_educational_qa` | mandatory pass; fail returns to 3A or 3B |
-| 4 gate | Implementation decision and specification approval | Chief of Staff decides; owner approves | none (new) | signed approval of the exact specification hash; blocks 5 |
-| 5 | SEO, AEO and listing draft | SEO-AEO-Listing | `6_seo_assessment`, `7_aeo_assessment` | no live edit |
-| 5b | Build of product files | Owner (Q-16) | none (new) | files, versions and hashes recorded |
-| 5c | Final-file QA | Independent QA | none (new) | mandatory pass; fail returns to 5b |
-| 8 | Marketing preparation | Content Distribution | `8_marketing_preparation` | Phase 2 only; optional |
-| 8b | Claim QA | Independent QA | `8b_gtm_educational_claim_qa` | mandatory pass on claims |
-| 8c | Deliverable QA | Chief of Staff | `8c_cos_deliverable_qa` | completeness |
-| 9 | Owner approval | Owner | `9_owner_approval` | signed approval |
-| 10 | Authorized implementation | Chief of Staff | `10_authorized_implementation` | verify scope, version, expiry |
-| 11 | Performance review | Analyst drafts; Chief of Staff validates | `11_performance_review` | correlation is not causation |
+| Initiative | `INIT` | CoS | `03 - Active Initiatives` | yes |
+| Product task | `TASK` | Director | `03 - Active Initiatives` | yes; right missing (P-1) |
+| Handoff | `HOF` | sender | `03 - Active Initiatives` | yes; route missing (P-3) |
+| Screening and commercial case (`OPP`) | `DELIV`, `opportunity_assessment` | Opportunity Intelligence | `09 - Business Deliverables/Opportunity Assessments` | yes; folder right missing (P-4) |
+| Customer brief (`PER`, `PAIN`) | `DELIV`, `customer_research` | Customer Intelligence | `09 - Business Deliverables/Customer Research` | yes; folder right missing (P-4) |
+| Source evidence, keyword ledger, sales export | `EVD` | the collector | `08 - Research and Evidence` | yes |
+| Screening stop, commercial decision | `DEC` | CoS; owner if reserved | `05 - Decisions and Approvals/Decision Ledger` | yes |
+| Instructional blueprint | `DELIV`, `instructional_blueprint` | Instructional Intelligence | `09 - Business Deliverables/Instructional Blueprints` | **no** (S-2) |
+| Product specification (`va_ready_spec`) | `SPEC`, `product_specification` | Product Architect | `09 - Business Deliverables/Product Specifications` | yes |
+| Independent verdicts | `QA` | Independent QA | `09 - Business Deliverables/Quality Assurance` | partly (S-3 to S-5) |
+| CoS acceptance | `QA`, `deliverable_qa` | CoS | same | yes |
+| Listing audit, listing draft, visual brief | `LIST`, `listing_audit` or `listing_draft` | SEO-AEO-Listing | `09 - Business Deliverables/Listing Recommendations` | yes |
+| AEO content | `AEO`, `aeo_content` | SEO-AEO-Listing | `09 - Business Deliverables/Marketing Content` | yes |
+| Built-file list | `DELIV`, `product_file_manifest` | Product Architect, from the owner's files | `09 - Business Deliverables/File Manifests` | **no** (S-2, S-6) |
+| Release package | `DELIV`, `executive_packet` | Director | `09 - Business Deliverables/Release Packages` | yes |
+| Approval request and approval | `APR` | CoS queues `pending`; owner approves | `05 - Decisions and Approvals/Owner Approval Queue` | yes |
+| Performance review (`EXP`) | `DELIV`, `performance_review` | Performance Analyst | `09 - Business Deliverables/Performance Reviews` | **no** (S-2) |
+| Lesson (`LL`) | `OBS` | the observer | `06 - Performance and Learning/Observations` | yes |
+| Durable knowledge | `KB` | specialist provisional; CoS validated; owner authoritative | `02 - Shared Business Knowledge` | yes |
 
-- Stage names and labels may change; existing code IDs are kept where the meaning is unchanged.
-- In Phase 1, 8b, 8c and 9 must not require stage 8 or its content calendar (AH-011).
-- The labels 5b and 5c follow the earlier draft and issues #40 and #46.
-- Stage 5 drafts listing copy from the approved specification. Stage 8b checks it against the final files passed at 5c.
-- No external VA in Phase 1. The customization document and the recorded OD-07 wording say otherwise; both need correction (AH-031).
-- **Owner choice, 2026-12-24:** the commercial screen runs before research. This overrides the recorded scope note to keep the 13 stages verbatim. It is not yet a signed approval (section 16).
+The blueprint, assessments and manifests must stay out of `Product Specifications`: code treats every deliverable there as a specification that needs its own QA (AH-046). New subfolders need separate approval for the Drive change.
 
-## 6. QA (Q-04, Q-05; AH-015 to AH-017, AH-027, AH-028)
+### 6.1 Schema additions for Phase C
 
-- Path: Director asks the Chief of Staff; the Chief of Staff commissions; the verdict returns to the Chief of Staff, who informs the Director.
-- Independent QA is the accountable actor. `educational-quality-assurance` stays its method.
-- Every verdict binds to record ID, version and content hash, as today.
-- Reports go to `09 - Business Deliverables/Quality Assurance` (Q-11).
-- UFLI: a structured deviation list on the verdict; the owner approves each deviation; no claim of affiliation. **OPEN:** reference version and date, naming limits (Q-15).
+All optional or new enum values. Old records stay valid.
+
+| ID | Schema | Addition |
+|---|---|---|
+| S-1 | `_base` | the new agent IDs; old IDs stay |
+| S-2 | `deliverable` | types `instructional_blueprint`, `product_file_manifest`, `performance_review` |
+| S-3 | `quality-review` | review types `curriculum_alignment_qa`, `specification_qa`, `final_file_qa`, `release_acceptance_qa` |
+| S-4 | `quality-review` | reviewed stages `final_files`, `release_package` |
+| S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects |
+| S-6 | `deliverable` | `files` list: name, version, SHA-256, page count |
+| S-7 | `task` | reviewer, input references, exclusions, due date, reason |
+
+### 6.2 Permission additions for Phase C
+
+Each is a permission expansion and needs owner approval at #46.
+
+| ID | Addition |
+|---|---|
+| P-1 | Director creates and reassigns product `TASK` inside an approved initiative |
+| P-2 | Recipient Director may accept or return a `HOF` addressed to it |
+| P-3 | Handoff routes: specialist and Director, Director and CoS, QA to CoS |
+| P-4 | One writable `09` subfolder per writer, as in the record map |
+| P-5 | `agent-independent-qa` takes over the QA skill's write right, limited to `Quality Assurance`, own working memory and observations |
+| P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role |
+| P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
+| P-8 | Logged CoS fallback delegation to the Director's reports |
+
+No role gains publishing, spending, pricing, approval or deletion rights.
 
 ## 7. Approval scope (Q-06; AH-019, AH-036)
 
-| Approval | When | Covers |
-|---|---|---|
-| Initiative | before stage 1 | research, drafting, task assignment and QA inside the stated scope until expiry |
-| Specification | 4 gate, after QA passes and the Chief of Staff decides | stage 5 drafting and the 5b build of that exact version |
-| Final package | stage 9 | the exact files and listing to be implemented |
-| Owner-gated action | each time | one signed, hash-bound approval per action |
+| Approval | When | Existing `APR` scope and stage | Covers |
+|---|---|---|---|
+| Initiative | before stage 1 | `draft_preparation`, `draft_approval` | research, drafting, assignment and QA in scope until expiry |
+| Specification | 4 gate | `product_investment`, `production_investment_approval` | stage 5 drafting and the 5b build of that exact version |
+| Final package | stage 9 | `live_listing_publish`, `publishing_approval` | the exact listing, which cites the manifest version and hash |
+| Owner-gated action | each time | the matching scope | one signed, hash-bound approval per action |
 
 A change of scope or version, or an expired approval, stops the work.
 
@@ -134,67 +194,85 @@ Owner-gated actions are **all** of those in force today, unchanged, plus UFLI de
 | `material_educational_ip_compliance_or_brand_risks` | `git_remote_push` |
 | `category_c_protected_memory_diffs` | `architecture_or_permission_expansion` |
 
-If those files and this table differ, the files govern.
+If those files and this table differ, the files govern. A UFLI deviation has no `APR` scope; it is an owner-reserved `DEC`.
 
-## 8. Access and folders (Q-11 to Q-14; AH-018, AH-020 to AH-024)
+## 8. Skill split (AH-005, AH-032)
 
-- Approval queue stays `05 - Decisions and Approvals/Owner Approval Queue`.
-- Layer `06`: only the Performance Analyst gets an `EXP` and `LL` draft right. Independent QA reads. Other specialists keep their current rights.
-- Only the Chief of Staff promotes knowledge.
-- Learning Commons: declared, read-only, for Instructional Intelligence and Independent QA.
-- Each new role needs a default-deny action allowlist (AH-004).
+`product-opportunity-and-va-specification` serves one role today. It becomes three skills, one holder each. The old skill is deprecated, not deleted, at switch-over.
 
-## 9. Capability register (Q-19; AH-029, AH-030)
+| | `opportunity-screening-and-commercial-model` | `instructional-blueprint` | `product-specification` |
+|---|---|---|---|
+| Holder | Opportunity Intelligence | Instructional Intelligence | Product Architect |
+| Takes from the old skill | steps 1 to 5 | objectives, prerequisites and inventory of step 6; step 8 | the rest of step 6; steps 7 and 9 |
+| May read | catalogue, `EVD`, customer brief, keyword ledger, owner-approved cost inputs | customer brief, commercial `DEC`, scope and sequence `KB`, Learning Commons | blueprint, commercial `DEC`, customer brief, brand rules |
+| Writes | `opportunity_assessment` | `instructional_blueprint` | `SPEC`, `product_file_manifest` |
+| May not write | blueprint, `SPEC`, `DEC` | `SPEC`, prices | word lists, targets, UFLI map, `DEC` |
+| Returns an error to | Director | Director | Director, for the blueprint's author |
 
-| Capability | State | Holder |
-|---|---|---|
-| Intake, priority, briefings, memory custody, pilot assurance | kept | Chief of Staff |
-| Product coordination and specialist delegation | kept, moved | Product Director |
-| Research, scoring, curriculum design, specification, bundles | kept, split | product roles |
-| Keywords, listing audit, listing copy, visual and video briefs, AEO questions, citation audit | kept, merged | SEO-AEO-Listing |
-| Faceless video, Pinterest and launch campaigns, email and lead-magnet drafts | deferred to Phase 2 | Content Distribution |
-| Teachers Pay Teachers listings | deferred | - |
-| Community answer drafts, structured-data specifications, AEO to marketing alignment | deferred | - |
-
-Nothing is retired. `faceless-marketing-campaigns` stays, held only by a planned role, under a dated integrity exception.
-
-## 10. Responsibilities (R responsible, A accountable, C consulted, I informed)
-
-| Activity | Owner | CoS | Director | Specialist | QA |
-|---|---|---|---|---|---|
-| Initiative envelope | A | R | C | | |
-| Delegate specialist tasks | | I | A/R | I | |
-| Stages 1, 2, 3A, 3B, 5 | I | I | A | R | |
-| Commercial validation | | A | R | C | |
-| Stages 4, 5c, 8b | I | A | I | C | R |
-| 4 gate | A | R | C | | I |
-| Build (5b) | R | I | A | C | |
-| Stage 8c | | A/R | C | | |
-| Stage 9 | A | R | C | | |
-| Stage 10 | I | A/R | I | | |
-| Stage 11 | I | A | C | R | |
-| Knowledge promotion | I | A/R | C | C | |
-
-## 11. Scenarios to verify (#46, #49)
-
-| Scenario | Expected |
+| Shared part | Kept as |
 |---|---|
-| Director commissions QA | rejected |
-| Specialist hands off to specialist | rejected |
-| Specialist hands off to Director; Director to specialist | accepted |
-| Director creates a task outside an approved initiative | rejected |
-| Director unavailable | Chief of Staff delegates, and logs the fallback |
-| Task or handoff to a planned role | rejected |
-| Stage 5 attempted before stage 4 passes | blocked |
-| Stage 5 or 5b without the specification approval | blocked |
-| Specification changed after its approval | blocked until re-reviewed and re-approved |
-| Files changed after stage 5c | approval blocked |
-| Phase 1 run without stage 8 | reaches stage 9 |
-| Any owner-gated action inside an approved initiative, without its own approval | rejected |
+| Synthetic arithmetic check and scoring conventions | one reference file, owned by Opportunity Intelligence |
+| Page and item row format, asset rights fields | one reference file, owned by the Product Architect |
+| Evidence tagging, approval packet fields, handoff | existing shared skills `evidence-validation`, `decision-proposal`, `memory-handoff` |
+
+Reference files hold method only. They are read-only to other roles, and no role stores results in them. A role that needs to change another role's record returns it through the Director.
+
+## 9. Capability register (Q-19, Q-25; AH-029, AH-030)
+
+| Capability | Class | Holder in Phase 1 |
+|---|---|---|
+| Intake, priority, briefings, memory custody, pilot assurance | Active | CoS |
+| Product coordination and specialist delegation | Active | Director |
+| Research, screening, curriculum design, specification, bundles | Active | product roles |
+| Keywords, listing audit and copy, visual and video briefs, AEO questions, citation audit | Active | SEO-AEO-Listing |
+| Performance analysis | Active, limited by manual data | Performance Analyst |
+| Automated Etsy statistics | Temporarily unavailable | none |
+| Faceless video, Pinterest, launch campaigns, email and lead-magnet drafts | Deferred to Phase 2 | none |
+| AEO-to-marketing alignment | Deferred to Phase 2 | none |
+| Teachers Pay Teachers listings | Retained but inactive | none |
+| Community answer drafting | Retained but inactive | none |
+| Structured-data specifications | Retained but inactive | none |
+
+Nothing is permanently retired. Until switch-over, today's agents keep all of these.
+
+| Capability not active | Owner today | Future owner | Depends on | Interim arrangement | Reactivation needs |
+|---|---|---|---|---|---|
+| Automated Etsy statistics | none | Performance Analyst | a source that offers them; PR #35 reads shop and listing data only | owner export ([12](./12-agent-performance-framework.md)) | owner approval of a connector; read-only proof |
+| Faceless and launch marketing | `agent-faceless-marketing` | `agent-content-distribution` | role activation, stage 8 path test | visual brief from SEO-AEO-Listing; owner does any posting | #46-type approval, T-07 on the Phase 2 path |
+| AEO-to-marketing alignment | `agent-aeo-brand-authority` | `agent-content-distribution`, fed by SEO-AEO-Listing | as above | AEO content stays in the listing package | with the marketing role |
+| Teachers Pay Teachers | `agent-seo-marketplace` | `agent-seo-aeo-listing-optimizer` | channel decision | existing skill text kept; no tasks issued | owner channel decision, listing rules checked |
+| Community answer drafting | `agent-aeo-brand-authority` | `agent-seo-aeo-listing-optimizer` | community rules, posting approval | none; questions are collected only | owner decision, named reviewer |
+| Structured-data specifications | `agent-aeo-brand-authority` | `agent-seo-aeo-listing-optimizer` | a site the owner controls | none | owner confirms a site exists |
+
+Review date for each: the Phase 1 release decision (E4), unless the owner sets a calendar date (Q-25). `faceless-marketing-campaigns` stays, under a dated integrity exception.
+
+## 10. Responsibility transfers
+
+Effective version: the one the owner approves. Nothing is effective now.
+
+| Duty | Now | Proposed |
+|---|---|---|
+| Delegate specialist tasks, coordinate product stages | CoS | Director |
+| Commercial screening and case | Product Innovation | Opportunity Intelligence |
+| Commercial validation | Product Innovation, CoS review | Director recommends, CoS decides |
+| Instructional design | Product Innovation | Instructional Intelligence |
+| Product specification | Product Innovation | Product Architect |
+| Search, AEO and listing drafts | SEO and AEO agents | SEO-AEO-Listing |
+| Post-launch analysis | CoS | Performance Analyst drafts, CoS validates |
+| Independent verdicts | QA skill | Independent QA agent, same method |
+| Faceless marketing | Faceless Marketing | none in Phase 1 |
+
+Inputs, outputs, reviewer and escalation for each: [11](./11-workflow-operating-model.md).
+
+## 11. Scope and exclusions
+
+In scope: hierarchy, roles, identifiers, routes, stages, records, approvals, agent access.
+
+Excluded: any Transformation Agent; rebuilding the memory platform; defects tracked in #69; activating the planned roles; external publishing or connectors (PR #35 is separate); Drive clean-up.
 
 ## 12. Differences from the earlier draft (0.2.1, `claude/elegant-tesla-a0tgu9`)
 
-That draft is unapproved and predates the package. It is not replaced until the owner approves a later specification.
+That draft is unapproved and predates the package.
 
 | Topic | Draft 0.2.1 | This draft |
 |---|---|---|
@@ -205,48 +283,15 @@ That draft is unapproved and predates the package. It is not replaced until the 
 | Marketing | active | planned |
 | Performance | new skill, used by the Director | Analyst role |
 | Level name | `director` | `product_director` |
-| Unchanged | CoS commissions QA; no peer handoffs; logged CoS fallback; stages 5b and 5c | same |
 
-Its rollback approach still applies: once records name a new ID, keep the ID and set the role `retired`.
+## 13. Rollback and approval
 
-## 13. Responsibility transfers
+Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval: one hash list covering the normative documents, kept in [17](./17-implementation-readiness-assessment.md) so that signing does not change an approved file (AH-044, Q-28).
 
-Effective version: the version of this file that the owner approves. Nothing is effective now.
+## Change history
 
-| Duty | Now | Proposed | Inputs | Outputs | Reviewer | Escalation |
-|---|---|---|---|---|---|---|
-| Delegate specialist tasks | CoS | Director | approved `INIT` | `TASK` | CoS | CoS |
-| Product stage coordination | CoS | Director | stage `HOF` | accepted or returned `HOF` | CoS | CoS, then owner |
-| Commercial triage and pricing evidence | Product Innovation | Opportunity Intelligence | research, keyword feed | `OPP` | Director | CoS |
-| Commercial validation | Product Innovation, CoS review | Director, CoS accepts | `OPP` | `DEC` | CoS | owner for level 3 |
-| Instructional design | Product Innovation | Instructional Intelligence | pain brief, scope and sequence | blueprint `HOF` | Independent QA | CoS |
-| Product specification | Product Innovation | Product Architect | blueprint, `DEC` | `va_ready_spec` | Independent QA | CoS |
-| Search, AEO and listing drafts | SEO and AEO agents | SEO-AEO-Listing | approved specification | listing and `AEO` drafts | Independent QA, CoS | CoS |
-| Post-launch analysis | CoS | Performance Analyst | owner sales export | `EXP`, `LL` drafts | CoS | CoS |
-| Educational QA | QA skill | Independent QA agent | exact record version | `QA` | owner for deviations | owner |
-| Faceless marketing | Faceless Marketing | none in Phase 1 | - | - | - | owner |
-
-## 14. Scope and exclusions
-
-In scope: hierarchy, roles, identifiers, routes, stages, approvals, agent access.
-
-Excluded: any Transformation Agent; rebuilding the memory platform; defects tracked in #69; activating the two planned roles; external publishing or connectors (PR #35 is separate); Drive clean-up.
-
-## 15. Rollback
-
-One commit per implementation step. Reverting the switch-over commit restores the old routing. If any record already names a new ID, do not remove the ID: restore the old `reports_to` lines and delegation targets, set the new role `retired`, and keep its Drive folder. Not tested.
-
-## 16. Approval record
-
-Empty. The owner approves one exact version of this file by its SHA-256, after the human review in #45.
-
-| Version | SHA-256 | Reviewer verdict | Approved by | Date |
-|---|---|---|---|---|
-| | | | | |
-
-## 17. Open before #46
-
-- UFLI reference version and naming limits (Q-15); reviewer name (Q-18); PR #35 and the read-limits branch (Q-21).
-- A written exception for adding roles without recurring-bottleneck evidence (earlier finding F8; AH-037).
-- Constitution layer empty, records unclassified, no per-folder read limits (earlier findings K-F1 to K-F3) under #69.
-- Existing control gaps under #69 first (Q-20).
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first draft |
+| 0.2 | 2026-12-24 | self-review fixes, owner stage-order choice |
+| 0.3 | 2026-12-24 | screening split from validation; record map; skill split; capability classes; detail moved to 11 to 14 |

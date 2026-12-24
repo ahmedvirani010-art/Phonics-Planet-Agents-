@@ -2,7 +2,16 @@
 
 **Owner:** business owner.
 
-**PROPOSED analysis.** Baseline `feat/cos-baseline` @ `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e`. Set: [01](./01-source-material-digestion.md) · [03](./03-current-vs-target-comparison.md) · [04](./04-consistency-and-conflict-register.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED analysis |
+| Sources | repository at `feat/cos-baseline` @ `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e` |
+| Depends on | none |
+| Unresolved | live use of any component (#43) |
+
+Index: [00](./00-master-index.md).
 
 Status: `active`, `planned`, `deprecated`, `obsolete`, `unclear`. "Active" means present, referenced and passing checks in the repository. It does not mean a live host runs it.
 
@@ -478,6 +487,29 @@ Failure handling: named `on_fail` routes on stages 5, 8b, 8c; halt route on 10. 
 
 These declare no inputs, outputs, gates or failure handling. They inherit the agent's `AGENTS.md`. No reference to a missing or obsolete agent was found (validator).
 
+### C.3 Records behind the pipeline names (Verified)
+
+| Pipeline name | Record that exists | Can be stored today? |
+|---|---|---|
+| `PER`, `PAIN` | `deliverable`, type `customer_research` | type yes; Customer Intelligence has no write folder in layer `09` |
+| `OPP` | `deliverable`, type `opportunity_assessment` | yes, with a `DELIV` ID |
+| `va_ready_spec` | `SPEC` | yes |
+| `listing_audit`, `optimized_listing_draft` | `LIST` | yes |
+| `AEO` | `AEO` | yes |
+| `EXP`, `LL` | none by that name; `observation` for lessons | not with those IDs |
+| Built files | none | no |
+
+### C.4 Behaviour that matters for the change (Verified)
+
+| Behaviour | Where |
+|---|---|
+| 8c checks every deliverable of the initiative that is not a specification | `scripts/workflow/runner.py` |
+| Anything in `Product Specifications` counts as a specification | `core/write_policy.py` |
+| Gates read the latest verdict per review type and record | `core/write_policy.py` |
+| A deliverable's author cannot be changed | `core/write_policy.py` |
+| Extra fields in a record are accepted without a check | schemas allow additional properties; probed 2026-12-24 |
+| Unknown evidence scores 0 | `product-opportunity-and-va-specification` step 3 |
+
 ## D. Governance and architecture
 
 | Topic | Path | Status | Notes |
@@ -514,7 +546,7 @@ These declare no inputs, outputs, gates or failure handling. They inherit the ag
 | Duplicated | Action allowlists in two code files; validator reports low `duplicate-prose` items |
 | Conflicting | Repository roster against the 2026-12-15 Drive Organisation Structure and master index (prior branch register); see AH-037 |
 | May need updating | `README.md`, `system-overview.md` §5, command-centre contract, pilot plan, agent and skill files, `docs/README.md` |
-| Not located | Original Agent Hierarchy PRD and Agent Transformation PRD |
+| Not located | Agent Hierarchy PRD, Agent Transformation PRD, System Integrity PRD, any document titled workflow engineering plan. Searched: all branches by file name; Drive by title and text, 2026-12-24 |
 
 Unmerged branch documents are not part of the existing system; see [08](./08-source-and-evidence-index.md).
 
@@ -787,3 +819,10 @@ Unmerged branch documents are not part of the existing system; see [08](./08-sou
 | `tests/unit/test_workstreams.py` | active | test |
 | `tests/unit/test_workstreams_memory_service.py` | active | test |
 | `workflows/end-to-end-product-pipeline.yaml` | active | workflow |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version (`acd402d`) |
+| 0.3 | 2026-12-24 | C.3 and C.4 added; missing sources updated |

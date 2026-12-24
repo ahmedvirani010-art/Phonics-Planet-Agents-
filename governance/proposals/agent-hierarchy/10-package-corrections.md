@@ -2,9 +2,18 @@
 
 **Owner:** business owner.
 
-**PROPOSED. A list only.** No package file is edited or added to this repository. Locations are `file:line` inside the uploaded package (hash in [08](./08-source-and-evidence-index.md)). Basis: [09](./09-target-specification.md). Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [04](./04-consistency-and-conflict-register.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED. A list only: no package file is edited or stored here |
+| Sources | uploaded package, hash in [08](./08-source-and-evidence-index.md) |
+| Depends on | [09](./09-target-specification.md), [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
+| Unresolved | Q-11, Q-15, Q-17, Q-24 |
 
-Locations were found by pattern and hand selection. Re-read each line before editing it.
+Index: [00](./00-master-index.md).
+
+Locations are `file:line` inside the package. Locations were found by pattern and hand selection. Re-read each line before editing it.
 
 ## Summary
 
@@ -26,6 +35,10 @@ Locations were found by pattern and hand selection. Re-read each line before edi
 | PC-14 | "PR #3" labels | 10 | AH-035 |
 | PC-15 | Director "complete control" | 2 | AH-014, AH-016 |
 | PC-16 | Director publishing approval spelling | 1 | AH-002 |
+| PC-17 | Screening as elimination | 2 | AH-039, AH-040, Q-22 |
+| PC-18 | Decision records written by a specialist | 4 | AH-045 |
+| PC-19 | `EXP` and `LL` drafts in layer `06` | 7 | AH-020, AH-021, Q-24 |
+| PC-20 | One skill in three roles | 3 | AH-032 |
 
 ## PC-01 — Approval inbox folder
 
@@ -192,7 +205,7 @@ Locations were found by pattern and hand selection. Re-read each line before edi
 ## PC-06 — Stage numbers
 
 - **Current:** Package stages 3, 6 and 7
-- **Corrected:** 3 becomes 3A and 3B (commercial validation becomes the 1 gate); 6 becomes 8b; 7 becomes 11. Stages 1, 2, 4, 5, 8c and 10 keep their numbers
+- **Corrected:** 3 becomes 3A and 3B (commercial validation becomes the 2 gate); 6 becomes 8b; 7 becomes 11. Stages 1, 2, 4, 5, 8c and 10 keep their numbers
 - **Reason:** One stage map
 - **Reference:** AH-012, Q-07
 
@@ -255,7 +268,7 @@ Locations were found by pattern and hand selection. Re-read each line before edi
 ## PC-08 — Knowledge promotion
 
 - **Current:** Promotion goes through the owner approval inbox
-- **Corrected:** Chief of Staff approves; Constitution changes stay with the owner
+- **Corrected:** Chief of Staff approves `validated` knowledge; the owner alone approves `authoritative`, policy and Constitution changes
 - **Reason:** Matches the permission contract
 - **Reference:** AH-022, Q-13
 
@@ -285,7 +298,7 @@ Locations were found by pattern and hand selection. Re-read each line before edi
 
 - **Current:** `ufli_deviations` section with no schema field
 - **Corrected:** Keep, after the quality-review schema defines it
-- **Reason:** A record with an unknown field fails validation
+- **Reason:** The schema accepts the unknown field but checks nothing in it, so a deviation could be malformed and still pass (probe, 2026-12-24)
 - **Reference:** AH-027, Q-15
 
 | File | Lines |
@@ -420,11 +433,75 @@ Locations were found by pattern and hand selection. Re-read each line before edi
 |---|---|
 | `product-director/IDENTITY.md` | 17 |
 
+## PC-17 — Screening as elimination
+
+- **Current:** Concepts are killed at stage 1 on commercial grounds, before customer evidence
+- **Corrected:** Advance, hold or stop; stop only on a hard disqualifier, confirmed by the Chief of Staff
+- **Reason:** Early rejection on missing evidence
+- **Reference:** AH-039, AH-040, Q-22
+
+| File | Lines |
+|---|---|
+| `product-director/AGENTS.md` | 10 |
+| `opportunity-intelligence/SOUL.md` | 7 |
+
+## PC-18 — Decision records written by a specialist
+
+- **Current:** Opportunity Intelligence produces the `DEC`
+- **Corrected:** It writes the assessment; the Chief of Staff writes the `DEC`
+- **Reason:** The Decision Ledger is closed to specialists
+- **Reference:** AH-045
+
+| File | Lines |
+|---|---|
+| `opportunity-intelligence/RESPONSIBILITIES.md` | 7 |
+| `opportunity-intelligence/README.md` | 3 |
+| `opportunity-intelligence/AGENTS.md` | 21, 27 |
+| `opportunity-intelligence/EVALUATION.md` | 3 |
+
+## PC-19 — `EXP` and `LL` drafts in layer `06`
+
+- **Current:** The analyst writes draft records with these IDs in layer `06`
+- **Corrected:** `performance_review` in layer `09`, and `OBS` for each lesson
+- **Reason:** Those IDs have no schema; the folder accepts observations only
+- **Reference:** AH-020, AH-021, Q-24
+
+| File | Lines |
+|---|---|
+| `performance-analyst/AGENTS.md` | 8, 13 |
+| `performance-analyst/IDENTITY.md` | 23 |
+| `performance-analyst/MEMORY.md` | 7, 11 |
+| `performance-analyst/RESPONSIBILITIES.md` | 7 |
+| `performance-analyst/SOUL.md` | 9 |
+| `performance-analyst/WORKFLOWS.yaml` | 21, 26 |
+| `product-director/AGENTS.md` | 28 |
+
+## PC-20 — One skill in three roles
+
+- **Current:** Three roles list `product-opportunity-and-va-specification`
+- **Corrected:** One new skill each
+- **Reason:** One writer per output
+- **Reference:** AH-032
+
+| File | Lines |
+|---|---|
+| `opportunity-intelligence/WORKFLOWS.yaml` | 9 |
+| `instructional-intelligence/WORKFLOWS.yaml` | 9 |
+| `product-architect/WORKFLOWS.yaml` | 9 |
+
 ## Not a text correction
 
 | Item | Needed | Reference |
 |---|---|---|
 | Authority levels, action and skill allowlists | Registry, code and skill changes | AH-002, AH-004, AH-005 |
+| Release acceptance QA, screening and validation gates | New pipeline stages | AH-040, AH-041 |
 | Final-file QA stage | New pipeline stage; only the planned Development files mention checking assembled files | AH-028 |
 | Specification approval gate after QA | New pipeline stage and runtime check | AH-019 |
 | Migration map | Not in the package; see [09](./09-target-specification.md) section 2 | AH-034 |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version (`dd6985c`) |
+| 0.3 | 2026-12-24 | PC-06, PC-08 and PC-09 corrected; PC-17 to PC-20 added |

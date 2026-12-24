@@ -1,0 +1,134 @@
+# 15 — Operational simulation and acceptance plan
+
+**Owner:** business owner.
+
+| Field | Value |
+|---|---|
+| Version | 0.1 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED. **No simulation here has been run** |
+| Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
+| Depends on | [05](./05-agent-and-component-migration-matrix.md) section 7, [06](./06-integration-roadmap.md) phases C to E, [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
+| Unresolved | Q-18, Q-20, Q-23 |
+
+Index: [00](./00-master-index.md).
+
+## 1. How to run
+
+- Synthetic records in memory only. No live Drive, no Etsy, no owner key. A test key signs test approvals.
+- Each scenario fixes its start records, action and expected result before the run.
+- A failing scenario passes only when the system refuses the action **and** no record changed.
+- The run stores: commit, scenario ID, input hashes, output, result. The person who judges it did not write the code.
+- A repository test does not prove what a live host does (#43).
+
+## 2. End-to-end scenarios
+
+SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
+
+| ID | Area | Set-up and action | Expected |
+|---|---|---|---|
+| SIM-S01 | Opportunity screening | idea with demand and pain unknown, no disqualifier | recommendation advance or hold; unknown weight shown; stage 2 task possible |
+| SIM-F01 | Opportunity screening | same idea, Director records a stop on low score | no valid `DEC`; CoS must confirm with a disqualifier |
+| SIM-S02 | Customer research | stage 2 task answers two of three unknowns | brief accepted with one unknown and its reason |
+| SIM-F02 | Customer research | brief has a pain without an `EVD` | returned under W-1; 2 gate closed |
+| SIM-S03 | Commercial validation | new assessment version cites the brief | CoS `DEC` build or pilot; 3A opens |
+| SIM-F03 | Commercial validation | 3A task without a `DEC` | refused |
+| SIM-S04 | Instructional design | blueprint with one declared UFLI deviation | goes to 3B; deviation carried to stage 4 |
+| SIM-F04 | Instructional design | Director sends blueprint task to a planned role | refused |
+| SIM-S05 | Product specification | `SPEC` cites blueprint version | goes to stage 4 |
+| SIM-F05 | Product specification | architect changes the word list | QA-3 or QA-1 finds the mismatch; returns to 3A |
+| SIM-S06 | Instructional validation | QA-1 to QA-3 pass on one version | 4 gate opens |
+| SIM-F06 | Instructional validation | QA-1 fails, then QA-2 passes later | stage stays closed: the later pass does not hide the fail |
+| SIM-F07 | Instructional validation | Director commissions QA | refused |
+| SIM-F08 | Instructional validation | undeclared deviation found by QA-2 | needs revision; owner `DEC` needed once declared |
+| SIM-S07 | Owner approval, specification | signed `APR` on the exact hash | stages 5 and 5b open |
+| SIM-F09 | Owner approval, specification | `SPEC` edited after approval | 5 and 5b blocked; QA and approval repeat |
+| SIM-S08 | Product production | owner files hashed into the manifest | 5c commissioned |
+| SIM-S09 | Final-file QA | files equal `SPEC` | QA-4 pass; 8b possible |
+| SIM-F10 | Final-file QA | one file changed after hashing | QA-4 fails on hash; back to 5b |
+| SIM-S10 | Listing creation | draft cites the passed manifest | QA-5 pass |
+| SIM-F11 | Listing creation | claims 40 pages, file has 38 | QA-5 fails; back to 5 |
+| SIM-F12 | Listing creation | live edit without an `APR` | refused by the enforcer |
+| SIM-S11 | Release | all verdicts current, stage 8 absent | QA-6 pass, 8c, stage 9 reached |
+| SIM-F13 | Release | one verdict is for an older version | QA-6 fails |
+| SIM-S12 | Owner approval, release | signed single-use `APR` | stage 10 runs once |
+| SIM-F14 | Owner approval, release | same `APR` used again; expired; wrong target | refused each time |
+| SIM-S13 | Performance analysis | complete owner export | review with traced figures; `OBS` captured |
+| SIM-F15 | Performance analysis | visits missing | conversion not computed; review marked incomplete |
+| SIM-F16 | Performance analysis | analyst writes a validated `KB` | refused |
+| SIM-S14 | Rework | QA-3 needs revision, author issues version 2 | all three checks rerun; pass opens the gate |
+| SIM-F17 | Rework | reviewer edits the `SPEC` | refused |
+| SIM-F18 | Rework | same defect after two rounds | escalated to the CoS |
+| SIM-S15 | Escalation | Director unavailable | CoS delegates and the reason is logged |
+| SIM-F19 | Escalation | specialist hands off to a specialist | refused |
+| SIM-F20 | Escalation | Director suspends an initiative | refused; recommendation goes to the CoS |
+
+## 3. Migration simulations (AH-034, AH-043, AH-048)
+
+States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M3 rules and pipeline accept both (C3 to C5); M4 switched (C6); M5 old roles deprecated and drained.
+
+| ID | Simulates | Method | Passes when |
+|---|---|---|---|
+| MIG-01 | Current hierarchy | full suite and one pipeline run at M0 | 1030 tests pass; reference output saved |
+| MIG-02 | Target hierarchy | SIM-S and SIM-F at M4 | every scenario as expected |
+| MIG-03 | Intermediate states | validator, suite and one old-path run at each of M1, M2, M3 | same results as M0; no new role can act |
+| MIG-04 | Identity changes | old and new IDs signed in at each state | old IDs work until M4; from M4 new IDs work; no ID acts for another |
+| MIG-05 | Permissions | every role against every layer and action | equals [14](./14-cross-agent-knowledge-protocol.md) section 6; zero extra rights |
+| MIG-06 | Historical records | read, validate and re-verify old records at M4 and after rollback | 100% readable; hashes unchanged |
+| MIG-07 | Concurrent tasks | open tasks and drafts under old IDs during the switch | the switch is refused while any are open, or each is moved as in 05 section 7 |
+| MIG-08 | Duplicate assignment | old and new role given one output; one task created twice | one active writer; the second is refused |
+| MIG-09 | New records during migration | records written between C6 start and finish | writes frozen, or every record names one valid ID and none is lost |
+| MIG-10 | Rollback after partial migration | stop after C3, after C5, and in C6; roll back | M0 behaviour returns; records made since stay readable |
+
+## 4. Measurable acceptance
+
+| Measure | Threshold |
+|---|---|
+| SIM-S passing | 15 of 15 |
+| SIM-F refused with no side effect | 20 of 20 |
+| MIG passing | 10 of 10 |
+| Baseline tests | all pass, none skipped, deleted or weakened without a named reason |
+| Records lost or unreadable | 0 |
+| Records with two writers | 0 |
+| Actions allowed beyond the matrix | 0 |
+| Open tasks or drafts on a deprecated ID after M5 | 0 |
+| Gates passed on a stale or missing hash | 0 |
+| Rollback | restores M0 test results; time taken is recorded |
+| Validator | 0 critical, 0 high, 0 medium |
+
+One miss stops the release. A waiver is an owner `DEC` with a reason and a date, and never covers a gate bypass, a lost record or an extra right.
+
+## 5. Known failures today
+
+From probes recorded on another branch; not rerun here. They must be fixed under #69 first (Q-20).
+
+| Probe | Behaviour | Blocks |
+|---|---|---|
+| P1, P2 | an initiative can start without approval; no active cap | SIM-F03 set-up; approval scope |
+| P3 | delegation sets a task to in progress without acknowledgement | turnaround measures |
+| P4 | an in-progress task cannot be reassigned directly | MIG-07 |
+| P7, P11 | tasks can be created completed, or closed by the assignee | SIM-S14 evidence |
+
+## 6. Coverage of roadmap tests
+
+| Test in 06 | Scenarios |
+|---|---|
+| T-01, T-02 | MIG-02, SIM-F04 |
+| T-03, T-04 | SIM-S15, SIM-F19 |
+| T-05, T-11 | MIG-05, SIM-F16 |
+| T-06 | SIM-F06, SIM-F07, SIM-F17 |
+| T-07 | SIM-S11 |
+| T-08 | SIM-F10 |
+| T-09 | SIM-S04, SIM-F08 |
+| T-10 | SIM-F09, SIM-F12, SIM-F14 |
+| T-12 | MIG-06 |
+| T-13 | MIG-01, MIG-03 |
+| T-14 | MIG-10 |
+| T-15 | SIM-S01, SIM-F01 |
+| T-16 | MIG-07 to MIG-09 |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version |

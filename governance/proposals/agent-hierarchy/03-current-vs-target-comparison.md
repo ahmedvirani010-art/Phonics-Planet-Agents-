@@ -2,7 +2,18 @@
 
 **Owner:** business owner.
 
-**PROPOSED analysis.** Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [04](./04-consistency-and-conflict-register.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md)
+| Field | Value |
+|---|---|
+| Version | 0.3 |
+| Revision date | 2026-12-24 |
+| Status | Draft. PROPOSED analysis |
+| Sources | [01](./01-source-material-digestion.md), [02](./02-existing-system-inventory.md) |
+| Depends on | [09](./09-target-specification.md) |
+| Unresolved | Q-01, Q-19 |
+
+Index: [00](./00-master-index.md).
+
+"Proposed" in sections 1 to 3 is the **package as received**. Section 8 shows where the corrected design in 09 differs.
 
 ## 1. Hierarchy
 
@@ -78,9 +89,9 @@ Is the split sound? (**Inferred**) CoS governs, Director delivers, QA checks: ye
 |---|---|---|
 | CoS intake, priority, briefings, memory custody, pilot assurance | CoS | - |
 | CoS specialist delegation and product coordination | Director | fallback (AH-009) |
-| CoS KPI monitoring | CoS and Performance Analyst | split undefined |
+| CoS KPI monitoring | Analyst: product and shop figures. CoS: agent and executive measures | split set in [12](./12-agent-performance-framework.md) |
 | Customer research | Customer Intelligence | broad research now needs triage first |
-| Opportunity scoring and pricing | Opportunity Intelligence; pricing draft also Architect | two writers |
+| Opportunity scoring and pricing | Opportunity Intelligence for evidence; Architect for the price corridor in the `SPEC` | settled by the record map in 09 |
 | Curriculum design and word lists | Instructional Intelligence | - |
 | Product specification, bundles | Product Architect | - |
 | Keywords, listing audit, listing copy, visual briefs | SEO-AEO-Listing | Teachers Pay Teachers dropped |
@@ -123,3 +134,36 @@ The package was copied into a scratch copy of the repository. Nothing was writte
 | Then IDs patched in skills and pipeline | fails: no action allowlist for nine roles; skills refused to new roles |
 
 Later layers (stage gates, runtime, tests) stay hidden until these pass.
+
+## 8. Current, package and corrected target
+
+| Topic | Current | Package | Corrected target (09 to 15) |
+|---|---|---|---|
+| First commercial step | scored after research | screen that eliminates | screen that advances, holds or stops on hard grounds only |
+| Commercial validation | after research; CoS reviews | before research; Director | after research; Director recommends, CoS decides |
+| Product skill | one skill, one role | one skill, three roles | three skills, one role each |
+| QA | two reviews by the QA skill, one by the CoS | two reviews by an agent | six by the agent, one acceptance by the CoS |
+| QA commissioning | CoS | CoS or Director | CoS |
+| Final files | not checked | mentioned | manifest and QA-4 |
+| Learning records | named, no schema | `EXP`, `LL` in layer `06` | performance review, and observations |
+| Owner approvals | owner-gated actions | every action | initiative, specification, release, each owner-gated action |
+| Inactive capabilities | none | dropped silently or planned | classed, with owner and reactivation terms |
+| Migration | - | none | states M0 to M5, drain, rollback |
+
+### Why each change
+
+| Change | Reason | Basis |
+|---|---|---|
+| Middle layer | frees the CoS from product operations | package; no bottleneck evidence (Q-26) |
+| Split of the product role | separate commercial, teaching and layout work, each checked by another | package; skill steps already divide this way |
+| Merged search roles | one writer for listing and AEO copy | package |
+| QA as an agent | clear reviewer identity outside the Director's line | OD-01, QA report F-04 |
+| Performance Analyst | no role analyses results today | package; pipeline stage 11 |
+| Planned roles | capacity not needed in Phase 1 | package, OD-07 |
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-24 | first version (`acd402d`) |
+| 0.3 | 2026-12-24 | section 8; two duty gaps settled in design |
