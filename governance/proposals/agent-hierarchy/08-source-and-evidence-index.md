@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft |
 | Sources | as listed |
@@ -150,6 +150,22 @@ All in memory or on a scratch copy, at `46590b1`.
 | `QA` without version and hash | `educational_qa` refused; `deliverable_qa` accepted |
 | Runner, completion and handoff rules behind AH-053 to AH-058 | read in code, not executed |
 
+## Checks made for version 0.5
+
+Write rules called in memory with sample records, code unchanged since `0bd0561`.
+
+| Action | Result |
+|---|---|
+| CoS answers a handoff addressed to it | refused |
+| Specialist answers a handoff from the CoS | refused |
+| Owner answers any handoff; sender updates its own | allowed |
+| CoS rejects, revokes, supersedes or expires a pending approval | refused; owner allowed |
+| CoS reassigns a task in five open states; edits an initiative's agents, evidence, provisional knowledge, a proposal | allowed by the write policy. Other services may add limits (probe P4) |
+| CoS changes the author of a deliverable | refused |
+| Specialist with folder rights accepts another agent's deliverable | refused |
+| CoS creates a task for a specialist | allowed |
+| Package Drive scopes against the record map | six roles lack a correct output folder |
+
 ## Review log, 2026-12-24
 
 Self-review by the author. Not independent QA.
@@ -178,6 +194,7 @@ Self-review by the author. Not independent QA.
 | R-20 | PC-09 reason corrected after a probe |
 | R-21 | Stage map evidence for AH-012: issue #40 body, not its comments |
 | R-22 | Outside AI review R1, twenty items: [18](./18-review-response-r1.md) |
+| R-23 | Second review R2, seven items: [19](./19-review-response-r2.md) |
 
 ## Evidence by finding
 
@@ -249,6 +266,14 @@ Self-review by the author. Not independent QA.
 | AH-064 | Verified | `governance/approval-workflow.yaml` `owner_cadence` |
 | AH-065 | Verified | 15 version 0.3 |
 | AH-066 | Verified | 01, 04, 09, 10, 11, 16 version 0.3 |
+| AH-067 | Verified | 05 version 0.4 section 7.1; `core/write_policy.py` `check_handoff_route`, `_check_layer` |
+| AH-068 | Verified | `services/governance_service.py`; `scripts/governance/enforcer.py`; `integrations/command_centre/gateway.py`; `core/workflow_engine.py`; `core/component_integrity.py` |
+| AH-069 | Verified | `integrations/command_centre/gateway.py` `_transition_deliverable`; `core/write_policy.py` `_check_layer`, `_check_review_marks` |
+| AH-070 | Verified | 15 version 0.4, SIM-S09, SIM-F11 |
+| AH-071 | Verified | 11 version 0.4, stages 5d, 8, 9, 10 |
+| AH-072 | Verified | package `TOOLS.yaml` of eight roles; `core/write_policy.py` `_specialist_allowed_scopes` |
+| AH-073 | Verified | `agents/faceless-marketing/RESPONSIBILITIES.md` |
+| AH-074 | Inferred | 11 section 4; 09 section 3 |
 
 ## Change history
 
@@ -257,3 +282,4 @@ Self-review by the author. Not independent QA.
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | baseline hashes, missing sources, new checks, log and evidence rows |
 | 0.4 | 2026-12-24 | review R1 checks and evidence rows |
+| 0.5 | 2026-12-24 | review R2 checks and evidence rows |

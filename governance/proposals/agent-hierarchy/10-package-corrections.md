@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. A list only: no package file is edited or stored here |
 | Sources | uploaded package, hash in [08](./08-source-and-evidence-index.md) |
@@ -41,6 +41,7 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | PC-20 | One skill in three roles | 3 | AH-032 |
 | PC-21 | Workflow IDs held by current agents | 3 | AH-051 |
 | PC-22 | Layer `06` in Drive scopes | 2 | AH-020, AH-055 |
+| PC-23 | Drive scopes against output folders | 8 | AH-072 |
 
 ## PC-01 — Approval inbox folder
 
@@ -139,7 +140,7 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | `independent-qa/SOUL.md` | 9 |
 | `independent-qa/WORKFLOWS.yaml` | 11, 21, 23 |
 | `product-architect/AGENTS.md` | 13 |
-| `product-director/AGENTS.md` | 18, 20, 25 |
+| `product-director/AGENTS.md` | 18, 19, 20, 25 |
 | `product-director/IDENTITY.md` | 34 |
 | `product-director/README.md` | 3 |
 | `product-director/RESPONSIBILITIES.md` | 7 |
@@ -527,6 +528,26 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | `independent-qa/TOOLS.yaml` | 10 |
 | `performance-analyst/TOOLS.yaml` | 12 |
 
+## PC-23 — Drive scopes do not match the output folders
+
+- **Current:** seven of the eight roles below either cannot write their own output or may write far more
+- **Corrected:** the scopes in the table. The Chief of Staff keeps its wide scope, limited by the write policy
+- **Reason:** The write policy allows a specialist only the folders in its `TOOLS.yaml`. These scopes limit writing, not reading
+- **Reference:** AH-072, P-4
+
+| File | Lines | Corrected scope | Change |
+|---|---|---|---|
+| `product-director/TOOLS.yaml` | 12 to 16 | `03`, `07` own, `09/Release Packages` | remove `02`, `08` and all of `09`; add one folder |
+| `opportunity-intelligence/TOOLS.yaml` | 12 to 15 | `02/Product Intelligence`, `03`, `07` own, `08`, `09/Opportunity Assessments` | add output folder |
+| `customer-intelligence/TOOLS.yaml` | 11 to 14 | `02/Customer Intelligence`, `03`, `07` own, `08`, `09/Customer Research` | add output folder |
+| `instructional-intelligence/TOOLS.yaml` | 12 to 15 | `02/Product Intelligence`, `03`, `07` own, `08`, `09/Instructional Blueprints` | replace `Product Specifications`; add `08` |
+| `product-architect/TOOLS.yaml` | 12 to 15 | `02/Product Intelligence`, `03`, `07` own, `08`, `09/Product Specifications`, `09/File Manifests` | add manifests and `08` |
+| `seo-aeo-listing-optimizer/TOOLS.yaml` | 12 to 18 | `02/SEO Intelligence`, `02/AEO Intelligence`, `03`, `07` own, `08`, `09/Listing Recommendations`, `09/Marketing Content` | none |
+| `performance-analyst/TOOLS.yaml` | 11 to 13 | `03`, `07` own, `08`, `09/Performance Reviews` | remove `06`; add `08` and output folder |
+| `independent-qa/TOOLS.yaml` | 10 to 12 | `07` own, `09/Quality Assurance` | remove `06`; correct folder name (PC-02) |
+
+Before Development is activated in Phase 2, it must lose `Product Specifications` too: that folder has one writer.
+
 ## Not a text correction
 
 | Item | Needed | Reference |
@@ -544,3 +565,4 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | 0.1 | 2026-12-24 | first version (`dd6985c`) |
 | 0.3 | 2026-12-24 | PC-06, PC-08 and PC-09 corrected; PC-17 to PC-20 added |
 | 0.4 | 2026-12-24 | review R1: PC-03 covers all "dotted-line" wording; PC-21 and PC-22 added |
+| 0.5 | 2026-12-24 | review R2: PC-23 added; PC-03 gains one line |

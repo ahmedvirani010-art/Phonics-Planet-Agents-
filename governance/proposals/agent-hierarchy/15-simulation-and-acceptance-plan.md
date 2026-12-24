@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. **No simulation here has been run** |
 | Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
@@ -47,10 +47,10 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-S07 | Owner approval, specification | signed `APR` on the exact hash | stages 5 and 5b open |
 | SIM-F09 | Owner approval, specification | `SPEC` edited after approval | 5 and 5b blocked; QA and approval repeat |
 | SIM-S08 | Product production | owner files hashed into the manifest | 5c commissioned |
-| SIM-S09 | Final-file QA | files equal `SPEC` | QA-4 pass; 8b possible |
+| SIM-S09 | Final-file QA | files equal `SPEC` | QA-4 pass; 5d opens |
 | SIM-F10 | Final-file QA | one file changed after hashing | QA-4 fails on hash; back to 5b |
-| SIM-S10 | Listing creation | draft cites the passed manifest | QA-5 pass |
-| SIM-F11 | Listing creation | claims 40 pages, file has 38 | QA-5 fails; back to 5 |
+| SIM-S10 | Listing creation | final listing from 5d cites the passed manifest | QA-5 pass; 8b-P opens |
+| SIM-F11 | Listing creation | claims 40 pages, file has 38 | QA-5 fails; back to 5d |
 | SIM-F12 | Listing creation | live edit without an `APR` | refused by the enforcer |
 | SIM-S11 | Release | all verdicts current, stage 8 absent | QA-6 pass, 8c, stage 9 reached |
 | SIM-F13 | Release | one verdict is for an older version | QA-6 fails |
@@ -74,8 +74,10 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-F27 | Listing creation | listing with an empty claims list and a claim in its text | QA-5 still runs and fails it |
 | SIM-F28 | Handoff | recipient changes the sender or the content of a `HOF` | refused |
 | SIM-F29 | Release | initiative closed with one of six QA types missing | refused |
+| SIM-F30 | Rework | Director sets a deliverable to accepted | refused; the handoff route still works |
+| SIM-F31 | Listing creation | visual brief asks for a photo of a child | QA-5 fails; back to 5d |
 
-SIM-F21, F22, F25 and F27 rest partly on model judgement. They need a scored run as well as a code test.
+SIM-F21, F22, F25, F27 and F31 rest partly on model judgement. They need a scored run as well as a code test.
 
 ## 3. Migration simulations (AH-034, AH-043, AH-048)
 
@@ -99,7 +101,7 @@ States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M
 | Measure | Threshold |
 |---|---|
 | SIM-S passing | 18 of 18 |
-| SIM-F refused with no side effect | 29 of 29 |
+| SIM-F refused with no side effect | 31 of 31 |
 | MIG passing | 10 of 10 |
 | Baseline tests | all pass, none skipped, deleted or weakened without a named reason |
 | Records lost or unreadable | 0 |
@@ -144,6 +146,7 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | T-18 | SIM-F06, SIM-F23, SIM-F24, SIM-F27, SIM-F29 |
 | T-19 | SIM-S14, SIM-S16 |
 | T-20 | SIM-F25, SIM-F26 |
+| T-21 | SIM-F30, MIG-05 |
 
 ## Change history
 
@@ -151,3 +154,4 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: three success and nine failure scenarios added |
+| 0.5 | 2026-12-24 | review R2: two expected results corrected; SIM-F30 and SIM-F31 added |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
@@ -15,18 +15,20 @@ Index: [00](./00-master-index.md).
 
 ## 1. Verdict
 
-**Not ready for implementation. Ready for a second review of the changes, then the owner and an outside person.** (Proposed)
+**Not ready for implementation. Ready for the owner's own test, then an outside person.** (Proposed)
 
-Review R1 failed version 0.3. Its items are answered in [18](./18-review-response-r1.md). No reviewer has yet checked the answers.
+Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are in [18](./18-review-response-r1.md) and [19](./19-review-response-r2.md). No one has yet reviewed version 0.5. The owner's test form is [20](./20-owner-test-guide.md).
 
 | Gate | State |
 |---|---|
 | Phase A drafting | done |
 | AI review R1 | fail, on version 0.3 |
+| AI review R2 | fail, on version 0.4 |
+| Owner test | not started |
 | Human review (#45) | not started; no outside reviewer named |
 | Owner approval of the hash list (#46) | not given |
 | Phase B design | not started |
-| Phase C prerequisites | open: Q-20, Q-21, Q-27, Q-30 |
+| Phase C prerequisites | open: Q-20, Q-21, Q-27, Q-30, Q-31 |
 | Simulations | specified; none run |
 
 ## 2. Can a reviewer reconstruct the design?
@@ -50,10 +52,10 @@ Review R1 failed version 0.3. Its items are answered in [18](./18-review-respons
 |---|---|---|
 | Hierarchy and IDs | complete | approval |
 | Decision rights | complete | Q-02, Q-22 |
-| Stages and gates | complete | Q-07, Q-23; Phase B dependency graph; `G-1` to `G-7` |
+| Stages and gates | complete | Q-07, Q-23; Phase B dependency graph; `G-1` to `G-8` |
 | QA | complete except UFLI reference | Q-15 |
 | Records and schemas | additions listed | schema text and tests |
-| Permissions | additions listed | action lists; approval of each |
+| Permissions | additions listed, with file and function | action lists; approval of each |
 | Knowledge | complete | K-F1 to K-F3 |
 | Performance | complete on paper | export fields confirmed; first export |
 | Skills | split defined | three skill texts, delegation and review skills |
@@ -77,15 +79,15 @@ One signature covers all lines. If any file changes, its line and the approval a
 
 | File | SHA-256 |
 |---|---|
-| `05-agent-and-component-migration-matrix.md` | `87aee70430bdbc4b9254cb94d37a7e4fbe51cc11ec0b6467ead3a2718ac1ccc7` |
-| `06-integration-roadmap.md` | `308f851c3ca761e8a9a31f48c0fd2488f239286d724bd3a5023ae5aa594e3c03` |
-| `09-target-specification.md` | `8b4417a839c1fcd042d65e22c95b29cf0f3c23ffa8fecd8f87ca264504e6fb86` |
-| `10-package-corrections.md` | `a2bac13feb7466b11da165325bc201e2ad2f76152e9c3c09c867f9ffa34369ee` |
-| `11-workflow-operating-model.md` | `915bc79719d734394e9420b1042d26b577eaa0cf9ef67059b1b43add20b06867` |
+| `05-agent-and-component-migration-matrix.md` | `9d979ea4c427f6defbbbdc52a91179d47ad0d9ca3ad2f1f1eba449d201644441` |
+| `06-integration-roadmap.md` | `1833703d419cffa54319fc5e1210d0f22c662a375c9a0f9114b8eb818caa434d` |
+| `09-target-specification.md` | `3328855c3822001d1440786e15ba98a8412f14bc916773d744905bd86b5e1268` |
+| `10-package-corrections.md` | `4bb73f0e4c9db3db52105077849355065690877f52170cf17e849cf6cc98fb55` |
+| `11-workflow-operating-model.md` | `da3a5abcb5321a9c87d305e799dbdbbfe44276de79e8a9c59b181c06195c344d` |
 | `12-agent-performance-framework.md` | `695e52268e3f31a7ec8ceccc7bf7fa75074c403bd7815f05fe33d8c68d9ad8cf` |
-| `13-decision-authority-matrix.md` | `54ec325d3bbcf4ff9bc75ab0f47e0a5f376099d6fc5321da0288bc7b1d84df94` |
-| `14-cross-agent-knowledge-protocol.md` | `e2d4d36b93633c71ddbe5cd5b2f1415cb2384222d10f59d5b7ed63135a9b6753` |
-| `15-simulation-and-acceptance-plan.md` | `e51aafe0cbf19a908b173d81992644ea0c33c0fbf7dd6465f74ce0a36fbf7c23` |
+| `13-decision-authority-matrix.md` | `606737446fcab082f7e004bbc61ba4557aa0fb81510c682b7e0a978771793d7c` |
+| `14-cross-agent-knowledge-protocol.md` | `e92a3ba3cd6e420adbb5abadb777a67883b734b92177ef497fbdd496999930bd` |
+| `15-simulation-and-acceptance-plan.md` | `eb8067a931b8358f3e8d9965dabb474bd2afef9f830ab99703886e64c7af4c41` |
 
 | Approval field | Value |
 |---|---|
@@ -102,3 +104,4 @@ One signature covers all lines. If any file changes, its line and the approval a
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1 result; gates and gaps updated; hashes renewed |
+| 0.5 | 2026-12-24 | review R2 result; owner test; hashes renewed |

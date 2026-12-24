@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -13,7 +13,7 @@
 
 Index: [00](./00-master-index.md).
 
-"Provisional" answers for Q-02 to Q-20 were accepted for drafting. Q-22 to Q-30 are new; where the set needs an answer it uses the recommendation, which you have not accepted item by item. They are not hash-bound approval. Q-01 is a waiver, not proof of compatibility.
+"Provisional" answers for Q-02 to Q-20 were accepted for drafting. Q-22 to Q-31 are new; where the set needs an answer it uses the recommendation, which you have not accepted item by item. They are not hash-bound approval. Q-01 is a waiver, not proof of compatibility.
 
 "Prior" is a selection recorded in the Owner Decision Worksheet (Drive, 2026-12-24) by ID. It is not hash-bound and #46 is open, so it is treated as a recorded preference.
 
@@ -36,7 +36,7 @@ Index: [00](./00-master-index.md).
 | Q-15 | UFLI reference version, deviation approver, IP and naming limits | - | fix version and date; owner approves deviations; no affiliation claim | - | B5 | owner approves deviations; no affiliation claim; **edition, date and naming open**. The customization document keeps the name out of titles and tags; the recommendation is stricter: out of the whole product and listing |
 | Q-16 | Who builds in Phase 1? | owner; VA; both | state one | OD-07 (VA-only wording) conflicts with package (no external VA) | A2 | owner builds, no VA in Phase 1, as #44, #46 and the QA report state |
 | Q-17 | Where do transformation documents live, given a public repository? | Drive only; repository; repository redacted | make the repository private; otherwise Drive for control gaps and business detail | OD-08 B (Drive only) | A1 | repository, redacted, for this set. Differs from OD-08; needs a decision record |
-| Q-18 | Who is the human independent reviewer? | name | required | - | A5, E2 | **partly open.** Owner's route, 2026-12-24: AI review by Gemini, then the owner. Both shaped the package, so neither is independent under #45. An outside person, or a written exception, is still needed |
+| Q-18 | Who is the human independent reviewer? | name | required | - | A5, E2 | **partly open.** Owner's route, 2026-12-24: AI review by Gemini (done twice, both fail), then the owner's own test ([20](./20-owner-test-guide.md)). Both shaped the package, so neither is independent under #45. An outside person, or a written exception, is still needed |
 | Q-19 | Accept Phase 1 loss: marketing, Teachers Pay Teachers, community drafts, structured data; how does sales data arrive? | keep holder; defer; retire | defer, recorded | OD-05 B, CONF-CH01 | A3 | deferred |
 | Q-20 | Fix existing control gaps first (initiative start without approval, task completion without review)? | under #69 before hierarchy; together | before, under #69 | - | #69 | fix first, under #69 |
 | Q-21 | PR #35 and `claude/sys-69-read-limits` before Phase C? | merge; rebase later; drop | decide before C1 | - | C | **open** |
@@ -44,11 +44,12 @@ Index: [00](./00-master-index.md).
 | Q-23 | Add four QA review types, a release check (8b-R) and claims QA on every listing? | all; final-file only; none | all | - | B5 | **open**; drafted as recommended |
 | Q-24 | Store `EXP` as a performance review and `LL` as an observation? | map to existing records; new record types | map | OD-03 B (scoped drafts) | B4 | **open**; drafted as recommended. Would replace the earlier Q-12 answer |
 | Q-25 | Review date for capabilities that are not active? | a date; the Phase 1 release decision | Phase 1 release decision | - | A3 | **open**; drafted as recommended |
-| Q-26 | Written exception for adding roles without evidence of a recurring bottleneck? | exception; supply evidence; smaller roster | exception, with owner-time measures (12 section 11), reviewed after the first product cycle | - | A1, #46 | **open** |
+| Q-26 | Written exception for adding roles without evidence of a recurring bottleneck? | exception; supply evidence; six or seven active roles, with Independent QA and one search-and-listing role as the first changes | exception, with owner-time measures (12 section 11), reviewed after the first product cycle | - | A1, #46 | **open** |
 | Q-27 | Memory findings K-F1 to K-F3: when? | fix before Phase C; accept the risk; fix before approval | fix before Phase C, under #69 | - | C | **open** |
 | Q-28 | Approve the design by a list of file hashes? | hash list; one merged file | hash list | - | A5 | **open**; drafted as recommended |
 | Q-29 | Redact the Drive folder ID and shared chat link in two older files? | redact; leave | redact, and turn the shared link off | - | - | **open** |
-| Q-30 | Finish one product on today's pipeline before the new roles go live? | yes; no; smaller first roster | yes: approve the design, run one baseline product, then compare | - | C | **open** |
+| Q-30 | Finish one product on today's pipeline before the new roles go live? | yes; no; start with six or seven roles | yes: approve the design, run one baseline product, then compare | - | C | **open** |
+| Q-31 | Shorten the 25 steps? | keep; about 17; decide later | decide after the baseline product, with measured time (11 section 1.2) | - | C | **open** |
 
 Q-20 rests on probes recorded on `claude/project-thread-kwrisi` @ `e11ff9b`; not re-run here.
 
@@ -78,7 +79,8 @@ Every answer above still needs signed approval through #46. The table orders wha
 | Q-20 Existing control gaps | fix first, under #69 |
 | Q-27 Memory findings | close before new roles go live |
 | Q-30 Baseline product | one product on today's pipeline first; it gives the missing evidence on bottlenecks and owner time |
-| `P-1` to `P-8`, `S-1` to `S-8`, `G-1` to `G-7` in 09 | approve each by name |
+| Q-31 Number of steps | decide with the baseline result |
+| `P-1` to `P-8`, `S-1` to `S-8`, `G-1` to `G-8` in 09 | approve each by name |
 
 ### Answer new questions, confirm provisional answers
 
@@ -108,3 +110,4 @@ Every answer above still needs signed approval through #46. The table orders wha
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | Q-22 to Q-29 added; Q-07, Q-08, Q-12, Q-13, Q-17 refined; outstanding decisions report |
 | 0.4 | 2026-12-24 | review R1: Q-30 added; Q-02, Q-07, Q-15, Q-17, Q-18, Q-23, Q-26 updated |
+| 0.5 | 2026-12-24 | review R2: Q-31 added; Q-18, Q-26 and Q-30 updated |

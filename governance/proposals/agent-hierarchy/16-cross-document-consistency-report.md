@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's check. Not independent QA |
-| Sources | documents 00 to 18; `schemas/`, pipeline file at `0bd0561` |
+| Sources | documents 00 to 20; `schemas/`, pipeline file at `0bd0561` |
 | Depends on | the versions listed in [00](./00-master-index.md) |
 | Unresolved | conflicts in section 4 |
 
@@ -23,8 +23,12 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | All 13 current code stages are mapped | script | pass |
 | Deliverable and QA types exist today or are listed as additions | script | pass |
 | Delegation and handoff rules agree in 09, 11, 13, 14 | read | pass. **Version 0.3 was wrong:** QA handoff right (AH-055) |
-| Skills in 09 section 8 match the stage contracts | read | pass |
+| Skills in 09 section 8 match the stage contracts | script and read | pass. **Version 0.4 was wrong:** stage 5d (AH-071) |
 | Folder rights in 14 match the record map | read | pass. **Version 0.3 was wrong:** Director and CoS rights (AH-055) |
+| Package Drive scopes, once corrected, match the record map | script | pass. **Not checked before 0.5** (AH-072) |
+| Expected results in 15 follow the routes in 11 | script for file and claims QA; read for the rest | pass. **Version 0.4 was wrong** (AH-070) |
+| Statements about who may write match the code | probes in 08 | pass for the rows listed there. **Version 0.4 was wrong** (AH-067) |
+| Every function named in 09 section 6.4 exists | script | pass |
 | Knowledge rules match code and the runbook | read | pass |
 
 ## 2. Cross-document
@@ -38,7 +42,7 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Every gate names an approver | script | pass |
 | Every RACI row has one accountable role | script | pass |
 | Every migration dependency has an owner | read | pass; the implementer is a role, not a named person |
-| Every finding has a correction, status and remaining dependency | script | pass, 66 of 66 |
+| Every finding has a correction, status and remaining dependency | script | pass, 74 of 74 |
 
 ## 3. Traceability
 
@@ -46,7 +50,7 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 |---|---|---|
 | The 38 original findings and their IDs are kept | script | pass |
 | The 16 original corrections are kept | script | pass; PC-06, PC-08 and PC-09 reworded |
-| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-30 added |
+| Q-01 to Q-21 are kept | script | pass; Q-22 to Q-31 added |
 | F-01 to F-11 of the QA report | read | all still outstanding; mapped in 01 and 04 |
 | Every reference and link resolves | script | pass |
 | No figure, email, Drive ID, owner name or secret | script | pass |
@@ -74,12 +78,12 @@ Recorded, not resolved.
 | Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
-| Missing code behaviour? | yes: `G-1` to `G-7`; until `G-6`, people drive the waits and rework |
+| Missing code behaviour? | yes: `G-1` to `G-8`; until `G-6`, people drive the waits and rework |
 | Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-8` until changed |
 
 ## 6. Limits
 
-The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
+The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
 
 ## Change history
 
@@ -87,3 +91,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | false passes corrected; checks rerun on version 0.4 |
+| 0.5 | 2026-12-24 | three more false passes corrected; four checks added |

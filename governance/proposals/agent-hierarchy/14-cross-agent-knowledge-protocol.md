@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `docs/architecture/system-overview.md`, ADR-0001, `docs/architecture/mem-06-08-design-and-runbook.md`, `services/observation_learning_service.py`, `core/write_policy.py`, `schemas/` at `0bd0561` |
@@ -102,7 +102,7 @@ Each material statement carries one label.
 
 **Facts.** The memory service accepts an `OBS` from a specialist and from the QA actor; a direct file write to layer `06` is refused. The CoS may not append evidence to layer `08` (probes, [18](./18-review-response-r1.md)). So the Performance Analyst stores the sales export and the CoS verifies it.
 
-Proposing in layer `11` is a right every specialist has today; the Director keeps it.
+Layer `04` has no Drive scope for specialists: they append through the memory service only. Proposing in layer `11` is a right every specialist has today; the Director keeps it.
 
 Clearance: `internal` for every new role; `restricted` stays with the CoS and owner. Planned roles have no access. **Gap (fact):** read limits per folder are not enforced at the baseline. They sit on the unmerged `claude/sys-69-read-limits` branch (Q-21).
 
@@ -157,3 +157,4 @@ The repository is public (checked 2026-12-24).
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: Director rights reduced to the stated ones, QA sends no handoff, export storage moved to the analyst, handoff hashes, repository advice |
+| 0.5 | 2026-12-24 | review R2: layer 04 route stated |

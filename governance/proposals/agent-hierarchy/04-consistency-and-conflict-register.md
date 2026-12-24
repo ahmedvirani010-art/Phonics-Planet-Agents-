@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -32,30 +32,30 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 |---|---|---|
 | 1 | Reporting hierarchy | AH-001, AH-002, AH-037 |
 | 2 | Agent IDs and registry references | AH-003 |
-| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054 |
-| 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056 |
+| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054, AH-069, AH-074 |
+| 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056, AH-067 |
 | 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006 |
-| 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061 |
-| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056 |
-| 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065 |
+| 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071 |
+| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072 |
+| 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
 | 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063 |
 | 12 | Autonomy and APR controls | AH-019, AH-064 |
-| 13 | Educational QA and UFLI alignment | AH-027, AH-052, AH-059 |
+| 13 | Educational QA and UFLI alignment | AH-027, AH-052, AH-059, AH-073 |
 | 14 | Final product QA after production | AH-028, AH-042, AH-059 |
 | 15 | Performance monitoring and knowledge promotion | AH-021, AH-022, AH-023, AH-047, AH-055 |
 | 16 | Phase 1 and Phase 2 boundaries | AH-011, AH-029, AH-030 |
 | 17 | Human and VA responsibilities | AH-031, AH-037, AH-064 |
 | 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049, AH-066 |
-| 19 | Test coverage | AH-033, AH-065 |
-| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063 |
+| 19 | Test coverage | AH-033, AH-065, AH-070 |
+| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068 |
 
 **Note, area 9:** Package `TOOLS.yaml` Drive scope is narrower than the `MEMORY.md` read list for the Director. Current agents do the same: `TOOLS.yaml` scope governs writes. The QA report's F-06 is right on layer `06`, and partly a terminology difference for read lists.
 
 ## Summary
 
-66 findings: 28 designed, 21 owner decision, 16 corrected in design, 1 tracked elsewhere.
+74 findings: 31 designed, 22 owner decision, 20 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -125,6 +125,14 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-064 | Owner time and coordination cost were not estimated | Genuine gap | Verified | - | Owner decision |
 | AH-065 | No test for instructions hidden in outside text | Genuine gap | Verified | - | Designed |
 | AH-066 | Errors in references and in the consistency report | Error in version 0.3 | Verified | - | Corrected in design |
+| AH-067 | Who can close a waiting handoff or approval was wrong | Error in version 0.4 | Verified | - | Corrected in design |
+| AH-068 | No list said where each permission and gate change goes | Genuine gap | Verified | - | Designed |
+| AH-069 | Director could "return" deliverables with no working route | Genuine gap | Verified | - | Corrected in design |
+| AH-070 | Two expected test results still followed the old flow | Error in version 0.4 | Verified | - | Corrected in design |
+| AH-071 | Four stage contracts had small gaps | Error in version 0.4 | Verified | - | Corrected in design |
+| AH-072 | Package Drive scopes do not match the output folders | Genuine conflict | Verified | - | Designed |
+| AH-073 | The faceless and child-image check would stop in Phase 1 | Genuine gap | Verified | - | Designed |
+| AH-074 | The design may have more steps and roles than one owner needs | Question for the owner | Inferred | - | Owner decision |
 
 ## Findings
 
@@ -1250,6 +1258,142 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Related documents:** [16](./16-cross-document-consistency-report.md), [18](./18-review-response-r1.md)
 - **Remaining dependencies:** reviewer check. Review item R1-18, R1-20
 
+### AH-067 — Who can close a waiting handoff or approval was wrong
+
+- **Files:** 05 version 0.4 section 7.1; `core/write_policy.py` `check_handoff_route`, `_check_layer`
+- **Existing:** Only the sender or owner may change a handoff. Only the owner may end a pending approval.
+- **Proposed:** 05 let the CoS or recipient do both.
+- **Nature:** Error in version 0.4
+- **Risk:** The drain would stop at the first waiting handoff.
+- **Resolution:** Sender or owner closes handoffs; owner closes approvals; P-2 for after the switch.
+- **Depends on:** AH-043, AH-056
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** 05 section 7.1 and 7.2 rewritten
+- **Revised status:** Corrected in design
+- **Related documents:** [05](./05-agent-and-component-migration-matrix.md) §7, [19](./19-review-response-r2.md)
+- **Remaining dependencies:** P-2; MIG-07. Review item R2-01
+
+### AH-068 — No list said where each permission and gate change goes
+
+- **Files:** `services/governance_service.py`; `scripts/governance/enforcer.py`; `integrations/command_centre/gateway.py`; `core/workflow_engine.py`; `core/component_integrity.py`
+- **Existing:** 05 named the files. Roles, the QA actor and folders are written into several functions.
+- **Proposed:** `P-` and `G-` items gave the rule, not the place.
+- **Nature:** Genuine gap
+- **Risk:** Phase C could change one copy of a rule and miss another.
+- **Resolution:** A code map by function; G-8 for the QA actor.
+- **Depends on:** AH-003, AH-004, AH-015
+- **Owner approval:** Yes, with the P- and G- items
+- **Issue:** #47, #48
+- **Label:** Verified
+- **Correction:** Code map
+- **Revised status:** Designed
+- **Related documents:** [09](./09-target-specification.md) §6.4
+- **Remaining dependencies:** B3, B5; one test per line. Review item R2-02
+
+### AH-069 — Director could "return" deliverables with no working route
+
+- **Files:** `integrations/command_centre/gateway.py` `_transition_deliverable`; `core/write_policy.py` `_check_layer`, `_check_review_marks`
+- **Existing:** Only the CoS or owner sets a review status. Only the author edits a deliverable.
+- **Proposed:** 13 let the Director return and reject deliverables.
+- **Nature:** Genuine gap
+- **Risk:** Refused writes, or a wide new right.
+- **Resolution:** The Director answers the handoff. Deliverable status stays with the CoS.
+- **Depends on:** AH-045, AH-056
+- **Owner approval:** No new right
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** 13 section 3
+- **Revised status:** Corrected in design
+- **Related documents:** [13](./13-decision-authority-matrix.md) §3, [09](./09-target-specification.md) §6.4
+- **Remaining dependencies:** P-2; SIM-F30, T-21. Review item R2-02
+
+### AH-070 — Two expected test results still followed the old flow
+
+- **Files:** 15 version 0.4, SIM-S09, SIM-F11
+- **Existing:** 11 sends a passed file check to 5d and a failed claims check back to 5d.
+- **Proposed:** 8b and 5.
+- **Nature:** Error in version 0.4
+- **Risk:** A test would approve the wrong flow.
+- **Resolution:** Follow 11.
+- **Depends on:** AH-050
+- **Owner approval:** No
+- **Issue:** #49
+- **Label:** Verified
+- **Correction:** SIM-S09, SIM-S10, SIM-F11
+- **Revised status:** Corrected in design
+- **Related documents:** [15](./15-simulation-and-acceptance-plan.md) §2
+- **Remaining dependencies:** -. Review item R2-03
+
+### AH-071 — Four stage contracts had small gaps
+
+- **Files:** 11 version 0.4, stages 5d, 8, 9, 10
+- **Existing:** Skills are denied unless listed.
+- **Proposed:** 5d lacked the AEO skill; 8 read draft inputs; 9 gave an agent skill to the owner; 10 left out the handoff schema.
+- **Nature:** Error in version 0.4
+- **Risk:** A listing step that cannot finish its AEO record; unclear inputs in Phase 2.
+- **Resolution:** Correct each field.
+- **Depends on:** AH-054
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Stages 5d, 8, 9, 10
+- **Revised status:** Corrected in design
+- **Related documents:** [11](./11-workflow-operating-model.md) §4
+- **Remaining dependencies:** B5. Review item R2-04, R2-06
+
+### AH-072 — Package Drive scopes do not match the output folders
+
+- **Files:** package `TOOLS.yaml` of eight roles; `core/write_policy.py` `_specialist_allowed_scopes`
+- **Existing:** A specialist writes only inside its listed folders.
+- **Proposed:** Five roles cannot write an output of theirs, QA names a folder that does not exist, and the Director may write to all deliverables.
+- **Nature:** Genuine conflict
+- **Risk:** Blocked work, or control over other agents' records.
+- **Resolution:** One scope table.
+- **Depends on:** AH-020
+- **Owner approval:** Yes, with P-4
+- **Issue:** #48
+- **Label:** Verified
+- **Correction:** PC-23
+- **Revised status:** Designed
+- **Related documents:** [10](./10-package-corrections.md) PC-23, [14](./14-cross-agent-knowledge-protocol.md) §6
+- **Remaining dependencies:** P-4; T-21. Review item R2-05
+
+### AH-073 — The faceless and child-image check would stop in Phase 1
+
+- **Files:** `agents/faceless-marketing/RESPONSIBILITIES.md`
+- **Existing:** The Faceless Marketing role checks that no person on camera or child image is used.
+- **Proposed:** That role goes, but visual and video briefs stay active.
+- **Nature:** Genuine gap
+- **Risk:** A brief could ask for a child image with no check.
+- **Resolution:** Rule in stage 5 and QA-5.
+- **Depends on:** AH-029
+- **Owner approval:** No
+- **Issue:** #47
+- **Label:** Verified
+- **Correction:** Stage 5, QA-5
+- **Revised status:** Designed
+- **Related documents:** [11](./11-workflow-operating-model.md) §5.3, [09](./09-target-specification.md) §9
+- **Remaining dependencies:** SIM-F31. Review item R2-07
+
+### AH-074 — The design may have more steps and roles than one owner needs
+
+- **Files:** 11 section 4; 09 section 3
+- **Existing:** 13 stages, six agents.
+- **Proposed:** 25 steps, nine active roles.
+- **Nature:** Question for the owner
+- **Risk:** More handoffs and waiting without proof of better products.
+- **Resolution:** Measure one product first; then decide on fewer steps or roles.
+- **Depends on:** AH-064
+- **Owner approval:** Yes
+- **Issue:** #46
+- **Label:** Inferred
+- **Correction:** Options listed, none chosen
+- **Revised status:** Owner decision
+- **Related documents:** [11](./11-workflow-operating-model.md) §1.2, [07](./07-owner-decisions-and-open-questions.md)
+- **Remaining dependencies:** Q-26, Q-30, Q-31. Review item R2 judgement
+
 ## Change history
 
 | Version | Date | Change |
@@ -1257,3 +1401,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | status, correction, documents and dependencies added to all 38; AH-039 to AH-049 added |
 | 0.4 | 2026-12-24 | AH-050 to AH-066 added from review R1; four text errors fixed |
+| 0.5 | 2026-12-24 | AH-067 to AH-074 added from review R2 |

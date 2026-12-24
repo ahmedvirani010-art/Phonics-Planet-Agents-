@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -91,7 +91,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `docs/architecture/system-overview.md` §5, `README.md`, command-centre contract, pilot plan | B | new hierarchy |
 | `docs/README.md` | B | only if new `docs/` files appear |
 | `core/agent_integrity.py`, `core/component_integrity.py`, `core/workflow_engine.py`, `core/write_policy.py`, `core/identity.py` | B | levels, gates, actor, routes, IDs |
-| `services/governance_service.py`, `services/memory_taxonomy.py`, `scripts/governance/enforcer.py`, `scripts/workflow/runner.py`, `integrations/command_centre/gateway.py` | B | IDs, stages, commissioning |
+| `services/governance_service.py`, `services/memory_taxonomy.py`, `scripts/governance/enforcer.py`, `scripts/workflow/runner.py`, `integrations/command_centre/gateway.py` | B | IDs, stages, commissioning; function by function in 09 section 6.4 |
 | `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-7` in 09 |
 | Memory services (lock, consistency, retrieval, wiki, graph, rollout), approval service, canonical hashing | E | untouched |
 | `governance/change-control.md`, `governance/technical-guardrails.md`, `AGENTS.md` | E | untouched |
@@ -127,7 +127,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 
 ### 7.1 Before the switch
 
-**Facts.** Only its assignee or the CoS may change a specialist's task. The CoS may correct another agent's handoff or evidence. Nobody may change the author of a deliverable. An in-progress task cannot be reassigned directly (probe P4, not rerun here). The runner starts every run at stage 1 and reads no checkpoint.
+**Facts.** Only its assignee or the CoS may change a specialist's task. A handoff can be changed only by its sender or the owner; not by its recipient, and not by the CoS, even when it is addressed to the CoS. Only the owner can end a pending approval. The CoS may correct another agent's evidence (probes, [08](./08-source-and-evidence-index.md)). Nobody may change the author of a deliverable. An in-progress task cannot be reassigned directly (probe P4, not rerun here). The runner starts every run at stage 1 and reads no checkpoint.
 
 | Open item under an old ID | Handling |
 |---|---|
@@ -137,12 +137,14 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `INIT` with old IDs in `assigned_agents` | CoS adds the new IDs and removes the old ones, in one new version |
 | Pipeline run under way | finish it on the current pipeline before the switch. If it cannot finish, start a new run; records with a current hash are reused |
 | Draft deliverable | finish it, or the new role writes a new record that cites the old one; the old one is archived |
-| `HOF` waiting | recipient or CoS answers it before the switch |
-| Pending `APR` | decided, or withdrawn and requested again |
+| `HOF` waiting | its sender marks it answered or withdraws it after the recipient reports the result; if the sender cannot, the owner does. After the switch, P-2 lets the recipient answer |
+| Pending `APR` | the **owner** approves, rejects or revokes it. If still needed, the CoS queues a new request afterwards |
 | Passed `QA` or approved `APR` | stays valid while the hash is unchanged |
 | Open `CHG` or `MRG` | decided, or withdrawn and proposed again by the new role |
 | `OBS` or `PRM` not decided | decided by the CoS or owner through the memory service; otherwise deferred with a date. The observer's ID stays |
 | Provisional `KB`, unverified `EVD` | CoS verifies, or names the new role that takes it over in a new version |
+
+**Correction.** Version 0.4 said that the CoS could answer any waiting handoff. Code refuses that (AH-067).
 
 Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether open items exist is **Unverified**: it needs a Drive read.
 
@@ -154,7 +156,7 @@ Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether
 | Agent registry | old roles `active`, new roles `planned` | old roles `active`; new roles `retired`; IDs kept |
 | Permissions | revert with C6 | same; new roles lose every write right |
 | Workflow state | a new run on the current pipeline, from stage 1; records with a current hash are reused. Nothing resumes by itself | same. All 13 code IDs keep their order, so old records fit. Work from a step that exists only in the new map is kept as evidence, and the nearest old gate repeats |
-| New records | none | kept, readable. Open `TASK`: CoS reassigns to an old role by the table above. Open deliverable: an old role issues a new record that cites it. `INIT.assigned_agents` returns to old IDs |
+| New records | none | kept, readable. Open `TASK`: CoS reassigns to an old role by the table above. Open `HOF`: sender or owner closes it **before** new roles lose write rights; after that, the owner. Pending `APR`: owner. Open deliverable: an old role issues a new record that cites it. `INIT.assigned_agents` returns to old IDs |
 | Historical identity | unchanged | both old and new IDs stay valid for reading, for good |
 
 Rollback triggers: any gate bypass, a lost or unreadable record, an extra right, or a failed SIM-F scenario. Decided by the owner; the CoS may halt work at once. Simulated by MIG-10. **Not tested.**
@@ -196,3 +198,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | skill split, record and permission additions, migration states, drain and rollback |
 | 0.4 | 2026-12-24 | review R1: full drain and rollback lists, resume claim corrected, eight workflow IDs, two missing files |
+| 0.5 | 2026-12-24 | review R2: who may close handoffs and approvals corrected; link to the code map |

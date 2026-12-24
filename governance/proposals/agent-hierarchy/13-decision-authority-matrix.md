@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `governance/approval-workflow.yaml`, `governance/permission-contract.yaml`, `core/write_policy.py`, `core/agent_integrity.py` at `0bd0561`; package `RESPONSIBILITIES.md` files; owner choices in [07](./07-owner-decisions-and-open-questions.md) |
@@ -47,8 +47,8 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 | Assign tasks | **Yes** | its six active specialists, inside an approved initiative (P-1) |
 | Change task sequencing | **Yes** | no gate skipped, no dependency broken |
 | Request additional research | **Yes** | inside scope and expiry; read-only sources |
-| Return deliverables for rework | **Yes** | named defects; W-1 |
-| Reject incomplete deliverables | **Yes** | missing required fields only. Educational correctness is QA's call |
+| Return deliverables for rework | **Yes, by the handoff** | sets the `HOF` to `needs_revision` with named defects; W-1. The deliverable's own status is not the Director's to change |
+| Reject incomplete deliverables | **Yes, by the handoff** | sets the `HOF` to `rejected`; missing required fields only. Educational correctness is QA's call |
 | Pause a task | **Yes** | reason logged; CoS informed |
 | Suspend an initiative | **No, recommends** | CoS decides; owner if owner-approved scope ends |
 | Change approved specifications | **No** | new `SPEC` version, QA again, owner approval again |
@@ -59,6 +59,7 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 | Choose or replace the QA reviewer | **No** | CoS |
 | Approve owner-reserved decisions | **No** | owner only |
 | Promote knowledge | **No** | CoS or owner |
+| Set a deliverable to accepted or rejected | **No** | CoS or owner. Code already refuses another agent (probe, [08](./08-source-and-evidence-index.md)) |
 | Write a `DEC` | **No** | code reserves the Decision Ledger from non-orchestrators (fact, AH-045); the Director recommends in a `HOF` |
 
 | Level | What it covers | Who |
@@ -136,3 +137,4 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: rows follow the one-actor stages |
+| 0.5 | 2026-12-24 | review R2: Director returns work by the handoff, not by deliverable status |

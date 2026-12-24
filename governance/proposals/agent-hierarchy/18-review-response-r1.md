@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. Author's response. The review is not the #45 review |
 | Sources | review R1 of commit `46590b1`, supplied by the owner on 2026-12-24; repository at `46590b1` |
@@ -36,7 +36,7 @@ An AI review (Gemini) with twenty items: ten called blocking, nine major, one mi
 | R1-05 | Confirmed: seven stages | AH-054 | one actor per stage; producer steps 2b, 5b-M, 8b-P |
 | R1-06 | **Half refuted.** Specialists and QA can record observations through the memory service (test). The QA handoff conflict is real | AH-055 | QA sends no `HOF`; no code exception needed |
 | R1-07 | Confirmed | AH-056 | P-2 widened |
-| R1-08 | Confirmed. The CoS can correct old handoffs and evidence, so fewer items strand than stated | AH-057 | 05 section 7 |
+| R1-08 | Confirmed. The CoS can correct old evidence and tasks. **Corrected in 0.5:** it cannot change another agent's handoff (AH-067) | AH-057 | 05 section 7 |
 | R1-09 | Confirmed. Major: it limits automation, not the design | AH-058 | manual steps named; G-6 |
 | R1-10 | Partly. The current QA skill already covers English variety, letter-sound accuracy and connected text. Heart-word order, pictures and file proof were missing | AH-059 | 11 sections 5.3 and 5.4; Q-15 still open |
 | R1-11 | Confirmed. The CoS write is also refused by code | AH-055 | 14 section 6; 12 section 1 |
@@ -66,10 +66,11 @@ An AI review (Gemini) with twenty items: ten called blocking, nine major, one mi
 | The runner never reads its checkpoints, so 05 was wrong about restarts | AH-057 |
 | Screening can sit in front of the 13 current stages without moving any of them | AH-066 |
 
-A second review should cover the changed parts and the three source files.
+The second review is answered in [19](./19-review-response-r2.md).
 
 ## Change history
 
 | Version | Date | Change |
 |---|---|---|
 | 0.4 | 2026-12-24 | first version |
+| 0.5 | 2026-12-24 | wrong statement on handoffs corrected |

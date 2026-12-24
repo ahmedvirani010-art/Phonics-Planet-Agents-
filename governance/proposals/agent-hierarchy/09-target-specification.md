@@ -4,19 +4,19 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
 | Depends on | [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) |
-| Unresolved | Q-03, Q-15, Q-18, Q-21 to Q-30 |
+| Unresolved | Q-03, Q-15, Q-18, Q-21 to Q-31 |
 
 This file fixes structure, identifiers, records and access. Stage detail is in 11, rights in 13, knowledge rules in 14.
 
 **Precedence.** If normative files differ: this file for structure, records and access; 11 for stages; 13 for rights; 14 for knowledge. Repository governance files outrank all of them.
  Index: [00](./00-master-index.md).
 
-`Q-` answers are provisional: recommendations used for drafting. Q-22 to Q-30 are not yet answered. They are not the hash-bound approval that issue #46 requires. The Hierarchy, Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
+`Q-` answers are provisional: recommendations used for drafting. Q-22 to Q-31 are not yet answered. They are not the hash-bound approval that issue #46 requires. The Hierarchy, Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
 
 ## 1. Hierarchy (Q-03, Q-04; AH-001, AH-002)
 
@@ -180,7 +180,7 @@ Each is a permission expansion and needs owner approval at #46.
 | P-5 | `agent-independent-qa` takes over the QA skill's write right, limited to `Quality Assurance`, own working memory and observations |
 | P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role |
 | P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
-| P-8 | Logged CoS fallback delegation to the Director's reports |
+| P-8 | Logged CoS fallback delegation to the Director's reports, by `TASK` only. The CoS target list stays limited to its direct reports |
 
 No role gains publishing, spending, pricing, approval or deletion rights. No role needs layer `06` in its `TOOLS.yaml`: observations go through the memory service, which allows them today (probe, [18](./18-review-response-r1.md)).
 
@@ -197,6 +197,41 @@ These tighten or complete existing code. None may be left out of the switch.
 | G-5 | Only the CoS or owner writes `deliverable_qa` | today the QA actor may also write one; it could block a gate, not pass it |
 | G-6 | Resume from verified records, and failure routes | AH-058 |
 | G-7 | New workflow IDs, so old and new definitions load together | AH-051 |
+| G-8 | Gate code accepts `agent-independent-qa` as QA actor and knows the new stages; verdicts by the old skill stay valid | the old actor is written into five places (AH-068) |
+
+### 6.4 Where each change goes (AH-068)
+
+**Fact.** Every function below was found in the repository at `0bd0561`. **Recommendation:** Phase B turns each line into a diff and a test. A line missing here blocks approval of Phase C.
+
+| Item | File | Function or table | Change |
+|---|---|---|---|
+| P-1 | `core/write_policy.py` | `_check_layer` | Director may create and reassign product `TASK`; today only the CoS or owner may |
+| P-1 | `services/governance_service.py`, `scripts/governance/enforcer.py` | `AGENT_ACTION_ALLOWLIST` in both | `delegate_task` for the Director |
+| P-1 | `integrations/command_centre/gateway.py` | `create_proposed_assignment`, `delegate_authorized_task` | check that the assignee is an active direct report and the initiative is approved; today any registered agent is accepted |
+| P-1 | `governance/permission-contract.yaml` | layer `03` | a Director entry with task creation |
+| P-2 | `core/write_policy.py` | `_check_layer`, `check_handoff_route`, `_check_record` | recipient may change `status`, `updated_at`, `record_version` only. All three refuse it today, for the CoS too |
+| P-3 | `core/write_policy.py` | `check_handoff_route` | routes through the Director |
+| P-4 | `agents/*/TOOLS.yaml` | Drive scope | the scope table in PC-23 |
+| P-5 | `governance/permission-contract.yaml` | `qa_skill` | own folder in layer `07` |
+| P-5 | `services/governance_service.py` | `QA_SKILL_ID`, `_may_write` | the new QA ID gets the QA role, not the specialist role |
+| P-5 | `core/write_policy.py` | `QA_AGENT`, `_check_layer` | the new ID; own layer `07` folder beside `Quality Assurance` |
+| P-6 | `services/governance_service.py`, `scripts/governance/enforcer.py` | `AGENT_WORKING_MEMORY_FOLDERS`, `WORKING_MEMORY_FOLDER_BY_AGENT`, `SPECIALIST_AGENT_IDS` | one entry per new role; both copies must match |
+| P-6 | `services/memory_taxonomy.py`, `core/identity.py` | `AGENT_MAX_CLASSIFICATION`, principal list | `internal`; new IDs |
+| P-6 | `scripts/governance/enforcer.py` | `OWNER_APPROVAL_ACTIONS` | remove retired roles as requesters at C6; add none. The CoS requests |
+| P-7 | `governance/agent-registry-policy.yaml` | tool list per level | Learning Commons, read-only |
+| P-8 | none | - | no code needed for the record: the CoS may already assign a `TASK` to any registered agent. The reason must be logged |
+| G-1, G-2 | `core/write_policy.py` | `check_completion` | six types; claims QA always |
+| G-1, G-2 | `scripts/workflow/runner.py` | `_verify_stage_8b_gtm_claim_qa`, `_verify_approved_target`, `_recheck_passed_gates` | same |
+| G-3 | `core/component_integrity.py`, `scripts/workflow/runner.py` | `MANDATORY_GATES`, a new check | deviation decisions; the 4 gate and 4 approval |
+| G-4 | `scripts/workflow/runner.py`, `core/write_policy.py` | `_verify_stage_8c_cos_deliverable_qa`, `split_deliverables` | release package only |
+| G-5 | `core/write_policy.py` | `_check_record` | drop the QA actor for `deliverable_qa` |
+| G-6 | `scripts/workflow/runner.py` | `run` | resume and failure routes |
+| G-8 | `core/workflow_engine.py` | `_validate_mandatory_gates` | QA actor; new gates |
+| G-8 | `core/write_policy.py` | `verify_deliverable_qa` | expected reviewer: new ID, or the old skill for older verdicts |
+| G-8 | `integrations/command_centre/gateway.py` | `commission_independent_qa` | assignee |
+| G-8 | `scripts/governance/enforcer.py` | `load_registered_agents` | the old skill stays readable. New agents are found from their files |
+
+**The Director and deliverables (AH-069).** The Director accepts or returns the `HOF`, not the deliverable. A deliverable's `accepted`, `revision_requested` and `rejected` status stays with the CoS and owner, and only its author may edit it. So the gateway rule needs no change and the Director gains no write right over other agents' work.
 
 ## 7. Approval scope (Q-06; AH-019, AH-036)
 
@@ -256,6 +291,7 @@ Reference files hold method only. They are read-only to other roles, and no role
 | Performance analysis | Active, limited by manual data | Performance Analyst |
 | Automated Etsy statistics | Temporarily unavailable | none |
 | Faceless video, Pinterest, launch campaigns, email and lead-magnet drafts | Deferred to Phase 2 | none |
+| Faceless and child-image check on visual and video briefs | Active | SEO-AEO-Listing applies it; Independent QA checks it (QA-5) |
 | AEO-to-marketing alignment | Deferred to Phase 2 | none |
 | Teachers Pay Teachers listings | Retained but inactive | none |
 | Community answer drafting | Retained but inactive | none |
@@ -324,3 +360,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.2 | 2026-12-24 | self-review fixes, owner stage-order choice |
 | 0.3 | 2026-12-24 | screening split from validation; record map; skill split; capability classes; detail moved to 11 to 14 |
 | 0.4 | 2026-12-24 | review R1: one actor per stage, code IDs kept, S-8, G-1 to G-7, wider P-2, no QA handoff, precedence rule moved here |
+| 0.5 | 2026-12-24 | review R2: code map (6.4), G-8, P-8 narrowed, Director answers handoffs only, faceless check |

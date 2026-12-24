@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -14,6 +14,15 @@
 ## Executive summary
 
 **What this is.** A design to move from six agents and a QA skill to nine active and two planned agents. Planning only: no agent, skill, permission, workflow, record or issue has changed.
+
+**What changed in version 0.5** (after AI review R2, which failed version 0.4)
+
+- Waiting handoffs can be closed only by their sender or you, and pending approvals only by you. Version 0.4 said otherwise.
+- Each permission and gate change now names its file and function.
+- The Director returns work through the handoff and never changes a deliverable's status.
+- Each role may write only its own output folder.
+- Visual briefs keep the rule: no person on camera, no child image.
+- New: a test guide for you, [20](./20-owner-test-guide.md). About an hour.
 
 **What changed in version 0.4** (after AI review R1, which failed version 0.3)
 
@@ -29,13 +38,13 @@
 
 **What version 0.3 set:** screening apart from validation, listed Director rights, three product skills, six QA checks, stage contracts, one knowledge route, capability classes, migration states.
 
-**What is unresolved.** All 66 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
+**What is unresolved.** All 74 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
 
-**What needs owner approval.** Outside reviewer or written exception (Q-18), UFLI edition and naming (Q-15), new-role exception (Q-26), baseline product (Q-30), repository visibility (Q-17), older organisation documents (Q-02), then the roster and hash list (Q-03, Q-28). The rest is in 07.
+**What needs owner approval.** Outside reviewer or written exception (Q-18), UFLI edition and naming (Q-15), new-role exception (Q-26), baseline product (Q-30), number of steps (Q-31), repository visibility (Q-17), older organisation documents (Q-02), then the roster and hash list (Q-03, Q-28). The rest is in 07.
 
 **Ready for implementation:** nothing.
 
-**Ready for the next step:** a second review of the changes, then the human review under #45. Phase B design can be drafted in parallel, at the risk of rework.
+**Ready for the next step:** your own test with 20, then the outside review under #45. Phase B design can be drafted in parallel, at the risk of rework.
 
 **Must not be implemented yet:** new agents, permissions, schemas, pipeline, skills, Drive folders, and any deprecation.
 
@@ -46,21 +55,23 @@
 | 01 | [Source digestion](./01-source-material-digestion.md) | 0.4 | evidence |
 | 02 | [Existing system inventory](./02-existing-system-inventory.md) | 0.4 | evidence |
 | 03 | [Current against target](./03-current-vs-target-comparison.md) | 0.4 | analysis |
-| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.4 | analysis |
-| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.4 | normative |
-| 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.4 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.4 | decisions |
-| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.4 | evidence |
-| 09 | [Target specification](./09-target-specification.md) | 0.4 | normative |
-| 10 | [Package corrections](./10-package-corrections.md) | 0.4 | normative |
-| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.4 | normative |
+| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.5 | analysis |
+| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.5 | normative |
+| 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.5 | normative |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 0.5 | decisions |
+| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.5 | evidence |
+| 09 | [Target specification](./09-target-specification.md) | 0.5 | normative |
+| 10 | [Package corrections](./10-package-corrections.md) | 0.5 | normative |
+| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.5 | normative |
 | 12 | [Agent performance framework](./12-agent-performance-framework.md) | 0.4 | normative |
-| 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.4 | normative |
-| 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.4 | normative |
-| 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.4 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.4 | report |
-| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.4 | report, approval hash list |
-| 18 | [Response to review R1](./18-review-response-r1.md) | 0.4 | report |
+| 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.5 | normative |
+| 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.5 | normative |
+| 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.5 | normative |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 0.5 | report |
+| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 0.5 | report, approval hash list |
+| 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
+| 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
+| 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
 
 "Normative" files form the design the owner would approve. If two of them differ, the precedence rule in 09 decides.
 
@@ -81,7 +92,7 @@
 
 ## Reading order for the reviewer
 
-00, 18, 03, 09, 11, 13, 14, 05, 15, then 04 and 07. Use 02 and 08 to check facts.
+The owner starts with 20. An outside reviewer: 00, 19, 18, 03, 09, 11, 13, 14, 05, 15, then 04 and 07. Use 02 and 08 to check facts.
 
 ## Terms and IDs
 
@@ -92,7 +103,7 @@
 | `PC-` | package correction | 10 |
 | `Q-` | owner decision | 07 |
 | `S-`, `P-`, `G-` | schema, permission, and gate or engine changes | 09 |
-| `R1-` | item of review R1 | 18 |
+| `R1-`, `R2-` | item of review R1 or R2 | 18, 19 |
 | `T-` | roadmap test | 06 |
 | `SIM-`, `MIG-` | scenarios and migration simulations | 15 |
 | `W-`, `WF-` | workflow rules and workflows | 11 |
@@ -107,3 +118,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 |---|---|---|
 | 0.3 | 2026-12-24 | first index; numbered with the set |
 | 0.4 | 2026-12-24 | review R1 changes |
+| 0.5 | 2026-12-24 | review R2 changes; owner test guide |

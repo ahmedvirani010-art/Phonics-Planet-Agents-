@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-24 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
 | Depends on | [09](./09-target-specification.md) records and permissions; [13](./13-decision-authority-matrix.md) rights |
-| Unresolved | Q-15, Q-16, Q-22, Q-23, Q-24, Q-30 |
+| Unresolved | Q-15, Q-16, Q-22, Q-23, Q-24, Q-30, Q-31 |
 
 Index: [00](./00-master-index.md). Everything here is a recommendation awaiting approval unless marked as a fact. "New" skills and `S-` or `P-` items do not exist yet.
 
@@ -45,6 +45,19 @@ The repository has no scheduler or dispatcher (fact). A host or person starts ea
 Until G-6 exists, no document may claim that the pipeline runs unattended.
 
 SEO, AEO and listing work share one agent in stage 5 but stay three separately testable parts (#46): keyword ledger (`EVD`), AEO content (`AEO`), listing draft (`LIST`). Each has its own record, check and rework.
+
+### 1.2 Could it be shorter? (Q-31)
+
+An outside AI review suggests about 17 steps. **Not decided.**
+
+| Possible merge | What is lost |
+|---|---|
+| 1 stop into the 1 gate | little: 1 stop runs only when a stop is asked for. The runner needs one actor per stage |
+| 4 gate with 4 approval; 8b-P and 8b-R into 8c | the revision brief asks for release QA as its own check. The CoS would check its own package alone |
+| 5b-M into 5b, with the hash script writing the list | little, once the script exists |
+| 11 gate into 11 | the analyst's review would have no separate check |
+
+**Recommendation:** decide after the baseline product (Q-30), with measured time.
 
 ## 2. Common rules
 
@@ -350,7 +363,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Required output | `listing_draft` with title, tags, description, visual brief; optional `aeo_content`; audit for existing listings |
 | Output schema | `deliverable` (`LIST`, `AEO`) |
 | Evidence requirements | keywords cite the ledger; each educational claim listed in `introduced_educational_claims` |
-| Acceptance criteria | claims within the `SPEC`; UFLI rule of Q-15 followed; AI and digital-delivery disclosures present |
+| Acceptance criteria | claims within the `SPEC`; UFLI rule of Q-15 followed; AI and digital-delivery disclosures present; visual and video briefs show no person on camera and no child image, real or synthetic |
 | Failure conditions | live edit; claim not in the `SPEC`; undeclared claim field |
 | Retry and rework | W-1 |
 | Authorised next stage | 5d |
@@ -426,14 +439,14 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Responsible | `agent-seo-aeo-listing-optimizer` |
 | Required inputs | `LIST` and `AEO` drafts from 5; passed manifest |
 | Input validation | manifest version equals the version QA-4 passed |
-| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `marketplace-listing-optimization` |
+| Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `marketplace-listing-optimization`; `aeo-community-authority` when an `AEO` record exists |
 | Required output | final `LIST` and `AEO` versions |
 | Output schema | `deliverable` (`LIST`, `AEO`) |
 | Evidence requirements | cites manifest ID, version and hash; page and file counts taken from the manifest |
 | Acceptance criteria | counts, sizes and claims equal the manifest and `SPEC` |
 | Failure conditions | cites another version; claim not in the `SPEC` |
 | Retry and rework | W-1 |
-| Authorised next stage | 8b |
+| Authorised next stage | 8b. In Phase 2, 8 first when a campaign is in scope |
 | Handoff | `HOF` to the Director, who asks the CoS to commission QA |
 | Approval | none. No live edit |
 | Record creation and ownership | SEO-AEO-Listing owns the records |
@@ -444,12 +457,12 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 |---|---|
 | Trigger | none in Phase 1. In Phase 2, a Director `TASK` after activation |
 | Responsible | none in Phase 1; `agent-content-distribution` after activation |
-| Required inputs | listing draft and visual brief |
+| Required inputs | final `LIST` and visual brief from 5d; passed manifest; `SPEC` |
 | Input validation | role is active; otherwise the task is refused |
 | Permitted skills and tools | `faceless-marketing-campaigns`, after activation |
 | Required output | campaign drafts and calendar |
 | Output schema | `deliverable`, `marketing_campaign` |
-| Evidence requirements | each claim traced to the `SPEC` |
+| Evidence requirements | each claim traced to the `SPEC`; counts taken from the manifest |
 | Acceptance criteria | faceless and child-safety rules met; nothing posted |
 | Failure conditions | any task issued while the role is planned |
 | Retry and rework | W-1 after activation |
@@ -546,7 +559,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Responsible | `owner` |
 | Required inputs | packet; listing; manifest; verdicts |
 | Input validation | signature key held by the owner only |
-| Permitted skills and tools | `decision-proposal`, `approval-verification` (CoS, to prepare) |
+| Permitted skills and tools | none for an agent |
 | Required output | signed `APR` or a rejection |
 | Output schema | `approval` (`live_listing_publish`) |
 | Evidence requirements | target ID, version, hash, action and expiry |
@@ -568,7 +581,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Input validation | scope, version, hash, expiry and single use rechecked |
 | Permitted skills and tools | `approval-verification`; `GovernanceEnforcer.reserve_execution` |
 | Required output | execution entry; launch `HOF` |
-| Output schema | execution ledger entry (written by the enforcer) |
+| Output schema | execution ledger entry (written by the enforcer); `agent-handoff` |
 | Evidence requirements | what was published, when, from which hash; reported by the owner, who performs the live action |
 | Acceptance criteria | live result equals the approved content |
 | Failure conditions | any mismatch or missing approval halts the step |
@@ -663,11 +676,11 @@ Today a `pass` with an entry in `blocking_issues` is invalid (fact). Severity ne
 
 These add to the test program in `skills/educational-quality-assurance/SKILL.md`; they do not replace it. That program already covers stated English variety, letter-sound accuracy, every token of connected text, progression, accessibility and final files.
 
-- **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing; English variety stated; sentences and passages checked token by token; letter-sound and word-part mapping correct; each picture names the intended word and sound.
+- **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing; English variety stated; sentences and passages checked token by token; letter-sound and word-part mapping correct; each picture names the intended word and sound. Proposed, for a phonics expert to confirm: words whose vowel changes with regional accent are marked or avoided.
 - **QA-2:** reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage; no claim of endorsement; heart words appear no earlier than the reference teaches them, or are declared; no copied word chain, lesson script or template.
 - **QA-3:** blueprint version cited; exact content on every page; one key or rubric per question; rights per asset; page table equals file list; print size and margins stated.
-- **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen.
-- **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI rule; no outcome promise.
+- **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen. Proposed, for a phonics expert to confirm: single-story a and g where the `SPEC` asks for them; minimum text size and line height as set in the `SPEC`.
+- **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI rule; no outcome promise; no person on camera and no child image, real or synthetic.
 - **QA-6:** every record in the package has a current hash; every required verdict exists and passes; deviations decided; approvals unexpired; open minor defects listed for the owner.
 
 ### 5.4 File proof (AH-059)
@@ -698,3 +711,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: one actor per stage, seven steps added, listing finalised after file QA, claims QA on every listing, bundle route, checklist gaps, host limits |
+| 0.5 | 2026-12-24 | review R2: 5d, 8, 9 and 10 contracts; image rule; two proposed phonics checks; possible merges |
