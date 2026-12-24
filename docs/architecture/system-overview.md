@@ -154,7 +154,7 @@ flowchart TB
 | `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |
 | `scripts/validation/system_inventory.py` | Inventory and reference graph |
 | `scripts/evaluation/run_memory_eval.py` | Evaluation gate run by CI |
-| `scripts/evaluation/sign_approval.py` | Owner signs an approval record |
+| `scripts/approval/owner-signing-page.html` | Offline page where the owner makes a key and signs an approval |
 
 ## 5. Agents
 
@@ -214,14 +214,14 @@ Two classes are named `GDriveCliTransport`. The one in `transport.py` is read-on
 |---|---|
 | `gdrive` CLI with its own OAuth | Production reads and writes |
 | `PP_*` variables, see [`.env.example`](../../.env.example) | Configuration |
-| `PP_OWNER_APPROVAL_KEY` | Signs and checks every owner approval. Without it they are all refused. Keep it out of agent environments |
+| `owner-approval-key.json` in `governance/` | Owner's public key. Checks every owner approval. Missing or damaged, they are all refused |
 | Learning Commons MCP ([plugin](../../.agents/plugins/learning-commons/plugin.json)), `LCOMMON_API_KEY` | Academic standards lookup |
-| `jsonschema`, `PyYAML` | Runtime Python packages |
+| `cryptography`, `jsonschema`, `PyYAML` | Runtime Python packages |
 
 ## 9. Owner-only steps
 
 - Approve material changes ([change control](../../governance/change-control.md)).
-- Sign each owner approval with `scripts/evaluation/sign_approval.py`. The same key checks the signature, so an owner-gated action must run where agents cannot read the key.
+- Sign each owner approval with the [offline signing page](../../scripts/approval/owner-signing-page.html). Steps are in the [runbook](./mem-06-08-design-and-runbook.md#5-owner-approval-key). The signing key never leaves the owner's device.
 - Approve live Drive writes, migration or backfill.
 - Move rollout to `production`, with a passing report on an owner-reviewed dataset.
 - Merge pull requests.

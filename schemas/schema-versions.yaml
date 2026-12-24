@@ -1,7 +1,7 @@
 # Canonical version registry for all Phonics Planet JSON Schemas.
 # Contract test tests/contract/test_schema_registry.py asserts this matches available_schemas().
 
-registry_version: "1.6.0"
+registry_version: "1.7.0"
 schemas:
   _base:
     version: "1.0.0"
@@ -12,9 +12,9 @@ schemas:
     compatibility: backward_compatible
     notes: Structured HOF-* handoff contract between agents.
   approval:
-    version: "1.5.0"
+    version: "1.6.0"
     compatibility: breaking_for_level_3
-    notes: Level 3 records must name the action, stage and target content hash. Earlier ones must be reissued.
+    notes: The signature is Ed25519, 128 hex characters. Level 3 records must name the action, stage and target content hash. Earlier ones must be signed again.
   change-proposal:
     version: "1.0.0"
     compatibility: backward_compatible

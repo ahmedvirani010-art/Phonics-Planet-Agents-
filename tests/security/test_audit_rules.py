@@ -48,7 +48,7 @@ def test_a_valid_approval_is_accepted() -> None:
     assert reserve(approval())["state"] == "reserved"
 
 
-@pytest.mark.parametrize("change", [{"signature": None}, {"signature": "0" * 64}, {"title": "changed"}])
+@pytest.mark.parametrize("change", [{"signature": None}, {"signature": "0" * 64}, {"signature": "0" * 128}, {"title": "changed"}])
 def test_approval_service_checks_the_owner_signature(change: dict[str, Any]) -> None:
     record = {**signed({**RECORDS["approval"], "expires_at": FUTURE_ISO}), **change}
     if record["signature"] is None:

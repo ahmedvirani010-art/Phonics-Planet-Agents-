@@ -28,7 +28,7 @@ from jsonschema import ValidationError
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.canonical import canonical_content_hash
-from core.exceptions import PhonicsPlanetError
+from core.exceptions import ApprovalError, PhonicsPlanetError
 from core.write_policy import DELIVERABLE_FOLDERS, REQUIRED_CONTENT
 from integrations.command_centre.gateway import ExecutiveCommandCentre
 from integrations.google_drive.drive_memory import DriveMemoryClient
@@ -41,6 +41,7 @@ from scripts.workflow.runner import (
     PipelineRunResult,
     WorkflowRunner,
 )
+from services.approval_service import key_fingerprint, owner_public_key
 
 INITIATIVE = "INIT-000001"
 APPROVAL = "APR-000001"
@@ -55,6 +56,7 @@ LOG = "run-log.jsonl"
 SETTINGS = "run-settings.json"
 AEO_STAGE = "7_aeo_assessment"
 APPROVAL_STAGE = "9_owner_approval"
+SIGNING_PAGE = "scripts/approval/owner-signing-page.html"
 # More evidence may still be added while the idea is being judged.
 RESEARCH_STAGES = ("1_customer_research", "2_opportunity_assessment", "3_commercial_validation")
 PREFIX = {
@@ -496,6 +498,7 @@ class GuidedRun:
         step = self.next()
         return {
             "title": self._initiative()["title"],
+            "owner_key": _owner_key(),
             "done": step["done"],
             "now": step["step"],
             "blocked": step.get("blocked"),
@@ -505,6 +508,14 @@ class GuidedRun:
             ],
             "log": [json.loads(line) for line in lines],
         }
+
+
+def _owner_key() -> str:
+    """The key fingerprint, for the owner to compare with their own."""
+    try:
+        return key_fingerprint(owner_public_key())
+    except ApprovalError as exc:
+        return str(exc)
 
 
 def _page_lines(content: dict[str, Any]) -> list[str]:
@@ -542,7 +553,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "approval":
             record = run.approval()
             Path(args.file).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-            answer = {"to_sign": args.file, "tool": "scripts/evaluation/sign_approval.py"}
+            answer = {"to_sign": args.file, "tool": SIGNING_PAGE, "owner_key": _owner_key()}
         elif args.command in {"start", "save", "approve"}:
             answer = getattr(run, args.command)(_read(args.file))
         else:

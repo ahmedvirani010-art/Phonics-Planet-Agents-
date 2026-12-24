@@ -85,8 +85,7 @@ All are owned by the repository owner and need acceptance or a fix.
 
 ## 5. Effects of the SYS-09 fix
 
-- Unsigned owner approvals no longer work. Sign them again with `scripts/evaluation/sign_approval.py`.
-- Owner-gated actions must run where agents cannot read `PP_OWNER_APPROVAL_KEY`.
+- Unsigned owner approvals no longer work. Sign them again. The signing tool and shared key of that release were later replaced by a key pair: see the [runbook](./mem-06-08-design-and-runbook.md#5-owner-approval-key).
 - Specialists cannot correct their own observations, and cannot append evidence already marked validated.
 - After an approved initiative is blocked or deferred, only the Chief of Staff or owner can restart it.
 

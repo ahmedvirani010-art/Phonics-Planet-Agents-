@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from core.exceptions import ApprovalError
-from services.approval_service import sign_approval
+from scripts.evaluation import run_memory_eval
 from services.memory_audit import AppendOnlyMemoryAuditLogger
 from services.memory_evaluation_suite import (
     build_synthetic_corpus,
@@ -22,15 +22,7 @@ from services.memory_evaluation_suite import (
     run_evaluation_suite,
     verify_baseline_approval,
 )
-from tests.fixtures.records import LEVEL_3
-
-SIGNING_KEY = "test-owner-approval-key-0123456789abcdef"
-
-
-@pytest.fixture(autouse=True)
-def _owner_signing_key(monkeypatch):
-    monkeypatch.setenv("PP_OWNER_APPROVAL_KEY", SIGNING_KEY)
-
+from tests.fixtures.records import LEVEL_3, OTHER_KEY, signed
 
 DATASET_PATH = Path("tests/evaluation/datasets/memory_eval_v1.json")
 BASELINE_PATH = Path("tests/evaluation/baselines/memory_eval_baseline_v1.json")
@@ -71,8 +63,7 @@ def _make_baseline_apr(
         "expires_at": (now + expires_delta).isoformat().replace("+00:00", "Z"),
         "binding_metadata": binding,
     }
-    record["signature"] = sign_approval(record, SIGNING_KEY)
-    return record
+    return signed(record)
 
 
 def test_golden_dataset_valid_and_reproducible_zero_regression():
@@ -317,7 +308,16 @@ def test_verify_baseline_approval_rejects_mismatched_hashes_and_expired():
     assert any(e.reason_code == "BASELINE_APPROVAL_VERIFIED" for e in audit.list_events())
 
 
-def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
+def test_cli_update_baseline_requires_verifiable_approval_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    # In this process, because only here is the synthetic owner key in place.
+    def cli(*args: str) -> subprocess.CompletedProcess[str]:
+        monkeypatch.setattr(sys, "argv", ["run_memory_eval.py", *args])
+        capsys.readouterr()
+        code = run_memory_eval.main()
+        return subprocess.CompletedProcess(args, code, *capsys.readouterr())
+
     dataset, dataset_hash = load_evaluation_dataset(DATASET_PATH)
     baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
     _, hybrid, auth = build_synthetic_corpus(dataset)
@@ -355,21 +355,14 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
         ),
         encoding="utf-8",
     )
-    res_missing_cand = subprocess.run(
-        [
-            sys.executable,
-            "scripts/evaluation/run_memory_eval.py",
-            "--dataset",
-            str(DATASET_PATH),
-            "--baseline",
-            str(tmp_baseline),
-            "--update-baseline",
-            "--approval-file",
-            str(missing_cand_file),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+    res_missing_cand = cli(
+        "--dataset",
+        str(DATASET_PATH),
+        "--baseline",
+        str(tmp_baseline),
+        "--update-baseline",
+        "--approval-file",
+        str(missing_cand_file),
     )
     assert res_missing_cand.returncode == 2
     assert "candidate_report_hash" in res_missing_cand.stderr
@@ -386,21 +379,14 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
         ),
         encoding="utf-8",
     )
-    res_mismatch = subprocess.run(
-        [
-            sys.executable,
-            "scripts/evaluation/run_memory_eval.py",
-            "--dataset",
-            str(DATASET_PATH),
-            "--baseline",
-            str(tmp_baseline),
-            "--update-baseline",
-            "--approval-file",
-            str(mismatch_cand_file),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+    res_mismatch = cli(
+        "--dataset",
+        str(DATASET_PATH),
+        "--baseline",
+        str(tmp_baseline),
+        "--update-baseline",
+        "--approval-file",
+        str(mismatch_cand_file),
     )
     assert res_mismatch.returncode == 2
     assert "candidate_report_hash" in res_mismatch.stderr
@@ -418,23 +404,16 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
         encoding="utf-8",
     )
     audit_out = tmp_path / "audit.json"
-    res_ok = subprocess.run(
-        [
-            sys.executable,
-            "scripts/evaluation/run_memory_eval.py",
-            "--dataset",
-            str(DATASET_PATH),
-            "--baseline",
-            str(tmp_baseline),
-            "--update-baseline",
-            "--approval-file",
-            str(apr_file),
-            "--audit-log-out",
-            str(audit_out),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+    res_ok = cli(
+        "--dataset",
+        str(DATASET_PATH),
+        "--baseline",
+        str(tmp_baseline),
+        "--update-baseline",
+        "--approval-file",
+        str(apr_file),
+        "--audit-log-out",
+        str(audit_out),
     )
     assert res_ok.returncode == 0, res_ok.stderr
     assert audit_out.is_file()
@@ -445,8 +424,8 @@ def test_cli_update_baseline_requires_verifiable_approval_file(tmp_path: Path):
 
 
 
-@pytest.mark.parametrize("attack", ["unsigned", "edited", "wrong_key", "no_key"])
-def test_baseline_approval_requires_owner_signature(attack, monkeypatch):
+@pytest.mark.parametrize("attack", ["unsigned", "edited", "wrong_key"])
+def test_baseline_approval_requires_owner_signature(attack):
     apr = _make_baseline_apr(
         dataset_hash="a" * 64, baseline_hash="b" * 64, candidate_report_hash="c" * 64
     )
@@ -454,11 +433,9 @@ def test_baseline_approval_requires_owner_signature(attack, monkeypatch):
         del apr["signature"]
     elif attack == "edited":
         apr["title"] = "Edited after signing"
-    elif attack == "wrong_key":
-        apr["signature"] = sign_approval(apr, "not-the-owner-key-0123456789abcdefgh")
     else:
-        monkeypatch.delenv("PP_OWNER_APPROVAL_KEY")
-    with pytest.raises(ApprovalError, match="signature|PP_OWNER_APPROVAL_KEY"):
+        apr = signed(apr, OTHER_KEY)
+    with pytest.raises(ApprovalError, match="signature"):
         verify_baseline_approval(
             apr,
             dataset_id="memory_eval_v1",

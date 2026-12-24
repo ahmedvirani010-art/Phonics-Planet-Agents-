@@ -530,7 +530,7 @@ These declare no inputs, outputs, gates or failure handling. They inherit the ag
 | Memory policy and source access | `services/memory_authz.py`; `services/memory_taxonomy.py`; `schemas/memory-taxonomy.yaml`; `services/retrieval_filters.py` | active | Classification and clearance |
 | Write permissions | `core/write_policy.py` | active | Folders, record types, ownership, QA and handoff rules |
 | Memory services | `services/`; `integrations/google_drive/` | active | See `docs/architecture/system-overview.md` §4 |
-| Approvals at runtime | `services/approval_service.py`; `scripts/evaluation/sign_approval.py` | active | Owner signature, single use |
+| Approvals at runtime | `services/approval_service.py`; `sign_approval.py` (since removed) | active | Owner signature, single use |
 | QA policy | `skills/educational-quality-assurance/SKILL.md`; `skills/shared/deliverable-quality-assurance/SKILL.md`; `schemas/quality-review.schema.json` | active | Maker-checker |
 | Workflow schema and gates | `core/workflow_engine.py`; `core/component_integrity.py` | active | Hardcoded mandatory gates |
 | Record schemas | `schemas/` | active | 30 files |
@@ -706,7 +706,7 @@ Unmerged branch documents are not part of the existing system; see [08](./08-sou
 | `schemas/task.schema.json` | active | schema |
 | `schemas/weekly-briefing.schema.json` | active | schema |
 | `scripts/evaluation/run_memory_eval.py` | active | code |
-| `scripts/evaluation/sign_approval.py` | active | code |
+| `sign_approval.py` | removed after this inventory | code |
 | `scripts/governance/enforcer.py` | active | code |
 | `scripts/validation/schema_validator.py` | active | code |
 | `scripts/validation/system_inventory.py` | active | code |
@@ -814,7 +814,7 @@ Unmerged branch documents are not part of the existing system; see [08](./08-sou
 | `tests/unit/test_remediation_controls.py` | active | test |
 | `tests/unit/test_retrieval_ranker.py` | active | test |
 | `tests/unit/test_semantic_and_config.py` | active | test |
-| `tests/unit/test_sign_approval.py` | active | test |
+| `test_sign_approval.py` | removed after this inventory | test |
 | `tests/unit/test_skill_pack.py` | active | test |
 | `tests/unit/test_sys02_legacy_removal.py` | active | test |
 | `tests/unit/test_system_inventory.py` | active | test |
