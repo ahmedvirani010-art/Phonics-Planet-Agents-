@@ -29,6 +29,7 @@
 | [Prompt: QA request](./prompts/qa-request.md) | current |
 | [Prompt: listing audit](./prompts/listing-audit.md) | current |
 | [Prompt: results review](./prompts/results-review.md) | current |
+| [AI visibility check](./prompts/ai-visibility.md) | current |
 | [Controlled business pilot plan](./pilot/controlled-business-pilot-plan.md) | current |
 | [Skill pack 2.1 review](./releases/pp-agents-os-2.1/REVIEW.md) | historical |
 | [Skill pack 2.1 remediation](./releases/pp-agents-os-2.1/TECHNICAL-REMEDIATION.md) | historical |

@@ -3,10 +3,13 @@
     guided_run.py start    --folder DIR --request request.json
     guided_run.py next     --folder DIR
     guided_run.py save     --folder DIR --record record.json
+    guided_run.py review   --folder DIR
+    guided_run.py findings --folder DIR --reply reply.json
     guided_run.py files    --folder DIR --manifest manifest.json
     guided_run.py approval --folder DIR --out approval.json
     guided_run.py approve  --folder DIR --signed approval.json
     guided_run.py status   --folder DIR
+    guided_run.py report   --folder DIR
 
 The run folder holds business data, so it must be outside this repository. Every save goes through
 the normal write rules. Nothing here publishes: the run ends when the owner packet is ready.
@@ -18,18 +21,20 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
-from jsonschema import ValidationError
+from jsonschema import ValidationError, validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.canonical import canonical_content_hash
 from core.exceptions import ApprovalError, PhonicsPlanetError
-from core.write_policy import DELIVERABLE_FOLDERS, REQUIRED_CONTENT
+from core.write_policy import DELIVERABLE_FOLDERS, REQUIRED_CONTENT, acceptance_mark
 from integrations.command_centre.gateway import ExecutiveCommandCentre
 from integrations.google_drive.drive_memory import DriveMemoryClient
 from integrations.google_drive.transport import LocalDirectoryDriveTransport
@@ -37,6 +42,7 @@ from scripts.quality.check_decodable import check as check_words
 from scripts.quality.check_files import check_manifest
 from scripts.workflow.runner import (
     FIRST_APPROVED_STAGE,
+    OPPOSITE,
     REPO_ROOT,
     PipelineRunResult,
     WorkflowRunner,
@@ -53,6 +59,18 @@ QA_FOLDER = "09 - Business Deliverables/Quality Assurance"
 FILES_STEP = "final_files"
 FILES_REPORT = "file-check.json"
 LOG = "run-log.jsonl"
+AGENT_REVIEWS = "qa-agent-reviews.json"
+REVIEW_FOLDER = "qa-review"
+QA_AGENT_FILE = ".claude/agents/independent-qa-reviewer.md"
+SERIOUS = frozenset({"S1", "S2"})
+# Kinds that must say go, change or stop, so opposite advice is noticed.
+POSITIONED = frozenset(
+    {"opportunity_assessment", "product_specification", "listing_audit", "listing_draft"}
+)
+# What the reviewer sees of the work. The author's summary and notes are left out.
+REVIEWED_FIELDS = (
+    "id", "record_version", "deliverable_type", "content", "introduced_educational_claims", "based_on",
+)
 SETTINGS = "run-settings.json"
 AEO_STAGE = "7_aeo_assessment"
 APPROVAL_STAGE = "9_owner_approval"
@@ -87,6 +105,12 @@ REVIEWED_STAGE = {
     "aeo_content": "aeo_assessment",
     "marketing_campaign": "marketing_preparation",
 }
+
+
+# The same shape the quality-review format stores.
+_FINDINGS = json.loads(
+    (REPO_ROOT / "schemas" / "quality-review.schema.json").read_text(encoding="utf-8")
+)["properties"]["agent_findings"]
 
 
 class GuidedRunError(PhonicsPlanetError):
@@ -229,6 +253,11 @@ class GuidedRun:
             answer = {**base, "blocked": result.block_reason}
             if "signed owner approval" in (result.block_reason or ""):
                 answer["do"] = "Run 'approval'. The owner signs that file. Then run 'approve'"
+            elif OPPOSITE in (result.block_reason or ""):
+                answer["do"] = (
+                    "Save a decision with 'position' that names the records it overrules, "
+                    "or a corrected version of one of these records"
+                )
             elif "DECISION REQUIRED" in (result.block_reason or ""):
                 answer["do"] = "Save a decision record that names the deliverable"
             return answer
@@ -262,8 +291,15 @@ class GuidedRun:
             for doc, review, _n in self.runner.failed_reviews(INITIATIVE)
             if self.runner.author_stage(doc) == stage
         ]
+        rework += [
+            {"record": doc["id"], "findings": ["The specification changed after this was written"]}
+            for doc in self.runner.outdated(INITIATIVE)
+            if self.runner.author_stage(doc) == stage
+        ]
         if rework:
             answer["rework"] = rework
+        if stage in REVIEW and (unread := self._without_agent_review(stage)):
+            answer["first"] = f"Run 'review' for {', '.join(unread)}. Start {QA_AGENT_FILE}. Then 'findings'"
         return answer
 
     def _wanted(self, stage: str) -> dict[str, Any]:
@@ -271,6 +307,7 @@ class GuidedRun:
             fields = ["verdict", "findings", "blocking_issues"]
             if stage != "8c_cos_deliverable_qa":
                 fields.append("human_reviewer")
+            fields.append("answers")
             return {
                 "kind": "quality_review",
                 "fields": fields,
@@ -284,7 +321,8 @@ class GuidedRun:
                 "kind": kind,
                 "fields": ["status", "decision_required", "alternatives", "recommended_option", "rationale"],
             }
-        return {"kind": kind, "fields": ["summary", "content"], "content": list(REQUIRED_CONTENT[kind])}
+        fields = ["summary", "content", *(["position"] if kind in POSITIONED else [])]
+        return {"kind": kind, "fields": fields, "content": list(REQUIRED_CONTENT[kind])}
 
     def _to_review(self, stage: str) -> list[tuple[str, dict[str, Any]]]:
         """Deliverables that still need a passing review at this stage."""
@@ -309,11 +347,16 @@ class GuidedRun:
         """Save one record as the role whose turn it is."""
         step = self.next()
         stage = step["step"]
-        if "DECISION REQUIRED" in step.get("blocked", "") and "decision_required" in given:
+        ruling = "decision_required" in given and (
+            "position" in given or "DECISION REQUIRED" in step.get("blocked", "")
+        )
+        if ruling and stage != RESEARCH_STAGES[0]:
             saved = self._save_decision(given)
         elif "finding" in given and "source_type" in given and stage in RESEARCH_STAGES:
             saved = self._save_evidence(given)
-        elif "blocked" not in step and (author := self._revises(stage, given)):
+        elif ("blocked" not in step or OPPOSITE in step["blocked"]) and (
+            author := self._revises(stage, given)
+        ):
             saved = self._save_deliverable(author, given["deliverable_type"], given)
         elif stage in {FILES_STEP, APPROVAL_STAGE} or "blocked" in step:
             raise GuidedRunError(f"Nothing can be saved at '{stage}': {step.get('do') or step['blocked']}")
@@ -349,6 +392,13 @@ class GuidedRun:
             "approving_authority": COS,
             **self._envelope(given, self._next_id("DEC"), COS, given.get("status", "proposed")),
         }
+        if decided := given.get("position"):
+            # Written here, so the decision cannot misstate what it overrules.
+            others = {i: p for i, p in self.runner.positions(INITIATIVE).items() if p != decided}
+            unnamed = sorted(set(others) - set(record["related_records"]))
+            if unnamed:
+                raise GuidedRunError(f"Name in related_records what this overrules: {unnamed}")
+            record["overruled_positions"] = others
         self.drive.create_record(LEDGER, "decision", record, principal=self._as(COS))
         return record["id"]
 
@@ -358,9 +408,19 @@ class GuidedRun:
             self._refuse_false_decodable_claim(given.get("content") or {})
         elif kind != "opportunity_assessment" and "introduced_educational_claims" not in given:
             raise GuidedRunError("List introduced_educational_claims, or [] if there are none")
+        if kind in POSITIONED and "position" not in given:
+            raise GuidedRunError("State your position: go, change or stop")
         folder = DELIVERABLE_FOLDERS[kind]
         held = next((d for _p, d in self._deliverables() if d.get("deliverable_type") == kind), None)
         body = {**given, "initiative_id": INITIATIVE, "deliverable_type": kind}
+        body.pop("based_on", None)
+        if kind not in {"product_specification", "opportunity_assessment"} and (spec := self._spec()):
+            mark = acceptance_mark(spec[1])
+            body["based_on"] = {
+                "record_id": spec[1]["id"],
+                "record_version": mark["record_version"],
+                "body_hash": mark["body_hash"],
+            }
         # Saved as submitted, so the write rules check that the content is complete.
         record = self._envelope(
             body, held["id"] if held else self._next_id(PREFIX[kind]), agent, "submitted_for_review"
@@ -406,6 +466,12 @@ class GuidedRun:
         if given.get("target_content_hash", canonical_content_hash(target)) != canonical_content_hash(target):
             raise GuidedRunError(f"{target_id} changed since this review was written")
         verdict = given.get("verdict")
+        checked = self._agent_reviews().get(self._review_key(stage, target))
+        given = {k: v for k, v in given.items() if k != "agent_findings"}
+        if verdict == "pass":
+            self._refuse_unchecked_pass(target_id, checked, given)
+        if checked is not None:
+            given["agent_findings"] = checked["findings"]
         record = {
             "blocking_issues": [],
             **self._envelope(
@@ -423,6 +489,128 @@ class GuidedRun:
         }
         self.drive.create_record(QA_FOLDER, "quality-review", record, principal=self._as(agent))
         return record["id"]
+
+    # --- the separate QA reviewer ----------------------------------------------------------------
+
+    @staticmethod
+    def _review_key(stage: str, target: dict[str, Any]) -> str:
+        return f"{REVIEW[stage]} {target['id']} {canonical_content_hash(target)}"
+
+    def _agent_reviews(self) -> dict[str, Any]:
+        path = self.folder / AGENT_REVIEWS
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+    def _without_agent_review(self, stage: str) -> list[str]:
+        held = self._agent_reviews()
+        return [d["id"] for _p, d in self._to_review(stage) if self._review_key(stage, d) not in held]
+
+    @staticmethod
+    def _refuse_unchecked_pass(
+        target_id: str, checked: dict[str, Any] | None, given: dict[str, Any]
+    ) -> None:
+        if checked is None:
+            raise GuidedRunError(
+                f"The separate QA reviewer has not checked this version of {target_id}. Run 'review'"
+            )
+        answered = {
+            a.get("finding") for a in given.get("answers") or [] if str(a.get("answer") or "").strip()
+        }
+        serious = {n for n, f in enumerate(checked["findings"], 1) if f["severity"] in SERIOUS}
+        if serious - answered:
+            raise GuidedRunError(
+                f"Correct {target_id}, or answer S1 and S2 findings {sorted(serious - answered)} in "
+                "'answers' before a pass"
+            )
+        if serious and not str(given.get("human_reviewer") or "").strip():
+            raise GuidedRunError("human_reviewer must name the person who answered the findings")
+
+    def _qa_stage(self) -> str:
+        stage = self.next()["step"]
+        if stage not in REVIEW:
+            raise GuidedRunError(f"Nothing is waiting for QA at '{stage}'")
+        return stage
+
+    def review(self) -> dict[str, Any]:
+        """Lay out what the separate reviewer may see: the work, its sources and nothing else."""
+        stage = self._qa_stage()
+        place = self.folder / REVIEW_FOLDER
+        if place.exists():
+            shutil.rmtree(place)
+        place.mkdir()
+
+        def put(name: str, data: Any) -> None:
+            (place / name).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        waiting = [d for _p, d in self._to_review(stage)]
+        targets = [d for d in waiting if self._review_key(stage, d) not in self._agent_reviews()]
+        if not targets:
+            raise GuidedRunError("The separate reviewer has already checked every waiting version")
+        for doc in targets:
+            put(f"{doc['id']}.json", {k: doc[k] for k in REVIEWED_FIELDS if k in doc})
+        for path in self.drive.transport.list_paths("08 - Research and Evidence"):
+            if re.search(r"/EVD-[0-9]{6}\.json$", path):
+                source = self.drive.transport.read_json(path)
+                keep = ("id", "source_type", "origin", "locator", "finding", "limitations")
+                put(f"source-{source['id']}.json", {k: source[k] for k in keep if k in source})
+        copied = []
+        if stage != "5_independent_educational_qa" and (spec := self._spec()):
+            put(f"source-{spec[1]['id']}.json", {k: spec[1][k] for k in REVIEWED_FIELDS if k in spec[1]})
+            report = json.loads((self.folder / FILES_REPORT).read_text(encoding="utf-8"))
+            for number, item in enumerate(report["files"], 1):
+                name = f"file-{number}-{Path(item['path']).name}"
+                shutil.copyfile(item["location"], place / name)
+                copied.append(name)
+        put(
+            "TASK.json",
+            {
+                "review_type": REVIEW[stage],
+                "checklist": str(REPO_ROOT / "skills/educational-quality-assurance/SKILL.md"),
+                "targets": [
+                    {"target_record_id": d["id"], "target_content_hash": canonical_content_hash(d)}
+                    for d in targets
+                ],
+                "finished_files": copied,
+            },
+        )
+        self._log("review", stage=stage, targets=[d["id"] for d in targets])
+        return {"folder": str(place), "agent": QA_AGENT_FILE, "targets": [d["id"] for d in targets]}
+
+    def findings(self, reply: dict[str, Any]) -> dict[str, Any]:
+        """Keep the reviewer's answer as given. One answer per version: it cannot be asked again."""
+        stage = self._qa_stage()
+        held = self._agent_reviews()
+        waiting = {d["id"]: d for _p, d in self._to_review(stage)}
+        reviews = reply.get("reviews")
+        if not isinstance(reviews, list) or not reviews:
+            raise GuidedRunError("The reply needs a list 'reviews'")
+        for item in reviews:
+            target = waiting.get(str(item.get("target_record_id")))
+            if target is None or item.get("target_content_hash") != canonical_content_hash(target):
+                raise GuidedRunError("The reply is about a record or version that is not waiting for QA")
+            key = self._review_key(stage, target)
+            if key in held:
+                raise GuidedRunError(f"{target['id']} already has a review of this version")
+            for name in ("findings", "not_checked"):
+                if not isinstance(item.get(name), list):
+                    raise GuidedRunError(f"Each review needs the list '{name}', which may be empty")
+            validate(item["findings"], _FINDINGS)
+            held[key] = {
+                "findings": item["findings"],
+                "not_checked": item["not_checked"],
+                "saved_at": ExecutiveCommandCentre.now_iso(),
+            }
+        (self.folder / AGENT_REVIEWS).write_text(
+            json.dumps(held, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        self._log("findings", stage=stage, records=[i["target_record_id"] for i in reviews])
+        return {
+            "findings": [
+                {"record": i["target_record_id"], "number": n, **f}
+                for i in reviews for n, f in enumerate(i["findings"], 1)
+            ],
+            "not_checked": [text for i in reviews for text in i["not_checked"]],
+            "next": self.next(),
+        }
 
     def files(self, manifest: dict[str, Any], base: Path) -> dict[str, Any]:
         """Check the finished files against the specification that passed QA."""
@@ -446,7 +634,7 @@ class GuidedRun:
             "checked_at": ExecutiveCommandCentre.now_iso(),
         }
         (self.folder / FILES_REPORT).write_text(json.dumps(report, indent=2), encoding="utf-8")
-        self._log("files", passed=report["passed"])
+        self._log("files", stage=FILES_STEP, passed=report["passed"])
         return {"passed": report["passed"], "files": report["files"], "next": self.next()}
 
     def approval(self) -> dict[str, Any]:
@@ -472,6 +660,7 @@ class GuidedRun:
                 "expires_at": expires,
             }
             self.centre.submit_owner_approval_request(self._as(COS), request)
+            self._log("approval", stage=FIRST_APPROVED_STAGE, record=APPROVAL)
         held = self.drive.transport.read_json(path)
         if held["status"] != "pending":
             raise GuidedRunError(f"{APPROVAL} is '{held['status']}' and cannot be asked again")
@@ -489,7 +678,7 @@ class GuidedRun:
             decided_at=signed["updated_at"],
             signature=signed.get("signature"),
         )
-        self._log("approve", record=APPROVAL)
+        self._log("approve", stage="owner approval", record=APPROVAL)
         return self.next()
 
     def status(self) -> dict[str, Any]:
@@ -507,6 +696,50 @@ class GuidedRun:
                 for _p, d in self._deliverables()
             ],
             "log": [json.loads(line) for line in lines],
+        }
+
+
+    def report(self) -> dict[str, Any]:
+        """Progress worked out from what was saved, never typed in."""
+        step = self.next()
+        read = self.drive.transport.read_json
+        paths = self.drive.transport.list_paths("")
+        reviews = [read(p) for p in paths if re.search(r"/QA-[0-9]{6}\.json$", p)]
+        decisions = [read(p) for p in paths if re.search(r"/DEC-[0-9]{6}\.json$", p)]
+        lines = (self.folder / LOG).read_text(encoding="utf-8").splitlines()
+        log = [json.loads(line) for line in lines]
+        hours: dict[str, float] = {}
+        for before, after in pairwise(log):
+            gap = datetime.fromisoformat(after["at"]) - datetime.fromisoformat(before["at"])
+            name = after.get("stage", after["event"])
+            hours[name] = hours.get(name, 0) + gap.total_seconds() / 3600
+        serious = [
+            f for held in self._agent_reviews().values() for f in held["findings"]
+            if f["severity"] in SERIOUS
+        ]
+        return {
+            "title": self._initiative()["title"],
+            "stages_done": len(step["done"]),
+            "now": step["step"],
+            "waiting_for": "decision" if "DECISION REQUIRED" in step.get("blocked", "") else step.get("role", "owner"),
+            "blocked": step.get("blocked"),
+            "records": [
+                {
+                    "id": d["id"],
+                    "versions": d["record_version"],
+                    "reviews_passed": sum(
+                        r["target_record_id"] == d["id"] and r["verdict"] == "pass" for r in reviews
+                    ),
+                    "reviews_not_passed": sum(
+                        r["target_record_id"] == d["id"] and r["verdict"] != "pass" for r in reviews
+                    ),
+                }
+                for _p, d in self._deliverables()
+            ],
+            "serious_findings_by_reviewer": len(serious),
+            "open_decisions": [d["id"] for d in decisions if d["status"] != "approved"],
+            # Clock time between saves, not hours worked.
+            "elapsed_hours": {name: round(value, 2) for name, value in hours.items()},
         }
 
 
@@ -540,6 +773,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, extra in {
         "start": "--request", "next": None, "save": "--record", "files": "--manifest",
         "approval": "--out", "approve": "--signed", "status": None,
+        "review": None, "findings": "--reply", "report": None,
     }.items():  # fmt: skip
         sub = commands.add_parser(name)
         sub.add_argument("--folder", required=True, type=Path)
@@ -554,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
             record = run.approval()
             Path(args.file).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             answer = {"to_sign": args.file, "tool": SIGNING_PAGE, "owner_key": _owner_key()}
-        elif args.command in {"start", "save", "approve"}:
+        elif args.command in {"start", "save", "approve", "findings"}:
             answer = getattr(run, args.command)(_read(args.file))
         else:
             answer = getattr(run, args.command)()

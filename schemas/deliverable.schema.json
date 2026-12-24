@@ -41,6 +41,17 @@
     "review_notes": { "type": "string" },
     "reviewed_by": { "$ref": "_base.schema.json#/$defs/agent_id" },
     "content": { "type": "object" },
+    "position": { "type": "string", "enum": ["go", "change", "stop"] },
+    "based_on": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["record_id", "record_version", "body_hash"],
+      "properties": {
+        "record_id": { "type": "string", "pattern": "^SPEC-[0-9]{6}$" },
+        "record_version": { "type": "integer", "minimum": 1 },
+        "body_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
     "accepted_version": {
       "type": "object",
       "additionalProperties": false,

@@ -17,7 +17,7 @@ from jsonschema import ValidationError
 
 from core.canonical import canonical_content_hash, normalize_drive_path
 from core.workflow_engine import WorkflowEngine
-from core.write_policy import missing_content
+from core.write_policy import acceptance_mark, missing_content
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import GovernanceViolationError
 from scripts.validation.schema_validator import validate_record
@@ -62,6 +62,7 @@ _REVIEWS = {
 }
 # After this many failed reviews of one deliverable, the Chief of Staff or owner decides how to go on.
 MAX_RETURNS = 2
+OPPOSITE = "Opposite positions"
 _RECORD_FOLDERS = {"evidence": "08 - Research and Evidence", "decision": "05 - Decisions and Approvals"}
 _RECORD_PREFIXES = {"evidence": "EVD", "decision": "DEC"}
 
@@ -184,22 +185,69 @@ class WorkflowRunner:
 
     def _undecided_return(self, initiative_id: str, stage_id: str) -> str | None:
         """Why this stage may not simply try again: too many failed reviews without a decision."""
-        for doc, _review, failures in self.failed_reviews(initiative_id):
+        for doc, review, failures in self.failed_reviews(initiative_id):
             if self.author_stage(doc) != stage_id or failures < MAX_RETURNS:
                 continue
-            decisions = sum(
-                1
-                for p in self.drive.transport.list_paths(_RECORD_FOLDERS["decision"])
-                if p.endswith(".json") and "/DEC-" in p
-                and (d := self.drive.transport.read_json(p)).get("status") == "approved"
-                and doc["id"] in (d.get("related_records") or [])
-            )
-            if decisions < failures - MAX_RETURNS + 1:
+            if not self._decided(initiative_id, [doc["id"]], review.get("updated_at", "")):
                 return (
                     f"{doc['id']} failed review {failures} times. The Chief of Staff or owner must "
                     f"record an approved decision that names {doc['id']} before another attempt"
                 )
         return None
+
+    def _decided(self, initiative_id: str, record_ids: list[str], since: str) -> bool:
+        """An approved decision, no older than ``since``, names every one of these records."""
+        return any(
+            d.get("status") == "approved"
+            and d.get("updated_at", "") >= since
+            and set(record_ids) <= set(d.get("related_records") or [])
+            for d in self._saved(initiative_id, "decision")
+        )
+
+    def outdated(self, initiative_id: str) -> list[dict[str, Any]]:
+        """Deliverables written from a specification that has changed since."""
+        specs, others = self.drive.policy.split_deliverables(initiative_id)
+        current = {doc["id"]: acceptance_mark(doc)["body_hash"] for _p, doc in specs}
+        return [
+            doc for _p, doc in others
+            if (base := doc.get("based_on")) and current.get(base["record_id"]) != base["body_hash"]
+        ]
+
+    def positions(self, initiative_id: str, stage_id: str = "") -> dict[str, str]:
+        """What each current deliverable advises. Work that this stage will redo is left out."""
+        specs, others = self.drive.policy.split_deliverables(initiative_id)
+        old = {doc["id"] for doc in self.outdated(initiative_id)}
+        return {
+            doc["id"]: doc["position"]
+            for _p, doc in [*specs, *others]
+            if doc.get("position") and doc["id"] not in old and self.author_stage(doc) != stage_id
+        }
+
+    def _open_conflict(self, initiative_id: str, stage_id: str) -> str | None:
+        """Opposite stated positions, until a decision takes one and overrules the others by name.
+
+        Later work that agrees with the decision needs nothing. A new objection opens it again.
+        """
+        stated = self.positions(initiative_id, stage_id)
+        decisions = [
+            d for d in self._saved(initiative_id, "decision")
+            if d.get("status") == "approved" and d.get("position")
+        ]
+        latest = max(decisions, key=lambda d: (d.get("updated_at", ""), d["id"]), default=None)
+        if latest is not None:
+            if latest["position"] == "stop":
+                return f"{latest['id']} decided to stop. Only a newer decision can continue"
+            overruled = latest.get("overruled_positions") or {}
+            open_ids = [
+                i for i, said in stated.items()
+                if said != latest["position"] and overruled.get(i) != said
+            ]
+            if not open_ids:
+                return None
+        elif len(set(stated.values())) < 2:
+            return None
+        said = ", ".join(f"{i} says {position}" for i, position in sorted(stated.items()))
+        return f"{OPPOSITE}: {said}. Record an approved decision with its position"
 
     def _already_done(self, initiative_id: str, stage_cfg: dict[str, Any]) -> bool:
         """Saved records, not checkpoints, show that a stage is finished and still valid."""
@@ -220,10 +268,9 @@ class WorkflowRunner:
             for kind in kinds - set(_RECORD_PREFIXES)
             for r in self._saved(initiative_id, kind)
         )
-        return not returned and not any(
-            self.author_stage(doc) == stage_id
-            for doc, _review, _n in self.failed_reviews(initiative_id)
-        )
+        redo = [doc for doc, _review, _n in self.failed_reviews(initiative_id)]
+        redo += self.outdated(initiative_id)
+        return not returned and not any(self.author_stage(doc) == stage_id for doc in redo)
 
     def _missing_records(self, initiative_id: str, stage_cfg: dict[str, Any]) -> str | None:
         """Why the stage has not left behind what its contract requires, if it has not."""
@@ -351,7 +398,10 @@ class WorkflowRunner:
                 outputs[stage_id] = {"resumed": True}
                 completed.append(stage_id)
                 continue
-            if undecided := self._undecided_return(initiative_id, stage_id):
+            undecided = self._undecided_return(initiative_id, stage_id) or self._open_conflict(
+                initiative_id, stage_id
+            )
+            if undecided:
                 return blocked(stage_id, f"DECISION REQUIRED: {undecided}")
 
             owner_agent = stage_cfg["owner"]
