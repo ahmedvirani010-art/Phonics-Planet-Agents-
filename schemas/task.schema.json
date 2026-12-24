@@ -21,6 +21,20 @@
     "initiative_id": { "type": "string", "pattern": "^INIT-[0-9]{6}$" },
     "assigned_to": { "$ref": "_base.schema.json#/$defs/agent_id" },
     "objective": { "type": "string", "minLength": 1 },
+    "deliverable_type": {
+      "type": "string",
+      "enum": [
+        "evidence",
+        "quality_review",
+        "opportunity_assessment",
+        "product_specification",
+        "listing_audit",
+        "listing_draft",
+        "aeo_content",
+        "marketing_campaign",
+        "executive_packet"
+      ]
+    },
     "deliverables": {
       "type": "array",
       "items": { "type": "string" }

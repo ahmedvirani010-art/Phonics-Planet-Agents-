@@ -276,12 +276,16 @@ def test_a_deliverable_cannot_leave_its_initiative(agent: str) -> None:
         write_spec(agent, before, {**before, "initiative_id": "INIT-000999"})
 
 
+SPEC_CONTENT = {"learner": "x", "objective": "x", "phonics_scope": ["a"], "pages": [1], "qa_criteria": ["x"]}
+
+
 def test_changed_content_loses_its_review_and_can_be_resubmitted() -> None:
     before = spec_record(status="accepted", reviewed_by="owner")
     with pytest.raises(PermissionDeniedError, match="loses its review"):
         write_spec(PI, before, {**before, "summary": "swapped"})
     again = {k: v for k, v in before.items() if k != "reviewed_by"}
-    write_spec(PI, before, {**again, "summary": "revised", "status": "submitted_for_review"})
+    write_spec(PI, before, {**again, "summary": "revised", "status": "submitted_for_review",
+                                      "content": SPEC_CONTENT})
 
 
 def test_specification_and_claims_are_judged_by_content_not_id() -> None:

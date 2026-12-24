@@ -29,7 +29,7 @@ from scripts.governance.enforcer import (
 )
 from scripts.validation.schema_validator import validate_record
 from scripts.workflow.runner import WorkflowRunner
-from tests.fixtures.records import signed
+from tests.fixtures.records import make_valid_records, signed
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -50,6 +50,67 @@ def _env(rec_id: str, status: str, agent: str = "agent-chief-of-staff") -> dict:
         "related_records": [],
         "evidence_refs": [],
         "record_version": 1,
+    }
+
+
+# Enough for any deliverable type to be complete.
+_CONTENT = {
+    key: ["Synthetic"]
+    for key in (
+        "options", "recommendation", "assumptions", "learner", "objective", "phonics_scope",
+        "pages", "qa_criteria", "title", "description", "tags", "questions", "channel", "drafts",
+    )
+}
+
+
+def _stage_saves(transport, path: str, record: dict):
+    """A handler that saves one synthetic record straight to storage."""
+
+    def handler(ctx, cfg):
+        transport.write_json(path, record)
+        return {"id": record["id"]}
+
+    return handler
+
+
+def _research_to_decision(transport) -> dict:
+    """Handlers for stages 1 to 3 that leave behind the records the pipeline requires."""
+    linked = {"related_records": ["INIT-000001"]}
+    return {
+        "1_customer_research": _stage_saves(
+            transport,
+            "08 - Research and Evidence/Raw Research/EVD-000001.json",
+            {
+                **make_valid_records()["evidence"],
+                **_env("EVD-000001", "captured", "agent-customer-intelligence"),
+                **linked,
+            },
+        ),
+        "2_opportunity_assessment": _stage_saves(
+            transport,
+            "09 - Business Deliverables/Product Specifications/DELIV-000001.json",
+            _draft("DELIV-000001", "agent-product-innovation", "opportunity_assessment"),
+        ),
+        "3_commercial_validation": _stage_saves(
+            transport,
+            "05 - Decisions and Approvals/Decision Ledger/DEC-000002.json",
+            {
+                **make_valid_records()["decision"],
+                **_env("DEC-000002", "approved"),
+                **linked,
+            },
+        ),
+    }
+
+
+def _draft(rec_id: str, agent: str, kind: str) -> dict:
+    return {
+        **_env(rec_id, "draft", agent),
+        "initiative_id": "INIT-000001",
+        "deliverable_type": kind,
+        "summary": "Synthetic",
+        "content": _CONTENT,
+        "introduced_educational_claims": [],
     }
 
 
@@ -276,11 +337,13 @@ def test_ctrl_04_workflow_runner_rejects_forged_handler_qa_verdict():
 
     runner = WorkflowRunner(drive)
     handlers = {
-        "1_customer_research": lambda ctx, cfg: {"ok": True},
-        "2_opportunity_assessment": lambda ctx, cfg: {"ok": True},
-        "3_commercial_validation": lambda ctx, cfg: {"ok": True},
-        "4_product_specification": lambda ctx, cfg: {"outputs": ["PROD-000001"]},
-        # Handler lies and returns verdict: pass without persisting a real PROD-* + QA-* record!
+        **_research_to_decision(drive.transport),
+        "4_product_specification": _stage_saves(
+            drive.transport,
+            "09 - Business Deliverables/Product Specifications/SPEC-000001.json",
+            _draft("SPEC-000001", "agent-product-innovation", "product_specification"),
+        ),
+        # Handler lies and returns verdict: pass without persisting a real QA-* record!
         "5_independent_educational_qa": lambda ctx, cfg: {"verdict": "pass", "qa_id": "QA-FAKE"},
     }
     res = runner.run("INIT-000001", handlers=handlers, stop_before_stage="6_seo_assessment")
@@ -504,9 +567,9 @@ def test_ctrl_10_11_exact_deliverable_qa_targeting_and_blocking_issues_rejection
     }
     drive.create_record("03 - Active Initiatives/Product Development", "initiative", init, principal=cos)
 
-    prod_path = "09 - Business Deliverables/Product Specifications/PROD-000001.json"
+    prod_path = "09 - Business Deliverables/Product Specifications/SPEC-000001.json"
     prod = {
-        **_env("PROD-000001", "draft", "agent-product-innovation"),
+        **_env("SPEC-000001", "draft", "agent-product-innovation"),
         "initiative_id": "INIT-000001",
         "phonics_scope": "Short-a CVC blending",
     }
@@ -517,7 +580,7 @@ def test_ctrl_10_11_exact_deliverable_qa_targeting_and_blocking_issues_rejection
     qa_pass_with_blocker = {
         **_env("QA-000001", "completed", "skill-educational-quality-assurance"),
         "review_type": "educational_qa",
-        "target_record_id": "PROD-000001",
+        "target_record_id": "SPEC-000001",
         "target_record_version": 1,
         "target_content_hash": prod_hash,
         "reviewed_stage": "product_specification",
@@ -529,7 +592,7 @@ def test_ctrl_10_11_exact_deliverable_qa_targeting_and_blocking_issues_rejection
     with pytest.raises(Exception):  # noqa: B017
         validate_record(qa_pass_with_blocker, "quality-review")
 
-    # 2. QA targeting INIT-000001 instead of PROD-000001 MUST NOT satisfy PROD-000001 QA gate
+    # 2. QA targeting INIT-000001 instead of SPEC-000001 MUST NOT satisfy SPEC-000001 QA gate
     qa_wrong_target = {
         **_env("QA-000002", "completed", "skill-educational-quality-assurance"),
         "review_type": "educational_qa",
@@ -543,7 +606,7 @@ def test_ctrl_10_11_exact_deliverable_qa_targeting_and_blocking_issues_rejection
         "blocking_issues": [],
     }
     drive.create_record("09 - Business Deliverables/Quality Assurance", "quality-review", qa_wrong_target, principal=qa)
-    with pytest.raises(PermissionDeniedError, match="targeting deliverable PROD-000001"):
+    with pytest.raises(PermissionDeniedError, match="targeting deliverable SPEC-000001"):
         drive.update_record(
             "03 - Active Initiatives/Product Development",
             "initiative",
@@ -553,8 +616,8 @@ def test_ctrl_10_11_exact_deliverable_qa_targeting_and_blocking_issues_rejection
             principal=cos,
         )
 
-    # 3. QA targeting exact PROD-000001 v1 + hash with empty blocking_issues succeeds
-    qa_exact = {**qa_wrong_target, "id": "QA-000003", "target_record_id": "PROD-000001"}
+    # 3. QA targeting exact SPEC-000001 v1 + hash with empty blocking_issues succeeds
+    qa_exact = {**qa_wrong_target, "id": "QA-000003", "target_record_id": "SPEC-000001"}
     drive.create_record("09 - Business Deliverables/Quality Assurance", "quality-review", qa_exact, principal=qa)
     res = drive.update_record(
         "03 - Active Initiatives/Product Development",
@@ -678,24 +741,26 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
     }
     drive.create_record("03 - Active Initiatives/Product Development", "initiative", init, principal=cos)
 
-    prod_path = "09 - Business Deliverables/Product Specifications/PROD-000001.json"
+    prod_path = "09 - Business Deliverables/Product Specifications/SPEC-000001.json"
     list_path = "09 - Business Deliverables/Listing Recommendations/LIST-000001.json"
 
     def stage_4_spec(ctx, cfg):
         prod = {
-            **_env("PROD-000001", "draft", "agent-product-innovation"),
+            **_env("SPEC-000001", "draft", "agent-product-innovation"),
             "initiative_id": "INIT-000001",
-            "phonics_scope": "Continuous-sound CVC blending",
+            "deliverable_type": "product_specification",
+            "summary": "Continuous-sound CVC blending",
+            "content": _CONTENT,
         }
         transport.write_json(prod_path, prod)
-        return {"deliverable_path": prod_path, "id": "PROD-000001"}
+        return {"deliverable_path": prod_path, "id": "SPEC-000001"}
 
     def stage_5_qa(ctx, cfg):
         prod = transport.read_json(prod_path)
         qa_rec = {
             **_env("QA-000001", "completed", "skill-educational-quality-assurance"),
             "review_type": "educational_qa",
-            "target_record_id": "PROD-000001",
+            "target_record_id": "SPEC-000001",
             "target_record_version": prod["record_version"],
             "target_content_hash": canonical_content_hash(prod),
             "reviewed_stage": "product_specification",
@@ -716,10 +781,20 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
         listing = {
             **_env("LIST-000001", "draft", "agent-seo-marketplace"),
             "initiative_id": "INIT-000001",
+            "deliverable_type": "listing_draft",
+            "summary": "Synthetic listing",
+            "content": _CONTENT,
             "introduced_educational_claims": ["Supports continuous blending for short-vowel CVC words"],
         }
         transport.write_json(list_path, listing)
         return {"listing_path": list_path}
+
+    marketing = "09 - Business Deliverables/Marketing Content"
+
+    def stage_8_marketing(ctx, cfg):
+        record = _draft("MKT-000001", "agent-faceless-marketing", "marketing_campaign")
+        transport.write_json(f"{marketing}/MKT-000001.json", record)
+        return {"used_aeo": "7_aeo_assessment" in ctx["upstream_outputs"]}
 
     def stage_8b_gtm_qa(ctx, cfg):
         listing = transport.read_json(list_path)
@@ -732,7 +807,7 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
             "reviewed_stage": "seo_assessment",
             "reviewer": "skill-educational-quality-assurance",
             "verdict": "pass",
-            "findings": ["GTM claim matches PROD-000001 scope"],
+            "findings": ["GTM claim matches SPEC-000001 scope"],
             "blocking_issues": [],
         }
         drive.create_record(
@@ -744,40 +819,41 @@ def test_pilot_dry_run_end_to_end_pipeline_with_independent_drive_qa_gates():
         return {"qa_id": "QA-000002"}
 
     def stage_8c_cos_qa(ctx, cfg):
-        listing = transport.read_json(list_path)
-        qa_rec = {
-            **_env("QA-000003", "completed", "agent-chief-of-staff"),
-            "review_type": "deliverable_qa",
-            "target_record_id": "LIST-000001",
-            "target_record_version": listing["record_version"],
-            "target_content_hash": canonical_content_hash(listing),
-            "reviewed_stage": "seo_assessment",
-            "reviewer": "agent-chief-of-staff",
-            "verdict": "pass",
-            "findings": ["Formatting and completeness verified"],
-            "blocking_issues": [],
-        }
-        drive.create_record(
-            "09 - Business Deliverables/Quality Assurance",
-            "quality-review",
-            qa_rec,
-            principal=ctx["principal"],
-        )
-        return {"qa_id": "QA-000003"}
+        paths = [list_path, f"{marketing}/AEO-000001.json", f"{marketing}/MKT-000001.json"]
+        for number, path in enumerate(paths, start=3):
+            target = transport.read_json(path)
+            qa_rec = {
+                **_env(f"QA-{number:06d}", "completed", "agent-chief-of-staff"),
+                "review_type": "deliverable_qa",
+                "target_record_id": target["id"],
+                "target_record_version": target["record_version"],
+                "target_content_hash": canonical_content_hash(target),
+                "reviewed_stage": "seo_assessment",
+                "reviewer": "agent-chief-of-staff",
+                "verdict": "pass",
+                "findings": ["Formatting and completeness verified"],
+                "blocking_issues": [],
+            }
+            drive.create_record(
+                "09 - Business Deliverables/Quality Assurance",
+                "quality-review",
+                qa_rec,
+                principal=ctx["principal"],
+            )
+        return {"qa_ids": ["QA-000003", "QA-000004", "QA-000005"]}
 
     runner = WorkflowRunner(drive)
     handlers = {
-        "1_customer_research": lambda ctx, cfg: {"outputs": ["EVD-000001"]},
-        "2_opportunity_assessment": lambda ctx, cfg: {"outputs": ["OPP-000001"]},
-        "3_commercial_validation": lambda ctx, cfg: {"outputs": ["DEC-000002"]},
+        **_research_to_decision(transport),
         "4_product_specification": stage_4_spec,
         "5_independent_educational_qa": stage_5_qa,
         "6_seo_assessment": stage_6_seo,
-        "7_aeo_assessment": lambda ctx, cfg: {"aeo_id": "AEO-000001"},
-        "8_marketing_preparation": lambda ctx, cfg: {
-            "campaign": "MKT-000001",
-            "used_aeo": "7_aeo_assessment" in ctx["upstream_outputs"],
-        },
+        "7_aeo_assessment": _stage_saves(
+            transport,
+            f"{marketing}/AEO-000001.json",
+            _draft("AEO-000001", "agent-aeo-brand-authority", "aeo_content"),
+        ),
+        "8_marketing_preparation": stage_8_marketing,
         "8b_gtm_educational_claim_qa": stage_8b_gtm_qa,
         "8c_cos_deliverable_qa": stage_8c_cos_qa,
     }

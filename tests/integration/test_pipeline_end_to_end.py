@@ -42,6 +42,7 @@ ORDER = [stage["stage"] for stage in PIPELINE["stages"]]
 INITIATIVES = "03 - Active Initiatives"
 SPECS = "09 - Business Deliverables/Product Specifications"
 LISTINGS = "09 - Business Deliverables/Listing Recommendations"
+MARKETING = "09 - Business Deliverables/Marketing Content"
 QA_FOLDER = "09 - Business Deliverables/Quality Assurance"
 QUEUE = "05 - Decisions and Approvals/Owner Approval Queue"
 QA_SKILL = "skill-educational-quality-assurance"
@@ -50,12 +51,32 @@ STAGE_QA = {
     "8b_gtm_educational_claim_qa": ("QA-000002", "gtm_claim_qa", f"{LISTINGS}/LIST-000001.json"),
     "8c_cos_deliverable_qa": ("QA-000003", "deliverable_qa", f"{LISTINGS}/LIST-000001.json"),
 }
+CONTENT = {
+    "opportunity_assessment": {
+        "options": ["Build", "Do nothing"], "recommendation": "Build", "assumptions": ["Synthetic"],
+    },
+    "product_specification": {
+        "learner": "Knows single sounds",
+        "objective": "Read a short sentence",
+        "phonics_scope": ["a", "m", "s", "t"],
+        "pages": [{"page": 1, "text": "Sam sat."}],
+        "qa_criteria": ["Every word is taught"],
+    },
+    "listing_draft": {"title": "Synthetic", "description": "Synthetic", "tags": ["synthetic"]},
+    "aeo_content": {"questions": [{"question": "Q?", "answer": "A."}]},
+    "marketing_campaign": {"channel": "Pinterest", "drafts": ["Synthetic pin"]},
+}
 
 
 class Run:
     """One pipeline run. ``qa`` and ``approval`` override what those stages write."""
 
-    def __init__(self, qa: dict[str, Any] | None = None, approval: dict[str, Any] | None = None):
+    def __init__(
+        self,
+        qa: dict[str, Any] | None = None,
+        approval: dict[str, Any] | None = None,
+        tier: str = "level_2",
+    ):
         self.qa = qa or {}
         self.approval = approval or {}
         self.published = 0
@@ -66,21 +87,31 @@ class Run:
         self.drive.create_record(
             INITIATIVES,
             "initiative",
-            {**make_valid_records()["initiative"], "status": "researching"},
+            {**make_valid_records()["initiative"], "status": "researching", "authority_tier": tier},
             principal=self.authority.issue_principal("agent-chief-of-staff"),
         )
 
-    def deliverable(self, ctx: dict, folder: str, record_id: str, claims: list[str]) -> dict:
+    def deliverable(
+        self,
+        ctx: dict,
+        folder: str,
+        record_id: str,
+        claims: list[str],
+        kind: str | None = None,
+        content: dict | None = None,
+    ) -> dict:
         owner = ctx["principal"].agent_id
         record = {
             **make_valid_records()["deliverable"],
             "id": record_id,
-            "deliverable_type": "listing_draft" if folder == LISTINGS else "product_specification",
+            "deliverable_type": kind
+            or ("listing_draft" if folder == LISTINGS else "product_specification"),
             "created_by": owner,
             "owner": owner,
             "initiative_id": "INIT-000001",
             "introduced_educational_claims": claims,
         }
+        record["content"] = CONTENT[record["deliverable_type"]] if content is None else content
         self.drive.create_record(folder, "deliverable", record, principal=ctx["principal"])
         return {"id": record_id}
 
@@ -105,6 +136,22 @@ class Run:
             **override,
         }
         self.drive.create_record(QA_FOLDER, "quality-review", record, principal=ctx["principal"])
+        if review_type == "deliverable_qa":
+            for number, target in ((4, "AEO-000001"), (5, "MKT-000001")):
+                draft = self.drive.transport.read_json(f"{MARKETING}/{target}.json")
+                self.drive.create_record(
+                    QA_FOLDER,
+                    "quality-review",
+                    {
+                        **record,
+                        "id": f"QA-{number:06d}",
+                        "verdict": "pass",
+                        "target_record_id": target,
+                        "target_record_version": draft["record_version"],
+                        "target_content_hash": canonical_content_hash(draft),
+                    },
+                    principal=ctx["principal"],
+                )
         return {"verdict": "pass"}
 
     def approve(self, ctx: dict, cfg: dict) -> dict:
@@ -134,6 +181,16 @@ class Run:
         found = dict.fromkeys(ORDER, lambda ctx, cfg: {})
         found |= dict.fromkeys(STAGE_QA, self.review)
         found["1_customer_research"] = self.research
+        found["2_opportunity_assessment"] = lambda ctx, cfg: self.deliverable(
+            ctx, SPECS, "DELIV-000001", [], "opportunity_assessment"
+        )
+        found["3_commercial_validation"] = self.decide
+        found["7_aeo_assessment"] = lambda ctx, cfg: self.deliverable(
+            ctx, MARKETING, "AEO-000001", [], "aeo_content"
+        )
+        found["8_marketing_preparation"] = lambda ctx, cfg: self.deliverable(
+            ctx, MARKETING, "MKT-000001", [], "marketing_campaign"
+        )
         found["4_product_specification"] = lambda ctx, cfg: self.deliverable(
             ctx, SPECS, "SPEC-000001", []
         )
@@ -143,6 +200,22 @@ class Run:
         found["9_owner_approval"] = self.approve
         found["10_authorized_implementation"] = self.publish
         return found
+
+    def decide(self, ctx: dict, cfg: dict) -> dict:
+        """The Chief of Staff reviews the assessment, so it writes the decision."""
+        record = {
+            **make_valid_records()["decision"],
+            "status": "approved",
+            "approving_authority": "agent-chief-of-staff",
+            "related_records": ["INIT-000001"],
+        }
+        self.drive.create_record(
+            "05 - Decisions and Approvals/Decision Ledger",
+            "decision",
+            record,
+            principal=self.authority.issue_principal("agent-chief-of-staff"),
+        )
+        return {}
 
     def research(self, ctx: dict, cfg: dict) -> dict:
         self.drive.append_evidence(evidence(), principal=ctx["principal"])
@@ -200,7 +273,7 @@ def test_spec_edited_after_qa_stops_the_next_stage() -> None:
         path = f"{SPECS}/SPEC-000001.json"
         spec = run.drive.transport.read_json(path)
         run.drive.transport.write_json(path, {**spec, "title": "changed", "record_version": 2})
-        return {}
+        return run.deliverable(ctx, MARKETING, "AEO-000001", [], "aeo_content")
 
     result = run.go(**{"7_aeo_assessment": edit_spec})
     assert result.blocked_at == ORDER[ORDER.index("7_aeo_assessment") + 1]
@@ -337,6 +410,7 @@ def evidence() -> dict:
     return {
         **base_envelope("EVD-000009", "captured"),
         "source_type": "customer_review",
+        "related_records": ["INIT-000001"],
         "origin": "synthetic",
         "locator": "review-9",
         "finding": "Synthetic finding.",

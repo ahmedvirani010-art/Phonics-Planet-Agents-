@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.exceptions import ApprovalError
+from core.write_policy import acceptance_mark
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import (
     ExecutionPrincipal,
@@ -101,6 +102,10 @@ class ExecutiveCommandCentre:
     ) -> dict[str, Any]:
         """Create a proposed TASK-* assignment (requires CoS or owner)."""
         verified = self.drive.enforcer.authorize(principal, "delegate_task", resource=folder)
+        if not task_record.get("deliverable_type"):
+            raise GovernanceViolationError(
+                f"{task_record.get('id')} must state its deliverable_type, so its assignee can be checked"
+            )
         res = self.drive.create_record(folder, "task", task_record, principal=verified)
         return {"write_result": res, "record": task_record}
 
@@ -166,6 +171,9 @@ class ExecutiveCommandCentre:
             if verified.agent_id not in {"owner", "agent-chief-of-staff"}:
                 raise PermissionDeniedError(f"Only owner or Chief of Staff may set deliverable status '{next_status}'")
             updated["reviewed_by"] = verified.agent_id
+        updated.pop("accepted_version", None)
+        if next_status == "accepted":
+            updated["accepted_version"] = acceptance_mark(current)
         res = self.drive.update_record(folder, "deliverable", deliverable_id, updated, expected_version, principal=verified)
         return {"write_result": res, "record": updated}
 
@@ -241,6 +249,7 @@ class ExecutiveCommandCentre:
             "record_version": 1,
             "initiative_id": initiative_id,
             "assigned_to": "skill-educational-quality-assurance",
+            "deliverable_type": "quality_review",
             "objective": f"Perform independent {review_type} on {target_path} (v{target_doc.get('record_version')}, hash={canonical_content_hash(target_doc)})",
             "acceptance_criteria": ["Persist QA-* record with exact target_record_version and target_content_hash"],
             "dependencies": [],
