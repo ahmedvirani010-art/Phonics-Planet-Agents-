@@ -36,7 +36,7 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 | B2 Permissions | Allowlists (one source), skill matrix, delegation variant | AH-004, AH-005, AH-006 | #47 |
 | B3 Records and routes | Task creation, handoff routes, ID compatibility | AH-007, AH-008, AH-003 | #47 |
 | B4 Access | Per-agent read/write matrix, `EXP`/`LL`, Learning Commons, performance data hand-over | AH-020, AH-021, AH-024, AH-025 | #48 |
-| B5 Workflow and QA | DAG for Phase 1 and 2, file check, deviation object, QA actor | AH-010, AH-011, AH-015, AH-023, AH-027, AH-028 | #47 |
+| B5 Workflow and QA | DAG for Phase 1 and 2, specification approval gate, file check, deviation object, QA actor | AH-010, AH-011, AH-015, AH-023, AH-027, AH-028 | #47 |
 | B6 Migration and rollback | Switch-over list, revert steps | AH-032, AH-034 | #47 |
 | B7 Sequencing with other work | Reconcile PR #35 and `claude/sys-69-read-limits`; classification approval | AH-026 | #69, #53 |
 
@@ -55,7 +55,7 @@ One commit per step. Steps C1–C5 add without switching; old agents stay active
 | Step | Change | Files | Check | Issue |
 |---|---|---|---|---|
 | C1 | Authority levels, identity, schema enum (old IDs kept) | registry policy, `core/agent_integrity.py`, `core/identity.py`, `schemas/_base.schema.json` | registry loads; negative level tests | #47 |
-| C2 | New definitions as `planned`; allowlists; skill matrix | `agents/`, `skills/`, governance services | validator passes; planned roles refused | #47 |
+| C2 | New definitions as `planned`, with no delegation targets until C6; allowlists; skill matrix | `agents/`, `skills/`, governance services | validator passes; planned roles refused | #47 |
 | C3 | Write policy, task creation, handoff routes, QA actor, deviation schema | `core/write_policy.py`, `schemas/` | allowed and denied tests | #47 |
 | C4 | Pipeline, engine, validator, runner, gateway, file check | `workflows/`, `core/`, `scripts/workflow/runner.py` | DAG tests both phases | #47 |
 | C5 | Access matrix and folders | permission contract, `TOOLS.yaml`; Drive folders under separate approval | access tests | #48 |
@@ -81,7 +81,7 @@ One commit per step. Steps C1–C5 add without switching; old agents stay active
 | T-07 | Phase 1 path reaches stage 10 without stage 8; Phase 2 path with it | AH-011 |
 | T-08 | File check blocks on fail, missing or changed files | AH-028 |
 | T-09 | Deviation recorded and routed to owner | AH-027 |
-| T-10 | Level 3 action without signed approval fails; agent cannot create approval | AH-018, AH-019 |
+| T-10 | Owner-gated action, stage 5 or build without signed approval fails; agent cannot create approval | AH-018, AH-019 |
 | T-11 | Per-role read/write matrix, allowed and denied | AH-020, AH-021, AH-024 |
 | T-12 | Old records and old IDs still validate and read | AH-003, AH-034 |
 | T-13 | Full suite (baseline 1030), lint, validator, memory evaluation and baseline | AH-033 |

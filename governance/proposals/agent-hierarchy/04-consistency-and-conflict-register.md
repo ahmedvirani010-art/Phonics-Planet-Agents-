@@ -57,7 +57,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-018 | Approval inbox folder name differs | Genuine conflict | Verified | - |
 | AH-019 | Universal prior approval against autonomy tiers | Genuine conflict | Verified | F-08 |
 | AH-020 | Drive scopes exceed central permissions | Genuine conflict | Verified | F-06 |
-| AH-021 | `EXP` and `LL` records have no type | Genuine gap (pipeline stage 11 already names them) | Verified | - |
+| AH-021 | Several pipeline record types have no schema | Genuine gap (pipeline stage 11 already names them) | Verified | - |
 | AH-022 | Knowledge promotion needs owner approval in the package | Genuine conflict (stricter) | Verified | - |
 | AH-023 | Performance review ownership moves | Intentional change | Proposed | - |
 | AH-024 | Learning Commons claimed but not declared | Genuine gap | Verified | F-06 |
@@ -108,7 +108,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 
 - **Files:** `core/identity.py`; `schemas/_base.schema.json`; `services/governance_service.py`; `services/memory_taxonomy.py`; `scripts/governance/enforcer.py`; `workflows/end-to-end-product-pipeline.yaml`; `skills/**/SKILL.md`; `README.md`; `tests/`
 - **Existing:** Six agent IDs plus `skill-educational-quality-assurance` are enumerated in code, schema and documents.
-- **Proposed:** Ten new or changed IDs; four current IDs disappear.
+- **Proposed:** Nine new IDs; four current IDs disappear.
 - **Nature:** Genuine conflict
 - **Risk:** Records signed by new roles fail schema validation; identity rejects them; old links break (dry run: `README.md`).
 - **Resolution:** One ID change set, applied atomically with the migration map in [05](./05-agent-and-component-migration-matrix.md).
@@ -319,7 +319,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Proposed:** All actions need prior owner approval.
 - **Nature:** Genuine conflict
 - **Risk:** Delegation stalls; or agents learn to ignore the rule. Code enforces signed approval only for owner-gated actions.
-- **Resolution:** Approve an initiative envelope; keep separate approval for Level 3.
+- **Resolution:** Approve an initiative envelope and each specification after QA (owner choice, 2026-12-24); keep separate approval for every owner-gated action.
 - **Depends on:** Q-06
 - **Owner approval:** Yes
 - **Issue:** #46
@@ -338,14 +338,14 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Issue:** #48
 - **Status:** Verified
 
-### AH-021 — `EXP` and `LL` records have no type
+### AH-021 — Several pipeline record types have no schema
 
-- **Files:** `core/write_policy.py` `SCHEMA_BY_ID_PREFIX`; `schemas/`
-- **Existing:** The ID prefix fixes the schema. No `EXP` or `LL` prefix.
-- **Proposed:** Performance Analyst writes both.
+- **Files:** `core/write_policy.py` `SCHEMA_BY_ID_PREFIX` and `_check_record`; `schemas/`
+- **Existing:** The ID prefix fixes the schema. `OPP`, `PER`, `PAIN`, `EXP` and `LL` have no prefix or schema, although the pipeline names them. A record with such an ID is refused. This gap exists today, before any hierarchy change.
+- **Proposed:** Opportunity Intelligence writes `OPP`; Customer Intelligence writes `PER` and `PAIN`; Performance Analyst drafts `EXP` and `LL`.
 - **Nature:** Genuine gap (pipeline stage 11 already names them)
-- **Risk:** Records fall to the generic path or are refused.
-- **Resolution:** Add types and folder rules, or use existing observation records.
+- **Risk:** Stages 1, 2 and 11 cannot persist these records.
+- **Resolution:** Add types and folder rules, or map each to an existing type such as evidence or observation.
 - **Depends on:** Q-12
 - **Owner approval:** Yes (schema change)
 - **Issue:** #48

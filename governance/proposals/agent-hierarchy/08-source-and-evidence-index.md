@@ -60,6 +60,58 @@ Baseline `feat/cos-baseline` @ `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e`.
 
 Self-check only. Independent QA (#45) is outstanding.
 
+## Earlier findings carried forward
+
+F1 to F21 are from the delta register, K-F1 to K-F3 from the corpus inventory, both on `claude/elegant-tesla-a0tgu9` @ `d5a0e14`. Status is as recorded there; not rechecked here.
+
+| ID | Subject | Handled by |
+|---|---|---|
+| F1 | no Product Director | AH-001, AH-002 |
+| F2 | #36-#39 closed without evidence | open; 09 keeps the exclusion |
+| F3 | two authority levels | AH-002 |
+| F4 | delegation to direct reports only | AH-009 |
+| F5 | hardcoded identities | AH-003 |
+| F6 | handoff routing | fixed at baseline; AH-008, AH-016 remain |
+| F7 | stage gates not enforced | runtime gates under #69 |
+| F8 | no bottleneck evidence | open; 09 section 17 |
+| F9 | unsettled baseline | closed |
+| F10 | folder spelling | fixed |
+| F11 | folder scopes | open in part; #48 |
+| F12 | forged sender | fixed |
+| F13 | restricted handoff unreadable by recipient | open; #69 |
+| F14 | roster not settled | superseded by the 11-role target, pending a decision record |
+| F15 | undated roster change | same as F14 |
+| F16 | older Drive documents | AH-037 |
+| F17 | redesign page roster | same as F14 |
+| F18 | specialists inherit CoS instructions | fixed |
+| F19 | AEO routing | fixed |
+| F20 | scope against contract | not retested; #48 |
+| F21 | planned agents delegable | fixed |
+| K-F1 | Constitution layer empty | open; #69, owner |
+| K-F2 | no business record classified | AH-026; #69 |
+| K-F3 | no per-folder read check | open; #69 |
+
+## Review log, 2026-12-24
+
+Self-review of 09 and 10 by their author. Not independent QA.
+
+| ID | Fix |
+|---|---|
+| R-1 | Full owner-gated list restored in 09 |
+| R-2 | Specification approval gate restored (owner choice) |
+| R-3 | Chief of Staff's commissioning right removed from corrections |
+| R-4 | Missed handoff and approval lines added |
+| R-5 | Stage correction narrowed to stages 3, 6 and 7 |
+| R-6 | Five missing corrections added |
+| R-7 | Missing record schemas widened in AH-021 |
+| R-8 | Builder set provisionally to owner |
+| R-9 | Listing-before-build closed by checking at 8b |
+| R-10 | Transfers, scope, rollback and approval record added to 09 |
+| R-11 | Earlier findings traced |
+| R-12 | QA report position added to Q-13 |
+| R-13 | Counts corrected |
+| R-14 | Step C2 targets clarified |
+
 ## Evidence by finding
 
 | Finding | Label | Evidence location |

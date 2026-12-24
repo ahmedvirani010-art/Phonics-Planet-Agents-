@@ -13,17 +13,17 @@
 | Q-03 | Approve 9 active and 2 planned roles, at which hash? | approve; amend; reject | approve after A2–A4 | OD-07 B (Development planned) | all | 9 active, 2 planned; hash still to approve |
 | Q-04 | QA as agent or skill? | agent using the skill; skill only | agent using the skill | OD-01 B | B5, C3 | agent using the skill |
 | Q-05 | Who commissions QA? | CoS only; Director by dotted line | CoS only | - (package says dotted line) | B1 | CoS only |
-| Q-06 | What needs prior approval? | every action; initiative envelope plus Level 3 | envelope plus Level 3 | - | B2, C3 | envelope plus owner-gated |
+| Q-06 | What needs prior approval? | every action; initiative envelope plus Level 3 | envelope plus Level 3 | - | B2, C3 | initiative approval, specification approval after QA, and each owner-gated action |
 | Q-07 | Approve the canonical stage map and reorder? | QA report map; keep current order | QA report map | CONF-STG8 (bypass stage 8) | B5 | QA report map |
 | Q-08 | Who accepts commercial validation? | CoS; Director | Director does, CoS accepts | OD-02, CONF-OD02 (Director owns) | B5 | Director validates, CoS accepts |
 | Q-09 | May the CoS delegate past an unavailable Director? | logged fallback; no | logged fallback | - | B1 | logged fallback |
 | Q-10 | Handoff routes | via Director; peer | via Director | - | B3 | via Director |
 | Q-11 | Folder names | keep code names; rename to package | keep | - | A4 | keep code names |
 | Q-12 | Layer `06` rights and `EXP`/`LL` types | scoped drafts; observations only | scoped drafts for Analyst only | OD-03 B | B4 | scoped drafts, Analyst only |
-| Q-13 | Who approves knowledge promotion? | CoS; owner | keep CoS unless you want the queue | OD-03 B (CoS-only promotion); package adds owner | B4 | CoS promotes |
+| Q-13 | Who approves knowledge promotion? | CoS; owner | keep CoS unless you want the queue | OD-03 B (CoS-only promotion); package and QA report add owner approval | B4 | CoS promotes |
 | Q-14 | Learning Commons for two roles? | declare read-only; remove | declare read-only | - | B4 | read-only for two roles |
 | Q-15 | UFLI reference version, deviation approver, IP and naming limits | - | fix version and date; owner approves deviations; no affiliation claim | - | B5 | owner approves deviations; no affiliation claim; **version and naming open** |
-| Q-16 | Who builds in Phase 1? | owner; VA; both | state one | OD-07 (VA-only wording) conflicts with package (no external VA) | A2 | **open** |
+| Q-16 | Who builds in Phase 1? | owner; VA; both | state one | OD-07 (VA-only wording) conflicts with package (no external VA) | A2 | owner builds, no VA in Phase 1, as #44, #46 and the QA report state |
 | Q-17 | Where do transformation documents live, given a public repository? | Drive only; repository; repository redacted | Drive for business detail | OD-08 B (Drive only) | A1 | repository, redacted, for this set |
 | Q-18 | Who is the human independent reviewer? | name | required | - | A5, E2 | **open** |
 | Q-19 | Accept Phase 1 loss: marketing, Teachers Pay Teachers, community drafts, structured data; how does sales data arrive? | keep holder; defer; retire | defer, recorded | OD-05 B, CONF-CH01 | A3 | deferred |
