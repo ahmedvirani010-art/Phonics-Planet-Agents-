@@ -90,7 +90,7 @@ Is the split sound? (**Inferred**) CoS governs, Director delivers, QA checks: ye
 
 ## 5. Evaluation against the PRDs
 
-The two PRDs were not found. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
+The two PRDs were not found, and the owner waived them on 2026-12-24. The waiver does not show compatibility. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
 
 | Principle | Proposed structure |
 |---|---|

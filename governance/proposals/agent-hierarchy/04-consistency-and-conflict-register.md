@@ -2,7 +2,7 @@
 
 **Owner:** business owner.
 
-**PROPOSED analysis. Nothing is resolved by being listed.** Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md)
+**PROPOSED analysis. Nothing is resolved by being listed.** Set: [01](./01-source-material-digestion.md) · [02](./02-existing-system-inventory.md) · [03](./03-current-vs-target-comparison.md) · [05](./05-agent-and-component-migration-matrix.md) · [06](./06-integration-roadmap.md) · [07](./07-owner-decisions-and-open-questions.md) · [08](./08-source-and-evidence-index.md) · [09](./09-target-specification.md) · [10](./10-package-corrections.md)
 
 Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository governance outranks the package and its agent files. A newer file does not win by date. Drive decisions of unconfirmed approval are recorded, not applied.
 

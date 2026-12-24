@@ -8,7 +8,9 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 ## Phase A — Documentation and design reconciliation
 
-**Prerequisites:** this set; answers in [07](./07-owner-decisions-and-open-questions.md); both PRDs or a written waiver.
+**Prerequisites:** this set; answers in [07](./07-owner-decisions-and-open-questions.md). The PRDs were waived on 2026-12-24.
+
+**State:** A1 to A4 are drafted with provisional answers in [09](./09-target-specification.md) and [10](./10-package-corrections.md). Nothing is complete until A5: human review and approval of the exact hash. The Drive documents and the package are unchanged.
 
 | Task | Sub-tasks | Register | Issue |
 |---|---|---|---|
@@ -18,9 +20,9 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 | A4 Correct the package | Folder names, handoffs, commissioning text, stage numbers | AH-008, AH-017, AH-018 | #44 |
 | A5 Independent review and approval | Human reviewer; approve exact hash | AH-036 | #45, #46 |
 
-- **Files:** `governance/proposals/agent-hierarchy/`, corrected package copy.
+- **Files:** `governance/proposals/agent-hierarchy/`; a corrected package copy, after approval.
 - **Dependencies:** owner answers; reviewer named.
-- **Risks:** target contradicts the PRDs; decisions recorded without a hash.
+- **Risks:** target contradicts the unseen PRDs; decisions recorded without a hash.
 - **Accept when:** every Q in 07 is answered or deferred with a date; reviewer passes; hash approved.
 - **Evidence:** decision record, reviewer report, SHA-256.
 

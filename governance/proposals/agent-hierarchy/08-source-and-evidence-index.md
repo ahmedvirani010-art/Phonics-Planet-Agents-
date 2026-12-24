@@ -22,7 +22,9 @@ All three match the source register on `claude/elegant-tesla-a0tgu9`.
 | 03 Organisation Structure | 2026-12-15 | expansion conditions |
 | 04 Delegation and Authority Matrix | 2026-12-15 | cited through the prior change specification; not re-read |
 
-Read-only. A title search found no Agent Hierarchy or Transformation PRD.
+Read-only. A title search found no Agent Hierarchy or Transformation PRD. The owner waived both on 2026-12-24, in the working session, not as a ledger record.
+
+Later documents in this set: [09 target specification](./09-target-specification.md), [10 package corrections](./10-package-corrections.md). The earlier draft specification 0.2.1 and decision pack on `claude/elegant-tesla-a0tgu9` were read for 09.
 
 ## Repository
 
