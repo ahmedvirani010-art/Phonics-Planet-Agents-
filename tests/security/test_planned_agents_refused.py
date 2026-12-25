@@ -17,6 +17,7 @@ from core.exceptions import PhonicsPlanetError, RegistryError
 from integrations.google_drive.drive_memory import DriveMemoryClient, InMemoryTestDriveTransport
 from scripts.governance import enforcer
 from services.memory_service import MASTER_INDEX_PATH
+from tests.fixtures.hierarchy import stored_files
 from tests.fixtures.memory import P, make_stack
 from tests.fixtures.records import make_valid_records
 
@@ -70,14 +71,16 @@ def _drive(agent: str) -> tuple[Any, Any, Any]:
 @pytest.mark.parametrize("agent", PLANNED)
 def test_the_drive_client_refuses_a_planned_agent(agent):
     client, transport, principal = _drive(agent)
-    before = dict(transport.files) if hasattr(transport, "files") else None
+    before = stored_files(transport)
     record = make_valid_records()["evidence"] | {"created_by": agent, "owner": agent}
     with pytest.raises(PhonicsPlanetError):
         client.get_record(OPEN, "KB-000001", principal=principal())
     with pytest.raises(PhonicsPlanetError):
         client.create_record("08 - Research and Evidence", "evidence", record, principal=principal())
-    if before is not None:
-        assert transport.files == before
+    after = stored_files(transport)
+    audit = {p for p in after if p.startswith("10 - Governance/Audit Log/")}
+    assert audit and all(after[p]["allowed"] is False for p in audit)
+    assert before == {p: r for p, r in after.items() if p not in audit}
 
 
 @pytest.mark.parametrize("agent", PLANNED)

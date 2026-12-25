@@ -248,7 +248,7 @@ class ExecutiveCommandCentre:
             "evidence_refs": [],
             "record_version": 1,
             "initiative_id": initiative_id,
-            "assigned_to": "skill-educational-quality-assurance",
+            "assigned_to": self.drive.policy.profile.qa_actor,
             "deliverable_type": "quality_review",
             "objective": f"Perform independent {review_type} on {target_path} (v{target_doc.get('record_version')}, hash={canonical_content_hash(target_doc)})",
             "acceptance_criteria": ["Persist QA-* record with exact target_record_version and target_content_hash"],

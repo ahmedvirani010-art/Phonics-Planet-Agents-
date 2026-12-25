@@ -34,9 +34,9 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | traces L-1 to L-8 | provide a host before go-live, owner |
 | #44 | decision pack | PARTIALLY COMPLETED | signature | signature, owner |
 | #45 | review of the design | **PASS stated by the owner, not independent** (D27) | evidence per criterion was not given | signature (#46), owner |
-| #46 | approval | OWNER DECISION REQUIRED; unsigned | signature on the exact hash | after #45, owner |
-| #47 | hierarchy build | NOT STARTED, gated | all code and tests | section 4 first |
-| #48 | memory and access build | NOT STARTED, gated | all code and tests | section 4 first |
+| #46 | approval | version 1.3 approved for building only (D28), without a signed sheet | the switch and every merge need their own yes | ask after C5, agent |
+| #47 | hierarchy build | IN PROGRESS on the working branch, switched off: C1 to C3 built | C4, then the switch C6 | C4, agent |
+| #48 | memory and access build | NOT STARTED; allowed by D28 | C5 | after C4, agent |
 | #49 | implementation QA | NOT STARTED, gated | all | after #47 and #48 |
 
 **The owner reviewed the older set (package 4) on 2026-12-25** and found it too long, with a risk of inconsistency. That is owner feedback, not the independent review, and it is why this shorter set exists. Package 4 is void.
@@ -169,7 +169,7 @@ Tested by the author only. In real use: **UNVERIFIED**.
 
 | # | Condition | State | Who | Issue |
 |---|---|---|---|---|
-| 1 | Level 2: human PASS, then signature | PASS stated 2026-12-25, not independent (D27); **not signed** | owner | #45, #46 |
+| 1 | Level 2: human PASS, then signature | PASS stated 2026-12-25, not independent (D27); approved for building without a signed sheet (D28) | owner | #45, #46 |
 | 2 | every class 1 row below on the baseline, tested there, accepted by the owner | part done | agent; owner accepts and allows the merge | #69 |
 | 3 | public key on the baseline | missing | owner | #69 |
 | 4 | K-F1 and K-F2 in place | K-F1 in Drive; K-F2 approved, not written | owner | #69, #42 |

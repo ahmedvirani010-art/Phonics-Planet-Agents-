@@ -15,12 +15,25 @@ from typing import Any
 
 import yaml
 
+from core.agent_actions import ActionTable, current_table
 from core.canonical import canonical_content_hash, normalize_drive_path
 from core.config import REPO_ROOT
 from core.exceptions import ApprovalError, PermissionDeniedError
+from core.pipeline_profiles import (
+    CHIEF_OF_STAFF,
+    DIRECTOR,
+    INDEPENDENT_QA,
+    OLD_QA_TYPES,
+    PROFILES,
+    RELEASE_PACKAGES,
+    SPEC_REVIEWS,
+    SWITCH_DATE,
+    Profile,
+    active_profile,
+)
+from core.pipeline_profiles import CURRENT as CURRENT_PIPELINE
+from core.pipeline_profiles import QA_SKILL as QA_AGENT
 
-CHIEF_OF_STAFF = "agent-chief-of-staff"
-QA_AGENT = "skill-educational-quality-assurance"
 WORKING_MEMORY = "07 - Agent Working Memory"
 CHECKPOINTS = f"{WORKING_MEMORY}/Checkpoints"
 _TRUSTED = frozenset({"owner", CHIEF_OF_STAFF})
@@ -101,17 +114,7 @@ SCHEMA_BY_ID_PREFIX: dict[str, str] = {
     "TASK": "task",
 }
 # Where each kind of work is stored. A role may only be asked for what it can store.
-DELIVERABLE_FOLDERS: dict[str, str] = {
-    "evidence": "08 - Research and Evidence",
-    "quality_review": "09 - Business Deliverables/Quality Assurance",
-    "opportunity_assessment": "09 - Business Deliverables/Product Specifications",
-    "product_specification": "09 - Business Deliverables/Product Specifications",
-    "listing_audit": "09 - Business Deliverables/Listing Recommendations",
-    "listing_draft": "09 - Business Deliverables/Listing Recommendations",
-    "aeo_content": "09 - Business Deliverables/Marketing Content",
-    "marketing_campaign": "09 - Business Deliverables/Marketing Content",
-    "executive_packet": "09 - Business Deliverables/Executive Packets",
-}
+DELIVERABLE_FOLDERS: dict[str, str] = dict(PROFILES[CURRENT_PIPELINE].folders)
 # The least a deliverable must contain before anyone is asked to review it.
 REQUIRED_CONTENT: dict[str, tuple[str, ...]] = {
     "customer_research": ("personas", "pains", "limitations"),
@@ -122,6 +125,9 @@ REQUIRED_CONTENT: dict[str, tuple[str, ...]] = {
     "aeo_content": ("questions",),
     "marketing_campaign": ("channel", "drafts"),
     "executive_packet": ("decision_required", "recommendation", "risks"),
+    "instructional_blueprint": ("learner", "objective", "taught_patterns", "items", "originality"),
+    "product_file_manifest": (),  # its files are fields of the record itself
+    "performance_review": ("period", "findings", "limitations"),
 }
 REVIEWABLE = frozenset({"submitted_for_review", "qa_passed", "accepted"})
 _CLOSED_TASK = frozenset({"completed", "cancelled"})
@@ -137,7 +143,17 @@ _PROGRESS_FIELDS = frozenset(
 # What the Chief of Staff asked for. The assignee reports against it and may not change it.
 _TASK_BRIEF = (
     "initiative_id", "objective", "deliverable_type", "acceptance_criteria", "dependencies",
+    "reviewer", "input_refs", "exclusions", "due_date", "reason",
 )
+_BOOKKEEPING = frozenset({"updated_at", "record_version"})
+# What the Director may change on a task one of its reports holds.
+_DIRECTOR_TASK_FIELDS = _BOOKKEEPING | {
+    "assigned_to", "dependencies", "due_date", "reason", "input_refs", "related_records", "status",
+}
+_DIRECTOR_TASK_STATUSES = frozenset({"pending", "in_progress", "blocked"})
+# Work goes on in an initiative with one of these.
+_RUNNING_INITIATIVE = frozenset({"approved", "in_progress", "quality_review", "performance_review"})
+_HANDOFF_ANSWERS = frozenset({"accepted", "rejected", "needs_revision"})
 SERVICE_OWNED_SCHEMAS = frozenset({"promotion-proposal", "rollout-state"})
 # review_due only follows validation, so claiming it claims the record was validated.
 _SETTLED_STATUSES = frozenset({"validated", "authoritative", "review_due"})
@@ -152,7 +168,7 @@ _DONE_INITIATIVE = frozenset({"completed", "performance_review"})
 _NON_EDUCATIONAL_TYPES = frozenset({"operations", "analytics", "technical_governance"})
 CLASSIFICATION_ORDER = ("public", "internal", "restricted", "owner_only")
 DELIVERABLES = "09 - Business Deliverables"
-_QA_REPORTS = f"{DELIVERABLES}/Quality Assurance"
+QA_REPORTS = f"{DELIVERABLES}/Quality Assurance"
 _EVIDENCE = "08 - Research and Evidence"
 # A quality review in one of these has been issued. From then on nobody changes it.
 _ISSUED = frozenset({"completed", "remediation_required"})
@@ -236,8 +252,19 @@ def _reviewed_state(record: dict[str, Any]) -> tuple[Any, str]:
 class WritePolicy:
     """Write rules and the Educational QA gate over one Drive store."""
 
-    def __init__(self, transport: Any, agent_tools: Mapping[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        transport: Any,
+        agent_tools: Mapping[str, Any] | None = None,
+        *,
+        profile: Profile | None = None,
+        table: ActionTable | None = None,
+        switch_date: str | None = SWITCH_DATE,
+    ) -> None:
         self.transport = transport
+        self.profile = profile or active_profile()
+        self.table = table or current_table()
+        self.switch_date = switch_date
         self.agent_tools = load_agent_tools() if agent_tools is None else agent_tools
 
     def check(
@@ -252,6 +279,8 @@ class WritePolicy:
         assigned_tasks: Collection[str] = (),
     ) -> None:
         """Raise ``PermissionDeniedError`` unless every rule allows this write."""
+        if agent_id not in self.table.active:
+            raise PermissionDeniedError(f"'{agent_id}' is not an active actor and may write nothing")
         path = normalize_drive_path(path)
         if schema_name is None:
             # Recovery writes name no schema. The record ID still fixes it.
@@ -264,6 +293,8 @@ class WritePolicy:
             _check_identity(path, record, existing)
             if existing is not None and not cleared_for(agent_id, existing):
                 raise PermissionDeniedError(f"'{agent_id}' is not cleared to change '{path}'")
+        if self.profile.target and _answers_handoff(agent_id, record, existing):
+            return
         self._check_layer(
             agent_id, path, record, existing, schema_name, assigned_initiatives, assigned_tasks
         )
@@ -274,7 +305,8 @@ class WritePolicy:
                 f"Permission contract gives '{agent_id}' no write to '{path}'"
             )
         if record is not None and schema_name is not None:
-            _check_record(agent_id, path, schema_name, record, existing)
+            self._check_target_record(agent_id, path, schema_name, record, existing)
+            _check_record(agent_id, path, schema_name, record, existing, self.profile, self.table)
             self._check_work(agent_id, path, schema_name, record, existing)
             # Covers creation and recovery writes too, not only a normal update.
             if (
@@ -284,7 +316,13 @@ class WritePolicy:
             ):
                 self.check_completion(str(record["id"]), record)
             accepted = FOLDER_SCHEMAS.get(path.split("/")[0])
-            if accepted is not None and schema_name not in accepted:
+            own_evidence = (  # P-9: QA keeps its evidence beside its verdicts
+                self.profile.target
+                and schema_name == "evidence"
+                and agent_id == INDEPENDENT_QA
+                and within(path, QA_REPORTS)
+            )
+            if accepted is not None and schema_name not in accepted and not own_evidence:
                 raise PermissionDeniedError(f"'{path}' does not accept {schema_name} records.")
 
     def _check_layer(
@@ -383,9 +421,9 @@ class WritePolicy:
                         f"Specialist '{agent_id}' is prohibited from writing to protected path '{path}'"
                     )
 
-            # QA skill may only write to Quality Assurance deliverables
-            if agent_id == "skill-educational-quality-assurance":
-                if not within(path, "09 - Business Deliverables/Quality Assurance"):
+            # QA may only write to Quality Assurance deliverables, and the QA agent to its own notes
+            if agent_id in {QA_AGENT, INDEPENDENT_QA}:
+                if not (agent_id == INDEPENDENT_QA and self._own_memory(agent_id, path)) and not within(path, "09 - Business Deliverables/Quality Assurance"):
                     raise PermissionDeniedError(
                         f"QA skill may only write under '09 - Business Deliverables/Quality Assurance', not '{path}'"
                     )
@@ -403,6 +441,9 @@ class WritePolicy:
                 # Enforce ownership & assigned-task restrictions on 03 - Active Initiatives
                 if within(path, "03 - Active Initiatives"):
                     if schema_name == "task" or (existing and str(existing.get("id", "")).startswith("TASK-")):
+                        if agent_id == DIRECTOR and (existing or {}).get("assigned_to") != DIRECTOR:
+                            self._check_director_task(record, existing)
+                            return
                         if existing is None:
                             raise PermissionDeniedError(
                                 f"Specialist '{agent_id}' cannot create new TASK-* records; task delegation belongs to Chief of Staff"
@@ -424,6 +465,11 @@ class WritePolicy:
                         if existing is None:
                             raise PermissionDeniedError(
                                 f"Specialist '{agent_id}' cannot create new INIT-* records"
+                            )
+                        if self.profile.target:
+                            raise PermissionDeniedError(
+                                f"'{agent_id}' cannot change {existing.get('id')}; only the owner or "
+                                "Chief of Staff changes an initiative"
                             )
                         init_id = existing.get("id", "")
                         assigned_agents = set(existing.get("assigned_agents") or [])
@@ -452,6 +498,79 @@ class WritePolicy:
                         raise PermissionDeniedError(
                             f"Deliverable ownership violation: '{agent_id}' cannot overwrite deliverable owned by '{owner_id}'"
                         )
+
+    def _own_memory(self, agent_id: str, path: str) -> bool:
+        folder = self.table.rows.get(agent_id, {}).get("working_memory")
+        return within(path, CHECKPOINTS) or bool(folder and within(path, f"{WORKING_MEMORY}/{folder}"))
+
+    def _initiative(self, initiative_id: Any) -> dict[str, Any] | None:
+        for path in self.transport.list_paths("03 - Active Initiatives"):
+            if path.endswith(f"/{initiative_id}.json"):
+                return self.transport.read_json(path)
+        return None
+
+    def _check_director_task(
+        self, record: dict[str, Any] | None, existing: dict[str, Any] | None
+    ) -> None:
+        """P-1: the Director assigns work to its active reports, inside an approved initiative."""
+        if record is None:
+            raise PermissionDeniedError("The Director cannot remove a task")
+        task_id, assignee = record.get("id"), record.get("assigned_to")
+        reports = self.table.reports(DIRECTOR)
+        if assignee not in reports or (existing and existing.get("assigned_to") not in reports):
+            raise PermissionDeniedError(
+                f"{task_id}: the Director assigns only to its own active reports, not '{assignee}'"
+            )
+        if existing is None:
+            if record.get("created_by") != DIRECTOR or record.get("status") != "pending":
+                raise PermissionDeniedError(
+                    f"{task_id}: a task of the Director names it as author and starts as pending"
+                )
+            if not record.get("deliverable_type"):
+                raise PermissionDeniedError(f"{task_id} must state its deliverable_type")
+        else:
+            if existing.get("status") in _CLOSED_TASK | {"owner_action_required"}:
+                raise PermissionDeniedError(
+                    f"{task_id} is '{existing['status']}' and closed to the Director"
+                )
+            changed = _changed(record, existing) - _DIRECTOR_TASK_FIELDS
+            if changed:
+                raise PermissionDeniedError(
+                    f"{task_id}: the Director may not change {', '.join(sorted(changed))}"
+                )
+            status = record.get("status")
+            if status != existing.get("status") and status not in _DIRECTOR_TASK_STATUSES:
+                raise PermissionDeniedError(f"{task_id}: the Director may not set '{status}'")
+        initiative = self._initiative(record.get("initiative_id"))
+        if initiative is None or initiative.get("status") not in _RUNNING_INITIATIVE:
+            raise PermissionDeniedError(
+                f"{task_id}: {record.get('initiative_id')} is missing or not approved"
+            )
+
+    def _check_target_record(
+        self,
+        agent_id: str,
+        path: str,
+        schema_name: str,
+        record: dict[str, Any],
+        existing: dict[str, Any] | None,
+    ) -> None:
+        """Rules of the target hierarchy that depend on what the record is."""
+        if not self.profile.target or agent_id == "owner":
+            return
+        if schema_name == "deliverable" and within(path, DELIVERABLES):
+            kind = str(record.get("deliverable_type"))
+            folder = self.profile.folders.get(kind, "")
+            if agent_id == CHIEF_OF_STAFF and kind == "executive_packet":
+                folder = DELIVERABLE_FOLDERS[kind]
+            # An old record stays where it is. A new one has one place.
+            if existing is None and not within(path, folder or "-"):
+                raise PermissionDeniedError(f"'{kind}' is stored in '{folder}', not '{path}'")
+        elif schema_name == "agent-handoff":
+            if record.get("status") != "submitted":
+                raise PermissionDeniedError(f"{record.get('id')}: only its recipient answers a handoff")
+            if existing is not None and existing.get("status") in {"accepted", "rejected"}:
+                raise PermissionDeniedError(f"{record.get('id')} was answered. Send a new handoff")
 
     def _check_work(
         self,
@@ -553,7 +672,7 @@ class WritePolicy:
         task = next((t for t in self._tasks() if task_id and t.get("id") == task_id), {})
         about = {record.get("target_record_id"), *(q["id"] for q in failed)}
         if (
-            task.get("assigned_to") != QA_AGENT
+            task.get("assigned_to") != self.profile.qa_actor
             or task.get("created_by") not in _TRUSTED
             or task.get("status") == "cancelled"
             or not about & set(task.get("related_records") or [])
@@ -565,10 +684,12 @@ class WritePolicy:
             )
 
     def _check_cited_evidence(self, review: dict[str, Any]) -> None:
+        folders = (_EVIDENCE, QA_REPORTS) if self.profile.target else (_EVIDENCE,)
         for cited in review.get("cited_evidence") or []:
             stored = [
                 self.transport.read_json(p)
-                for p in self.transport.list_paths(_EVIDENCE)
+                for folder in folders
+                for p in self.transport.list_paths(folder)
                 if p.endswith(f"/{cited['record_id']}.json")
             ]
             if len(stored) != 1 or (
@@ -583,6 +704,13 @@ class WritePolicy:
         status, was = record.get("status"), before.get("status")
         if status in REVIEWABLE and status != was and (missing := missing_content(record)):
             raise PermissionDeniedError(f"{record['id']} is missing content: {', '.join(missing)}")
+        if (
+            self.profile.target
+            and within(path, RELEASE_PACKAGES)
+            and status in REVIEWABLE
+            and not record.get("bound_refs")
+        ):
+            raise PermissionDeniedError(f"{record['id']} must list its records in bound_refs")
         if status != "accepted":
             if "accepted_version" in record:
                 raise PermissionDeniedError("Only an accepted deliverable carries accepted_version.")
@@ -605,7 +733,7 @@ class WritePolicy:
         ):
             raise PermissionDeniedError("accepted_version must name the exact version under review.")
         if record.get("deliverable_type") == "product_specification":
-            self.verify_deliverable_qa(path, review_type="educational_qa")
+            self.verify_specification(path)
 
     def _tasks(self) -> list[dict[str, Any]]:
         return [
@@ -617,7 +745,13 @@ class WritePolicy:
     def _check_task(self, agent_id: str, record: dict[str, Any], before: dict[str, Any]) -> None:
         task_id, status, was = record.get("id"), record.get("status"), before.get("status")
         assignee = str(record.get("assigned_to"))
-        if before and agent_id not in _TRUSTED:
+        if assignee != before.get("assigned_to") and assignee not in self.table.active:
+            raise PermissionDeniedError(f"{task_id}: '{assignee}' is not active and takes no work")
+        if self.profile.target and agent_id == CHIEF_OF_STAFF:
+            self._check_fallback(record, before)
+        if before and agent_id not in _TRUSTED and (
+            agent_id != DIRECTOR or before.get("assigned_to") == DIRECTOR
+        ):
             changed = [f for f in _TASK_BRIEF if record.get(f) != before.get(f)]
             if changed:
                 raise PermissionDeniedError(
@@ -625,10 +759,10 @@ class WritePolicy:
                 )
         kind = record.get("deliverable_type")
         if kind and (kind, assignee) != (before.get("deliverable_type"), before.get("assigned_to")):
-            folder = DELIVERABLE_FOLDERS.get(kind, "")
+            folder = self.profile.folders.get(kind, "")
             fits = assignee in _TRUSTED or (
                 kind == "quality_review"
-                if assignee == QA_AGENT
+                if assignee == self.profile.qa_actor
                 else any(within(folder, s) for s in self._specialist_allowed_scopes(assignee))
             )
             if not fits:
@@ -673,6 +807,19 @@ class WritePolicy:
                     f"{task_id} names no saved work for {record.get('initiative_id')}, "
                     "so it cannot be completed"
                 )
+
+    def _check_fallback(self, record: dict[str, Any], before: dict[str, Any]) -> None:
+        """P-8: past its own reports, the Chief of Staff assigns only to a report's report, with a reason."""
+        assignee = record.get("assigned_to")
+        reports = self.table.reports(CHIEF_OF_STAFF)
+        if assignee == before.get("assigned_to") or assignee in reports | _TRUSTED:
+            return
+        if self.table.reports_to.get(str(assignee)) not in reports:
+            raise PermissionDeniedError(f"{record.get('id')}: '{assignee}' takes no work from the Chief of Staff")
+        if not record.get("reason") or record.get("reason") == before.get("reason"):
+            raise PermissionDeniedError(
+                f"{record.get('id')}: going past the Director needs a reason in the task"
+            )
 
     def _belongs(self, work: dict[str, Any], initiative_id: str) -> bool:
         """The work names the initiative, or reviews a deliverable that does."""
@@ -799,7 +946,7 @@ class WritePolicy:
         deliv_id = deliv.get("id")
         deliv_version, deliv_hash = _reviewed_state(deliv)
 
-        qa_paths = self.transport.list_paths(_QA_REPORTS)
+        qa_paths = self.transport.list_paths(QA_REPORTS)
         qa_records = [self.transport.read_json(p) for p in qa_paths if p.endswith(".json")]
         matching = [
             q
@@ -814,9 +961,9 @@ class WritePolicy:
             )
 
         latest = max(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))
-        expected_reviewer = (
-            "agent-chief-of-staff" if review_type == "deliverable_qa" else "skill-educational-quality-assurance"
-        )
+        expected_reviewer = CHIEF_OF_STAFF if review_type == "deliverable_qa" else self.profile.qa_actor
+        if self._old_verdict_counts(latest):
+            expected_reviewer = QA_AGENT
         if latest.get("reviewer") != expected_reviewer:
             raise PermissionDeniedError(
                 f"QA {latest.get('id')} ({review_type}) must be authored by '{expected_reviewer}', not '{latest.get('reviewer')}'"
@@ -854,6 +1001,140 @@ class WritePolicy:
         self._check_cited_evidence(latest)
         return latest
 
+    def _old_verdict_counts(self, review: dict[str, Any]) -> bool:
+        """G-8: a verdict of the old QA skill, of its two types, from before the switch."""
+        return bool(
+            self.profile.target
+            and review.get("reviewer") == QA_AGENT
+            and review.get("review_type") in OLD_QA_TYPES
+            and self.switch_date
+            and _when(review) < datetime.fromisoformat(self.switch_date)
+        )
+
+    def verify_specification(self, path: str) -> None:
+        """Every check a specification needs, and in the target every deviation decided."""
+        if not self.profile.target:
+            self.verify_deliverable_qa(path, review_type="educational_qa")
+            return
+        for review_type in SPEC_REVIEWS:
+            self.verify_deliverable_qa(path, review_type=review_type)
+        self.check_deviations(path)
+
+    def check_deviations(self, path: str) -> None:
+        """G-3: the owner has decided each deviation the current curriculum review lists."""
+        spec = self.transport.read_json(normalize_drive_path(path))
+        review = self.verify_deliverable_qa(path, review_type="curriculum_alignment_qa")
+        entries = review.get("ufli_deviations") or []
+        if not entries:
+            return
+        if any(e.get("reviewer_disposition") != "accept_with_mitigation" for e in entries):
+            raise PermissionDeniedError(
+                f"{review['id']} lists a deviation of {spec['id']} that must be corrected first"
+            )
+        decided = [
+            d
+            for d in (
+                self.transport.read_json(p)
+                for p in self.transport.list_paths("05 - Decisions and Approvals/Decision Ledger")
+                if p.endswith(".json") and "/DEC-" in p
+            )
+            if d.get("status") == "approved"
+            and d.get("approving_authority") == "owner"
+            and _binds(d, spec)
+        ]
+        if any(_binds(d, review) for d in decided):
+            return
+        earlier = {
+            d["id"]: [
+                e
+                for q in self._issued_reviews()
+                if q.get("review_type") == "curriculum_alignment_qa" and _binds(d, q)
+                for e in q.get("ufli_deviations") or []
+            ]
+            for d in decided
+        }
+        for entry in entries:
+            known = earlier.get(str(entry.get("decision_ref")), [])
+            if not any(_same_deviation(entry, e) for e in known):
+                raise PermissionDeniedError(
+                    f"{review['id']}: the owner has not decided the deviation at "
+                    f"'{entry.get('location')}' for this version of {spec['id']}"
+                )
+
+    def release_records(self, initiative_id: str) -> dict[str, list[tuple[str, dict[str, Any]]]]:
+        """The current release records of an initiative, by kind. Archived ones are left out."""
+        specs, others = self.split_deliverables(initiative_id)
+        live = [(p, d) for p, d in others if d.get("status") != "archived"]
+        return {
+            "specifications": [(p, d) for p, d in specs if d.get("status") != "archived"],
+            "manifests": [
+                (p, d) for p, d in live if d.get("deliverable_type") == "product_file_manifest"
+            ],
+            "outward": [
+                (p, d) for p, d in live if str(d.get("id", "")).split("-")[0] in _OUTWARD
+            ],
+            "packages": [(p, d) for p, d in live if within(p, RELEASE_PACKAGES)],
+        }
+
+    def check_package(self, initiative_id: str) -> str:
+        """G-4: exactly one current package, which names every current release record as it is now."""
+        kinds = self.release_records(initiative_id)
+        if len(kinds["packages"]) != 1:
+            raise PermissionDeniedError(
+                f"{initiative_id} needs exactly one current release package, not {len(kinds['packages'])}"
+            )
+        path, package = kinds["packages"][0]
+        current = {
+            d["id"]: d for kind in ("specifications", "manifests", "outward") for _p, d in kinds[kind]
+        }
+        listed = package.get("bound_refs") or []
+        missing = sorted(set(current) - {ref["record_id"] for ref in listed})
+        if missing:
+            raise PermissionDeniedError(f"{package['id']} leaves out {', '.join(missing)}")
+        for ref in listed:
+            record = current.get(ref["record_id"]) or self._named_record(ref["record_id"])
+            if record is None or record.get("status") == "archived":
+                raise PermissionDeniedError(
+                    f"{package['id']} names {ref['record_id']}, which is missing or archived"
+                )
+            if not _binds({"bound_refs": [ref]}, record):
+                raise PermissionDeniedError(
+                    f"{package['id']} names another version of {ref['record_id']}"
+                )
+        return path
+
+    def _named_record(self, record_id: str) -> dict[str, Any] | None:
+        """A verdict, decision or approval a package may list beside its release records."""
+        folder = {"QA": QA_REPORTS, "DEC": _DECISION_FOLDER, "APR": _DECISION_FOLDER}.get(
+            record_id.split("-")[0]
+        )
+        paths = self.transport.list_paths(folder) if folder else []
+        return next(
+            (self.transport.read_json(p) for p in paths if p.endswith(f"/{record_id}.json")), None
+        )
+
+    def check_release(self, initiative_id: str, *, accepted: bool = True) -> None:
+        """G-1, G-2, G-3, G-4: every release record exists with all its current reviews."""
+        kinds = self.release_records(initiative_id)
+        listings = [d for _p, d in kinds["outward"] if str(d["id"]).startswith("LIST-")]
+        for name, found in (
+            ("product specification", kinds["specifications"]),
+            ("file manifest", kinds["manifests"]),
+            ("listing", listings),
+        ):
+            if not found:
+                raise PermissionDeniedError(f"{initiative_id} has no current {name}")
+        for path, _ in kinds["specifications"]:
+            self.verify_specification(path)
+        for path, _ in kinds["manifests"]:
+            self.verify_deliverable_qa(path, review_type="final_file_qa")
+        for path, _ in kinds["outward"]:
+            self.verify_deliverable_qa(path, review_type="gtm_claim_qa")
+        package = self.check_package(initiative_id)
+        self.verify_deliverable_qa(package, review_type="release_acceptance_qa")
+        if accepted:
+            self.verify_deliverable_qa(package, review_type="deliverable_qa")
+
     def find_initiative_deliverables(self, folder: str, initiative_id: str) -> list[tuple[str, dict[str, Any]]]:
         matches: list[tuple[str, dict[str, Any]]] = []
         for path in self.transport.list_paths(folder):
@@ -889,6 +1170,14 @@ class WritePolicy:
     def check_completion(self, initiative_id: str, updated_initiative: dict[str, Any]) -> None:
         """Enforce educational QA based on initiative_type and educational deliverables (AUD-002, AUD-009)."""
         prod_deliverables, gtm = self.split_deliverables(initiative_id)
+        if self.profile.target:
+            exempt = (
+                updated_initiative.get("initiative_type") in _NON_EDUCATIONAL_TYPES
+                and updated_initiative.get("requires_educational_qa") is False
+            )
+            if not exempt or any(self.release_records(initiative_id).values()):
+                self.check_release(initiative_id)
+            return
         for _, doc in gtm:
             if str(doc.get("id", "")).split("-")[0] in {"LIST", "AEO", "MKT"} and (
                 "introduced_educational_claims" not in doc
@@ -922,14 +1211,64 @@ class WritePolicy:
             self.verify_deliverable_qa(gp, review_type="gtm_claim_qa")
 
 
-def check_handoff_route(sender: str, from_agent: str, to_agent: str) -> None:
-    """A handoff names its real sender, and specialists hand off only to the Chief of Staff."""
+def check_handoff_route(
+    sender: str,
+    from_agent: str,
+    to_agent: str,
+    profile: Profile | None = None,
+    table: ActionTable | None = None,
+) -> None:
+    """A handoff names its real sender and goes along the reporting line."""
     if sender != "owner" and from_agent != sender:
         raise PermissionDeniedError(f"'{sender}' cannot forge a handoff from '{from_agent}'")
-    if from_agent not in _TRUSTED and to_agent != CHIEF_OF_STAFF:
+    if not (profile or active_profile()).target:
+        if from_agent not in _TRUSTED and to_agent != CHIEF_OF_STAFF:
+            raise PermissionDeniedError(
+                f"'{from_agent}' must route handoffs through '{CHIEF_OF_STAFF}', not '{to_agent}'"
+            )
+        return
+    table = table or current_table()
+    if from_agent == INDEPENDENT_QA:
+        raise PermissionDeniedError("Independent QA sends no handoff; its verdict is the result")
+    allowed = {CHIEF_OF_STAFF, table.reports_to.get(from_agent), *table.reports(from_agent)}
+    if to_agent not in table.active or (from_agent != "owner" and to_agent not in allowed):
         raise PermissionDeniedError(
-            f"'{from_agent}' must route handoffs through '{CHIEF_OF_STAFF}', not '{to_agent}'"
+            f"'{from_agent}' may hand over to its manager, its own active reports or the "
+            f"Chief of Staff, not '{to_agent}'"
         )
+
+
+def _changed(record: Mapping[str, Any], existing: Mapping[str, Any]) -> set[str]:
+    return {k for k in {*existing, *record} if existing.get(k) != record.get(k)}
+
+
+def _answers_handoff(
+    agent_id: str, record: dict[str, Any] | None, existing: dict[str, Any] | None
+) -> bool:
+    """P-2: the recipient of an open handoff sets its answer and nothing else."""
+    if record is None or existing is None or not str(existing.get("id", "")).startswith("HOF-"):
+        return False
+    return (
+        agent_id == existing.get("to_agent")
+        and existing.get("status") == "submitted"
+        and record.get("status") in _HANDOFF_ANSWERS
+        and not _changed(record, existing) - _BOOKKEEPING - {"status"}
+    )
+
+
+def _binds(holder: Mapping[str, Any], record: dict[str, Any]) -> bool:
+    """The holder names this record at its stored version and hash, or as it was accepted."""
+    states = {(record.get("record_version"), canonical_content_hash(record)), _reviewed_state(record)}
+    return any(
+        ref.get("record_id") == record.get("id")
+        and (ref.get("version"), ref.get("content_hash")) in states
+        for ref in holder.get("bound_refs") or []
+    )
+
+
+def _same_deviation(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    fields = ("sequence_or_skill", "location", "expected", "actual", "category")
+    return all(one.get(f) == other.get(f) for f in fields)
 
 
 def _is_issued(review: Mapping[str, Any]) -> bool:
@@ -1027,6 +1366,7 @@ def _check_identity(path: str, record: dict[str, Any] | None, existing: dict[str
         raise PermissionDeniedError(f"'{record.get('id')}' cannot be stored as '{path}'.")
 
 
+_OUTWARD = frozenset({"LIST", "AEO", "MKT"})
 # Saved work a completed task can point to.
 _WORK_FOLDERS = (
     "02 - Shared Business Knowledge",
@@ -1102,7 +1442,9 @@ def _check_record(
     path: str,
     schema_name: str,
     record: dict[str, Any],
-    existing: dict[str, Any] | None = None,
+    existing: dict[str, Any] | None,
+    profile: Profile,
+    table: ActionTable,
 ) -> None:
     """What a record may claim, and which records only their own service writes."""
     record_id = str(record.get("id", ""))
@@ -1119,21 +1461,26 @@ def _check_record(
         raise PermissionDeniedError(f"'{path}' is written only by its owning service.")
     if schema_name == "agent-handoff":
         check_handoff_route(
-            agent_id, str(record.get("from_agent")), str(record.get("to_agent"))
+            agent_id, str(record.get("from_agent")), str(record.get("to_agent")), profile, table
         )
     versions = [item for item in (existing, record) if item is not None]
     if schema_name == "quality-review":
-        if any(item.get("review_type") != "deliverable_qa" for item in versions):
-            allowed = {QA_AGENT, "owner"}
-        else:
-            allowed = {QA_AGENT, *_TRUSTED}
+        types = {item.get("review_type") for item in versions}
+        if types != {"deliverable_qa"}:
+            allowed = {profile.qa_actor, "owner"}
+        else:  # G-5: in the target QA does not accept deliverables
+            allowed = {*_TRUSTED} if profile.target else {QA_AGENT, *_TRUSTED}
+        if not profile.target and types - {*OLD_QA_TYPES, "deliverable_qa"}:
+            raise PermissionDeniedError(f"'{record_id}' uses a review type of the target hierarchy.")
         if agent_id not in allowed:
             raise PermissionDeniedError(f"'{agent_id}' may not write this quality review.")
         if agent_id != "owner" and any(item.get("reviewer") != agent_id for item in versions):
             raise PermissionDeniedError(f"'{agent_id}' is not the reviewer of '{record_id}'.")
     if agent_id != "owner":
         _check_owner_records(agent_id, schema_name, record, existing)
-    if agent_id in _TRUSTED or (agent_id == QA_AGENT and schema_name == "quality-review"):
+    if agent_id in _TRUSTED or (
+        agent_id == profile.qa_actor and schema_name == "quality-review"
+    ):
         return
     author_field = {
         "agent-handoff": "from_agent", "evidence": "created_by", "knowledge": "created_by",

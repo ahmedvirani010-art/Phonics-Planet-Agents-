@@ -27,6 +27,7 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "bound_refs": { "$ref": "_base.schema.json#/$defs/bound_refs" },
     "open_gaps": {
       "type": "array",
       "items": { "type": "string" }

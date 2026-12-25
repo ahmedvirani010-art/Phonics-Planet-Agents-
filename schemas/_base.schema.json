@@ -3,6 +3,20 @@
   "$id": "https://phonicsplanet.local/schemas/_base.schema.json",
   "title": "Phonics Planet Base Definitions",
   "$defs": {
+    "bound_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["record_id", "version", "content_hash"],
+        "properties": {
+          "record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
+          "version": { "type": "integer", "minimum": 1 },
+          "content_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
     "iso_datetime": {
       "type": "string",
       "format": "date-time",

@@ -15,7 +15,18 @@
       "type": "string",
       "enum": ["in_review", "completed", "remediation_required"]
     },
-    "review_type": { "type": "string", "enum": ["educational_qa", "deliverable_qa", "gtm_claim_qa"] },
+    "review_type": {
+      "type": "string",
+      "enum": [
+        "educational_qa",
+        "deliverable_qa",
+        "gtm_claim_qa",
+        "curriculum_alignment_qa",
+        "specification_qa",
+        "final_file_qa",
+        "release_acceptance_qa"
+      ]
+    },
     "target_record_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{6}$" },
     "target_record_version": { "type": "integer", "minimum": 1 },
     "target_content_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
@@ -25,11 +36,14 @@
         "product_specification",
         "seo_assessment",
         "aeo_assessment",
-        "marketing_preparation"
+        "marketing_preparation",
+        "final_files",
+        "release_package"
       ]
     },
     "reviewer": { "$ref": "_base.schema.json#/$defs/agent_id" },
-    "verdict": { "type": "string", "enum": ["pass", "fail", "needs_revision"] },
+    "verdict": { "type": "string", "enum": ["pass", "fail", "needs_revision", "blocked"] },
+    "blocked_reason": { "type": "string", "minLength": 1 },
     "findings": {
       "type": "array",
       "items": { "type": "string" }
@@ -37,6 +51,65 @@
     "blocking_issues": {
       "type": "array",
       "items": { "type": "string" }
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "summary", "location"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["S1", "S2", "S3", "S4"] },
+          "summary": { "type": "string", "minLength": 1 },
+          "location": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "ufli_deviations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference_name",
+          "reference_edition",
+          "reference_date",
+          "sequence_or_skill",
+          "location",
+          "expected",
+          "actual",
+          "category",
+          "severity",
+          "instructional_impact",
+          "rationale",
+          "mitigation",
+          "reviewer_disposition",
+          "owner_approval_status"
+        ],
+        "properties": {
+          "reference_name": { "type": "string", "minLength": 1 },
+          "reference_edition": { "type": "string", "minLength": 1 },
+          "reference_date": { "type": "string", "minLength": 1 },
+          "sequence_or_skill": { "type": "string", "minLength": 1 },
+          "location": { "type": "string", "minLength": 1 },
+          "expected": { "type": "string", "minLength": 1 },
+          "actual": { "type": "string", "minLength": 1 },
+          "category": {
+            "type": "string",
+            "enum": ["order", "prerequisite", "terminology", "heart_word", "untaught_pattern", "other"]
+          },
+          "severity": { "type": "string", "enum": ["S1", "S2", "S3", "S4"] },
+          "instructional_impact": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 },
+          "mitigation": { "type": "string", "minLength": 1 },
+          "reviewer_disposition": {
+            "type": "string",
+            "enum": ["accept_with_mitigation", "correction_required"]
+          },
+          "owner_approval_status": { "const": "pending" },
+          "decision_ref": { "type": "string", "pattern": "^DEC-[0-9]{6}$" }
+        }
+      }
     },
     "human_reviewer": { "type": "string", "minLength": 2 },
     "agent_findings": {
@@ -109,13 +182,36 @@
     {
       "if": {
         "properties": {
-          "review_type": { "enum": ["educational_qa", "gtm_claim_qa"] }
+          "review_type": {
+            "enum": [
+              "educational_qa",
+              "gtm_claim_qa",
+              "curriculum_alignment_qa",
+              "specification_qa",
+              "final_file_qa",
+              "release_acceptance_qa"
+            ]
+          }
         },
         "required": ["review_type"]
       },
       "then": {
         "required": ["target_record_version", "target_content_hash"]
       }
+    },
+    {
+      "if": {
+        "properties": { "review_type": { "const": "curriculum_alignment_qa" } },
+        "required": ["review_type"]
+      },
+      "then": { "required": ["ufli_deviations"] }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "blocked" } },
+        "required": ["verdict"]
+      },
+      "then": { "required": ["blocked_reason"] }
     }
   ]
 }

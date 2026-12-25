@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from core.agent_actions import DRIVE_CLIENT, ActionTable, agent_statuses
+from core.agent_actions import DRIVE_CLIENT, agent_statuses, current_table
 from core.canonical import canonical_content_hash
 from core.exceptions import ApprovalError, GovernanceViolationError, PromptInjectionDetectedError
 from core.review_scope import opened_by_review, records_named_for_review
@@ -36,7 +36,7 @@ PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
 AGENTS_DIR = REPO_ROOT / "agents"
 
 # Default-deny: only the actions listed in governance/agent-actions.yaml are permitted.
-_TABLE = ActionTable.load()
+_TABLE = current_table()
 AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = _TABLE.actions(DRIVE_CLIENT)
 
 # Level 3 actions: require independent Owner APR-* lookup, persisted target binding,

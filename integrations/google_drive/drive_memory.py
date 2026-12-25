@@ -32,8 +32,10 @@ from core.exceptions import (
     PermissionDeniedError,
     WriteVerificationError,
 )
+from core.pipeline_profiles import INDEPENDENT_QA
 from core.write_policy import (
     CHECKPOINTS,
+    QA_REPORTS,
     WORKING_MEMORY,
     WritePolicy,
     cleared_for,
@@ -694,7 +696,12 @@ class DriveMemoryClient:
             else:
                 self._authorize(verified, "create_qa_report", resource=norm_path)
         elif schema_name == "evidence":
-            self._authorize(verified, "append_provisional_evidence", resource=norm_path)
+            own_report = within(norm_path, QA_REPORTS)  # the write policy admits only QA there
+            self._authorize(
+                verified,
+                "create_qa_report" if own_report else "append_provisional_evidence",
+                resource=norm_path,
+            )
         elif schema_name == "change-proposal":
             self._authorize(verified, "propose_diff", resource=norm_path)
         elif agent_id in {"owner", "agent-chief-of-staff"}:
@@ -742,6 +749,8 @@ class DriveMemoryClient:
             self._authorize(verified, "write_drive_governed", resource=norm_path)
         elif schema_name in {"initiative", "task"}:
             self._authorize(verified, "update_assigned_initiative", resource=norm_path)
+        elif agent_id == INDEPENDENT_QA and within(norm_path, QA_REPORTS):
+            self._authorize(verified, "create_qa_report", resource=norm_path)
         elif within(norm_path, "02 - Shared Business Knowledge"):
             self._authorize(verified, "append_provisional_evidence", resource=norm_path)
         else:

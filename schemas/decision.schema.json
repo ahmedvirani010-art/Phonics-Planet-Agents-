@@ -28,6 +28,7 @@
       "enum": ["owner", "agent-chief-of-staff"]
     },
     "rationale": { "type": "string", "minLength": 1 },
+    "bound_refs": { "$ref": "_base.schema.json#/$defs/bound_refs" },
     "position": { "type": "string", "enum": ["go", "change", "stop"] },
     "overruled_positions": {
       "type": "object",

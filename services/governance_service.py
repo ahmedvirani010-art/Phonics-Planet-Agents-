@@ -10,19 +10,20 @@ from typing import Any
 
 import yaml
 
-from core.agent_actions import MEMORY_SERVICE, WORKING_MEMORY, ActionTable
+from core.agent_actions import MEMORY_SERVICE, WORKING_MEMORY, current_table
 from core.config import REPO_ROOT
 from core.exceptions import (
     GovernanceViolationError,
     PromptInjectionDetectedError,
 )
+from core.pipeline_profiles import INDEPENDENT_QA, QA_SKILL
 from core.write_policy import CHECKPOINTS, within
 from services.content_safety import inspect_external_content
 
 DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
 
 # Default-deny: only the actions listed in governance/agent-actions.yaml are permitted.
-_TABLE = ActionTable.load()
+_TABLE = current_table()
 AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = _TABLE.actions(MEMORY_SERVICE)
 
 OWNER_APPROVAL_ACTIONS: dict[str, str] = {
@@ -85,7 +86,7 @@ CURATED_FOLDERS: tuple[str, ...] = (
     "02 - Shared Business Knowledge/Knowledge Graph",
     "02 - Shared Business Knowledge/Compiled Wiki",
 )
-QA_SKILL_ID = "skill-educational-quality-assurance"
+QA_IDS = frozenset({QA_SKILL, INDEPENDENT_QA})
 
 
 @dataclass(frozen=True)
@@ -223,7 +224,7 @@ class GovernanceService:
         path = resource.strip().strip("/")
         if "\\" in path or any(part.strip() in {"", ".", ".."} for part in path.split("/")):
             return False
-        role = "qa_skill" if agent_id == QA_SKILL_ID else "specialists"
+        role = "qa_skill" if agent_id in QA_IDS else "specialists"
         for layer, roles in self.policy.contract["drive_layers"].items():
             for verb in roles.get(role, ()):
                 granted, subfolder = CONTRACT_WRITE_VERBS.get(verb, ("", ""))
@@ -254,9 +255,9 @@ class GovernanceService:
         roles = self.policy.contract["drive_layers"].get(path.split("/", 1)[0])
         if roles is None:
             return False
-        role = {"agent-chief-of-staff": "chief_of_staff", QA_SKILL_ID: "qa_skill"}.get(
-            agent_id, "specialists"
-        )
+        role = "qa_skill" if agent_id in QA_IDS else "specialists"
+        if agent_id == "agent-chief-of-staff":
+            role = "chief_of_staff"
         verbs = roles.get(role, ())
         if "read" in verbs:
             return True

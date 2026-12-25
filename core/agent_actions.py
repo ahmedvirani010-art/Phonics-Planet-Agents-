@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -25,9 +26,9 @@ WORKING_MEMORY = "07 - Agent Working Memory"
 _UNSCOPED = frozenset({"owner", "agent-chief-of-staff"})
 
 
-def agent_statuses(agents_dir: Path) -> dict[str, str]:
-    """Agent ID to status. An unreadable definition is left out, so it gets no rights."""
-    found: dict[str, str] = {}
+def _identities(agents_dir: Path) -> dict[str, dict[str, Any]]:
+    """Agent ID to its metadata. An unreadable definition is left out, so it gets no rights."""
+    found: dict[str, dict[str, Any]] = {}
     for path in sorted(agents_dir.glob("*/IDENTITY.md")):
         head, _, rest = path.read_text(encoding="utf-8").partition("---\n")
         front, end, _ = rest.partition("\n---\n")
@@ -38,8 +39,13 @@ def agent_statuses(agents_dir: Path) -> dict[str, str]:
         except yaml.YAMLError:
             continue
         if isinstance(data, dict) and isinstance(data.get("id"), str):
-            found[data["id"]] = str(data.get("status"))
+            found[data["id"]] = data
     return found
+
+
+def agent_statuses(agents_dir: Path) -> dict[str, str]:
+    """Agent ID to status."""
+    return {agent: str(data.get("status")) for agent, data in _identities(agents_dir).items()}
 
 
 @dataclass(frozen=True)
@@ -47,6 +53,7 @@ class ActionTable:
     rows: Mapping[str, Mapping[str, Any]]
     only: Mapping[str, frozenset[str]]
     active: frozenset[str]
+    reports_to: Mapping[str, str]
 
     @classmethod
     def load(cls, root: Path = REPO_ROOT) -> ActionTable:
@@ -64,14 +71,16 @@ class ActionTable:
                 raise RegistryError(f"{ACTIONS}: '{actor}' needs a list of actions")
             if not is_str_list(row.get("drive_client_only", [])):
                 raise RegistryError(f"{ACTIONS}: '{actor}' drive_client_only must be a list")
-        statuses = agent_statuses(root / "agents")
+        agents = _identities(root / "agents")
+        statuses = {agent: str(data.get("status")) for agent, data in agents.items()}
+        managers = {agent: str(data.get("reports_to")) for agent, data in agents.items()}
         active = {
             actor
             for actor, row in rows.items()
             if (statuses.get(actor) if actor.startswith("agent-") else row.get("status", "active"))
             == "active"
         }
-        return cls(rows, only, frozenset(active))
+        return cls(rows, only, frozenset(active), managers)
 
     def actions(self, client: str) -> dict[str, frozenset[str]]:
         """Allowed actions per active actor for one client. No row, no rights."""
@@ -94,7 +103,17 @@ class ActionTable:
             if "write_own_working_memory" in allowed and "working_memory" in self.rows[actor]
         }
 
+    def reports(self, manager: str) -> frozenset[str]:
+        """Active agents that report directly to this one."""
+        return frozenset(a for a, m in self.reports_to.items() if m == manager and a in self.active)
+
     @property
     def scoped_actors(self) -> frozenset[str]:
         """Every actor below the Chief of Staff, active or not."""
         return frozenset(self.rows) - _UNSCOPED
+
+
+@lru_cache
+def current_table() -> ActionTable:
+    """The table of this checkout, read once."""
+    return ActionTable.load()

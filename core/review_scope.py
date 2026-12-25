@@ -5,11 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from core.exceptions import DriveMemoryError
-from core.write_policy import QA_AGENT, REVIEWABLE, WORKING_MEMORY, within
-
-DELIVERABLES = "09 - Business Deliverables"
-# QA writes here itself, so a link in these files must not widen what QA may read.
-QA_REPORTS = f"{DELIVERABLES}/Quality Assurance"
+from core.write_policy import (
+    DELIVERABLES,
+    QA_AGENT,
+    QA_REPORTS,
+    REVIEWABLE,
+    WORKING_MEMORY,
+    within,
+)
 
 
 def records_named_for_review(transport: Any, agent_id: str | None) -> frozenset[str]:
@@ -19,6 +22,7 @@ def records_named_for_review(transport: Any, agent_id: str | None) -> frozenset[
     named: set[str] = set()
     for path in transport.list_paths(f"{DELIVERABLES}/"):
         if not path.endswith(".json") or within(path, QA_REPORTS):
+            # QA writes there itself, so a link in those files must not widen what QA may read.
             continue
         try:
             doc = transport.read_json(path)
