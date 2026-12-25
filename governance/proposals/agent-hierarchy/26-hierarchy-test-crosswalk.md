@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -34,7 +34,7 @@
 | Missing or retired agent | `test_pipeline_end_to_end.py::test_missing_or_retired_agent_cannot_take_a_handoff` | synthetic | add planned roles |
 | Failed QA stops work | `test_pipeline_end_to_end.py::test_unusable_qa_stops_the_pipeline` | synthetic | add four QA types |
 | Changed target loses its pass | `test_pipeline_end_to_end.py::test_spec_edited_after_qa_stops_the_next_stage` | synthetic | add file manifest and package |
-| Verdict cannot be overturned | `test_write_authority.py::test_educational_qa_verdict_cannot_be_overturned` | synthetic | all QA types |
+| Verdict cannot be overturned **by another agent** | `test_write_authority.py::test_educational_qa_verdict_cannot_be_overturned` | synthetic | all QA types; does not cover QA or the owner |
 | Approval before publishing | `test_pipeline_end_to_end.py::test_missing_or_reused_approval_stops_before_publishing` | synthetic | add specification approval |
 | Invalid handoff or payload | `test_pipeline_end_to_end.py::test_invalid_payload_writes_nothing` | synthetic | reuse |
 | Outage and resume | `test_pipeline_end_to_end.py::test_outage_then_resume_from_checkpoint` | synthetic | days-long waits |
@@ -52,26 +52,66 @@
 
 | Missing | Design item | Scratch result | Add in |
 |---|---|---|---|
-| Director limits (13 "No" rows) | P-1, G-9 | tried | #47 |
+| Director limits (13 "No" rows) | P-1, G-9 | 11 tried, 2 **not tried** | #47 |
 | Planned roles refused by every service | P-6 | tried | #47 |
 | QA independent of the Director | G-8, P-3 | tried | #47 |
 | Phase 1 finishes without stage 8 | two pipeline files | file validity tried; full run **not tried** | #47 |
 | Stage 5c mandatory, changed files fail | G-4, S-6 | partly tried | #47 |
 | UFLI record fields and disposition | S-5, G-3 | **not tried** | #47 |
 | Director unavailable, CoS fallback with reason | P-8 | **not tried** | #47 |
-| Hierarchy rollback | 05 section 7 | registry loads; with real records **not tried** | #47, #49 |
+| Migration, rollback, history | 15 section 3.1 | registry loads after rollback; the synthetic set and real records **not tried** | #47, #49 |
+| Issued verdict locked for everyone | G-10 | **fails today** (AH-096) | #69 or #47 |
+| QA writes evidence and reports in its folder only | P-9 | **not tried** | #48 |
 | Instructions hidden in outside text | AH-065 | partly, `test_governance_security.py::test_security_10_prompt_injection_blocked` | #47 |
 
 ## 4. Live host (#43)
 
-**BLOCKED.** No model host was available. Repository loaders and synthetic tests are not proof of behaviour.
+**BLOCKED. Runtime behaviour is UNVERIFIED.** No model host was available. Loaders and synthetic tests are not proof of behaviour.
 
-| Release effect | Detail |
+### 4.1 What can be verified without a host
+
+| Can be verified | Cannot |
 |---|---|
-| May the design be approved? | yes; approval does not claim behaviour |
-| May code merge? | yes, with repository evidence, marked "not observed live" |
-| May the hierarchy be called operational? | **no** |
-| To lift | provide a host and run the six traces in #43, or accept the limit in writing with a review date |
+| agent files load; reporting lines and planned status | that a host reads and follows them |
+| code refuses a forbidden write, read, task or handoff | that a host sends the right signed-in identity |
+| the context package built for a role: IDs, versions, filters, exclusions | that the model receives it and uses it |
+| gate, hash and approval checks | that a host stops when a gate refuses |
+
+### 4.2 Evidence required from a live host
+
+One record per trace. No customer data, secret or restricted content.
+
+Every trace records:
+
+- synthetic task ID, handoff ID, and the task given, word for word;
+- host name and version, model, date and time, commit;
+- agent ID the host sent, and the agent files it loaded with their hashes;
+- each source used: record ID, version, classification;
+- what was filtered or refused, with the reason code;
+- tool calls in order, what was saved, and the audit log entries that match;
+- expected against observed, and PASS, FAIL or BLOCKED.
+
+| Trace | Must show | Trace in the first #43 list |
+|---|---|---|
+| L-1 Identity | each active role runs under its own ID; a false ID is refused | - |
+| L-2 Context | a specialist gets only its permitted sources; an unclassified record is left out | - |
+| L-3 Assignment | CoS intake reaches the Director; the Director assigns to each of six reports, and is refused for QA and a planned role | 1, 2 |
+| L-4 QA | request goes through the CoS; QA reviews an exact version, writes only in its folder, cannot change its verdict; findings reach the author | 3 |
+| L-5 Stop | a failed QA and a missing approval both stop the run | - |
+| L-6 Failure | a missing source, a cut-off context and a timeout end cleanly, with nothing half-written | - |
+| L-7 Phase 1 path | stages 1 to 11 in order, stage 8 inactive, 8b and 8c run | 4 |
+| L-8 Analyst | review after launch; the CoS validates; nothing is promoted without it | 6 |
+| L-9 Phase 2 | planned roles are activated and work | 5. **Before Phase 2 only**, not needed for Phase 1 |
+
+L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48; L-3 also needs D3.
+
+### 4.3 Owner's decision, kept apart from test results
+
+| Item | Entry |
+|---|---|
+| Decision, 2026-12-25 | live-host test **required before go-live**. Design review and building may go on once their own gates pass |
+| Is this a test result? | **No.** Nothing here has been observed |
+| Is the limit accepted for go-live? | **No.** Go-live stays blocked until L-1 to L-8 pass |
 
 ## Change history
 
@@ -80,3 +120,4 @@
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-25 | tests added under #69 |
 | 0.3 | 2026-12-25 | QA read scope tests |
+| 0.4 | 2026-12-25 | live-host evidence list; owner decision kept apart; verdict and rollback gaps |

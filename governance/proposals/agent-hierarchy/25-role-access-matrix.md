@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED. For issue #48 |
 | Sources | [09](./09-target-specification.md) sections 6 and 6.2; [14](./14-cross-agent-knowledge-protocol.md) section 6; [21](./21-phase-b-registry-and-permissions.md) section 5; [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md); `governance/permission-contract.yaml` at `0bd0561` |
@@ -27,10 +27,10 @@ Columns: CoS Chief of Staff, PD Director, OI Opportunity, CI Customer, II Instru
 | `03` initiatives | r w | r, `TASK`, `HOF` | r, own `TASK` progress, `HOF` | same | same | same | same | same | named |
 | `04` episodic | r w | r | r p | r p | r p | r p | r p | r p | named |
 | `05` decisions | r w (`DEC`, pending `APR`) | r | r p | r p | r p | r p | r p | r p | named |
-| `06` performance | r w | r, own `OBS` | r, own `OBS` | same | same | same | same | same | own `OBS`, no read; named |
+| `06` performance | r w | r, own `OBS` | r, own `OBS` | same | same | same | same | same | named; own `OBS` |
 | `07` working memory | r, checkpoints | own | own | own | own | own | own | own | own |
 | `08` evidence | r, validate | r | r p | r p | r p | r p | r p | r p | r |
-| `09` deliverables | r, `deliverable_qa` | release packages | own folder | own folder | own folder | own folder | own folders | own folder | r, `Quality Assurance` |
+| `09` deliverables | r, `deliverable_qa` | release packages | own folder | own folder | own folder | own folder | own folders | own folder | r; own evidence, reports, verdicts in `Quality Assurance` only |
 | `10` governance | r w | r | r | r | r | r | r | r | named |
 | `11` staging | r, review | r p | r p | r p | r p | r p | r p | r p | named |
 | `99` archive | archive | r | r | r | r | r | r | r | named |
@@ -43,16 +43,26 @@ Clearance is `internal` for every new role. `restricted` stays with the CoS and 
 
 | Role | May create | Must be given (context) | Hands to | Provenance required |
 |---|---|---|---|---|
-| Director | `TASK`, `HOF`, release package | approved `INIT`, stage status, returned `HOF`s, verdicts | CoS; specialists | `bound_refs` on the package |
+| Director | `TASK` (**PROPOSED, D3**), `HOF`, release package | approved `INIT`, stage status, returned `HOF`s, verdicts | CoS; specialists | `bound_refs` on the package |
 | Opportunity | `opportunity_assessment`, `EVD` | idea, catalogue, public comparables, owner-approved cost inputs | Director | `EVD` per known rating; unknown stays unknown |
 | Customer | `customer_research`, `EVD` | screening advance, customer records | Director | source, origin, locator, limits; no customer identity |
 | Instructional | `instructional_blueprint` | customer brief, commercial `DEC`, scope and sequence, reference edition, Learning Commons (Q-14) | Director | mapped pattern per item; reference cited, not copied |
 | Architect | `SPEC`, `product_file_manifest` | locked blueprint version and hash, `DEC`, brand and print rules | Director | blueprint version; rights per asset |
 | SEO-AEO-Listing | `LIST`, `AEO`, keyword `EVD` | `SPEC`, buyer language, QA-passed claims | Director | claim sources |
 | Analyst | sales export `EVD`, `performance_review`, `OBS` | owner export, initiative objectives, launch facts | Director | export name, period, fields; CoS validates |
-| Independent QA | `QA` only | exact target version and hash, inputs listed in 11 section 5, earlier verdicts on the same target | CoS (verdict record; no `HOF`) | record ID, version, hash |
+| Independent QA | `QA` verdicts; `EVD` for its evidence and reports. All in `09 - Business Deliverables/Quality Assurance`, nowhere else | exact target version and hash, inputs listed in 11 section 5, earlier verdicts on the same target | CoS (verdict record; no `HOF`) | record ID, version, hash |
 | Development (planned) | nothing | nothing | - | - |
 | Content Distribution (planned) | nothing | nothing | - | - |
+
+### 2.1 What Independent QA may write
+
+| Record | Right | Not allowed |
+|---|---|---|
+| Evidence and reports (`EVD`) | create; correct until a verdict cites them (P-9) | layer `08`; any other folder |
+| Verdict (`QA`) | create once per review; locked when issued (G-10) | change, delete or replace an issued one |
+| Deliverable, `TASK`, `DEC`, `APR`, `INIT`, `HOF`, `KB` | none | every write, approval included |
+
+This is the smallest right that meets #48. No layer or folder is added; the owner chose the QA folder on 2026-12-25. **Not built.** Today the code lets QA write `QA` records only, and lets it rewrite an issued one (AH-096).
 
 Each role writes only its own working memory. Anything another role needs becomes a record.
 
@@ -76,7 +86,7 @@ No role is given wider access to work around these.
 
 ## 5. Tests
 
-Allowed and denied cases are P-1 to P-7 in [23](./23-phase-b-migration-and-tests.md) section 4. Read denial per folder has no test at the baseline: see [26](./26-hierarchy-test-crosswalk.md).
+Allowed and denied cases are P-1 to P-9 and G-10 in [23](./23-phase-b-migration-and-tests.md) section 4. Read denial per folder has no test at the baseline; tests exist on this branch: see [26](./26-hierarchy-test-crosswalk.md).
 
 ## Change history
 
@@ -85,3 +95,4 @@ Allowed and denied cases are P-1 to P-7 in [23](./23-phase-b-migration-and-tests
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-25 | read limits; QA read scope |
 | 0.3 | 2026-12-25 | QA column follows D15 |
+| 0.4 | 2026-12-25 | QA evidence, reports and verdicts (2.1); Director right marked PROPOSED |

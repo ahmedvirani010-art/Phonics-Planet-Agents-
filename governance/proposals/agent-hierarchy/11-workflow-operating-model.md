@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
@@ -144,13 +144,15 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | 5 SEO/AEO/Listing Draft | 5, 5d | runs |
 | 5b Build and Production (owner) | 5b | runs |
 | 5c Independent Final Artifact QA | 5b-M, 5c | runs |
-| 8 Content Distribution | 8 | **bypassed** |
+| 8 Content Distribution | 8 | **inactive** |
 | 8b Independent GTM Claim QA | 8b | runs |
 | 8c CoS Completeness and Evidence QA | 8b-P, 8b-R, 8c | runs |
 | 9 Owner Approval | 9 | runs |
 | 10 Authorised Implementation | 10 | runs |
 | 11 Post-launch Performance Review | 11, 11 gate | runs |
 
+
+**Stage 8 is inactive in Phase 1. Stages 8b and 8c remain mandatory. Neither depends on stage 8 outputs. Activation of stage 8 requires separate Phase 2 approval.**
 
 `HOF` routes go through the Director. "Permitted" means at most these; the default is deny.
 
@@ -491,7 +493,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Output schema | `deliverable`, `marketing_campaign` |
 | Evidence requirements | each claim traced to the `SPEC`; counts taken from the manifest |
 | Acceptance criteria | faceless and child-safety rules met; nothing posted |
-| Failure conditions | any task issued while the role is planned |
+| Failure conditions | any task issued while the role is planned (stage 8 is inactive in Phase 1) |
 | Retry and rework | W-1 after activation |
 | Authorised next stage | 8b |
 | Handoff | `HOF` to the Director |
@@ -709,11 +711,14 @@ The PRD asks every workflow for these. The tables above hold the rest. Context i
 
 | Topic | Rule |
 |---|---|
-| Reviewer authority | `agent-independent-qa` alone issues verdicts. It may not edit the work |
+| Reviewer authority | `agent-independent-qa` alone issues verdicts. It may not edit the work, review its own work or take an owner-reserved decision |
+| Evidence and reports | QA stores its test tables and report as `EVD` in `Quality Assurance` (P-9) and cites them in the verdict. They open no gate |
+| Verdict is not approval | the CoS accepts at 8c; the owner approves at 4 approval and 9 |
+| Locked once issued | nobody changes an issued verdict, or the evidence it cites: not QA, the CoS or the owner (G-10). A correction is a new `QA` record that names the old one. **Fact:** today's code lets QA and the owner rewrite one (AH-096) |
 | Commissioning | CoS only. The Director may ask. A Director `TASK` to QA is refused |
 | Independence | The reviewer wrote no part of the target. The CoS may ask for a second reviewer or a person; the Director may not choose one |
 | Verdict | `pass`, `fail`, `needs_revision`; `blocked` once S-9 exists. PRD terms: PASS is `pass`; FAIL is `fail` or `needs_revision`; BLOCKED is `blocked`. Until then a review that cannot be done writes no verdict, so the gate stays shut |
-| Dispute | The author gives evidence to the CoS. The CoS may order a new review. It may not change a verdict |
+| Dispute | The author gives evidence to the CoS. The CoS may order a new review, which names the disputed verdict. It may not change a verdict |
 | Binding | record ID, version and content hash. **Fact:** the schema demands both only for `educational_qa` and `gtm_claim_qa`; the gate code compares them for any type. S-3 extends the schema rule to the four new types |
 | Retest | rule W-2; QA-6 repeats after any other retest |
 | UFLI deviation | listed in `ufli_deviations` (S-5) with every field of 09 section 6.1.1. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one, or with one about another record or version (G-3). A new `SPEC` version needs the decision again |
@@ -778,3 +783,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.8 | 2026-12-24 | canonical stage map over the contracts; deviation fields point to 09 6.1.1 |
 | 0.9 | 2026-12-25 | conservative revenue, keyword competition, US English, Common Core, listing grade, per-stage context and escalation (4.1), `blocked` verdict |
 | 1.0 | 2026-12-25 | severity S1 to S4 in place of a second scale |
+| 1.1 | 2026-12-25 | stage 8 wording; QA evidence, verdict lock and approval kept apart (5.1) |

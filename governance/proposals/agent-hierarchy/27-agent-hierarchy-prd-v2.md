@@ -9,6 +9,8 @@
 | Status | "Proposed — Pending Independent QA and Owner Approval", in its own words. **Not an approval** |
 | Changes made here | layout only. The wording is the owner's |
 
+**Corrected working draft:** [28](./28-agent-hierarchy-prd-v2.1-draft.md), version 2.1. This file stays as received.
+
 Comparison with the design: [04](./04-consistency-and-conflict-register.md), AH-088 to AH-095, and the [decision pack](./decision-pack.md).
 
 ---

@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
-| Sources | documents 00 to 27; `schemas/`, pipeline file at `0bd0561` |
+| Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
 | Depends on | the versions listed in [00](./00-master-index.md) |
 | Unresolved | conflicts in section 4 |
 
@@ -31,10 +31,10 @@ Index: [00](./00-master-index.md). Checks marked **script** were run by a script
 | Every function named in 09 section 6.4 exists | script | pass |
 | Stage owners and current IDs in 22 equal 11 and the pipeline file | script | pass |
 | Every `P-`, `G-` and `S-` item has a refusal test in 23 | script | pass; three are not tried in full |
-| Every "No" in 13 section 3 has a refusal test in 23 | script | pass, 11 of 11. **Not checked before 0.8:** two rows had no rule and no test (AH-082, AH-084) |
+| Every "No" in 13 section 3 has a refusal test in 23 | read | 13 of 13 named; the two rows added on 2026-12-25 are not tried. Before that: 11 of 11. **Not checked before 0.8:** two rows had no rule and no test (AH-082, AH-084) |
 | Skill holders agree in 05, 09, 10 and 21 | read | pass. **Version 0.7 of this report missed a contradiction** (AH-086) |
 | Files named in 21 to 23 exist, or are marked new | script | pass |
-| 12, 13 and 14 are unchanged since `a98433b` | script | pass |
+| 12, 13 and 14 are unchanged since `a98433b` | script | **no longer true:** 12, 13 and 14 changed on 2026-12-25 |
 | AH-075 to AH-087 each have a changed line in 05, 06, 09, 10, 11 or 15 | script | pass |
 | Knowledge rules match code and the runbook | read | pass |
 
@@ -75,7 +75,7 @@ Recorded, not resolved.
 | Owner-reserved decisions | the package asks approval for every action | Q-06, AH-019 |
 | No bypass of gates | code lets an initiative start without approval (probe P1) | Q-20, #69 |
 | Governed promotion | the package sends every promotion to the owner | Q-13, AH-022 |
-| Independent review | code lets the owner write a QA verdict | noted in 13 section 4 |
+| Independent review | code lets the owner write a QA verdict, and lets the owner and QA rewrite an issued one | AH-096; `G-10`; #69 |
 
 ## 5. Implementation-readiness findings
 
@@ -87,10 +87,54 @@ Recorded, not resolved.
 | Unclear decision rights? | none in the draft; Q-02 and Q-22 may change them |
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
-| Missing code behaviour? | yes: `G-1` to `G-9`; until `G-6`, people drive the waits and rework |
-| Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-8` until changed |
+| Missing code behaviour? | yes: `G-1` to `G-10`; until `G-6`, people drive the waits and rework |
+| Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-9` until changed |
 
-## 6. Limits
+## 6. QA report on the remediation of 2026-12-25
+
+Author's check. **Not independent QA.**
+
+| # | Area checked | How | Result |
+|---|---|---|---|
+| 1 | PRD | read; compared line by line with 2.0 | 2.0 unchanged; 2.1 differs only where its list says |
+| 2 | Decision pack | read | agrees with 07, 09, 13 and 17 |
+| 3 | Authority and RACI | read | D3 is PROPOSED in 09, 13, 21, 25, pack and PRD |
+| 4 | Role access matrix | read against 14 and 21 | **14 and 21 still gave QA the old wide read.** Corrected to D15 |
+| 5 | Workflow model | script and read | one stage 8 wording; labels and order unchanged |
+| 6 | Migration documents | read | real-record limit stated; synthetic set written; none run |
+| 7 | Progress register | read against GitHub | commits and CI results current |
+| 8 | Issues #40 to #49 | read | each had an old body and a later update that disagreed; rewritten, old text kept |
+| 9 | #69 references | read | linked, not copied; one new gap reported there |
+| 10 | Pull request #35 | trial merge in a throwaway copy | one conflict; see 24 section 4 |
+
+| Looked for | Found | State |
+|---|---|---|
+| Contradictory authority | QA "verdicts only" against evidence and reports | corrected (AH-097) |
+| Conflicting role counts | none: 9 active, 2 planned everywhere current | - |
+| Wrong active or planned status | PRD 2.0 chart left out the planned roles | corrected in 2.1 |
+| Stage numbering or names | three names for stage 8 in Phase 1 | corrected (AH-098) |
+| Missing dependencies | public key, #35 and re-verification missing from #47 and #48 | corrected in 06 and the issues |
+| Unsupported completion claims | "verdict cannot be overturned" test does not cover QA or the owner | corrected in 26; probe run (AH-096) |
+| Wrong branch or merge status | 23 and 24 showed the read limits as a separate branch | corrected |
+| Approval and hash | PRD and access matrix outside the list | added (AH-099) |
+| Duplicate tasks | the same QA and evidence text in all ten issues; findings of #69 repeated in #42 | consolidated |
+| Untestable criteria | "rollback is tested", "least privilege is confirmed" | replaced by named tests |
+| Stale owner decisions | Q-20, Q-21 and Q-27 marked open after D8 and D9 | corrected in 07 |
+
+**Outstanding after this work**
+
+| Item | State |
+|---|---|
+| Issued QA verdict can be rewritten in code | open defect; design fix `G-10`; not built |
+| Synthetic migration, rollback and history tests | not run |
+| Rollback with real records | untested |
+| `G-10`, `P-9`, S-9, UFLI field refusals, two Director refusals | designed, not tried |
+| Open work under old IDs; which `09` folders exist in Drive | **UNVERIFIED** |
+| Live host behaviour | **UNVERIFIED** |
+| Transformation and System Integrity PRDs | not found; compatibility **UNVERIFIED** |
+| Human review | not done |
+
+## 7. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
 
@@ -107,3 +151,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 0.9 | 2026-12-24 | files 24 to 26 and the reissued pack added. Author checks only; section 1 results were not rerun except role count, links and UFLI fields |
 | 1.0 | 2026-12-25 | PRD, package, note and QA report compared by reading, clause by clause. Eight findings the earlier checks had missed: AH-088 to AH-095 |
 | 1.1 | 2026-12-25 | author rerun of links, versions, finding counts and hashes after the #69 merge. The version of 09 named in the pack was one behind; corrected |
+| 1.2 | 2026-12-25 | QA report on the remediation of 2026-12-25; three stale results corrected |

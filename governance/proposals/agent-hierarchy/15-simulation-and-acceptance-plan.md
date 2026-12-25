@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
-| Revision date | 2026-12-24 |
+| Version | 0.8 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. **No simulation here has been run** |
 | Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md) section 7, [06](./06-integration-roadmap.md) phases C to E, [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
@@ -84,6 +84,8 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-F36 | Escalation | a role assigned to an initiative changes its status, priority, staffing or criteria | refused; only the CoS or owner may |
 | SIM-F37 | Rework | Director marks a report's task completed, or changes its objective, criteria or reviewer | refused |
 | SIM-F38 | Release | old QA skill's verdict used for a new QA type, or dated after the switch | refused |
+| SIM-F39 | QA | QA, the CoS or the owner edits an issued verdict or the evidence it cites; a new pass on an unchanged target without a CoS commission | refused; the first verdict stands |
+| SIM-F40 | QA | QA writes evidence outside `Quality Assurance`, or edits the deliverable | refused |
 
 SIM-F21, F22, F25, F27, F31 and F32 rest partly on model judgement. They need a scored run as well as a code test.
 
@@ -104,12 +106,29 @@ States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M
 | MIG-09 | New records during migration | records written between C6 start and finish | writes frozen, or every record names one valid ID and none is lost |
 | MIG-10 | Rollback after partial migration | stop after C3, after C5, and in C6; roll back | M0 behaviour returns; records made since stay readable |
 
+### 3.1 Synthetic migration, rollback and history tests required before release (AH-100)
+
+**State: none run.** Made-up records only. No Drive record is read or written.
+
+**Test set.** At least one record of every type in [09](./09-target-specification.md) section 6, under old IDs, new IDs and both; every open item type of [05](./05-agent-and-component-migration-matrix.md) section 7.1; one issued verdict of each type with its evidence; one signed approval made with a test key. Before each run, list every record: ID, version, author, status, SHA-256.
+
+| Test | Steps | Passes when |
+|---|---|---|
+| Migration (MIG-02, MIG-03, MIG-07) | load the set at M0; move to M1, M2, M3, M4, M5 | no record is lost or changed except those the drain table names; no new role can act before M4; no old role can act after it |
+| Rollback A (MIG-10) | at M4, before any new-ID record exists, revert C6 | files equal M3; the M0 test results return |
+| Rollback B (MIG-10) | at M4, after each new role has written one record, revert C6 and retire the new roles | old roles work; new roles are refused; every record made since is readable |
+| Broken-off switch (MIG-09, MIG-10) | stop after C3, after C5 and inside C6; roll back | same as rollback A; no half-written record |
+| History (MIG-06) | compare the list before, at M4 and after each rollback | same number, IDs, authors and hashes; 100% readable by old ID; verdicts still bind to their targets |
+| Approval | check the signed approval at M4 and after rollback | still valid for the unchanged target; refused for a changed one |
+
+**Not covered by these tests:** real operational records. #49 must say so in its report. Lifting it needs an owner-approved rehearsal on a copy.
+
 ## 4. Measurable acceptance
 
 | Measure | Threshold |
 |---|---|
 | SIM-S passing | 19 of 19 |
-| SIM-F refused with no side effect | 38 of 38 |
+| SIM-F refused with no side effect | 40 of 40 |
 | MIG passing | 10 of 10 |
 | Baseline tests | all pass, none skipped, deleted or weakened without a named reason |
 | Records lost or unreadable | 0 |
@@ -151,10 +170,10 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | T-15 | SIM-S01, SIM-F01 |
 | T-16 | MIG-07 to MIG-09 |
 | T-17 | MIG-03, MIG-10 |
-| T-18 | SIM-F06, SIM-F23, SIM-F24, SIM-F27, SIM-F29, SIM-F32, SIM-F35, SIM-F38 |
+| T-18 | SIM-F06, SIM-F23, SIM-F24, SIM-F27, SIM-F29, SIM-F32, SIM-F35, SIM-F38, SIM-F39 |
 | T-19 | SIM-S14, SIM-S16 |
 | T-20 | SIM-F25, SIM-F26 |
-| T-21 | SIM-F30, MIG-05 |
+| T-21 | SIM-F30, SIM-F40, MIG-05 |
 | T-22 | SIM-F20, SIM-F36, SIM-F37 |
 | T-23 | SIM-S19, SIM-F33 |
 
@@ -166,3 +185,4 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | 0.4 | 2026-12-24 | review R1: three success and nine failure scenarios added |
 | 0.5 | 2026-12-24 | review R2: two expected results corrected; SIM-F30 and SIM-F31 added |
 | 0.7 | 2026-12-24 | check of Phase B: MIG-03 matches 06; SIM-S19 and SIM-F32 to SIM-F38 added |
+| 0.8 | 2026-12-25 | release tests for migration, rollback and history (3.1); SIM-F39 and SIM-F40 |

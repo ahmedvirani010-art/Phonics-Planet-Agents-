@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
-| Revision date | 2026-12-24 |
+| Version | 0.4 |
+| Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.7 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [10](./10-package-corrections.md) |
@@ -116,11 +116,13 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 
 | Item | Rule |
 |---|---|
-| **P-1** task | The Director may create or reassign a `TASK` if: the assignee is an active direct report; the initiative exists and is approved or running; and, for an existing task, it was already held by a report and stays in the same initiative. **Fields:** a new task is `pending`; on an existing one only the assignee, order, due date, reason, input references and related records may change, and the status only to `pending`, `in_progress` or `blocked`. A completed or cancelled task is closed to the Director |
+| **P-1** task (PROPOSED, D3) | The Director may create or reassign a `TASK` if: the assignee is an active direct report; the initiative exists and is approved or running; and, for an existing task, it was already held by a report and stays in the same initiative. **Fields:** a new task is `pending`; on an existing one only the assignee, order, due date, reason, input references and related records may change, and the status only to `pending`, `in_progress` or `blocked`. A completed or cancelled task is closed to the Director |
 | **P-2** answer | The `to_agent` of a `submitted` `HOF` may set `accepted`, `rejected` or `needs_revision`. Only `status`, `updated_at` and `record_version` may change |
 | **P-3** route | A sender may address the CoS, its own manager, or its own active reports. Independent QA sends none |
 | **G-5** | Only the CoS or owner writes `deliverable_qa` |
 | **G-9** initiative | Only the CoS or owner changes an `INIT`. In force from C6. Today an assigned specialist may edit one, and existing tests expect it, so C3 to C5 leave that as it is |
+| **P-9** QA evidence | Independent QA creates `EVD` in `Quality Assurance` only. **Not tried** |
+| **G-10** verdict lock | An issued `QA`, and the `EVD` it cites, cannot be changed by anyone. **Not tried** |
 | **P-6** status | An actor that is not `active`, or not known, writes nothing |
 | Who reports to whom | read from the agent files, not written into code |
 
@@ -134,12 +136,13 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 
 | Layer | `product_director` | `qa_skill` |
 |---|---|---|
-| `00`, `01`, `02`, `04`, `05`, `08`, `10`, `99` | read | as today |
-| `03` | read, assign product task. The contract verb `update_assigned_initiative` covers `TASK` only | as today |
-| `06` | read, record observation | as today |
+| `00`, `01`, `08` | read | read |
+| `02`, `04`, `05`, `10`, `99` | read | only a record named by a deliverable under review (D15) |
+| `03` | read, assign product task. The contract verb `update_assigned_initiative` covers `TASK` only | only a named record (D15) |
+| `06` | read, record observation | record observation |
 | `07` | own folder | **own folder (new)** |
-| `09` | read, create release package | as today |
-| `11` | read, create proposal | as today |
+| `09` | read, create release package | read; `QA` and its own `EVD` in `Quality Assurance` (P-9) |
+| `11` | read, create proposal | only a named record (D15) |
 
 The contract check in `core/authority_integrity.py` knows a fixed set of role names and needs `product_director` too. The policy file also needs an upper limit for the new role under `contract_limits`. Both are in 09 section 6.4 since version 0.6 (AH-076).
 
@@ -160,3 +163,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-24 | matched to version 0.6 of the design |
 | 0.3 | 2026-12-24 | initiative edits, task fields, inactive roles and two skills made explicit |
+| 0.4 | 2026-12-25 | P-9, G-10; QA access follows D15; P-1 marked PROPOSED |

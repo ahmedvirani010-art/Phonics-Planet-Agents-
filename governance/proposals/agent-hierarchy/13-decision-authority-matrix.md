@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
-| Revision date | 2026-12-24 |
+| Version | 0.6 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `governance/approval-workflow.yaml`, `governance/permission-contract.yaml`, `core/write_policy.py`, `core/agent_integrity.py` at `0bd0561`; package `RESPONSIBILITIES.md` files; owner choices in [07](./07-owner-decisions-and-open-questions.md) |
 | Depends on | [09](./09-target-specification.md), [11](./11-workflow-operating-model.md) |
@@ -29,14 +29,14 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 |---|---|---|---|---|---|
 | Owner | - | builds files; performs live actions | everything reserved; may overrule any role | anything | - |
 | Chief of Staff | strategy, priority, owner packets | `INIT`, `DEC`, briefings, knowledge custody, QA commissioning | commercial decision, screening stop, deliverable acceptance, validated knowledge | completeness (8c), approval validity (10) | owner |
-| Product Director | commercial outcome, scope or schedule change, initiative suspension | product `TASK`, sequencing, routing, release package | screening advance or hold; acceptance of a handoff addressed to it | handoff completeness | CoS |
+| Product Director | commercial outcome, scope or schedule change, initiative suspension | product `TASK` (**PROPOSED, D3**), sequencing, routing, release package | screening advance or hold; acceptance of a handoff addressed to it | handoff completeness | CoS |
 | Opportunity Intelligence | advance, hold, stop; price corridor evidence | screening and commercial case | nothing | sources of its own figures | Director |
 | Customer Intelligence | research conclusions | customer brief, `EVD` | nothing | evidence quality and duplicates | Director |
 | Instructional Intelligence | instructional approach, deviations | blueprint | nothing | its originality check | Director |
 | Product Architect | structure, bundle, price corridor draft | `SPEC`, manifest | nothing | rights list, file list | Director |
 | SEO-AEO-Listing | keywords, copy, tests | `LIST`, `AEO`, ledger | nothing | claim sources | Director |
 | Performance Analyst | improvements, experiments | export `EVD`, performance review, `OBS` | nothing | export quality | Director |
-| Independent QA | corrections | verdicts | nothing beyond its verdict | QA-1 to QA-6 | CoS |
+| Independent QA | corrections | own evidence, reports and verdicts, in the QA folder only | nothing. A verdict is a finding, not an approval | QA-1 to QA-6 | CoS |
 | Development (planned) | nothing | nothing | nothing | nothing | - |
 | Content Distribution (planned) | nothing | nothing | nothing | nothing | - |
 
@@ -44,7 +44,7 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 
 | Action | May the Director? | Condition or route |
 |---|---|---|
-| Assign tasks | **Yes** | its six active specialists, inside an approved initiative (P-1) |
+| Assign tasks | **PROPOSED: yes (D3, not approved)** | its six active direct reports only; inside an initiative the owner approved; under CoS authority; existing approval controls stay (P-1, [09](./09-target-specification.md) section 4.1) |
 | Change task sequencing | **Yes** | no gate skipped, no dependency broken |
 | Request additional research | **Yes** | inside scope and expiry; read-only sources |
 | Return deliverables for rework | **Yes, by the handoff** | sets the `HOF` to `needs_revision` with named defects; W-1. The deliverable's own status is not the Director's to change |
@@ -55,7 +55,9 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 | Change commercial assumptions | **No, recommends** | Opportunity Intelligence issues a new version; CoS decides; owner for price, spend or approved cost inputs |
 | Change scope or deliverables | **No, recommends** | CoS inside the initiative; owner if the approval no longer covers it |
 | Commission independent QA | **No** | asks the CoS |
-| Change QA verdicts | **No** | no agent may; a dispute goes to the CoS for a new review |
+| Create an agent, or change a role, right or reporting line | **No** | owner only |
+| Override a CoS decision | **No** | escalates through the CoS to the owner |
+| Change QA verdicts | **No** | nobody may, once issued (G-10); a dispute goes to the CoS for a new review |
 | Choose or replace the QA reviewer | **No** | CoS |
 | Approve owner-reserved decisions | **No** | owner only |
 | Promote knowledge | **No** | CoS or owner |
@@ -78,7 +80,7 @@ R does the work. A answers for it, one per row. C is asked. I is told. Sp is the
 |---|---|---|---|---|---|---|
 | Strategy and reserved policy | A | R | C | I | I | all |
 | Initiative approval | A | R | C | I | - | all |
-| Task assignment to specialists | - | I | A/R | I | - | all active |
+| Task assignment to specialists (**PROPOSED, D3**) | - | I | A/R | I | - | all active |
 | 1 Screening | - | I | A | R | - | Opportunity |
 | 1 gate, advance or hold | - | I | A/R | C | - | Opportunity |
 | 1 stop | I | A/R | C | C | - | Opportunity |
@@ -108,7 +110,7 @@ R does the work. A answers for it, one per row. C is asked. I is told. Sp is the
 | Knowledge, authoritative | A/R | C | - | - | C | - |
 | Agent, permission or architecture change | A | R | C | - | C | - |
 
-**Fact:** code also lets the owner write a QA verdict. Recommendation: the owner does not use that to turn a fail into a pass; the owner orders a new review or accepts a named risk in a `DEC`.
+**Fact:** code also lets the owner write a QA verdict and rewrite an issued one. The design stops the rewriting for everyone (G-10, AH-096). If the owner disagrees with a fail, the owner orders a new review or accepts a named risk in a `DEC`; the verdict itself stays as issued.
 
 For QA rows, A means the CoS answers for the review taking place. The verdict belongs to Independent QA. Planned roles have no entry in any row.
 
@@ -127,7 +129,7 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 
 | Source | Conflict | State |
 |---|---|---|
-| Drive Organisation Structure and Delegation and Authority Matrix, 2026-12-15 | they reserve task assignment to the CoS | open, Q-02, AH-037 |
+| Drive Organisation Structure and Delegation and Authority Matrix, 2026-12-15 | they reserve task assignment to the CoS | open: D3, Q-02, AH-037. Decided by the owner with #46 |
 | Package | Director commissions QA by a dotted line and has "complete control" | corrected in [10](./10-package-corrections.md), Q-05 |
 | Version 0.2 of 09 | gave the Director a commercial `DEC` | withdrawn, AH-045 |
 
@@ -138,3 +140,4 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: rows follow the one-actor stages |
 | 0.5 | 2026-12-24 | review R2: Director returns work by the handoff, not by deliverable status |
+| 0.6 | 2026-12-25 | D3 limits marked PROPOSED; two Director refusals written out; QA evidence and reports; verdict lock |

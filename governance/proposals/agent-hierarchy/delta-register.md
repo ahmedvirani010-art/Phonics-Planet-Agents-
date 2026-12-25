@@ -260,4 +260,12 @@ Changes since the baseline. The rows above are not repeated or re-inventoried.
 | `claude/sys-69-read-limits` `12c61d7` | read-limit fix, unmerged | closes K-F3 if accepted |
 | 15 December authority matrix | now read: agents may not assign tasks | the Director conflicts; needs supersession |
 
+## Addendum, 2026-12-25
+
+| Item | Change | Hierarchy impact |
+|---|---|---|
+| `feat/cos-baseline` | none; still `0bd0561` | none |
+| `ec4247a` and `12c61d7` | merged into `claude/youthful-bohr-ewc15h`, with fixes; not on the baseline | K-F3 fixed on the branch only |
+| Pull request #35 | none; still `c1ca1c4`, open | see [24](./24-issue-progress-register.md) section 4 |
+
 Current state by issue: [24](./24-issue-progress-register.md).

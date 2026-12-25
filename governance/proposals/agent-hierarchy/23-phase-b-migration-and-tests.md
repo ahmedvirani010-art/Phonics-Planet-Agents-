@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
@@ -104,6 +104,8 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-6 | stop for days, resume, follow a failure route | resume with a changed record; checkpoint used as proof | not tried |
 | G-7 | old and new definitions load together | one workflow ID used twice | tried |
 | G-8 | verdict by the new agent; verdict by the old skill for its two types, dated before the switch | the old skill for each of the four new types; the old skill dated after the switch; Director or CoS as QA; stale hash | tried |
+| G-10 | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | not tried |
+| P-9 | QA stores its evidence and report in `Quality Assurance` | the same in `08` or another folder; QA evidence taken for a release deliverable | not tried |
 | G-9 | CoS changes an initiative | Director or an assigned specialist changes status, priority, staffing, criteria, title or evidence links | tried |
 | S-1 | old and new IDs | unknown ID | tried |
 | S-2 | three new types | unknown type | tried |
@@ -117,11 +119,11 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-3 disposition | `accept_with_mitigation` with a bound `DEC` | `correction_required` with a `DEC` | not tried |
 | S-9 | `blocked` with a reason | `blocked` without a reason; `blocked` opening any gate | not tried |
 
-The last three rows are new since version 0.4 and have not been run.
+The last three rows, `G-10` and `P-9` have not been run.
 
 ### 4.1 Every "No" in 13 section 3
 
-This list was missing before version 0.3. All are tried, as writes by the Director.
+This list was missing before version 0.3. All are tried, as writes by the Director, but for the two rows marked.
 
 | Row in 13 | Refusal tried | Item |
 |---|---|---|
@@ -129,6 +131,8 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | Change approved specifications | edits the Architect's `SPEC` | P-4 |
 | Change commercial assumptions | edits the opportunity assessment | P-4 |
 | Change scope or deliverables | edits `INIT` criteria; edits `TASK` objective, deliverables or criteria | G-9, P-1 |
+| Create an agent, or change a role or right | uses an action it does not hold; edits a role file through the governed route | P-6. **Not tried as its own case** |
+| Override a CoS decision | edits a `DEC`; changes a task the CoS holds or reserved | P-1, existing rule. **Not tried as its own case** |
 | Commission independent QA | task or handoff to Independent QA | P-1, P-3 |
 | Change QA verdicts | edits a verdict; writes one of each type | P-4, G-8 |
 | Choose or replace the QA reviewer | changes `reviewer` on a task; takes over a QA task | P-1 |
@@ -161,6 +165,8 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | AH-043, AH-057, AH-067 | section 6 | MIG-07 to MIG-09, in Phase D |
 | AH-051 | 05 section 7.4 | G-7 |
 | AH-058 | 22 section 6 | G-6 |
+| AH-096, AH-097 | 09 section 6.0 | G-10, P-9 |
+| AH-100 | 15 section 3.1 | MIG-02, 03, 06, 07, 09, 10 |
 
 ## 6. Drain, switch, rollback
 
@@ -177,11 +183,13 @@ The drain table in 05 section 7.1 is unchanged. Order on the day:
 | A | no record names a new ID | revert C6 | files identical to M3; loads |
 | B | records name new IDs | revert C6, then set the seven new roles to `retired` | loads; old roles act; new roles refused; records still readable |
 
+**Both results come from a scratch copy with made-up records. Rollback with real operational records is untested.** The full synthetic set in [15](./15-simulation-and-acceptance-plan.md) section 3.1 must pass before release.
+
 In rollback B, waiting handoffs are closed **before** the new roles lose their rights, as 05 section 7.2 says. Afterwards only the owner can close them.
 
 ## 7. Order against other work (Q-21)
 
-Read on 2026-12-24.
+Read on 2026-12-24; rechecked 2026-12-25. The first two are now combined on `claude/youthful-bohr-ewc15h`, not on the baseline. Owner's order (D8): #69 fixes, pull request #35, then the hierarchy.
 
 | Work | Overlaps C1 to C6 in | Recommended place |
 |---|---|---|
@@ -197,8 +205,8 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | Needed | From |
 |---|---|
 | Signed approval of the hash list and of each `P-`, `G-` and `S-` item | owner |
-| Q-20, Q-21, Q-27, Q-30 | owner |
-| Approval of the version 0.7 hashes in 17 | owner |
+| D3, Q-30 | owner |
+| The seven prerequisites in [06](./06-integration-roadmap.md) Phase C | as listed there |
 | UFLI edition and date (Q-15) | owner; needed before the first product, not before code |
 | Outside review of this phase's design | a person outside the authorship |
 | Permission to change code | owner |
@@ -212,3 +220,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.3 | 2026-12-24 | second trial: six gaps closed; every "No" in 13 has a refusal test |
 | 0.4 | 2026-12-24 | two untried refusal tests for the wider UFLI record |
 | 0.5 | 2026-12-25 | untried test for S-9 |
+| 0.6 | 2026-12-25 | P-9, G-10; two Director refusals; rollback limit; prerequisites |

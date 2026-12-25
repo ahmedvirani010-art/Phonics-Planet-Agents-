@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
-| Revision date | 2026-12-24 |
+| Version | 0.8 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md) |
@@ -60,7 +60,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | Pipeline stages 1–4 | B | screening, research, validation, design and specification; new owners; two new gates | Q-07, Q-08, Q-22 | engine, validator, runner, tests |
 | Stage 5 QA | B | new owner; three review types | Q-04, Q-23 | runner check |
 | Stages 6, 7 | B | one owner | Q-07 | 8b inputs |
-| Stage 8 | B | optional in Phase 1 | CONF-STG8 confirmation | 8b, 8c, 9 inputs |
+| Stage 8 | B | inactive in Phase 1; Phase 2 approval to activate | CONF-STG8 confirmation | 8b, 8c, 9 inputs |
 | Screening, commercial case, manifest, final-file QA, listing finalisation, release package and QA (1 to 1 stop, 5b, 5b-M, 5c, 5d, 8b-P, 8b-R) | A | new stages and review types | Q-07, Q-23 | 8b, 9, schema |
 | `governance/approval-workflow.yaml` | B | Director and QA tiers; four approval points; owner build in place of VA wording | Q-06, Q-16 | governance services, tests |
 | `schemas/agent-handoff.schema.json` | B | S-8 | - | handoff checks |
@@ -80,7 +80,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 |---|---|---|
 | Authority levels | A | `product_director`, `independent_qa` |
 | `operational` level | E | unchanged; per-role exceptions only |
-| Permission contract | B | rename or add the QA role; `P-1` to `P-8` in 09. No wider layer `06` right for the analyst |
+| Permission contract | B | rename or add the QA role; `P-1` to `P-9` in 09. No wider layer `06` right for the analyst |
 | Initiative records | B | from C6 only the CoS or owner changes an `INIT` (`G-9`, AH-082). Today an assigned specialist may |
 | Action allowlists | A | seven new active roles and two planned ones; one table replaces the two lists (Q-32); only `active` agents get actions (AH-075) |
 | Customer Intelligence actions | B | may create its own deliverable (AH-079) |
@@ -101,7 +101,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 | `core/authority_integrity.py`, `scripts/validation/validate_repo.py` | B | new contract role; active pipeline path (AH-076) |
 | New `agent-actions.yaml` in `governance/`; new `agent_actions.py` and `pipeline_profiles.py` in `core/` | A | action table and its reader; gate rules per pipeline |
 | Existing tests that describe the old roster | B | moved to the new roles, none deleted, skipped or loosened (AH-080); list in [23](./23-phase-b-migration-and-tests.md) section 3 |
-| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-8` in 09. `S-8` also needs `schemas/decision.schema.json` and `schemas/agent-handoff.schema.json` |
+| `schemas/_base.schema.json`, `schemas/quality-review.schema.json`, `schemas/deliverable.schema.json`, `schemas/task.schema.json`, `schemas/memory-taxonomy.yaml` | B | `S-1` to `S-9` in 09. `S-8` also needs `schemas/decision.schema.json` and `schemas/agent-handoff.schema.json` |
 | Memory services (lock, consistency, retrieval, wiki, graph, rollout), approval service, canonical hashing | E | untouched |
 | `governance/change-control.md`, `governance/technical-guardrails.md`, `AGENTS.md` | E | untouched |
 | Historical documents, `.github/workflows/memory-eval.yml` | E | untouched |
@@ -167,8 +167,11 @@ Then freeze new product tasks, take a snapshot, switch, check, unfreeze. Whether
 | Workflow state | a new run on the current pipeline, from stage 1; records with a current hash are reused. Nothing resumes by itself | same. All 13 code IDs keep their order, so old records fit. Work from a step that exists only in the new map is kept as evidence, and the nearest old gate repeats |
 | New records | none | kept, readable. Open `TASK`: CoS reassigns to an old role by the table above. Open `HOF`: sender or owner closes it **before** new roles lose write rights; after that, the owner. Pending `APR`: owner. Open deliverable: an old role issues a new record that cites it. `INIT.assigned_agents` returns to old IDs |
 | Historical identity | unchanged | both old and new IDs stay valid for reading, for good |
+| Issued verdicts and their evidence | unchanged | kept as issued. No rollback step edits, deletes or re-signs one (G-10) |
 
-Rollback triggers: any gate bypass, a lost or unreadable record, an extra right, or a failed SIM-F scenario. Decided by the owner; the CoS may halt work at once. Simulated by MIG-10. **Not tested.**
+Rollback triggers: any gate bypass, a lost or unreadable record, an extra right, or a failed SIM-F scenario. Decided by the owner; the CoS may halt work at once. Simulated by MIG-10.
+
+**Rollback with real operational records has never been tested.** Only the code side was tried, on a scratch copy with made-up records: the registry loads after rollback A and B. The synthetic tests that must pass before release are in [15](./15-simulation-and-acceptance-plan.md) section 3.1. They do not prove that real records survive; that stays a named risk which the owner accepts, or tests on a copy, at #49.
 
 **Correction.** Version 0.3 said that a run restarts at the last passed gate. The runner does not do that (AH-057).
 
@@ -210,3 +213,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.5 | 2026-12-24 | review R2: who may close handoffs and approvals corrected; link to the code map |
 | 0.6 | 2026-12-24 | Phase B: status rule for actions, two pipeline files, new files, test changes |
 | 0.7 | 2026-12-24 | check of Phase B: two skills stay where they are, initiative edits, old verdicts, archived records |
+| 0.8 | 2026-12-25 | stage 8 wording; rollback limit stated; verdicts kept; item ranges |

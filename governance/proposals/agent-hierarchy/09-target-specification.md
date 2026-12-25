@@ -4,19 +4,19 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
 | Depends on | [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) |
-| Unresolved | Q-03, Q-15, Q-18, Q-21 to Q-31 |
+| Unresolved | D3 (Q-02), Q-03, Q-15, Q-18, Q-26, Q-30 |
 
 This file fixes structure, identifiers, records and access. Stage detail is in 11, rights in 13, knowledge rules in 14.
 
 **Precedence.** If normative files differ: this file for structure, records and access; 11 for stages; 13 for rights; 14 for knowledge. Repository governance files outrank all of them.
  Index: [00](./00-master-index.md).
 
-`Q-` answers are provisional: recommendations used for drafting. Q-22 to Q-31 are not yet answered. They are not the hash-bound approval that issue #46 requires. The Hierarchy, Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
+`Q-` answers are provisional: recommendations used for drafting. Later answers are in [07](./07-owner-decisions-and-open-questions.md). None is the hash-bound approval that issue #46 requires. The hierarchy PRD is [28](./28-agent-hierarchy-prd-v2.1-draft.md), draft 2.1. The Transformation and System Integrity PRDs were not found, so compatibility with them is **Unverified**.
 
 ## 1. Hierarchy (Q-03, Q-04; AH-001, AH-002)
 
@@ -75,12 +75,25 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 |---|---|---|
 | CoS | Director, Independent QA | yes |
 | CoS | a Director's specialist | only as a logged fallback when the Director is unavailable |
-| Director | its six active specialists | yes, inside an approved initiative |
+| Director | its six active specialists | **PROPOSED (D3):** yes, inside an initiative the owner approved; limits in 4.1 |
 | Director | Independent QA | no; it asks the CoS |
 | Specialist | Director or CoS | handoffs only |
 | Specialist | specialist | no; the Director relays |
-| Independent QA | CoS | verdicts; the Director may read them |
+| Independent QA | CoS | verdicts, with their evidence and reports; the Director may read them |
 | Anyone | a planned role | no |
+
+### 4.1 Director's assignment right (D3)
+
+**PROPOSED. Not approved.** The organisation documents of 2026-12-15 do not let an agent assign tasks. The owner decides this with #46. Without a yes, only the CoS assigns tasks and the Director role must be redesigned.
+
+| The Director may | The Director may not |
+|---|---|
+| assign work to its six **active** direct reports | assign to Independent QA, a planned role, an old role, itself or anyone else |
+| do so only inside an initiative the owner approved, within its scope and expiry | change the approved scope, or start or suspend an initiative |
+| reorder, pause and return that work | create an agent, or change a role, right or reporting line |
+| recommend to the CoS | override a CoS decision, or take a task the CoS has reserved |
+
+The CoS may stop, reassign or take back any such task at any time. All existing approval controls stay in force. Field limits: `P-1`.
 
 The Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006). The keyword feed to Opportunity Intelligence is an optional Director task (AH-010).
 
@@ -121,7 +134,7 @@ Full contracts: [11](./11-workflow-operating-model.md) section 4.
 - Each stage has one actor, because the runner signs in one owner per stage (AH-054). The seven added steps are 1 stop, 2b, 4 approval, 5b-M, 5d, 8b-P and 11 gate. They split work already described; they add no new owner approval.
 - What the runner cannot do yet: [11](./11-workflow-operating-model.md) section 1.1.
 - Phase 1 and Phase 2 each have their own pipeline file, because code refuses a stage whose owner is not active (AH-078). New code IDs: [22](./22-phase-b-workflow-and-qa.md) section 2; naming rule: 11 section 4.
-- In Phase 1, 8b, 8b-R, 8c and 9 must not require stage 8 or its content calendar (AH-011).
+- **Stage 8 is inactive in Phase 1. Stages 8b and 8c remain mandatory. Neither depends on stage 8 outputs. Activation of stage 8 requires separate Phase 2 approval.** The same holds for 8b-R and 9, which must not require its content calendar (AH-011, AH-098).
 - No external VA in Phase 1. The customization document and the OD-07 wording say otherwise and need correction (AH-031).
 
 ## 6. Record map (AH-021, AH-042, AH-045)
@@ -140,6 +153,7 @@ One writer per record. No new memory system, folder family or ID prefix is propo
 | Instructional blueprint | `DELIV`, `instructional_blueprint` | Instructional Intelligence | `09 - Business Deliverables/Instructional Blueprints` | **no** (S-2) |
 | Product specification (`va_ready_spec`) | `SPEC`, `product_specification` | Product Architect | `09 - Business Deliverables/Product Specifications` | yes |
 | Independent verdicts | `QA` | Independent QA | `09 - Business Deliverables/Quality Assurance` | partly (S-3 to S-5) |
+| QA evidence and QA reports | `EVD` | Independent QA | `09 - Business Deliverables/Quality Assurance` | yes; folder right missing (P-9) |
 | CoS acceptance | `QA`, `deliverable_qa` | CoS | same | yes |
 | Listing audit, listing draft, visual brief | `LIST`, `listing_audit` or `listing_draft` | SEO-AEO-Listing | `09 - Business Deliverables/Listing Recommendations` | yes |
 | AEO content | `AEO`, `aeo_content` | SEO-AEO-Listing | `09 - Business Deliverables/Marketing Content` | yes |
@@ -152,6 +166,19 @@ One writer per record. No new memory system, folder family or ID prefix is propo
 | Durable knowledge | `KB` | specialist provisional; CoS validated; owner authoritative | `02 - Shared Business Knowledge` | yes |
 
 The blueprint, assessments and manifests must stay out of `Product Specifications`: code treats every deliverable there as a specification that needs its own QA (AH-046). New subfolders need separate approval for the Drive change.
+
+### 6.0 Three different QA things (AH-096, AH-097)
+
+| Thing | What it is | Who | Can it change? |
+|---|---|---|---|
+| QA evidence and reports | `EVD` records: test tables, page results, the written report. They inform; they open no gate | Independent QA | by QA, until a verdict cites them; then locked |
+| QA verdict | the `QA` record. A gate reads it | Independent QA only | **never**, once issued. Not by QA, the CoS or the owner |
+| Deliverable approval | CoS acceptance at 8c; owner `APR` at 4 approval and 9 | CoS; owner | by their own rules. A QA pass is not an approval |
+
+- **Identity-bound:** the verdict names its reviewer, and only that signed-in identity can write it.
+- **Version-bound:** it names record ID, version and content hash. Another version needs another verdict.
+- **Immutable:** a correction is a new `QA` record under a new ID. It names the old one, and needs a new CoS commission.
+- QA writes these only in `Quality Assurance`, plus its own working memory and observations. It never edits the deliverable, reviews its own work or takes an owner-reserved decision.
 
 ### 6.1 Schema additions for Phase C
 
@@ -207,13 +234,14 @@ Each is a permission expansion and needs owner approval at #46.
 
 | ID | Addition |
 |---|---|
-| P-1 | Director creates and reassigns product `TASK` inside an approved initiative. It creates a task as `pending`. On a task a report holds, it may change the assignee, order, due date, reason, input references and related records, and set `pending`, `in_progress` or `blocked`. Nothing else: not `completed` or `cancelled`, not the objective, deliverables, acceptance criteria or reviewer (AH-084) |
+| P-1 | **PROPOSED, waits for D3.** Director creates and reassigns product `TASK` inside an initiative the owner approved. It creates a task as `pending`. On a task a report holds, it may change the assignee, order, due date, reason, input references and related records, and set `pending`, `in_progress` or `blocked`. Nothing else: not `completed` or `cancelled`, not the objective, deliverables, acceptance criteria or reviewer (AH-084) |
 | P-2 | Any `to_agent` may set `accepted`, `rejected` or `needs_revision` on a `HOF` addressed to it, and nothing else |
 | P-3 | Handoff routes: specialist and Director, Director and CoS. Independent QA sends no `HOF`; its verdict record is the result |
 | P-4 | One writable `09` subfolder per writer, as in the record map |
-| P-5 | `agent-independent-qa` takes over the QA skill's write right, limited to `Quality Assurance`, own working memory and observations |
+| P-5 | `agent-independent-qa` takes over the QA skill's write right, limited to `Quality Assurance`, own working memory and observations. What it may write there: section 6.0 |
 | P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role. The write rules, not only the action list, refuse a role that is not `active` (AH-085) |
 | P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
+| P-9 | Independent QA creates its own `EVD` (evidence and reports) in `Quality Assurance`. Not in layer `08`, and nowhere else (AH-097) |
 | P-8 | Logged CoS fallback delegation to the Director's reports, by `TASK` only. The CoS target list stays limited to its direct reports |
 
 No role gains publishing, spending, pricing, approval or deletion rights. No role needs layer `06` in its `TOOLS.yaml`: observations go through the memory service, which allows them today (probe, [18](./18-review-response-r1.md)).
@@ -233,6 +261,7 @@ These tighten or complete existing code. None may be left out of the switch.
 | G-7 | New workflow IDs, so old and new definitions load together | AH-051 |
 | G-8 | Gate code accepts `agent-independent-qa` as QA actor and knows the new stages. A verdict of the old skill counts only for `educational_qa` and `gtm_claim_qa`, and only if dated before the switch | the old actor is written into five places (AH-068); it never did the four new checks (AH-085) |
 | G-9 | From the switch on, only the CoS or owner changes an `INIT`. Other roles report by `TASK` and `HOF` | 13 section 3 and 14 section 6 say so; code lets an assigned specialist edit one (AH-082) |
+| G-10 | An issued verdict is locked for everyone, the owner included, and so is the `EVD` it cites. A new verdict on an unchanged target counts only if the CoS commissioned it and it names the old one. A gate counts only an issued verdict | today QA can turn its own `fail` into `pass`, and so can the owner (probe of 2026-12-25, AH-096) |
 
 ### 6.4 Where each change goes (AH-068)
 
@@ -269,6 +298,8 @@ These tighten or complete existing code. None may be left out of the switch.
 | G-8 | `integrations/command_centre/gateway.py` | `commission_independent_qa` | assignee |
 | G-8 | `scripts/governance/enforcer.py` | `load_registered_agents` | the old skill stays readable. New agents are found from their files |
 | G-9 | `core/write_policy.py` | `_check_layer` | refuse an `INIT` edit by any role but the CoS or owner, once the target pipeline is active |
+| G-10 | `core/write_policy.py` | `_check_record`, `verify_deliverable_qa` | refuse any change to an issued `QA` and the `EVD` it cites; re-review rule; count issued verdicts only |
+| P-9 | `core/write_policy.py` | `_check_layer`, `DELIVERABLE_FOLDERS`, `split_deliverables` | `EVD` by the QA ID in `Quality Assurance` only; such an `EVD` is not a release deliverable |
 | G-1, G-3, G-8 | new `pipeline_profiles.py` in `core/` | - | gates, owners and order for each pipeline, read by engine, validator, runner and write policy; an unknown pipeline gets the strict set |
 | all | `scripts/validation/validate_repo.py`, `docs/architecture/system-overview.md` | `PIPELINE`; list of `core/` files | the path of the active pipeline; each new `core/` file must be named (AH-076) |
 
@@ -412,3 +443,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.8 | 2026-12-24 | UFLI deviation record widened to the full field list (6.1.1); G-3 follows |
 | 0.9 | 2026-12-25 | comparison with the PRD and the customization note: S-9; US English and Common Core rules (6.1.2) |
 | 1.0 | 2026-12-25 | severity S1 to S4; Common Core ELA 2010; D11 to D13 settled |
+| 1.1 | 2026-12-25 | D3 limits (4.1, PROPOSED); stage 8 wording; QA evidence, verdict and approval kept apart (6.0); P-9, G-10; stale PRD note corrected |

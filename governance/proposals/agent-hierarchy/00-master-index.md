@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -13,7 +13,7 @@
 
 ## Executive summary
 
-**Start here:** the [decision pack](./decision-pack.md) (owner brief) and the [issue register](./24-issue-progress-register.md). Since version 0.8: the deviation record was widened (09 section 6.1.1), a canonical stage map was added (11 section 4), and code drift was recorded (22 section 8). On 2026-12-25 the PRD, package, QA report and customization note were compared; AH-088 to AH-095 record what was missing. Human QA is pending. There are now 95 findings. The paragraphs below describe version 0.8 of this index.
+**Start here:** the [decision pack](./decision-pack.md) (owner brief) and the [issue register](./24-issue-progress-register.md). Since version 0.8: the deviation record was widened (09 section 6.1.1), a canonical stage map was added (11 section 4), and code drift was recorded (22 section 8). On 2026-12-25 the PRD, package, QA report and customization note were compared; AH-088 to AH-095 record what was missing. Human QA is pending. There are now 100 findings: AH-096 to AH-100 come from the remediation of 2026-12-25 ([16](./16-cross-document-consistency-report.md) section 6). The PRD is now a [2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 2.0 is kept. The paragraphs below describe version 0.8 of this index.
 
 **What this is.** A design to move from six agents and a QA skill to nine active and two planned agents. Planning only: no agent, skill, permission, workflow, record or issue has changed.
 
@@ -50,7 +50,7 @@
 
 **What version 0.3 set:** screening apart from validation, listed Director rights, three product skills, six QA checks, stage contracts, one knowledge route, capability classes, migration states.
 
-**What is unresolved.** All 87 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
+**What is unresolved at version 0.8.** All 87 findings stay open. The PRDs named in the brief were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
 
 **What is still needed from the owner.** The outside reviewer's role and verdict (Q-18), the UFLI edition and date (Q-15), repository visibility (Q-17), older organisation documents (Q-02), and the choices before Phase C: Q-20, Q-21, Q-27, Q-30. Then approval of the new hashes and a signature.
 
@@ -67,34 +67,35 @@
 | 01 | [Source digestion](./01-source-material-digestion.md) | 0.5 | evidence |
 | 02 | [Existing system inventory](./02-existing-system-inventory.md) | 0.4 | evidence |
 | 03 | [Current against target](./03-current-vs-target-comparison.md) | 0.4 | analysis |
-| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 1.0 | analysis |
-| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.7 | normative |
-| 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.7 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.2 | decisions |
+| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 1.1 | analysis |
+| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.8 | normative |
+| 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.8 | normative |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.3 | decisions |
 | 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 1.0 | evidence |
-| 09 | [Target specification](./09-target-specification.md) | 1.0 | normative |
+| 09 | [Target specification](./09-target-specification.md) | 1.1 | normative |
 | 10 | [Package corrections](./10-package-corrections.md) | 0.7 | normative |
-| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 1.0 | normative |
+| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 1.1 | normative |
 | 12 | [Agent performance framework](./12-agent-performance-framework.md) | 0.5 | normative |
-| 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.5 | normative |
-| 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.6 | normative |
-| 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.7 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 1.1 | report |
-| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 1.1 | report, approval hash list |
+| 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.6 | normative |
+| 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.7 | normative |
+| 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.8 | normative |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 1.2 | report |
+| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 1.2 | report, approval hash list |
 | 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
 | 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
 | 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
-| 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.3 | design |
-| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.6 | design |
-| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.5 | design |
-| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.4 | report |
-| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.3 | design |
-| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.3 | report |
-| 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source |
-| - | [Decision pack](./decision-pack.md) | 1.3 draft | owner brief |
+| 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.4 | design |
+| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.7 | design |
+| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.6 | design |
+| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.5 | report |
+| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.4 | design |
+| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.4 | report |
+| 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source, unchanged |
+| 28 | [Hierarchy PRD v2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md) | 2.1 | normative, PROPOSED |
+| - | [Decision pack](./decision-pack.md) | 1.4 draft | owner brief |
 | - | [Delta register](./delta-register.md) | - | evidence |
 | - | [Discovery report](./issues-40-42-consolidated-report.md) | - | evidence |
-| - | [QA checklist](./qa-checklist.md) | - | form |
+| - | [QA checklist](./qa-checklist.md) | - | human review form; older AI entries |
 | - | [Source register](./source-material-register-2026-12-24.md) | - | evidence |
 | - | [Superseded draft of 2026-12-23](./target-hierarchy-spec.md) | - | history |
 
@@ -151,3 +152,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 1.0 | 2026-12-25 | source files compared; PRD added; human QA pending |
 | 1.1 | 2026-12-25 | D11 to D14 settled; #69 fixes on this branch |
 | 1.2 | 2026-12-25 | D4, D5, D8, D9 and D15 settled |
+| 1.3 | 2026-12-25 | remediation: PRD 2.1 draft, AH-096 to AH-100, versions |

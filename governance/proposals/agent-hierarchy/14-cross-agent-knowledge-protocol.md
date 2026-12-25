@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `docs/architecture/system-overview.md`, ADR-0001, `docs/architecture/mem-06-08-design-and-runbook.md`, `services/observation_learning_service.py`, `core/write_policy.py`, `schemas/` at `0bd0561` |
@@ -86,19 +86,24 @@ Each material statement carries one label.
 
 ## 6. Who may read and write what
 
+`named`: Independent QA opens a record there only if a deliverable under review names its ID (D15).
+
 | Layer | CoS | Director | Specialists | Independent QA |
 |---|---|---|---|---|
-| `00`, `01`, `10` | read; propose changes; maintain index | read | read | read |
-| `02` | read, validated writes | read | read; provisional in own area | read |
-| `03` | read, write | read; product `TASK`, own `HOF`, answer to a `HOF` addressed to it | read; own `TASK` progress, own `HOF`, answer to a `HOF` addressed to it | read |
-| `04` | read, write | read | read, append | read |
-| `05` | `DEC`, pending `APR` | read | read; propose through a `HOF` | read |
-| `06` | read, write, validate | read; own `OBS`, by the service | read; own `OBS`, by the service | read; own `OBS`, by the service |
+| `00`, `01` | read; propose changes; maintain index | read | read | read |
+| `10` | read; propose changes | read | read | named |
+| `02` | read, validated writes | read | read; provisional in own area | named |
+| `03` | read, write | read; product `TASK`, own `HOF`, answer to a `HOF` addressed to it | read; own `TASK` progress, own `HOF`, answer to a `HOF` addressed to it | named |
+| `04` | read, write | read | read, append | named |
+| `05` | `DEC`, pending `APR` | read | read; propose through a `HOF` | named |
+| `06` | read, write, validate | read; own `OBS`, by the service | read; own `OBS`, by the service | named; own `OBS`, by the service |
 | `07` | read; checkpoints | own folder | own folder | own folder |
 | `08` | read, validate, consolidate | read | read, append | read |
-| `09` | review, `deliverable_qa` | release packages | own subfolder | `Quality Assurance` only |
-| `11` | read, review | read; propose | read; propose | read |
-| `99` | archive under control | read | read | read |
+| `09` | review, `deliverable_qa` | release packages | own subfolder | read; own evidence, reports and verdicts in `Quality Assurance` only |
+| `11` | read, review | read; propose | read; propose | named |
+| `99` | archive under control | read | read | named |
+
+QA evidence supports one verdict. It becomes business knowledge only by the normal route in section 1.
 
 **Facts.** The memory service accepts an `OBS` from a specialist and from the QA actor; a direct file write to layer `06` is refused. The CoS may not append evidence to layer `08` (probes, [18](./18-review-response-r1.md)). So the Performance Analyst stores the sales export and the CoS verifies it.
 
@@ -159,3 +164,4 @@ The repository is public (checked 2026-12-24).
 | 0.4 | 2026-12-24 | review R1: Director rights reduced to the stated ones, QA sends no handoff, export storage moved to the analyst, handoff hashes, repository advice |
 | 0.5 | 2026-12-24 | review R2: layer 04 route stated |
 | 0.6 | 2026-12-25 | read limits now on this branch |
+| 0.7 | 2026-12-25 | QA read column corrected to D15 (it still said read on every layer); QA evidence and reports |

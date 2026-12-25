@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
-| Revision date | 2026-12-24 |
+| Version | 0.8 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. Each phase needs separate owner approval. Nothing is executed |
 | Sources | issues #40 to #49, #69; QA report sections 6 to 9 |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [07](./07-owner-decisions-and-open-questions.md), [09](./09-target-specification.md) to [15](./15-simulation-and-acceptance-plan.md) |
-| Unresolved | Q-18, Q-21, Q-27, Q-28 |
+| Unresolved | D3, Q-18, Q-28, Q-30 |
 
 Index: [00](./00-master-index.md).
 
@@ -44,8 +44,8 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 | B1 Registry | Two levels, delegation rules, fallback | AH-002, AH-009 | #47 |
 | B2 Permissions | Allowlists (one source), skill matrix, delegation variant | AH-004, AH-005, AH-006, AH-085, AH-086 | #47 |
 | B3 Records and routes | Task creation, handoff routes, ID compatibility | AH-007, AH-008, AH-003, AH-082, AH-084 | #47 |
-| B4 Access | Matrix in 14 section 6; `P-1` to `P-8`; owner export hand-over | AH-020, AH-021, AH-024, AH-025, AH-045, AH-055, AH-056 | #48 |
-| B5 Workflow and QA | DAG for Phase 1 and 2 from 11; new gates; six QA types; `S-1` to `S-8`; `G-1` to `G-9`; 8c scope; QA actor; which steps stay manual | AH-010, AH-011, AH-015, AH-023, AH-027, AH-028, AH-041, AH-042, AH-046, AH-050, AH-052, AH-053, AH-054, AH-058, AH-083, AH-087 | #47 |
+| B4 Access | Matrix in 14 section 6; `P-1` to `P-9`; owner export hand-over | AH-020, AH-021, AH-024, AH-025, AH-045, AH-055, AH-056 | #48 |
+| B5 Workflow and QA | DAG for Phase 1 and 2 from 11; new gates; six QA types; `S-1` to `S-9`; `G-1` to `G-10`; 8c scope; QA actor; which steps stay manual | AH-010, AH-011, AH-015, AH-023, AH-027, AH-028, AH-041, AH-042, AH-046, AH-050, AH-052, AH-053, AH-054, AH-058, AH-083, AH-087, AH-096, AH-097 | #47 |
 | B6 Migration and rollback | Switch-over list, drain, states M0 to M5, revert steps; skill split; workflow IDs; proof on a scratch registry | AH-032, AH-034, AH-043, AH-048, AH-051, AH-057, AH-063 | #47 |
 | B7 Sequencing with other work | Reconcile PR #35 and `claude/sys-69-read-limits`; classification approval | AH-026 | #69, #53 |
 
@@ -57,7 +57,21 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 ## Phase C — Controlled implementation
 
-**Prerequisites:** Phase B plan; PR #35 and read-limits decision; memory findings K-F1 to K-F3 closed or accepted (Q-27); control gaps P1, P2, P3, P7, P11 fixed under #69 (Q-20); baseline product decision (Q-30); approval to implement.
+**Prerequisites, all of them:**
+
+| # | Needed before C1 | State, 2026-12-25 |
+|---|---|---|
+| 1 | Signed approval of the exact hash list (#46), after a human PASS (#45) | not given |
+| 2 | #69 control fixes on the baseline (Q-20, K-F3) | on `claude/youthful-bohr-ewc15h` only |
+| 3 | Owner's public key on the baseline. Without it every approval is refused | missing |
+| 4 | Constitution text (K-F1) and classification (K-F2), approved and in place | drafts with the owner; Drive unchanged |
+| 5 | Pull request #35 merged after the #69 fixes and reconciled (D8) | open; see [24](./24-issue-progress-register.md) section 4 |
+| 6 | The baseline re-verified after 2, 3 and 5: suite, validator, permission tests | not possible yet |
+| 7 | Baseline product decision (Q-30) | open |
+
+Items 1 to 6 are fixed conditions (PRD 2.1 section 11). Item 7 needs an answer from the owner; "no" is an answer.
+
+A live host is not needed to build. It is needed to go live (Phase E).
 
 One commit per step. C1 to C5 add support without switching: old agents keep every stage and new roles stay `planned`. Any action row added before C6 counts only for `active` agents (AH-075). A planned role cannot own a stage, so stage owners and the QA actor change only in C6 (AH-048).
 
@@ -65,7 +79,7 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 |---|---|---|---|---|
 | C1 | Authority levels, identity, schema enum (old IDs kept); per-level tools and Drive scopes; policy load of the new IDs | registry policy, `core/agent_integrity.py`, `core/identity.py`, `schemas/_base.schema.json` | registry loads; negative level and scope tests | #47, #48 |
 | C2 | New definitions as `planned`, with no delegation targets until C6; new workflow IDs; one action table for both services, for `active` agents only; skill matrix | `agents/`, `skills/`, governance services, validator, `docs/architecture/system-overview.md` | registry loads old and new together; planned roles refused by every service | #47 |
-| C3 | Write policy, task creation, handoff routes and answers, new schema values, `G-1` to `G-5` for the new types, `G-8`, and `G-9` prepared but not in force. A role that is not `active` is refused by the write rules. Support for the new QA actor is added beside the current one | `core/write_policy.py`, `schemas/`, `scripts/workflow/runner.py` | allowed and denied tests; old verdicts still accepted | #47 |
+| C3 | Write policy, task creation, handoff routes and answers, new schema values, `G-1` to `G-5` for the new types, `G-8`, `G-10`, `P-9`, and `G-9` prepared but not in force. A role that is not `active` is refused by the write rules. Support for the new QA actor is added beside the current one | `core/write_policy.py`, `schemas/`, `scripts/workflow/runner.py` | allowed and denied tests; old verdicts still accepted | #47 |
 | C4 | Two target pipeline files, Phase 1 without stage 8 and Phase 2 with it (AH-078), both inactive; engine, validator, runner and gateway able to load either; `G-6`; the file-hash script | `workflows/`, `core/`, `scripts/workflow/` | current pipeline output unchanged; each target file tested on a scratch registry in its own phase; the Phase 2 file refused while its role is planned; stop and resume tested | #47 |
 | C5 | Permission contract with its limits and fixed role names (AH-076); folders | permission contract, `core/authority_integrity.py`, registry policy; Drive folders under separate approval | access tests | #48 |
 | C6 | Drain, freeze, switch: activate new roles, make the target pipeline current, move the QA actor, set the switch date for old verdicts, put `G-9` in force, deprecate old roles and the old skill, update documents | all of section 5 in 05 | one atomic commit; full suite; SIM and MIG set | #47 |
@@ -88,7 +102,7 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 | T-03 | Director delegates only to its reports; specialist delegation denied; fallback logged | AH-007, AH-009 |
 | T-04 | Handoffs: allowed pairs pass; peer and forged fail | AH-008 |
 | T-05 | Unauthorised skill or action denied, per role | AH-004, AH-005, AH-006 |
-| T-06 | QA: only QA writes verdicts; Director cannot commission or alter; stale hash fails | AH-015, AH-016 |
+| T-06 | QA: only QA writes verdicts; nobody alters an issued one; QA writes nowhere but its folder; Director cannot commission; stale hash fails | AH-015, AH-016 |
 | T-07 | Phase 1 path reaches stage 10 without stage 8; Phase 2 path with it | AH-011 |
 | T-08 | File check blocks on fail, missing or changed files | AH-028 |
 | T-09 | Deviation recorded and routed to owner | AH-027 |
@@ -96,7 +110,7 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 | T-11 | Per-role read/write matrix, allowed and denied | AH-020, AH-021, AH-024 |
 | T-12 | Old records and old IDs still validate and read | AH-003, AH-034 |
 | T-13 | Full suite (baseline 1030), lint, validator, memory evaluation and baseline | AH-033 |
-| T-14 | Rollback at each stop point; new records stay readable | AH-034 |
+| T-14 | Rollback at each stop point; new records stay readable; the synthetic set of 15 section 3.1 | AH-034, AH-100 |
 | T-15 | Screening cannot stop an idea on unknown evidence; stop needs the CoS | AH-039, AH-040 |
 | T-16 | Drain, concurrent and duplicate tasks, records made during the switch | AH-043, AH-048, AH-057 |
 | T-17 | Old and new definitions load together at every state | AH-051 |
@@ -123,10 +137,10 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 |---|---|---|
 | E1 Evidence pack | Hash approval, commits, test logs, access matrix, rollback proof | #49 |
 | E2 Independent review | Reviewer who authored none of it | #49 |
-| E3 Live checks | Host identity and retrieval behaviour; Drive folders | #43 |
+| E3 Live checks | Host identity and retrieval behaviour; Drive folders. **Must pass before go-live** (owner, 2026-12-25); evidence list in [26](./26-hierarchy-test-crosswalk.md) section 4 | #43 |
 | E4 Release decision | Owner accepts residual risks | #49 |
 
-**Release criteria** (QA report §9, plus the thresholds in 15 section 4): approved hash; registry loads with planned roles blocked and one orchestrator; skills authorised per role; Phase 1 path complete; QA identity and hash binding; final files reviewed; access matches policy; history traceable; negative, stale, escalation, unavailable-role and rollback tests pass; independent sign-off.
+**Release criteria** (QA report §9, plus the thresholds in 15 section 4): approved hash; registry loads with planned roles blocked and one orchestrator; skills authorised per role; Phase 1 path complete; QA identity and hash binding; final files reviewed; access matches policy; history traceable; negative, stale, escalation, unavailable-role and rollback tests pass; live-host test passes; independent sign-off. A green CI run alone is not acceptance.
 
 - **Files:** evidence pack, runbook, `system-overview.md`.
 - **Risks:** self-review taken as independent; repository tests taken as live proof.
@@ -144,3 +158,4 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 | 0.5 | 2026-12-24 | review R2: G-8 and T-21 |
 | 0.6 | 2026-12-24 | Phase B: action rows for active agents only, two pipeline files, rule for existing tests |
 | 0.7 | 2026-12-24 | check of Phase B: G-9, T-22 and T-23 |
+| 0.8 | 2026-12-25 | prerequisite table; live host before go-live; G-10, P-9; rollback test set |

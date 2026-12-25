@@ -4,27 +4,25 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
-| Sources | issues #40–#49 and #69; the branches in section 1 |
+| Sources | issues #40–#49 and #69; the branches in section 1, read on 2026-12-25 |
 | Depends on | [delta register](./delta-register.md) |
-| Unresolved | human QA; owner decisions D1, D2, D3, D6, D7 |
+| Unresolved | the owner decision register in [07](./07-owner-decisions-and-open-questions.md) |
 
-Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document or a merged change is not operational acceptance. All ten issues are open. None is COMPLETED.
+Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document, a merge or a green CI run is not operational acceptance. All ten issues are open. None is COMPLETED. **No hierarchy code exists on any branch.**
 
 ## 1. Branches assessed
 
 | Branch | Commit | State |
 |---|---|---|
 | `feat/cos-baseline` | `0bd0561` | code baseline; unchanged; CI passed |
-| `claude/stoic-einstein-7lpakf` | `ec4247a` | 14 commits, no pull request; CI passed. Documents and four code commits, all merged into this branch |
-| `claude/elegant-tesla-a0tgu9` | `d5a0e14` | discovery documents; CI failed on one medium validator finding |
-| `claude/sys-69-read-limits` | `12c61d7` | read-limit fix for K-F3; CI passed; merged into this branch |
-| `feat/int-01-integrations` | `c1ca1c4` | pull request #35, open |
-| `claude/youthful-bohr-ewc15h` | this file's branch | `0bd0561`, the design documents, and the #69 code fixes. No hierarchy code |
-
-Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
+| `claude/youthful-bohr-ewc15h` | assessed at `bfcf597` | baseline, design documents and #69 fixes. Not merged, no pull request. CI passed on Linux and Windows at `bfcf597`. At `5d62535` Windows failed on one test with too short a time limit; only the test was changed |
+| `claude/stoic-einstein-7lpakf` | `ec4247a` | merged into the branch above; nothing left to take |
+| `claude/sys-69-read-limits` | `12c61d7` | merged into the branch above; nothing left to take |
+| `claude/elegant-tesla-a0tgu9` | `d5a0e14` | first discovery documents; kept as history |
+| `feat/int-01-integrations` | `c1ca1c4` | pull request #35, open, against the baseline |
 
 ## 2. Summary
 
@@ -32,147 +30,111 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 |---|---|---|---|---|
 | #40 | programme | PARTIALLY COMPLETED | keep this register current | agent |
 | #41 | hierarchy delta | PARTIALLY COMPLETED | human QA | reviewer |
-| #42 | knowledge corpus | PARTIALLY COMPLETED | K-F1 to K-F3 under #69 | owner, then agent |
-| #43 | runtime evidence | BLOCKED (live host) | provide a host or accept the limit | owner |
+| #42 | knowledge corpus | PARTIALLY COMPLETED | approve or change the K-F1 and K-F2 drafts | owner |
+| #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | provide a host before go-live | owner |
 | #44 | decision pack | PARTIALLY COMPLETED | human QA | reviewer |
-| #45 | independent QA | BLOCKED, deferred by the owner | name a human reviewer when ready | owner |
-| #46 | approval | OWNER DECISION REQUIRED | sign after #45 | owner |
-| #47 | implement hierarchy | NOT STARTED | gated by #46 | - |
-| #48 | memory and context | NOT STARTED | gated by #46 | - |
-| #49 | implementation QA | NOT STARTED | gated by #47, #48 | reviewer |
+| #45 | independent QA | BLOCKED, deferred by the owner | name a human reviewer | owner |
+| #46 | approval | OWNER DECISION REQUIRED; unsigned | D1, then D2 and D3 | owner |
+| #47 | implement hierarchy | NOT STARTED, gated | none until section 4 is met | - |
+| #48 | memory and context | NOT STARTED, gated | none until section 4 is met | - |
+| #49 | implementation QA | NOT STARTED, gated | none until #47 and #48 | reviewer |
+
+### 2.1 Four different states
+
+"Tested by the author" is not independent.
+
+| Item | On the branch | On the baseline | Independently tested | Works in real use |
+|---|---|---|---|---|
+| Design documents, PRD 2.1 draft | yes | no | **no** | n/a |
+| K-F3 per-folder read limits, QA limits included | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
+| Approval, task and stale-work checks (#69) | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
+| Owner's public key | no | no | - | - |
+| K-F1 constitution, K-F2 classification | private drafts only | no | no | no; Drive unchanged |
+| Eleven-role hierarchy | **no code** | no | no | no |
+| Lock on issued QA verdicts (`G-10`) | design only; the code allows a rewrite | no | no | no |
+| Memory and integrity work of #15–#22 and #25–#32 | yes | yes | see those issues | **UNVERIFIED** |
 
 ## 3. Per issue
 
-### #40 Programme
+| Issue | Done, with evidence | Outstanding acceptance | Reuse | Blocker |
+|---|---|---|---|---|
+| #40 | scope, this register, [00](./00-master-index.md) | every gate from #45 on | #15–#22, #25–#32, #36–#39 | #45 |
+| #41 | F1 to F21 in the [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1. Six criteria pass on an AI check only | human verification | [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) | no reviewer |
+| #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F1, K-F2 owner approval; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
+| #43 | tests mapped; evidence list for a live host: [26](./26-hierarchy-test-crosswalk.md) sections 2 to 4 | traces L-1 to L-8 observed | MEM and SYS tests | no host |
+| #44 | [decision pack](./decision-pack.md) 1.4; [PRD 2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
+| #45 | form with 20 criteria in the [QA checklist](./qa-checklist.md), all BLOCKED. Two AI reviews ([18](./18-review-response-r1.md), [19](./19-review-response-r2.md)) do not count | the whole review | the form | no reviewer |
+| #46 | empty form in the pack; hash list in [17](./17-implementation-readiness-assessment.md) | signature on the exact hash; D1, D2, D3 | the form | #45 |
+| #47 | design and a scratch trial only: [21](./21-phase-b-registry-and-permissions.md) to [23](./23-phase-b-migration-and-tests.md) | all code and tests | SYS validators and tests | section 4 |
+| #48 | access matrix only: [25](./25-role-access-matrix.md) | all code and tests | MEM services | section 4 |
+| #49 | nothing | all | SYS and MEM results | #47, #48 |
 
-| Field | Content |
+The "outside review is done" note of 2026-12-24 was replaced by the owner on 2026-12-25: human QA is pending.
+
+## 4. Dependency register: what blocks implementation
+
+#47 and #48 start only when 1 to 6 are all met.
+
+| # | Dependency | State | Who | Tracked in |
+|---|---|---|---|---|
+| 1 | #45 human PASS, then #46 signature on the exact hash | not done | owner, reviewer | #45, #46 |
+| 2 | #69 control fixes on the baseline | on this branch only | owner allows the merge | #69 |
+| 3 | owner's public key on the baseline | missing. Without it every approval is refused | owner | #69 |
+| 4 | constitution (K-F1) and classification (K-F2) approved and in place | drafts with the owner; Drive unchanged | owner | #69 |
+| 5 | pull request #35 reconciled | open | owner decides the merge; order settled (D8) | #35 |
+| 6 | baseline re-verified after 2, 3 and 5 | cannot start | agent, then reviewer | #69 |
+| 7 | synthetic migration, rollback and history tests | written, not run | agent | #47, #49 |
+| 8 | live-host test | no host. Blocks **go-live**, not building | owner | #43 |
+| 9 | UFLI edition and date | missing. Blocks curriculum QA of a product | owner | #46 |
+
+### 4.1 #69
+
+| Item | Effect here |
 |---|---|
-| Objective | coordinate only the residual work to approve and implement the hierarchy |
-| Done | scope refreshed 2026-12-24; #41–#44 outputs written |
-| Evidence | #40 comments; [00](./00-master-index.md); this file |
-| Outstanding | every gate from #45 on; programme acceptance list |
-| Reuse | DISC-01, DISC-02, MEM-01 to 08 (#15–#22), SYS-01 to 08 (#25–#32), #36–#39 |
-| Depends on | #41–#49 |
-| Contradictions | issue says #44 is still to write; a 27-file design set existed on an unlisted branch |
-| Blockers | #45 |
-| Next | update the status table |
-| Acceptance still open | owner approval; independent QA; no capability loss proven |
+| K-F1, K-F2, K-F3 | rows 2 and 4 |
+| Approval, task and stale-work controls | row 2 |
+| **New, 2026-12-25:** an issued QA verdict can be rewritten by QA and by the owner | reported there. Fix there or as `G-10` in #47, not both |
 
-### #41 Hierarchy discovery
+### 4.2 Pull request #35
 
-| Field | Content |
+Trial merge into a throwaway copy of this branch at `bfcf597`. Nothing was merged or pushed.
+
+| Check | Result |
 |---|---|
-| Objective | verify only hierarchy differences against existing documents and SYS output |
-| Done | delta register F1–F18; baseline `0bd0561` confirmed by the owner |
-| Evidence | [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1; `b50a83f` |
-| Outstanding | independent human verification |
-| Reuse | the delta register, [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) |
-| Depends on | #45 |
-| Contradictions | register wrote F17 as eight agents; corrected to six |
-| Blockers | no human reviewer |
-| Next | include in the #45 sample |
-| Acceptance still open | the six criteria pass on an AI check only, which does not count |
+| Against the baseline | merges cleanly |
+| Against this branch | one conflict: the version line in `schemas/schema-versions.yaml` |
+| With that line settled | validator 0 critical, high or medium; lint clean; 1,321 passed, 1 skipped. `test_integrity_gate.py` not run |
+| Files both change | `governance/agent-registry-policy.yaml`, `governance/permission-contract.yaml`, `docs/README.md`, `docs/architecture/system-overview.md`, `tests/fixtures/records.py`: combined without conflict; meaning not reviewed |
+| Later work for the hierarchy | it lists outside services for **today's** agents in six `TOOLS.yaml` files. Each new role needs its own entry in C2 ([23](./23-phase-b-migration-and-tests.md) section 7) |
 
-### #42 Knowledge corpus
+## 5. Change register, remediation of 2026-12-25
 
-| Field | Content |
-|---|---|
-| Objective | finish only the recursive corpus and agent-to-source mapping |
-| Done | DISC-02 inventory; 2026-12-24: per-role access mapping for #48 |
-| Evidence | [inventory](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md); [25](./25-role-access-matrix.md) |
-| Outstanding | K-F1 constitution empty; K-F2 no classification; K-F3 no per-folder read check; independent QA |
-| Reuse | the inventory. No new census; excluded records stay closed |
-| Depends on | #69 |
-| Contradictions | none |
-| Blockers | K-F1 and K-F2 need the owner; K-F3 fix waits for the baseline merge |
-| Next | owner reviews the constitution draft and the classification list (D9) |
-| Acceptance still open | criterion-level independent QA; live retrieval unproven |
+| File | Changed | Why |
+|---|---|---|
+| [28](./28-agent-hierarchy-prd-v2.1-draft.md) (new) | PRD 2.1 draft | stage 8 wording, D3 limits, QA rights, rollback limit, prerequisites, approval set |
+| [27](./27-agent-hierarchy-prd-v2.md) | a pointer above the text; the owner's text is untouched | 2.1 is the working draft |
+| [decision pack](./decision-pack.md) | 1.4 | same points; combined hash |
+| [04](./04-consistency-and-conflict-register.md) | 1.1 | AH-096 to AH-100 |
+| [05](./05-agent-and-component-migration-matrix.md), [15](./15-simulation-and-acceptance-plan.md) | 0.8 | rollback limit; release test set |
+| [06](./06-integration-roadmap.md) | 0.8 | full prerequisites; live host before go-live |
+| [07](./07-owner-decisions-and-open-questions.md) | 1.3 | one register of open decisions; stale marks fixed |
+| [09](./09-target-specification.md), [11](./11-workflow-operating-model.md) | 1.1 | D3 limits; evidence, verdict and approval; `P-9`, `G-10` |
+| [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) | 0.6, 0.7 | D3 marked PROPOSED; QA read column corrected to D15 |
+| [16](./16-cross-document-consistency-report.md) | 1.2 | QA report of this work |
+| [17](./17-implementation-readiness-assessment.md) | 1.2 | eleven files; new hashes; void-on-change rule |
+| [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md), [23](./23-phase-b-migration-and-tests.md) | 0.4, 0.7, 0.6 | follow 09; refusal tests; #35 result |
+| [25](./25-role-access-matrix.md), [26](./26-hierarchy-test-crosswalk.md) | 0.4 | QA write rights; live-host evidence list |
+| [QA checklist](./qa-checklist.md) | human form on top | #45 needs results per criterion |
+| [00](./00-master-index.md), [delta register](./delta-register.md), this file | index, addendum, 0.5 | kept current |
 
-### #43 Runtime evidence
+| Issue | Changed | Why |
+|---|---|---|
+| #40 to #49 | body rewritten; old text kept in a closed section; one comment each | each held an old scope and a later update that disagreed |
+| #69 | one comment | new gap AH-096 |
 
-| Field | Content |
-|---|---|
-| Objective | trace only context and retrieval behaviour not already tested |
-| Done | existing tests mapped to the target boundaries; gaps listed |
-| Evidence | [26](./26-hierarchy-test-crosswalk.md) |
-| Outstanding | live traces; per-role context traces on the target (needs code) |
-| Reuse | MEM and SYS tests |
-| Depends on | a model host; #47 for target traces |
-| Contradictions | none |
-| Blockers | no live host |
-| Next | owner: host, or written acceptance of the limit |
-| Acceptance still open | observed runtime behaviour: **unverified** |
+New issues: none. Closed issues: none. Tasks merged: the same reuse, evidence and QA text in all ten issues is now one short rule in #40; repeated #69 findings are links.
 
-### #44 Decision pack
-
-| Field | Content |
-|---|---|
-| Objective | concise delta and owner decision pack |
-| Done | pack reissued for 11 roles; design set 09–15, 21–23 |
-| Evidence | [decision pack](./decision-pack.md); [17](./17-implementation-readiness-assessment.md) section 5 |
-| Outstanding | independent QA |
-| Reuse | design set from `45b3889` |
-| Depends on | #45 |
-| Contradictions | pack of 2026-12-23 proposed one new agent: superseded |
-| Blockers | none for writing; #45 for closure |
-| Next | done 2026-12-25: hashes checked, files compared, AH-088 to AH-095 logged. Wait for #45 |
-| Acceptance still open | independent QA |
-
-### #45 Independent QA of the design
-
-| Field | Content |
-|---|---|
-| Objective | a person outside the authorship verifies discovery and design |
-| Done | two AI reviews (both failed their versions); answered. These do not count |
-| Evidence | [18](./18-review-response-r1.md), [19](./19-review-response-r2.md) |
-| Outstanding | the whole criterion-level review |
-| Reuse | [qa-checklist](./qa-checklist.md) |
-| Depends on | #44 |
-| Contradictions | "Outside review is done" (2026-12-24) is replaced by "The Human QA is pending further development" (2026-12-25) |
-| Blockers | no qualified reviewer named |
-| Next | owner names a reviewer when ready; use the sheet in the pack |
-| Acceptance still open | all |
-
-### #46 Approval
-
-| Field | Content |
-|---|---|
-| Objective | approve the exact target and responsibility changes |
-| Done | version 0.5 design approved in chat as a design basis only |
-| Evidence | [07](./07-owner-decisions-and-open-questions.md) |
-| Outstanding | signed approval of the exact hash |
-| Reuse | approval form in the [decision pack](./decision-pack.md) |
-| Depends on | #45 PASS |
-| Contradictions | the 2026-12-15 authority matrix bars agents from assigning tasks; the Director needs an explicit supersession |
-| Blockers | #45 |
-| Next | owner decisions D1, D2, D3 |
-| Acceptance still open | all |
-
-### #47, #48, #49
-
-| Field | #47 registry and routing | #48 memory and context | #49 implementation QA |
-|---|---|---|---|
-| Objective | implement the approved hierarchy only | role knowledge and context only | independent assurance of the change |
-| Done | design and trial on a scratch copy | access matrix (preparation) | none |
-| Evidence | [23](./23-phase-b-migration-and-tests.md) | [25](./25-role-access-matrix.md) | - |
-| Outstanding | all code | all code and tests | all |
-| Reuse | SYS validators and tests | MEM services | #47, #48 and SYS, MEM results |
-| Depends on | #46, #69 items, #35 | #46, K-F1 to K-F3 | #47, #48 |
-| Contradictions | code of #69 against the design: settled in [22](./22-phase-b-workflow-and-qa.md) section 8 | contract lets every specialist read every layer; QA is now limited | - |
-| Blockers | #46 | #46 | #47, #48 |
-| Next | none until approval | none until approval | none |
-| Acceptance still open | all | all | all |
-
-## 4. Dependencies on #69
-
-| Item | Blocks |
-|---|---|
-| K-F1 constitution empty | #48; rules the Director is bound by. Draft written for owner review; Drive unchanged |
-| K-F2 business records unclassified | #48 clearance. Proposed list written for owner review; Drive unchanged |
-| K-F3 per-folder read check | #48; fixed on this branch, not the baseline |
-| Approval, task and stale-work controls (`ec4247a` and later fixes) | #47 start; on this branch, not the baseline |
-| Owner public key | every approval, once merged to the baseline |
-| QA read scope (D15) | #48; settled and built on this branch, not the baseline |
+**No hierarchy implementation was done.** No agent, registry, permission, workflow, schema, memory service or Drive record was changed in this work. No branch or pull request was merged.
 
 ## Change history
 
@@ -182,3 +144,4 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 | 0.2 | 2026-12-25 | source files compared; human QA deferred |
 | 0.3 | 2026-12-25 | #69 fixes on this branch; D11 to D14 settled |
 | 0.4 | 2026-12-25 | D4, D5, D8, D9, D15 settled; QA read limits built |
+| 0.5 | 2026-12-25 | four evidence states, dependency and change registers; per-issue tables merged into one |

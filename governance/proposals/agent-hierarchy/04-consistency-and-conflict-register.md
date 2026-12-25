@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -36,26 +36,26 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056, AH-067 |
 | 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075, AH-086 |
 | 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071, AH-077, AH-078, AH-081 |
-| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085 |
+| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085, AH-096 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085, AH-097 |
 | 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
-| 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063, AH-083 |
+| 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063, AH-083, AH-099 |
 | 12 | Autonomy and APR controls | AH-019, AH-064 |
 | 13 | Educational QA and UFLI alignment | AH-027, AH-052, AH-059, AH-073, AH-083 |
 | 14 | Final product QA after production | AH-028, AH-042, AH-059, AH-087 |
 | 15 | Performance monitoring and knowledge promotion | AH-021, AH-022, AH-023, AH-047, AH-055 |
-| 16 | Phase 1 and Phase 2 boundaries | AH-011, AH-029, AH-030 |
+| 16 | Phase 1 and Phase 2 boundaries | AH-011, AH-029, AH-030, AH-098 |
 | 17 | Human and VA responsibilities | AH-031, AH-037, AH-064 |
 | 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049, AH-066 |
 | 19 | Test coverage | AH-033, AH-065, AH-070, AH-080, AH-082, AH-084 |
-| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080, AH-085, AH-087 |
+| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080, AH-085, AH-087, AH-100 |
 
 **Note, area 9:** Package `TOOLS.yaml` Drive scope is narrower than the `MEMORY.md` read list for the Director. Current agents do the same: `TOOLS.yaml` scope governs writes. The QA report's F-06 is right on layer `06`, and partly a terminology difference for read lists.
 
 ## Summary
 
-95 findings: 31 designed, 22 owner decision, 41 corrected in design, 1 tracked elsewhere.
+100 findings: 31 designed, 22 owner decision, 46 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -154,6 +154,11 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-093 | Four contract fields missing per stage | Genuine gap | Verified | - | Corrected in design |
 | AH-094 | PRD verdict BLOCKED does not exist in the schema | Genuine conflict | Verified | - | Corrected in design |
 | AH-095 | The customization note received is not the one recorded | Source difference | Verified | - | Corrected in design |
+| AH-096 | An issued QA verdict can be rewritten | Genuine gap | Verified | - | Corrected in design |
+| AH-097 | No place for QA evidence and reports | Genuine gap in the design | Verified | - | Corrected in design |
+| AH-098 | Stage 8 had three names in Phase 1 | Contradiction in the set | Verified | - | Corrected in design |
+| AH-099 | The PRD and the access matrix were outside the approval hash list | Genuine gap | Verified | - | Corrected in design |
+| AH-100 | Rollback and history tests were not spelled out | Genuine gap | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -339,7 +344,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Owner approval:** No (selection recorded as CONF-STG8, not hash-bound)
 - **Issue:** #47, #49
 - **Label:** Verified
-- **Correction:** Stage 8 optional; not an input to 8b, 8b-R, 8c or 9
+- **Correction:** Stage 8 inactive in Phase 1 (AH-098); not an input to 8b, 8b-R, 8c or 9
 - **Revised status:** Designed
 - **Related documents:** [11](./11-workflow-operating-model.md) §4
 - **Remaining dependencies:** B5; T-07
@@ -1748,6 +1753,76 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Revised status:** Corrected in design
 - **Remaining dependencies:** none
 
+### AH-096 — An issued QA verdict can be rewritten
+
+- **Files:** `core/write_policy.py` `_check_record`; 11 section 5.1
+- **Existing:** The rule says no agent may change a verdict. Code lets the QA actor and the owner change an issued one (probe, 2026-12-25). The Chief of Staff and other agents are refused.
+- **Proposed:** An issued verdict is locked for everyone. A correction is a new record.
+- **Nature:** Genuine gap
+- **Risk:** A `fail` becomes a `pass` with no new review.
+- **Resolution:** G-10; 09 section 6.0
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #69 for today's code; #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code and tests
+
+### AH-097 — No place for QA evidence and reports
+
+- **Files:** 09 section 6; 25 section 2
+- **Existing:** The design let QA write verdicts only. #48 and the owner brief also ask for evidence and reports.
+- **Proposed:** QA stores them as `EVD` in `Quality Assurance` only.
+- **Nature:** Genuine gap in the design
+- **Risk:** Evidence is lost, or QA is given a wider right.
+- **Resolution:** P-9; 25 section 2.1
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #48
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code and tests
+
+### AH-098 — Stage 8 had three names in Phase 1
+
+- **Files:** PRD 2.0 sections 4 and 9; 05; 11; issues #40, #44, #47, #49
+- **Existing:** "Optional", "bypassed" and "none".
+- **Proposed:** Inactive in Phase 1; 8b and 8c mandatory and independent of it; separate Phase 2 approval.
+- **Nature:** Contradiction in the set
+- **Risk:** A reader takes 8b and 8c as optional too.
+- **Resolution:** One wording everywhere
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #44
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; none in code
+
+### AH-099 — The PRD and the access matrix were outside the approval hash list
+
+- **Files:** 17 section 5
+- **Existing:** Nine files listed.
+- **Proposed:** Eleven: 25 and 28 added.
+- **Nature:** Genuine gap
+- **Risk:** The owner signs a set that leaves out the text being implemented.
+- **Resolution:** 17 section 5
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #46
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; none in code
+
+### AH-100 — Rollback and history tests were not spelled out
+
+- **Files:** 05 section 7.2; 15 section 3
+- **Existing:** MIG-06 and MIG-10 in one line each. The limit on real records was one phrase.
+- **Proposed:** A test set, steps and pass conditions; the limit stated in full.
+- **Nature:** Genuine gap
+- **Risk:** "Rollback tested" is claimed from a registry load.
+- **Resolution:** 15 section 3.1
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47, #49
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code and tests
+
 ## Change history
 
 | Version | Date | Change |
@@ -1761,3 +1836,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.8 | 2026-12-24 | AH-082 to AH-087 added from the check of Phase B |
 | 0.9 | 2026-12-25 | AH-088 to AH-095 added from the direct comparison with the supplied files |
 | 1.0 | 2026-12-25 | AH-095 settled; Q-34 answered |
+| 1.1 | 2026-12-25 | AH-096 to AH-100 added from the remediation of 2026-12-25 |

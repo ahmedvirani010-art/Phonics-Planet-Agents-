@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -78,6 +78,8 @@ A **runtime** gate is checked by code from stored records. A **manual** gate is 
 | 8b-R | a current pass for `release_acceptance_qa` on the package | rule tried |
 | 8c | a current `deliverable_qa` by the CoS on the package, and a complete contents list (G-4) | rule tried |
 | 9, 10 | as today | unchanged code |
+
+**Verdict lock (G-10).** A gate reads only issued verdicts. An issued one cannot be edited. If a later verdict covers the same unchanged target, it counts only when the CoS commissioned it and it names the earlier one. **Not tried.**
 
 "Current" means the verdict names the stored version and hash. A verdict of the old QA skill counts only for `educational_qa` and `gtm_claim_qa`, only if dated before the switch, and only if its hash still matches (G-8). The switch date is written into the profile file in C6. The old actor cannot write after the switch, so it cannot backdate a new verdict. Tried.
 
@@ -176,7 +178,9 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | Owner approvals are checked with a public key | **every approval is refused until the key file is added** | owner adds the key before the baseline merge |
 | Host reviewer file `.claude/agents/independent-qa-reviewer.md` | a helper. Not the registered Independent QA agent and not the #45 reviewer | keep it outside the registry |
 
-`schemas/schema-versions.yaml` still conflicts with PR #35.
+**Verdict rewriting (AH-096).** Probe of 2026-12-25 on this branch at `bfcf597`: the QA actor changed its own issued `fail` to `pass` through the memory service, and so did the owner. The Chief of Staff was refused. Reported to #69; no code was changed.
+
+**Pull request #35.** The only text conflict is one line in `schemas/schema-versions.yaml`. With that line settled, the trial copy passed the validator, lint and 1,321 tests (1 skipped; `test_integrity_gate.py` not run). Details: [24](./24-issue-progress-register.md) section 4.
 
 ## Change history
 
@@ -188,3 +192,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | 0.4 | 2026-12-24 | UFLI field list; code drift recorded |
 | 0.5 | 2026-12-25 | S-9 |
 | 0.6 | 2026-12-25 | section 8 settled after the code was merged into this branch |
+| 0.7 | 2026-12-25 | verdict lock; #35 trial result |

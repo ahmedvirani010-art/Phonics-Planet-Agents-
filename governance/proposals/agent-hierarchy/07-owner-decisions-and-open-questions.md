@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [09](./09-target-specification.md) |
-| Unresolved | listed in the outstanding decisions report below |
+| Unresolved | the owner decision register below |
 
 Index: [00](./00-master-index.md).
 
@@ -57,14 +57,14 @@ Index: [00](./00-master-index.md).
 | Q-17 | Where do transformation documents live, given a public repository? | Drive only; repository; repository redacted | make the repository private; otherwise Drive for control gaps and business detail | OD-08 B (Drive only) | A1 | repository, redacted, for this set. Differs from OD-08; needs a decision record |
 | Q-18 | Who is the human independent reviewer? | name | required | - | A5, E2 | **reported done by the owner, 2026-12-24.** Reviewer role, independence and verdict not supplied, so #45 cannot be closed on this record |
 | Q-19 | Accept Phase 1 loss: marketing, Teachers Pay Teachers, community drafts, structured data; how does sales data arrive? | keep holder; defer; retire | defer, recorded | OD-05 B, CONF-CH01 | A3 | deferred |
-| Q-20 | Fix existing control gaps first (initiative start without approval, task completion without review)? | under #69 before hierarchy; together | before, under #69 | - | #69 | fix first, under #69 |
-| Q-21 | PR #35 and `claude/sys-69-read-limits` before Phase C? | merge; rebase later; drop | decide before C1 | - | C | **open**; order recommended in [23](./23-phase-b-migration-and-tests.md) section 7 |
+| Q-20 | Fix existing control gaps first (initiative start without approval, task completion without review)? | under #69 before hierarchy; together | before, under #69 | - | #69 | **settled 2026-12-25 (D8):** #69 first |
+| Q-21 | PR #35 and `claude/sys-69-read-limits` before Phase C? | merge; rebase later; drop | decide before C1 | - | C | **settled 2026-12-25 (D8):** #69 fixes, then #35, then the hierarchy |
 | Q-22 | Who may stop an idea at screening? | Director; CoS; owner | Director advances or holds; CoS confirms a stop | - | B5 | **answered 2026-12-24** for design work, with the v0.5 set (Q-22: as recommended) |
 | Q-23 | Add four QA review types, a release check (8b-R) and claims QA on every listing? | all; final-file only; none | all | - | B5 | **answered 2026-12-24** for design work, with the v0.5 set (Q-23: as recommended) |
 | Q-24 | Store `EXP` as a performance review and `LL` as an observation? | map to existing records; new record types | map | OD-03 B (scoped drafts) | B4 | **answered 2026-12-24** for design work, with the v0.5 set (Q-24: as recommended) |
 | Q-25 | Review date for capabilities that are not active? | a date; the Phase 1 release decision | Phase 1 release decision | - | A3 | **answered 2026-12-24** for design work, with the v0.5 set (Q-25: as recommended) |
 | Q-26 | Written exception for adding roles without evidence of a recurring bottleneck? | exception; supply evidence; six or seven active roles, with Independent QA and one search-and-listing role as the first changes | exception, with owner-time measures (12 section 11), reviewed after the first product cycle | - | A1, #46 | **answered 2026-12-24** for design work: nine active roles. The written exception with its reason is not supplied |
-| Q-27 | Memory findings K-F1 to K-F3: when? | fix before Phase C; accept the risk; fix before approval | fix before Phase C, under #69 | - | C | **open** |
+| Q-27 | Memory findings K-F1 to K-F3: when? | fix before Phase C; accept the risk; fix before approval | fix before Phase C, under #69 | - | C | **settled 2026-12-25 (D9):** before the build. The constitution text (K-F1) and the classification list (K-F2) still need approval |
 | Q-28 | Approve the design by a list of file hashes? | hash list; one merged file | hash list | - | A5 | **answered 2026-12-24** for design work: the listed files at `a98433b`. No signature |
 | Q-29 | Redact the Drive folder ID and shared chat link in two older files? | redact; leave | redact, and turn the shared link off | - | - | **open** |
 | Q-30 | Finish one product on today's pipeline before the new roles go live? | yes; no; start with six or seven roles | yes: approve the design, run one baseline product, then compare | - | C | **open** |
@@ -78,40 +78,26 @@ Q-20 rests on probes recorded on `claude/project-thread-kwrisi` @ `e11ff9b`; not
 
 **QA report §8 decisions** map to Q-04, Q-05, Q-07, Q-06, Q-12, Q-14, AH-035 and Q-16.
 
-## Outstanding owner decisions report
+## Owner decision register: still required
 
-Every answer above still needs signed approval through #46. The table orders what to decide.
+Status on 2026-12-25. A recommendation is not an approval. Chat answers settle design text only.
 
-### Left over from Phase A
+| ID | Decision | Recommendation | If missing |
+|---|---|---|---|
+| D1 (Q-18) | human reviewer: role, independence, verdict | a person who wrote none of it | #45 stays blocked, and all after it |
+| D2 (Q-03, Q-28) | signature on the exact hash list, naming each `P-`, `S-` and `G-` item | after D1 passes | nothing may be built |
+| D3 (Q-02) | may the Director assign work, within the limits of [09](./09-target-specification.md) section 4.1? **PROPOSED** | yes, by a dated decision that replaces the 2026-12-15 rule | two rule sets in force; the Director role does not work |
+| D6 (Q-15) | UFLI edition and date | from the owner's own copy | curriculum QA cannot pass a product |
+| D7 | public key; then allow the #69 fixes onto the baseline | key first | every approval is refused after the merge |
+| K-F1 | constitution text, and conflicts A to F in the draft | settle, then approve | roles have no operating rules to read |
+| K-F2 | classification list | approve or change | access levels cannot be relied on |
+| Drive | separate yes for each Drive write that follows from K-F1 and K-F2 | after both texts are approved | Drive stays as it is |
+| Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
+| Q-30 | run one product on today's pipeline first? | yes | no measure to compare with |
+| Q-29 | redact a Drive folder ID and a shared link in two older files | redact; turn the link off | they stay public |
+| OD-02, OD-08 | confirm two older worksheet answers are replaced | confirm | two answers on record |
 
-| Item | Needed | If missing |
-|---|---|---|
-| Q-18 Outside review | the reviewer's role, a statement of independence, the verdict | #45 stays open |
-| Q-15 UFLI | edition and date from your own copy | the target pipeline cannot take a product past the 2 gate |
-| Q-26 Exception | one line with your reason | conflict with the 2026-12-15 documents stays open |
-| Q-02 Older organisation documents | read the Matrix, then supersede by a dated decision | two rule sets in force |
-| Q-03, Q-28 | signature under #46 | nothing may be built |
-
-### Blocks Phase C
-
-| Decision | Recommendation |
-|---|---|
-| Q-21 PR #35 and `claude/sys-69-read-limits` | merge both first; they change the same files |
-| Q-20 Existing control gaps | fix first, under #69 |
-| Q-27 Memory findings | close before new roles go live |
-| Q-30 Baseline product | one product on today's pipeline first; it gives the missing evidence on bottlenecks and owner time |
-| New hashes in 17 | approve after the review of Phase B. This includes `G-9`, which ends the right of an assigned specialist to edit an initiative |
-| `P-1` to `P-8`, `S-1` to `S-8`, `G-1` to `G-9` in 09 | approve each by name |
-
-### Answer new questions, confirm provisional answers
-
-| Topic | Decisions |
-|---|---|
-| Flow | Q-07, Q-08, Q-22, Q-23 |
-| Authority | Q-04, Q-05, Q-06, Q-09, Q-10, Q-13 |
-| Access and records | Q-11, Q-12, Q-14, Q-24 |
-| Scope and people | Q-16, Q-19, Q-25 |
-| Publication | Q-17, Q-29 |
+**Settled for design text, to be confirmed by the one signature in D2:** D4, D5, D8, D9, D11 to D16; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
 
 ## Brief of 2026-12-24 (second)
 
@@ -144,7 +130,10 @@ Given in chat. Not a signed `DEC` or `APR`.
 | D8 Build order | owner chose: #69 fixes, pull request #35, then the hierarchy |
 | D9 Memory gaps | owner chose: fix before the build. The agent drafts; Drive writes need a separate approval |
 | D10 `APR-000001` | owner asked what it covers. Summary in the [decision pack](./decision-pack.md). Not changed |
-| D3 Task assignment by the Director | offered, **not chosen. Open** |
+| D3 Task assignment by the Director | asked again with exact limits. Owner: **keep it proposed**. Decided with #46 |
+| PRD | owner chose: a new 2.1 draft; 2.0 kept unchanged. [28](./28-agent-hierarchy-prd-v2.1-draft.md) |
+| QA evidence and reports | owner chose: the Quality Assurance folder only |
+| D16 Live host | owner chose: a live-host test is **required before go-live**. Design review and building may go on once their own gates pass. This is a decision, not a test result |
 
 These answers settle the design text. They are **not** the #46 approval.
 
@@ -174,3 +163,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.0 | 2026-12-25 | supplied files; human QA deferred; Q-34 |
 | 1.1 | 2026-12-25 | D11 to D14 and Q-34 answered; D15 added |
 | 1.2 | 2026-12-25 | D4, D5, D8, D9 and D15 answered; D3 stays open |
+| 1.3 | 2026-12-25 | decision register rebuilt; stale "open" marks on Q-20, Q-21 and Q-27 corrected; D16; D3 stays proposed |
