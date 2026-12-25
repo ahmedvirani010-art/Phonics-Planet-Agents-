@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 1.4 and 0.9; [25](./25-role-access-matrix.md) version 0.6; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [10](./10-package-corrections.md) |
-| Unresolved | D3, D21, Q-30 |
+| Unresolved | Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #48.
 
@@ -22,9 +22,9 @@ Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #
 | | `product_director` | `independent_qa` |
 |---|---|---|
 | Holder | `agent-product-director` | `agent-independent-qa` |
-| May delegate | **PROPOSED (D3, not approved)**: to its own active reports | no |
+| May delegate | **D3, not in force yet**: to its own active reports | no |
 | Drive scopes allowed (writing only, PC-23) | `03`, `07`, `09` | `07`, `09` |
-| Tools | Drive; `subagent_orchestration` with `review_output`, and `delegate_task` **PROPOSED (D3, not approved)** | Drive; `learning_commons` with `read_standards` |
+| Tools | Drive; `subagent_orchestration` with `review_output`, and `delegate_task` **(D3, not in force yet)** | Drive; `learning_commons` with `read_standards` |
 | Not allowed | web research, Etsy, layer writes on `02`, `05`, `08` | web research, Etsy, delegation, writes on `03` |
 | Prohibitions, owner approvals | the same lists as `operational` | the same lists as `operational` |
 
@@ -45,7 +45,7 @@ Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #
 | State | CoS | Director |
 |---|---|---|
 | M2, M3 | today's five | none; it is `planned` |
-| M4 | Director, Independent QA | six active specialists, **if D3 is approved** |
+| M4 | Director, Independent QA | six active specialists, within the limits of D3 |
 
 **Fallback (P-8).** The CoS target list never names a specialist of the Director. If the Director is unavailable, the CoS writes a `TASK` to that specialist and states why in `reason` (S-7). The write is tried and allowed. No code refuses an empty `reason` yet: C3 adds that check for a CoS task whose assignee reports to the Director. **Not tried.**
 
@@ -79,7 +79,7 @@ The action table alone is not enough. `core/write_policy.py` must refuse an inac
 | `append_provisional_evidence` | no | yes | yes | yes | yes | yes | no |
 | `read_only_web_research` | no | yes | yes | yes | yes | yes | no |
 | `read_only_marketplace_research` | no | yes | no | yes | yes | no | no |
-| `delegate_task` | **PROPOSED (D3, not approved)**: yes | no | no | no | no | no | no |
+| `delegate_task` | **D3, not in force yet**: yes | no | no | no | no | no | no |
 | `create_qa_report` | no | no | no | no | no | no | yes |
 
 **Which action opens which write.**
@@ -110,7 +110,7 @@ Customer Intelligence keeps its row and gains `create_deliverable_draft`, becaus
 | `memory-handoff` | add the new IDs, without QA | all but QA, which sends no `HOF` |
 | `decision-proposal`, `approval-verification` | none (AH-086, PC-24) | CoS, Customer Intelligence, as today |
 | `task-delegation` and the other CoS-only skills | none | CoS |
-| **`product-task-coordination`** | new; the name is proposed here. Its assigning part is **PROPOSED (D3, not approved)** | Director |
+| **`product-task-coordination`** | new; the name is proposed here. Its assigning part is **D3, not in force yet** | Director |
 | `opportunity-screening-and-commercial-model` | new | Opportunity Intelligence |
 | `instructional-blueprint` | new | Instructional Intelligence |
 | `product-specification` | new | Product Architect |
@@ -120,7 +120,7 @@ Customer Intelligence keeps its row and gains `create_deliverable_draft`, becaus
 | `educational-quality-assurance` | add `agent-independent-qa`; commissioned by the CoS only | Independent QA |
 | `product-opportunity-and-va-specification` | `deprecated` in C6 | none |
 
-`product-task-coordination` covers: assign and order (**PROPOSED (D3, not approved)**), return by handoff, assemble the release package. It must state what it does not cover: commissioning QA, writing a `DEC`, accepting a deliverable, changing scope. Old IDs stay in `allowed_agents` until C6, then go.
+`product-task-coordination` covers: assign and order (**D3, not in force yet**), return by handoff, assemble the release package. It must state what it does not cover: commissioning QA, writing a `DEC`, accepting a deliverable, changing scope. Old IDs stay in `allowed_agents` until C6, then go.
 
 Each new skill needs a link from an agent file. Without one, the validator reports an unused skill. The reverse also holds: a skill that an agent file names but may not use stops the validator. Both tried.
 
@@ -130,7 +130,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 
 | Item | Rule |
 |---|---|
-| **P-1** task (PROPOSED, D3) | The Director may create or reassign a `TASK` if: the assignee is an active direct report; the initiative exists and is approved or running; and, for an existing task, it was already held by a report and stays in the same initiative. **Fields:** a new task is `pending`; on an existing one only the assignee, order, due date, reason, input references and related records may change, and the status only to `pending`, `in_progress` or `blocked`. A completed or cancelled task is closed to the Director |
+| **P-1** task (D3, not in force yet) | The Director may create or reassign a `TASK` if: the assignee is an active direct report; the initiative exists and is approved or running; and, for an existing task, it was already held by a report and stays in the same initiative. **Fields:** a new task is `pending`; on an existing one only the assignee, order, due date, reason, input references and related records may change, and the status only to `pending`, `in_progress` or `blocked`. A completed or cancelled task is closed to the Director |
 | **P-2** answer | The `to_agent` of a `submitted` `HOF` may set `accepted`, `rejected` or `needs_revision`. Only `status`, `updated_at` and `record_version` may change |
 | **P-3** route | A sender may address the CoS, its own manager, or its own active reports. Independent QA sends none |
 | **G-5** | Only the CoS or owner writes `deliverable_qa` |
@@ -155,7 +155,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 |---|---|---|---|
 | `00` | read | read | read |
 | `01` | read | read | read |
-| `02` | read | read | read (**PROPOSED, D21**) |
+| `02` | read | read | read (**D21, not in force yet**) |
 | `03` | linked | own, and the initiative of its open task | named |
 | `04` | own, linked | own, named | named |
 | `05` | linked | named | named |
@@ -167,7 +167,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 | `11` | own, named | own, named | named |
 | `99` | named | named | named |
 
-Shared checkpoints in `07` are shut to all three (N6). "Named", "linked" and "own" are defined in 25. For QA a name comes from a deliverable under review (D15), or from the Chief of Staff's commissioning `TASK` (**PROPOSED, D21**).
+Shared checkpoints in `07` are shut to all three (N6). "Named", "linked" and "own" are defined in 25. For QA a name comes from a deliverable under review (D15), or from the Chief of Staff's commissioning `TASK` (**D21, not in force yet**).
 
 **Write.** Cell for cell as 25 section 1.2. `p` is propose or append provisional; `-` is none.
 
@@ -176,7 +176,7 @@ Shared checkpoints in `07` are shut to all three (N6). "Named", "linked" and "ow
 | `00` | - | - | - |
 | `01` | - | - | - |
 | `02` | - | p, own area | - |
-| `03` | `TASK` (**PROPOSED, D3**), own `HOF` | own `TASK` progress, own `HOF` | - |
+| `03` | `TASK` (**D3, not in force yet**), own `HOF` | own `TASK` progress, own `HOF` | - |
 | `04` | - | p | - |
 | `05` | - | p, through a `HOF` | - |
 | `06` | own `OBS` | own `OBS` | own `OBS` |
@@ -189,7 +189,7 @@ Shared checkpoints in `07` are shut to all three (N6). "Named", "linked" and "ow
 
 QA's own folder in `07` is new. Its `EVD` in `Quality Assurance` waits for P-9. The contract verb `update_assigned_initiative` covers `TASK` and `HOF` in `03`, not `INIT`.
 
-The words are those of [25](./25-role-access-matrix.md) section 1. Read rights for the Director and the specialists are item **P-10** (D20). Today's contract gives specialists read on every layer. P-10 goes in with C5 and comes into force with C6, so today's six agents keep their rights until the switch. D21 needs a read entry for `qa_skill` on `02`, and `core/review_scope.py` must read the commissioning `TASK`. It is built only if the owner approves it. **Not tried.**
+The words are those of [25](./25-role-access-matrix.md) section 1. Read rights for the Director and the specialists are item **P-10** (D20). Today's contract gives specialists read on every layer. P-10 goes in with C5 and comes into force with C6, so today's six agents keep their rights until the switch. D21 needs a read entry for `qa_skill` on `02`, and `core/review_scope.py` must read the commissioning `TASK`. The owner approved it on 2026-12-25; it is built with P-10. **Not tried.**
 
 The contract check in `core/authority_integrity.py` knows a fixed set of role names and needs `product_director` too. The policy file also needs an upper limit for the new role under `contract_limits`. Both are in 09 section 6.4 since version 0.6 (AH-076).
 
@@ -215,3 +215,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 | 0.6 | 2026-12-25 | need-to-know reads, P-10; specialist column added |
 | 0.7 | 2026-12-25 | section 5 split into read and write tables, equal to 25; actions mapped to writes; D3 marked at every delegation line; sources renewed; D21 |
 | 0.8 | 2026-12-25 | G-10 state |
+| 0.9 | 2026-12-25 | D3 and D21 approved by the owner, not in force until the signed build is live |

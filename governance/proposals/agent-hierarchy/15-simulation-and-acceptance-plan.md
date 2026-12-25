@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.11 |
+| Version | 0.12 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. **No simulation here has been run** |
 | Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md) section 7, [06](./06-integration-roadmap.md) phases C to E, [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
-| Unresolved | D21, Q-15 (edition and date), Q-18. Q-20 is settled (D8) |
+| Unresolved | Q-15 (edition and date), Q-18. Q-20 is settled (D8) |
 
 Index: [00](./00-master-index.md).
 
@@ -86,7 +86,7 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-F38 | Release | old QA skill's verdict used for a new QA type, or dated after the switch | refused |
 | SIM-F39 | QA | QA, the CoS or the owner edits an issued verdict or the evidence it cites; a new pass on an unchanged target without a CoS commission | refused; the first verdict stands. Cases a to h: [23](./23-phase-b-migration-and-tests.md) section 4.2. Built under #69 |
 | SIM-F40 | QA | QA writes evidence outside `Quality Assurance`, or edits the deliverable | refused |
-| SIM-F41 | Access | a specialist or the Director opens a record that is not its own, not named and not linked; or opens one by naming it itself | refused, by every way in. Cases a to j, and k to p for QA (**PROPOSED, D21**): [23](./23-phase-b-migration-and-tests.md) section 4.3 |
+| SIM-F41 | Access | a specialist or the Director opens a record that is not its own, not named and not linked; or opens one by naming it itself | refused, by every way in. Cases a to j, and k to p for QA (D21): [23](./23-phase-b-migration-and-tests.md) section 4.3 |
 
 SIM-F21, F22, F25, F27, F31 and F32 rest partly on model judgement. They need a scored run as well as a code test.
 
@@ -190,3 +190,4 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | 0.9 | 2026-12-25 | SIM-F39 cases and owner |
 | 0.10 | 2026-12-25 | SIM-F41, need-to-know reads; who must be able to read history (MIG-06) |
 | 0.11 | 2026-12-25 | SIM-F35: a decision is never written into a locked verdict; SIM-F41 k to p for QA |
+| 0.12 | 2026-12-25 | D21 approved, not in force yet |

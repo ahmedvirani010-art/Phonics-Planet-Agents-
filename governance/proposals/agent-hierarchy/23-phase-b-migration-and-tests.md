@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) |
-| Unresolved | D3, Q-30 |
+| Unresolved | Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B6 and B7 of 06.
 
@@ -76,7 +76,7 @@ Adding planned agents already breaks existing tests. 06 and MIG-03 in 15 say so.
 | C4 | 2 more; none new in C3 or C5 | a made-up pipeline with an unknown ID now meets the stricter target gates | give those samples today's pipeline ID; add the same case for the target |
 | C6 | 232 in all | they use old agents, the old QA actor or today's pipeline as working examples | move each to the matching new role; keep a copy for old IDs where it tests reading of old records |
 
-**What the 232 failures at M4 show.** One failure means that something refused before is allowed now: the Director may delegate, which is P-1 (**PROPOSED, D3, not approved**; tried on the scratch copy only). All others are errors or changed messages, not a missing refusal. All were sorted by error text with a script, not read one by one: old agents or the old QA actor refused, sample data built on old agents, today's pipeline or roster expected. 16 are new since the first trial, because the write rules now refuse inactive roles and outside edits to an initiative. Until the tests are moved to the new roles they do **not** prove that the old protections hold for those roles; only the checks in section 1 do.
+**What the 232 failures at M4 show.** One failure means that something refused before is allowed now: the Director may delegate, which is P-1 (**D3, not in force yet**; tried on the scratch copy only). All others are errors or changed messages, not a missing refusal. All were sorted by error text with a script, not read one by one: old agents or the old QA actor refused, sample data built on old agents, today's pipeline or roster expected. 16 are new since the first trial, because the write rules now refuse inactive roles and outside edits to an initiative. Until the tests are moved to the new roles they do **not** prove that the old protections hold for those roles; only the checks in section 1 do.
 
 **G-9 changes a rule that today's tests hold on purpose.** Two of them expect that an assigned specialist may edit an initiative and move it on. From C6 that right is gone. Approving the hash list includes this change.
 
@@ -88,7 +88,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 
 | Item | Must be allowed | Must be refused | State |
 |---|---|---|---|
-| P-1 (**PROPOSED, D3**) | Director creates or moves a task among its reports; pauses, resumes, reorders | task for QA, CoS, itself, a planned or an old role; initiative missing or not approved; taking a QA task; a specialist creating a task; Director sets `completed`, `cancelled`, `quality_review` or `owner_action_required`; changes objective, deliverables, criteria, reviewer or initiative; reopens a closed task | tried; gateway not tried |
+| P-1 (**D3, not in force yet**) | Director creates or moves a task among its reports; pauses, resumes, reorders | task for QA, CoS, itself, a planned or an old role; initiative missing or not approved; taking a QA task; a specialist creating a task; Director sets `completed`, `cancelled`, `quality_review` or `owner_action_required`; changes objective, deliverables, criteria, reviewer or initiative; reopens a closed task | tried; gateway not tried |
 | P-2 | recipient accepts, rejects or asks for revision | a third party; the CoS for someone else; any change of content | tried |
 | P-3 | specialist and Director, Director and CoS, specialist and CoS | specialist to specialist; Director to QA or a planned role; QA sending; false sender | tried |
 | P-4 | each writer in its own folder | the same writer in the six other output folders | tried |
@@ -195,7 +195,7 @@ Rules N1 to N8: [25](./25-role-access-matrix.md) section 1.3. Built under #48, b
 | SIM-F41i | cases a, b and g by search, listing and context package (N7) | nothing returned: no title, text or count |
 | SIM-F41j | the Director opens a record of an initiative it is not assigned to | refused |
 
-**For Independent QA, PROPOSED (D21).** Needed only if the owner approves it.
+**For Independent QA (D21).** Approved by the owner on 2026-12-25; built and tested with P-10 under #48.
 
 | Test (proposed) | Who tries | Must be |
 |---|---|---|
@@ -273,7 +273,7 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | Needed | From |
 |---|---|
 | Signed approval of the hash list and of each `P-`, `G-` and `S-` item | owner |
-| D3, Q-30 | owner |
+| Q-30 | owner |
 | The eight prerequisites in [06](./06-integration-roadmap.md) Phase C | as listed there |
 | UFLI edition and date (Q-15) | owner; needed before the first product, not before code |
 | Outside review of this phase's design | a person outside the authorship |
@@ -294,3 +294,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.9 | 2026-12-25 | SIM-F41k to p for QA (D21, PROPOSED); the scratch trial of G-3 used `decision_ref`, now said plainly |
 | 1.0 | 2026-12-25 | G-10 built under #69 and tested for the roles of today |
 | 1.1 | 2026-12-25 | code reviewer named by role (D22) |
+| 1.2 | 2026-12-25 | D3 and D21 approved by the owner, not in force until the signed build is live |

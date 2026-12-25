@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.11 |
+| Version | 0.12 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. Each phase needs separate owner approval. Nothing is executed |
 | Sources | issues #40 to #49, #69; QA report sections 6 to 9 |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [07](./07-owner-decisions-and-open-questions.md), [09](./09-target-specification.md) to [15](./15-simulation-and-acceptance-plan.md) |
-| Unresolved | D3, D21, Q-18, Q-30. Q-28 is settled for design text; the signature in D2 confirms it ([07](./07-owner-decisions-and-open-questions.md)) |
+| Unresolved | Q-18, Q-30. Q-28 is settled for design text; the signature in D2 confirms it ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md).
 
@@ -42,8 +42,8 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 | Task | Design | Register | Issue |
 |---|---|---|---|
-| B1 Registry | Two levels, delegation rules (the Director's only if D3 is approved), fallback | AH-002, AH-009 | #47 |
-| B2 Permissions | Allowlists (one source), skill matrix, delegation variant (only if D3 is approved) | AH-004, AH-005, AH-006, AH-085, AH-086 | #47 |
+| B1 Registry | Two levels, delegation rules (the Director's within the limits of D3), fallback | AH-002, AH-009 | #47 |
+| B2 Permissions | Allowlists (one source), skill matrix, delegation variant (D3) | AH-004, AH-005, AH-006, AH-085, AH-086 | #47 |
 | B3 Records and routes | Task creation, handoff routes, ID compatibility | AH-007, AH-008, AH-003, AH-082, AH-084 | #47 |
 | B4 Access | Matrix in [25](./25-role-access-matrix.md) and 14 section 6; `P-1` to `P-10`; owner export hand-over | AH-020, AH-021, AH-024, AH-025, AH-045, AH-055, AH-056, AH-107 | #48 |
 | B5 Workflow and QA | DAG for Phase 1 and 2 from 11; new gates; six QA types; `S-1` to `S-9`; `G-1` to `G-10`; 8c scope; QA actor; which steps stay manual | AH-010, AH-011, AH-015, AH-023, AH-027, AH-028, AH-041, AH-042, AH-046, AH-050, AH-052, AH-053, AH-054, AH-058, AH-083, AH-087, AH-096, AH-097 | #47 |
@@ -62,11 +62,11 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 | # | Needed before C1 | State, 2026-12-25 |
 |---|---|---|
-| 1 | Level 2: signed approval of the exact hash list (#46), after a human PASS (#45). It answers D3 | not given |
-| 2 | Each mandatory #69 row named in [24](./24-issue-progress-register.md) section 4.1 on the baseline, tested there and checked by the human reviewer (D19), `G-10` included | part on the baseline, part on `claude/youthful-bohr-ewc15h` only, `G-10` not built |
+| 1 | Level 2: signed approval of the exact hash list (#46), after a human PASS (#45). D3 and D21 are answered; this signature confirms them | not given |
+| 2 | Each mandatory #69 row named in [24](./24-issue-progress-register.md) section 4.1 on the baseline, tested there and checked by the code reviewer (D22), `G-10` included | part on the baseline; the rest, with `G-10`, built on `claude/youthful-bohr-ewc15h` only |
 | 3 | Owner's public key on the baseline. Without it every approval is refused | missing |
-| 4 | Constitution text (K-F1) and classification (K-F2) reviewed, approved and in place (D9). **No risk acceptance replaces this** | drafts with the owner; Drive unchanged |
-| 5 | Pull request #35: code and permission changes accepted by the reviewer, then merged after row 2 (D8, D18). Live services stay off | blocked: no review. [24](./24-issue-progress-register.md) section 4.2 |
+| 4 | Constitution text (K-F1) and classification (K-F2) reviewed, approved and in place (D9). **No risk acceptance replaces this** | K-F1 approved and in Drive. K-F2 approved, not yet written |
+| 5 | Pull request #35: code and permission changes accepted by the code reviewer, then merged after row 2 (D8, D18). Live services stay off | blocked: no review. [24](./24-issue-progress-register.md) section 4.2 |
 | 6 | The baseline re-verified after 2, 3 and 5: suite, validator, permission tests | not possible yet |
 | 7 | Baseline product decision (Q-30) | open |
 | 8 | Level 3: the owner's separate yes to start building ([17](./17-implementation-readiness-assessment.md) section 1.1) | not given |
@@ -99,9 +99,9 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 
 | Test | Case | Register |
 |---|---|---|
-| T-01 | Registry: one orchestrator, no cycle. Two delegators only if D3 is approved: the Director's delegation is **PROPOSED (D3, not approved)** | AH-001, AH-002 |
+| T-01 | Registry: one orchestrator, no cycle. Two delegators from the switch: the Chief of Staff, and the Director within the limits of D3 | AH-001, AH-002 |
 | T-02 | Planned roles take no task, stage or handoff | AH-029 |
-| T-03 (if D3 is approved) | Director delegates only to its reports; specialist delegation denied; fallback logged | AH-007, AH-009 |
+| T-03 | Director delegates only to its reports; specialist delegation denied; fallback logged | AH-007, AH-009 |
 | T-04 | Handoffs: allowed pairs pass; peer and forged fail | AH-008 |
 | T-05 | Unauthorised skill or action denied, per role | AH-004, AH-005, AH-006 |
 | T-06 | QA: only QA writes verdicts; nobody alters an issued one; QA writes nowhere but its folder; Director cannot commission; stale hash fails | AH-015, AH-016 |
@@ -164,3 +164,4 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 | 0.9 | 2026-12-25 | approval levels; exact #69 rows; D9 without a risk route; #35 bar (D18); G-10 moved to #69 |
 | 0.10 | 2026-12-25 | P-10 in C5: need-to-know reads |
 | 0.11 | 2026-12-25 | the hierarchy PRD is supplied; T-01 depends on D3 |
+| 0.12 | 2026-12-25 | D3, D21 and K-F1 approved; two reviewers (D22); G-10 built on the branch |

@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 0.10 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `docs/architecture/system-overview.md`, ADR-0001, `docs/architecture/mem-06-08-design-and-runbook.md`, `services/observation_learning_service.py`, `core/write_policy.py`, `schemas/` at `0bd0561` |
 | Depends on | [09](./09-target-specification.md) section 6; issues #53, #69 |
-| Unresolved | D21 (QA read scope). Q-13, Q-14, Q-17 and Q-24 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
+| Unresolved | none of its own. Q-13, Q-14, Q-17 and Q-24 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md). This file adds no memory system. It says how the new roles use the one that exists.
 
@@ -87,14 +87,14 @@ Each material statement carries one label.
 
 ## 6. Who may read and write what
 
-`own`, `named` and `linked` are defined in [25](./25-role-access-matrix.md) sections 1.1 and 1.3 (D20 for the Director and specialists; D15 for QA, with the PROPOSED amendment D21: QA reads `02`, and the Chief of Staff's commissioning `TASK` may name records for it). Shared checkpoints in `07` are shut to every role but the CoS and the one that saved them (N6).
+`own`, `named` and `linked` are defined in [25](./25-role-access-matrix.md) sections 1.1 and 1.3 (D20 for the Director and specialists; D15 for QA, amended by D21, which is not in force yet: QA reads `02`, and the Chief of Staff's commissioning `TASK` may name records for it). Shared checkpoints in `07` are shut to every role but the CoS and the one that saved them (N6).
 
 | Layer | CoS | Director | Specialists | Independent QA |
 |---|---|---|---|---|
 | `00`, `01` | read; propose changes; maintain index | read | read | read |
 | `10` | read; delegated upkeep | named | named | named |
-| `02` | read, validated writes | read | read; provisional in own area | read (**PROPOSED, D21**) |
-| `03` | read, write | linked; product `TASK` (**PROPOSED, D3**), own `HOF`, answer to a `HOF` addressed to it | own, and the initiative of its task; own `TASK` progress, own `HOF`, answer to a `HOF` addressed to it | named |
+| `02` | read, validated writes | read | read; provisional in own area | read (**D21, not in force yet**) |
+| `03` | read, write | linked; product `TASK` (**D3, not in force yet**), own `HOF`, answer to a `HOF` addressed to it | own, and the initiative of its task; own `TASK` progress, own `HOF`, answer to a `HOF` addressed to it | named |
 | `04` | read, write | own, linked | own, named; append | named |
 | `05` | read; `DEC`, pending `APR` | linked | named; propose through a `HOF` | named |
 | `06` | read, write, validate | own, linked; own `OBS`, by the service | own, named; own `OBS`, by the service | named; own `OBS`, by the service |
@@ -125,7 +125,7 @@ Clearance: `internal` for every new role; `restricted` stays with the CoS and ow
 
 | Item | Where it belongs |
 |---|---|
-| Constitution folder empty; records without classification; read limits per folder (K-F1 to K-F3) | #69, #53. **Settled (D9):** the constitution text (K-F1) and the classification list (K-F2) must each be reviewed, approved and in place before building. Accepting the risk is not an option. K-F3 must be on the baseline |
+| Constitution folder empty; records without classification; read limits per folder (K-F1 to K-F3) | #69, #53. **Settled (D9):** the constitution text (K-F1) and the classification list (K-F2) must each be reviewed, approved and in place before building. Accepting the risk is not an option. State 2026-12-25: K-F1 approved and in Drive; K-F2 approved, not yet written. K-F3 must be on the baseline |
 | Retrieval, locking, rollout, evaluation | #69 and the runbook |
 | Who may write which record under the new hierarchy | this programme, #47 and #48 |
 | Whether a live host follows any of this | #43; **Unverified** |
@@ -168,3 +168,4 @@ The repository is public (checked 2026-12-24).
 | 0.7 | 2026-12-25 | QA read column corrected to D15 (it still said read on every layer); QA evidence and reports |
 | 0.8 | 2026-12-25 | need-to-know reads in section 6 and for handoffs (D20) |
 | 0.9 | 2026-12-25 | D9 stated as settled; Q-27 no longer listed as open; QA read of `02` PROPOSED (D21) |
+| 0.10 | 2026-12-25 | D3 and D21 approved by the owner, not in force until the signed build is live; K-F1 and K-F2 state |

@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `governance/approval-workflow.yaml`, `governance/permission-contract.yaml`, `core/write_policy.py`, `core/agent_integrity.py` at `0bd0561`; package `RESPONSIBILITIES.md` files; owner choices in [07](./07-owner-decisions-and-open-questions.md) |
 | Depends on | [09](./09-target-specification.md), [11](./11-workflow-operating-model.md) |
-| Unresolved | D3 (Q-02), Q-03 (signature), Q-26. Q-22 is settled for design text; the signature in D2 confirms it ([07](./07-owner-decisions-and-open-questions.md)) |
+| Unresolved | Q-03 (signature), Q-26. Q-22 is settled for design text; the signature in D2 confirms it ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md). If this file and the governance files differ on an owner-gated action, the governance files win.
 
@@ -29,7 +29,7 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 |---|---|---|---|---|---|
 | Owner | - | builds files; performs live actions | everything reserved; may overrule any role | anything | - |
 | Chief of Staff | strategy, priority, owner packets | `INIT`, `DEC`, briefings, knowledge custody, QA commissioning | commercial decision, screening stop, deliverable acceptance, validated knowledge | completeness (8c), approval validity (10) | owner |
-| Product Director | commercial outcome, scope or schedule change, initiative suspension | product `TASK` (**PROPOSED, D3**), sequencing, routing, release package | screening advance or hold; acceptance of a handoff addressed to it | handoff completeness | CoS |
+| Product Director | commercial outcome, scope or schedule change, initiative suspension | product `TASK` (**D3, not in force yet**), sequencing, routing, release package | screening advance or hold; acceptance of a handoff addressed to it | handoff completeness | CoS |
 | Opportunity Intelligence | advance, hold, stop; price corridor evidence | screening and commercial case | nothing | sources of its own figures | Director |
 | Customer Intelligence | research conclusions | customer brief, `EVD` | nothing | evidence quality and duplicates | Director |
 | Instructional Intelligence | instructional approach, deviations | blueprint | nothing | its originality check | Director |
@@ -44,7 +44,7 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 
 | Action | May the Director? | Condition or route |
 |---|---|---|
-| Assign tasks | **PROPOSED: yes (D3, not approved)** | its six active direct reports only; inside an initiative the owner approved; under CoS authority; existing approval controls stay (P-1, [09](./09-target-specification.md) section 4.1) |
+| Assign tasks | **yes, by D3; not in force yet** | its six active direct reports only; inside an initiative the owner approved; under CoS authority; existing approval controls stay (P-1, [09](./09-target-specification.md) section 4.1) |
 | Change task sequencing | **Yes** | no gate skipped, no dependency broken |
 | Request additional research | **Yes** | inside scope and expiry; read-only sources |
 | Return deliverables for rework | **Yes, by the handoff** | sets the `HOF` to `needs_revision` with named defects; W-1. The deliverable's own status is not the Director's to change |
@@ -66,7 +66,7 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 
 | Level | What it covers | Who |
 |---|---|---|
-| Operational discretion | order, assignment, rework, research inside scope. Assignment, and any rework or research that needs a `TASK`: **PROPOSED (D3, not approved)** | Director |
+| Operational discretion | order, assignment, rework, research inside scope. Assignment, and any rework or research that needs a `TASK`: **D3, not in force yet** | Director |
 | Strategic authority | priority, commercial outcome, scope inside the initiative, QA commissioning | CoS |
 | Owner-reserved | the list in [09](./09-target-specification.md) section 7 | Owner |
 
@@ -80,7 +80,7 @@ R does the work. A answers for it, one per row. C is asked. I is told. Sp is the
 |---|---|---|---|---|---|---|
 | Strategy and reserved policy | A | R | C | I | I | all |
 | Initiative approval | A | R | C | I | - | all |
-| Task assignment to specialists (**PROPOSED, D3**) | - | I | A/R | I | - | all active |
+| Task assignment to specialists (**D3, not in force yet**) | - | I | A/R | I | - | all active |
 | 1 Screening | - | I | A | R | - | Opportunity |
 | 1 gate, advance or hold | - | I | A/R | C | - | Opportunity |
 | 1 stop | I | A/R | C | C | - | Opportunity |
@@ -110,9 +110,9 @@ R does the work. A answers for it, one per row. C is asked. I is told. Sp is the
 | Knowledge, authoritative | A/R | C | - | - | C | - |
 | Agent, permission or architecture change | A | R | C | - | C | - |
 
-**Fact:** code also lets the owner write a QA verdict and rewrite an issued one. The design stops the rewriting for everyone (G-10, AH-096; built under #69). If the owner disagrees with a fail, the owner orders a new review or accepts a named risk in a `DEC`; the verdict itself stays as issued.
+**Fact:** code on the baseline also lets the owner write a QA verdict and rewrite an issued one. The design stops the rewriting for everyone (G-10, AH-096; built on the branch under #69). If the owner disagrees with a fail, the owner orders a new review or accepts a named risk in a `DEC`; the verdict itself stays as issued.
 
-**D3 applies to the whole table.** Where PD has A for a specialist's stage, it answers for the stage result. It may assign that work only if D3 is approved; until then the CoS assigns.
+**D3 applies to the whole table.** Where PD has A for a specialist's stage, it answers for the stage result. It may assign that work once D3 is in force; until then the CoS assigns.
 
 For QA rows, A means the CoS answers for the review taking place. The verdict belongs to Independent QA. Planned roles have no entry in any row.
 
@@ -131,7 +131,7 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 
 | Source | Conflict | State |
 |---|---|---|
-| Drive Organisation Structure and Delegation and Authority Matrix, 2026-12-15 | they reserve task assignment to the CoS | open: D3, Q-02, AH-037. Decided by the owner with #46 |
+| Drive Organisation Structure and Delegation and Authority Matrix, 2026-12-15 | they reserve task assignment to the CoS | **settled by the owner, 2026-12-25:** D3 replaces that rule from the day the signed build is live. Until then the rule holds. Q-02, AH-037 |
 | Package | Director commissions QA by a dotted line and has "complete control" | corrected in [10](./10-package-corrections.md), Q-05 |
 | Version 0.2 of 09 | gave the Director a commercial `DEC` | withdrawn, AH-045 |
 
@@ -145,3 +145,4 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 | 0.6 | 2026-12-25 | D3 limits marked PROPOSED; two Director refusals written out; QA evidence and reports; verdict lock |
 | 0.7 | 2026-12-25 | D3 note for the RACI table; G-10 owner |
 | 0.8 | 2026-12-25 | D3 marked in the level table |
+| 0.9 | 2026-12-25 | D3 approved, not in force yet; the 2026-12-15 rule settled; G-10 state |

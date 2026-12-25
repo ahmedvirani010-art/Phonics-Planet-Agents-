@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7 |
+| Version | 1.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -252,6 +252,21 @@ These are the author's checks, not independent QA.
 
 The eleven files still say `G-10` is not built. That was true when they were hashed. A change would void the review package, so the state is kept in [24](./24-issue-progress-register.md).
 
+### 7.7 Files under review renewed for D3 and D21, 2026-12-25
+
+The owner asked for it. Package 3 is void. Its combined hash was `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`.
+
+| Check | Result |
+|---|---|
+| D3 or D21 called proposed, open or unapproved in the eleven files, 21, 23 or 26, history lines aside | none, by search |
+| D3 or D21 shown as a right that holds today | none found, by search and reading. 09 section 4.1 and the notice at the top of 11 rule the whole set |
+| 25, 14 section 6 and 21 section 5: read and write, 13 layers | equal, by script |
+| PRD 2.0 against 2.1.4 | every change is on its list |
+| rights, limits, stages, gates | none changed. Only state: approved or not, built or not |
+| 10 | unchanged; same hash |
+
+Author checks, not independent QA.
+
 ## 8. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
@@ -275,3 +290,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.5 | 2026-12-25 | five defects of the pre-review; three earlier passes withdrawn |
 | 1.6 | 2026-12-25 | G-10 and DEP-13 checks |
 | 1.7 | 2026-12-25 | D3 conflict settled by the owner; two reviewers (D22) |
+| 1.8 | 2026-12-25 | files under review renewed; package 3 void |

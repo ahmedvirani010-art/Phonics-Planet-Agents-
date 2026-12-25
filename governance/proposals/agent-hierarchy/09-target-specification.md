@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.4 |
+| Version | 1.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
 | Depends on | [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) |
-| Unresolved | D3 (Q-02), D21, Q-03 (signature), Q-15 (edition and date), Q-18, Q-26, Q-30 |
+| Unresolved | Q-03 (signature), Q-15 (edition and date), Q-18, Q-26, Q-30 |
 
 This file fixes structure, identifiers, records and access. Stage detail is in 11, rights in 13, knowledge rules in 14.
 
@@ -75,7 +75,7 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 |---|---|---|
 | CoS | Director, Independent QA | yes |
 | CoS | a Director's specialist (today's rule: the CoS assigns to every agent) | only as a logged fallback when the Director is unavailable |
-| Director | its six active specialists | **PROPOSED (D3):** yes, inside an initiative the owner approved; limits in 4.1 |
+| Director | its six active specialists | **D3, not in force yet:** yes, inside an initiative the owner approved; limits in 4.1 |
 | Director | Independent QA | no; it asks the CoS |
 | Specialist | Director or CoS | handoffs only |
 | Specialist | specialist | no; the Director relays |
@@ -84,7 +84,9 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 
 ### 4.1 Director's assignment right (D3)
 
-**PROPOSED. Not approved. Not an operational permission.** The organisation documents of 2026-12-15 do not let an agent assign tasks. Until the owner approves D3, every mention in this set of a Director assigning, tasking, allocating, delegating or reworking through a `TASK` describes a proposed capability only. If D3 is rejected, the hierarchy and the workflow are redesigned before the specification goes to #46.
+**Approved by the owner with these limits on 2026-12-25. Not in force yet. Not an operational permission today.** It starts on the day the signed 11-role build is live, and replaces the 2026-12-15 rule that no agent assigns tasks from that day. **Until then only the Chief of Staff assigns.** Every mention in this set of a Director assigning, tasking, allocating, delegating or reworking through a `TASK` describes that later state.
+
+The approval was given in chat. It is not the signature: the signature in D2 confirms it. "Not in force yet" in this set always means this, for D3 and for D21.
 
 | The Director may | The Director may not |
 |---|---|
@@ -96,7 +98,7 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 
 The CoS may stop, reassign or take back any such task at any time. All existing approval controls stay in force. Field limits: `P-1`.
 
-If D3 is approved, the Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006). The keyword feed to Opportunity Intelligence is an optional Director task (AH-010).
+The Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006). The keyword feed to Opportunity Intelligence is an optional Director task (AH-010).
 
 ## 5. Stage map (Q-07, Q-08; AH-011 to AH-015, AH-040)
 
@@ -145,7 +147,7 @@ One writer per record. No new memory system, folder family or ID prefix is propo
 | Output | Record and type | Writer | Folder | Schema today |
 |---|---|---|---|---|
 | Initiative | `INIT` | CoS | `03 - Active Initiatives` | yes |
-| Product task | `TASK` | Director, **PROPOSED (D3, not approved)**; until then the CoS | `03 - Active Initiatives` | yes; right missing (P-1) |
+| Product task | `TASK` | Director **(D3, not in force yet)**; until then the CoS | `03 - Active Initiatives` | yes; right missing (P-1) |
 | Handoff | `HOF` | sender | `03 - Active Initiatives` | yes; route missing (P-3) |
 | Screening and commercial case (`OPP`) | `DELIV`, `opportunity_assessment` | Opportunity Intelligence | `09 - Business Deliverables/Opportunity Assessments` | yes; folder right missing (P-4) |
 | Customer brief (`PER`, `PAIN`) | `DELIV`, `customer_research` | Customer Intelligence | `09 - Business Deliverables/Customer Research` | yes; folder right missing (P-4) |
@@ -241,7 +243,7 @@ Each changes a right and needs owner approval at #46. P-10 takes rights away, ex
 
 | ID | Addition |
 |---|---|
-| P-1 | **PROPOSED, waits for D3.** Director creates and reassigns product `TASK` inside an initiative the owner approved. It creates a task as `pending`. On a task a report holds, it may change the assignee, order, due date, reason, input references and related records, and set `pending`, `in_progress` or `blocked`. Nothing else: not `completed` or `cancelled`, not the objective, deliverables, acceptance criteria or reviewer (AH-084) |
+| P-1 | **D3, not in force yet.** Director creates and reassigns product `TASK` inside an initiative the owner approved. It creates a task as `pending`. On a task a report holds, it may change the assignee, order, due date, reason, input references and related records, and set `pending`, `in_progress` or `blocked`. Nothing else: not `completed` or `cancelled`, not the objective, deliverables, acceptance criteria or reviewer (AH-084) |
 | P-2 | Any `to_agent` may set `accepted`, `rejected` or `needs_revision` on a `HOF` addressed to it, and nothing else |
 | P-3 | Handoff routes: specialist and Director, Director and CoS. Independent QA sends no `HOF`; its verdict record is the result |
 | P-4 | One writable `09` subfolder per writer, as in the record map |
@@ -249,7 +251,7 @@ Each changes a right and needs owner approval at #46. P-10 takes rights away, ex
 | P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role. The write rules, not only the action list, refuse a role that is not `active` (AH-085) |
 | P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
 | P-9 | Independent QA creates its own `EVD` (evidence and reports) in `Quality Assurance`. Not in layer `08`, and nowhere else (AH-097) |
-| P-10 | **Narrows, does not add.** Need-to-know reads for the Director and the specialists: `own`, `named` and `linked` of [25](./25-role-access-matrix.md) section 1. Replaces read on every layer (D20). One part does add, for Independent QA, and is **PROPOSED (D21)**: read on `02`, and records its CoS commission names |
+| P-10 | **Narrows, does not add.** Need-to-know reads for the Director and the specialists: `own`, `named` and `linked` of [25](./25-role-access-matrix.md) section 1. Replaces read on every layer (D20). One part does add, for Independent QA, and is **D21, not in force yet**: read on `02`, and records its CoS commission names |
 | P-8 | Logged CoS fallback delegation to the Director's reports, by `TASK` only. The CoS target list stays limited to its direct reports |
 
 No role gains publishing, spending, pricing, approval or deletion rights. No role needs layer `06` in its `TOOLS.yaml`: observations go through the memory service, which allows them today (probe, [18](./18-review-response-r1.md)).
@@ -269,7 +271,7 @@ These tighten or complete existing code. None may be left out of the switch. `G-
 | G-7 | New workflow IDs, so old and new definitions load together | AH-051 |
 | G-8 | Gate code accepts `agent-independent-qa` as QA actor and knows the new stages. A verdict of the old skill counts only for `educational_qa` and `gtm_claim_qa`, and only if dated before the switch | the old actor is written into five places (AH-068); it never did the four new checks (AH-085) |
 | G-9 | From the switch on, only the CoS or owner changes an `INIT`. Other roles report by `TASK` and `HOF` | 13 section 3 and 14 section 6 say so; code lets an assigned specialist edit one (AH-082) |
-| G-10 | An issued verdict is locked for everyone, the owner included, and so is the `EVD` it cites. A new verdict on an unchanged target counts only if the CoS commissioned it and it names the old one. A gate counts only an issued verdict | today QA can turn its own `fail` into `pass`, and so can the owner; QA can also file a new `pass` on the same target without naming the `fail` (probes of 2026-12-25, AH-096, AH-103) |
+| G-10 | An issued verdict is locked for everyone, the owner included, and so is the `EVD` it cites. A new verdict on an unchanged target counts only if the CoS commissioned it and it names the old one. A gate counts only an issued verdict | on the baseline QA can turn its own `fail` into `pass`, and so can the owner; QA can also file a new `pass` on the same target without naming the `fail` (probes of 2026-12-25, AH-096, AH-103). Built on the branch under #69, not on the baseline |
 
 ### 6.4 Where each change goes (AH-068)
 
@@ -277,10 +279,10 @@ These tighten or complete existing code. None may be left out of the switch. `G-
 
 | Item | File | Function or table | Change |
 |---|---|---|---|
-| P-1 | `core/write_policy.py` | `_check_layer` | **PROPOSED (D3, not approved)**: Director may create and reassign product `TASK`, with the field limits of P-1; today only the CoS or owner may |
-| P-1 | the shared action table | row `agent-product-director` | **PROPOSED (D3, not approved)**: `delegate_task` |
-| P-1 | `integrations/command_centre/gateway.py` | `create_proposed_assignment`, `delegate_authorized_task` | **PROPOSED (D3, not approved)**: check that the assignee is an active direct report and the initiative is approved; today any registered agent is accepted |
-| P-1 | `governance/permission-contract.yaml` | layer `03` | **PROPOSED (D3, not approved)**: a Director entry with task creation |
+| P-1 | `core/write_policy.py` | `_check_layer` | **D3, not in force yet**: Director may create and reassign product `TASK`, with the field limits of P-1; today only the CoS or owner may |
+| P-1 | the shared action table | row `agent-product-director` | **D3, not in force yet**: `delegate_task` |
+| P-1 | `integrations/command_centre/gateway.py` | `create_proposed_assignment`, `delegate_authorized_task` | **D3, not in force yet**: check that the assignee is an active direct report and the initiative is approved; today any registered agent is accepted |
+| P-1 | `governance/permission-contract.yaml` | layer `03` | **D3, not in force yet**: a Director entry with task creation |
 | P-2 | `core/write_policy.py` | `_check_layer`, `check_handoff_route`, `_check_record` | recipient may change `status`, `updated_at`, `record_version` only. All three refuse it today, for the CoS too |
 | P-3 | `core/write_policy.py` | `check_handoff_route` | routes through the Director |
 | P-4 | `agents/*/TOOLS.yaml` | Drive scope | the scope table in PC-23 |
@@ -313,7 +315,7 @@ These tighten or complete existing code. None may be left out of the switch. `G-
 | P-10 | `core/review_scope.py` | `records_named_for_review` | same idea for tasks and handoffs, with N1 to N8 |
 | P-10 | `core/write_policy.py` | `_TASK_BRIEF` | input references added |
 | P-10 | `drive_memory.py`, search and context builder | every read path | one shared check, as today for QA |
-| P-10 | `governance/permission-contract.yaml`; `core/review_scope.py` | `qa_skill` on `02`; `records_named_for_review` | **PROPOSED, D21:** read on `02`; names from the CoS commissioning `TASK` |
+| P-10 | `governance/permission-contract.yaml`; `core/review_scope.py` | `qa_skill` on `02`; `records_named_for_review` | **D21, not in force yet:** read on `02`; names from the CoS commissioning `TASK` |
 | G-1, G-3, G-8 | new `pipeline_profiles.py` in `core/` | - | gates, owners and order for each pipeline, read by engine, validator, runner and write policy; an unknown pipeline gets the strict set |
 | all | `scripts/validation/validate_repo.py`, `docs/architecture/system-overview.md` | `PIPELINE`; list of `core/` files | the path of the active pipeline; each new `core/` file must be named (AH-076) |
 
@@ -376,7 +378,7 @@ Reference files hold method only. They are read-only to other roles, and no role
 | Capability | Class | Holder in Phase 1 |
 |---|---|---|
 | Intake, priority, briefings, memory custody, pilot assurance | Active | CoS |
-| Product coordination and specialist delegation | Active with the CoS | Director: coordination; delegation **PROPOSED (D3, not approved)** |
+| Product coordination and specialist delegation | Active with the CoS | Director: coordination; delegation **(D3, not in force yet)** |
 | Research, screening, curriculum design, specification, bundles | Active | product roles |
 | Keywords, listing audit and copy, visual and video briefs, AEO questions, citation audit | Active | SEO-AEO-Listing |
 | Performance analysis | Active, limited by manual data | Performance Analyst |
@@ -407,8 +409,8 @@ Effective version: the one the owner approves. Nothing is effective now.
 
 | Duty | Now | Proposed |
 |---|---|---|
-| Delegate specialist tasks | CoS | Director, **PROPOSED (D3, not approved)** |
-| Coordinate product stages | CoS | Director; any step that needs a `TASK` waits for D3 |
+| Delegate specialist tasks | CoS | Director **(D3, not in force yet)** |
+| Coordinate product stages | CoS | Director; any step that needs a `TASK` starts with D3 |
 | Commercial screening and case | Product Innovation | Opportunity Intelligence |
 | Commercial validation | Product Innovation, CoS review | Director recommends, CoS decides |
 | Instructional design | Product Innovation | Instructional Intelligence |
@@ -462,3 +464,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 1.2 | 2026-12-25 | D3 is not an operational permission; G-10 built under #69, with its evidence field; four QA rights |
 | 1.3 | 2026-12-25 | P-10: need-to-know reads (D20); input references belong to the brief (S-7) |
 | 1.4 | 2026-12-25 | `decision_ref` optional and never filled later; how G-3 finds the decision; D3 marked at every delegation line; D21 PROPOSED |
+| 1.5 | 2026-12-25 | D3 and D21 approved by the owner, not in force until the signed build is live; G-10 state |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -66,7 +66,7 @@ All 21 IDs of today's agents. "Kept by the old agent" means deprecated with it i
 |---|---|---|
 | Chief of Staff | `weekly-executive-review`, `midweek-approval-checkpoint`, `monthly-memory-and-strategy-audit`, `controlled-pilot-assurance` | kept, same agent (WF-10, WF-12) |
 | | `daily-triage-and-reconciliation` | replaced by `owner-approval-inbox-triage` (WF-01, WF-10) |
-| | `product-to-listing-orchestration` | replaced by the Director's `product-lifecycle-orchestration-phase-1` (WF-02). Assigning in it waits for D3 |
+| | `product-to-listing-orchestration` | replaced by the Director's `product-lifecycle-orchestration-phase-1` (WF-02). Assigning in it is D3: approved, not in force yet |
 | Customer Intelligence | `pain-and-evidence-investigation` | kept, narrower trigger. The package renames it `stage-2-targeted-pain-and-competitor-gap-brief`; the old ID stays, because the same agent holds it (7.4) |
 | | `buyer-motivation-and-product-fit-verification`, `persona-language-and-question-extraction` | kept |
 | Product Innovation | `opportunity-scoring-and-concept-triage` | kept by the old agent; work goes to `stage-1-commercial-and-build-time-triage` and `opportunity-cost-and-commercial-validation` (Opportunity Intelligence) |
@@ -87,7 +87,7 @@ All 21 IDs of today's agents. "Kept by the old agent" means deprecated with it i
 | `memory-retrieval`, `evidence-validation` | B | all active roles | - |
 | `memory-handoff` | B | all active roles but Independent QA, which sends no `HOF` | - |
 | `approval-verification`, `decision-proposal` | E | CoS and Customer Intelligence, as today. The package declares them for the new roles too; that line goes (PC-24, AH-086) | an agent file that names a skill it may not use stops the validator |
-| `task-delegation` | B | CoS; Director through a scoped variant if D3 is approved | authority bleed |
+| `task-delegation` | B | CoS; Director through a scoped variant (**D3, not in force yet**) | authority bleed |
 | `controlled-pilot-assurance`, `deliverable-quality-assurance`, `initiative-prioritization`, `knowledge-promotion`, `memory-health-review`, `weekly-executive-review` | E | CoS | - |
 | `customer-intelligence-research` | E | Customer Intelligence | trigger wording |
 | `product-opportunity-and-va-specification` | C then D | split into three skills, one holder each ([09](./09-target-specification.md) section 8) | two writers if split halfway; do it in one change |
@@ -95,7 +95,7 @@ All 21 IDs of today's agents. "Kept by the old agent" means deprecated with it i
 | `aeo-community-authority` | B | SEO-AEO-Listing | community drafts unnamed |
 | `faceless-marketing-campaigns` | E, F | Content Distribution (planned) | orphaned in Phase 1 |
 | `educational-quality-assurance` | B | Independent QA | must stay CoS-commissioned |
-| Director delegation variant (**PROPOSED, D3**) | A | Director | not built unless D3 is approved |
+| Director delegation variant (**D3, not in force yet**) | A | Director | not built; part of #47 |
 | `performance-review-method` | A | Performance Analyst | content from [12](./12-agent-performance-framework.md) |
 
 ## 3. Workflows
@@ -130,7 +130,7 @@ All 21 IDs of today's agents. "Kept by the old agent" means deprecated with it i
 | Action allowlists | A | seven new active roles and two planned ones; one table replaces the two lists (Q-32); only `active` agents get actions (AH-075) |
 | Customer Intelligence actions | B | may create its own deliverable (AH-079) |
 | Handoff routes | B | specialist↔Director, Director↔CoS |
-| Task creation (**PROPOSED, D3**) | B | Director, product initiatives |
+| Task creation (**D3, not in force yet**) | B | Director, product initiatives |
 | Skill allowlists | B | section 2 |
 | Identity principals, `agent_id` enum | B | add new IDs, keep old |
 | Owner-only actions | E | unchanged |
@@ -263,3 +263,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 1.0 | 2026-12-25 | duties of split and merged roles listed here (1.1), not by reference; P-10 |
 | 1.1 | 2026-12-25 | end state of all 21 workflow IDs (1.2) |
 | 1.2 | 2026-12-25 | header: settled questions no longer listed as open |
+| 1.3 | 2026-12-25 | D3 approved by the owner, not in force yet |

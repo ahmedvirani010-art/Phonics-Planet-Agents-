@@ -4,7 +4,7 @@
 
 ## Human review form
 
-**State: BLOCKED. No human reviewer is named.** No entry below may be filled in by an AI or by an author. The older entries further down are AI checks. **They do not count for #45.**
+**State: BLOCKED. No human reviewer is named. Two are needed (D22): one for HR-01 to HR-20, one for HR-21 to HR-23.** No entry below may be filled in by an AI or by an author. The older entries further down are AI checks. **They do not count for #45.**
 
 | Reviewer record | Entry |
 |---|---|
@@ -23,10 +23,10 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-02 | Hashes | every hash in 17 section 5 is recomputed and equal | 17 | BLOCKED | |
 | HR-03 | Discovery | a sample of F1 to F21 and K-F1 to K-F3 is right against the source; none was dropped | delta register; DISC-02 | BLOCKED | |
 | HR-04 | Package and QA report | F-01 to F-11 are each mapped and still true | 01, 04 | BLOCKED | |
-| HR-05 | PRD | the 2.1 draft (2.1.3) changes only what its list says; it agrees with 09, 11, 13 and 25 | 27, 28 | BLOCKED | |
+| HR-05 | PRD | the 2.1 draft (2.1.4) changes only what its list says; it agrees with 09, 11, 13 and 25 | 27, 28 | BLOCKED | |
 | HR-06 | Roles | nine active, two planned; no Transformation Agent; same in every file | 09 section 3, PRD 2 | BLOCKED | |
 | HR-07 | Reporting | one line per role; no loop; QA reports to the Chief of Staff only | 09 section 1 | BLOCKED | |
-| HR-08 | Director | D3 limits are the same everywhere and marked PROPOSED | 09 section 4.1, 13, PRD 6 | BLOCKED | |
+| HR-08 | Director | D3 limits are the same everywhere; every mention says approved but not in force until the signed build is live | 09 section 4.1, 13, PRD 6 | BLOCKED | |
 | HR-09 | RACI | one accountable role per row; none gives a planned role work | 13 section 4 | BLOCKED | |
 | HR-10 | Migration map | every old ID has one end state; history stays readable | 05 sections 1 to 3 and 7.4 | BLOCKED | |
 | HR-11 | Stages | one order and one set of labels; 8 inactive, 8b and 8c mandatory | 11 section 4 | BLOCKED | |
@@ -43,7 +43,7 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-22 | Verdict lock | SIM-F39a to h give the required result | 23 section 4.2 | BLOCKED | |
 | HR-23 | Pull request #35 | code, permission changes and limits read; accepted or rejected | 24 section 4.2 | BLOCKED | |
 
-HR-21 to HR-23 cover code (D19). They do not hold up the design verdict in #45. They hold up the start of building.
+HR-21 to HR-23 cover code and have their own reviewer (D22). They do not hold up the design verdict in #45. They hold up the start of building.
 
 If a listed file changes after the review, its hash changes and the review of it no longer counts.
 

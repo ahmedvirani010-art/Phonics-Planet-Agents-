@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.8 |
+| Version | 1.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -121,7 +121,7 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | K-F1 | **version 2 approved** (37 rules). Written to Drive layer `01` as `KB-000001` and a readable copy; read back and equal to the approved text. The ID register still offers `KB-000001`; the owner has a step to correct it |
 | D22 Reviewers | two people, not one. Replaces D19. Neither is named yet |
 
-The eleven files under review still mark D3 and D21 as PROPOSED. That is right for the text the reviewer has: changing it would void the review package. The marks change in the next version, before the signature (D2).
+The files under review were renewed the same day, with the owner's yes. They now say: approved, not in force until the signed build is live. New hashes, review package 4. Package 3 is void; nobody had started on it.
 
 Today's product skill still asks for helper hours. It is replaced in the 11-role build; not changed now.
 
@@ -203,3 +203,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.6 | 2026-12-25 | D21 PROPOSED, amends D15; hierarchy PRD shown as supplied |
 | 1.7 | 2026-12-25 | G-10 and K-F2 approved; constitution conflicts settled |
 | 1.8 | 2026-12-25 | D3, D21 and K-F1 approved; D22 two reviewers; D6 and D7 updated; K-F1 written to Drive |
+| 1.9 | 2026-12-25 | files under review renewed for D3 and D21 |

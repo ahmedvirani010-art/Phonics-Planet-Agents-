@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.9 DRAFT |
+| Version | 1.10 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -158,7 +158,8 @@ Reports to the Chief of Staff. Reads the exact target and its hash.
 | Deliverable approval | Chief of Staff at 8c; you at 4 approval and 9 | a QA pass is not an approval |
 
 A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. You approved this lock (`G-10`) on 2026-12-25. It is built and tested on the working branch under **#69**. **It is not on the baseline yet:** there, QA or you can still rewrite an issued verdict (AH-096, AH-103).
- A failed or stale verdict stops the pipeline. Every verdict names the target version and file hashes and the QA identity. [11](./11-workflow-operating-model.md) section 5.
+
+A failed or stale verdict stops the pipeline. Every verdict names the target version and file hashes and the QA identity. [11](./11-workflow-operating-model.md) section 5.
 
 ## 11. UFLI deviation controls
 
@@ -178,11 +179,11 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 ## 15. Target version and SHA-256
 
-Target specification: [09](./09-target-specification.md) **version 1.4**. PRD: **version 2.1.3 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
+Target specification: [09](./09-target-specification.md) **version 1.5**. PRD: **version 2.1.4 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
 
-Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`
+Combined SHA-256: `f986df50ec507b4993319e2199f51204e0ad60cdd6f5d332f6886ced4bb34cce`
 
-**Waiting for human QA. Not for signature yet.** The listed files still mark D3 and D21 as PROPOSED; a new version with new hashes removes those marks before you sign. Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
+**Waiting for human QA. Not for signature yet.** The listed files now carry your answers on D3 and D21. Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 
 ## What the supplied files changed
 

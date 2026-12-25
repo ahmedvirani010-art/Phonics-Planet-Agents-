@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6 |
+| Version | 1.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
@@ -26,7 +26,7 @@ One does not imply the next. This is the only place that defines them.
 | Level | Allows | Needs | State |
 |---|---|---|---|
 | **1 Design progression** | more Phase B planning and documents | the owner's word | **Given** 2026-12-24 for version 0.5: "Approve v0.5 as is". On 2026-12-25 the owner confirmed it meant Level 1 only (D17) |
-| **2 Specification approval** | the exact target and its full hash list become the approved design | Level 1; human PASS (#45); D3 answered; signature (#46) | **Not given** |
+| **2 Specification approval** | the exact target and its full hash list become the approved design | Level 1; human PASS (#45); D3 answered (done 2026-12-25, in chat); signature (#46) | **Not given** |
 | **3 Implementation authorisation** | start of C1 (#47, #48) | Level 2; all rows of [06](./06-integration-roadmap.md) Phase C; the owner's separate yes | **Not given** |
 
 ### 1.2 Gates
@@ -65,7 +65,7 @@ One does not imply the next. This is the only place that defines them.
 | Area | Design | Missing before code |
 |---|---|---|
 | Hierarchy and IDs | complete | approval |
-| Decision rights | complete; Director assignment PROPOSED | D3 |
+| Decision rights | complete; Director assignment approved (D3), not in force yet | signature |
 | Stages and gates | complete | `G-1` to `G-10`; `G-6` not tried; `G-10` built and tried on the branch, for the roles of today |
 | QA | complete except UFLI reference | edition and date (Q-15) |
 | Records and schemas | additions listed | approval; text tried on a copy |
@@ -82,7 +82,7 @@ One does not imply the next. This is the only place that defines them.
 | Draft taken as approved | status line in every file; no hash approved |
 | This check taken as independent | #45 needs a person outside the authorship |
 | Design built on missing PRDs | recorded as unverified; reviewer decides if it matters |
-| Memory gaps carried into new roles | fixed before the build (D9); no risk acceptance instead |
+| Memory gaps carried into new roles | K-F1 done, K-F2 not yet written; both before the build (D9); no risk acceptance instead |
 | Merge conflict with pull request #35 | #69 first, then #35 (D8) |
 | An issued QA verdict is rewritten | `G-10`, built under #69 before the hierarchy |
 | Open control gaps visible in a public repository | Q-17; make it private, recommended, or move detail to Drive |
@@ -96,19 +96,19 @@ One does not imply the next. This is the only place that defines them.
 
 | File | SHA-256 |
 |---|---|
-| `05-agent-and-component-migration-matrix.md` | `16bde21cf2bd4f3eb72277e93a30ad1e54930d13d38337355bd2fa2084e09779` |
-| `06-integration-roadmap.md` | `41c7e4460e97cb2e09b068c1071ec6e2be7c4fdf275c60b4900a8f518edce7e5` |
-| `09-target-specification.md` | `bdd005c5efb01aec96f981f6a21f12dab1da01293bf984ee0ac3dc66a121052e` |
+| `05-agent-and-component-migration-matrix.md` | `599fb48dfa39432f9446a9fa09c151ccde1761ee92613feb734d1a5d15ff2fe7` |
+| `06-integration-roadmap.md` | `ea12eeca62e8ea3ad62596ba19bd1ee04332242947358df1a7576d3bfcdaecfe` |
+| `09-target-specification.md` | `1ef5d5a3ba13b7d7e6bd5af2d7a2aa1fbaca14293131383de05880d088451506` |
 | `10-package-corrections.md` | `57da35452ca331162fac7c2d720d73c1d1565553e6d774f7271626c6efd8f8ae` |
-| `11-workflow-operating-model.md` | `5a48965f33ed12adf31d58208129c9e168c621ebf026538573be6d49b09c9334` |
-| `12-agent-performance-framework.md` | `ffa6e85b7da0f5e9c8140b3b41a8c2e8bd32d58fb9870d36bb16f652bf5a796a` |
-| `13-decision-authority-matrix.md` | `b396ea5c3d3af4c3af5b6be0c6e2b5fa1ad7c1ebe05a67f1d85002a0534c4816` |
-| `14-cross-agent-knowledge-protocol.md` | `2c5837aa7603f6a88658772685539d96c4c8f67d63e16be139822421f5dfc497` |
-| `15-simulation-and-acceptance-plan.md` | `76ff813251b59df7794656422b29c6d8e175e4a3bf56f30fda5d009b08c795fb` |
-| `25-role-access-matrix.md` | `fc4a23333c407f3af0aaefa90ae9d0ecf576df7511f4aa05fac1f5e0131c1170` |
-| `28-agent-hierarchy-prd-v2.1-draft.md` | `ee8453b74df94925000ac28fb944988e978eea78b76c4f57b967392b746e277e` |
+| `11-workflow-operating-model.md` | `46ac99c34827f0a32fdc44bb073d605dc6314239235fa1bbbcc896485b7a0964` |
+| `12-agent-performance-framework.md` | `b4e0e5ade112335f0ac02823c62b3088e7d9c2112727d34174f21ccf15b80356` |
+| `13-decision-authority-matrix.md` | `86267510203a74d6f2bcc2fd724429c2d09e7e628783a8db5fc02bd53e263b56` |
+| `14-cross-agent-knowledge-protocol.md` | `0f4067c9cf201ce72fcbb9970e7a85daecbf79773f96010af292d42f5b3b4206` |
+| `15-simulation-and-acceptance-plan.md` | `567477e9770832728b3b4da91623162d7a699f3cf5a19ec48f5398c4a0decfb6` |
+| `25-role-access-matrix.md` | `ab933b29058cfc4d91bf1fa588a55d782dbf363edd2d78f0a155fa137dbeac89` |
+| `28-agent-hierarchy-prd-v2.1-draft.md` | `134f0c3c0bebf38c30062bc46345c5334871e98f7700a77bc37e8e74abe78244` |
 
-Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
+Combined SHA-256: `f986df50ec507b4993319e2199f51204e0ad60cdd6f5d332f6886ced4bb34cce`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
 
 | Approval field | Value |
 |---|---|
@@ -137,3 +137,4 @@ Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470
 | 1.4 | 2026-12-25 | need-to-know reads; hash list renewed |
 | 1.5 | 2026-12-25 | five defects fixed; hash list renewed |
 | 1.6 | 2026-12-25 | G-10 built on the branch; hash list unchanged |
+| 1.7 | 2026-12-25 | D3, D21 and K-F1 approved; hash list renewed for review package 4 |

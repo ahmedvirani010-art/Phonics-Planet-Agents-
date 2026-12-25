@@ -1,10 +1,10 @@
-# 28 — Agent hierarchy PRD, version 2.1.3 DRAFT
+# 28 — Agent hierarchy PRD, version 2.1.4 DRAFT
 
 **Owner:** business owner.
 
 | Field | Value |
 |---|---|
-| Version | 2.1.3 |
+| Version | 2.1.4 |
 | Revision date | 2026-12-25 |
 | Status | **PROPOSED. Draft for the owner. Not approved.** Version 2.0 is the owner's own text and is kept unchanged in [27](./27-agent-hierarchy-prd-v2.md) |
 | Replaces | 2.0 as the working draft, by the owner's choice of 2026-12-25 |
@@ -20,18 +20,18 @@ Everything not listed is the owner's wording.
 | 2.2 | the chart left out the two planned roles |
 | 4 | "optional" here, "bypassed" in section 9: one wording. A changed file loses its pass |
 | 5 | QA evidence, verdict and approval were not kept apart; no lock on an issued verdict |
-| 6 | exact limits of the assignment right; marked PROPOSED |
+| 6 | exact limits of the assignment right; approved by the owner on 2026-12-25 (D3), not in force until the signed build is live |
 | 6 | the matching refusals |
 | 6 | QA write rights (owner, 2026-12-25) |
 | 6 | the matching refusals |
 | 9 | same Stage 8 wording |
 | 10 | the rollback limit was not disclosed |
 | 11 | prerequisites and the live-host rule were missing |
-| 3, 12 | specialist delegation depends on D3 |
+| 3, 12 | specialist delegation by D3, not in force yet |
 | 6, 12 | risk acceptance cannot replace the constitution and classification prerequisites (D9) |
 | 7 | what least privilege means for reading (owner, 2026-12-25) |
 | 7 | last paragraph: role-to-knowledge assignments are in 25 and 14 section 6, for #46; only code enforcement is left to #48. 2.0 left the assignments to the implementation workstream |
-| 11 | exact prerequisites; three approval levels; the bar for pull request #35 |
+| 11 | exact prerequisites; three approval levels; the bar for pull request #35, checked by the code reviewer (D22) |
 | 12 | testable wording |
 | 12 | approval is tied to one document set; CI is not acceptance |
 
@@ -41,7 +41,7 @@ Product Requirements Document (PRD)
 
 Phonics Planet — Agent Hierarchy Revision
 
-Version: 2.1.3 DRAFT  
+Version: 2.1.4 DRAFT  
 Date: 25 December 2026  
 Status: Proposed — Pending Independent QA and Owner Approval  
 Repository: Phonics-Planet-Agents-
@@ -131,7 +131,7 @@ No Phase 1 workflow may assume that these agents are available.
 | Role | Primary accountability |
 |---|---|
 | Chief of Staff | Enterprise orchestration, governance, prioritisation, escalation and owner coordination |
-| Product Director | Product portfolio execution, specialist delegation (**PROPOSED, D3 not approved**), lifecycle management and stage gates |
+| Product Director | Product portfolio execution, specialist delegation (**D3, not in force yet**), lifecycle management and stage gates |
 | Opportunity Intelligence | Commercial opportunity identification, competitor analysis and product opportunity triage |
 | Customer Intelligence | Buyer pain points, customer language, unmet needs and competitor review gaps |
 | Instructional Intelligence | Phonics pedagogy, instructional sequencing, skill progression and UFLI mapping |
@@ -261,7 +261,7 @@ Product Director
 
 May:
 
-- **PROPOSED, not approved (decision D3):** assign work to its six approved active direct reports, only inside an initiative the Project Owner approved, subject to Chief of Staff authority and existing approval controls.
+- **Approved by the Project Owner on 2026-12-25 (decision D3), not in force until the signed build is live; until then only the Chief of Staff assigns:** assign work to its six approved active direct reports, only inside an initiative the Project Owner approved, subject to Chief of Staff authority and existing approval controls.
 - Coordinate product execution.
 - Manage dependencies and product stage gates.
 - Request independent QA through CoS.
@@ -423,7 +423,7 @@ Implementation (#47, #48) starts only when all of these hold:
 2. The mandatory #69 controls, listed one by one in the issue register, are on the baseline, tested there and independently checked. The verdict lock is one of them.
 3. The Project Owner's public key is on the baseline.
 4. The constitution text and the record classification are reviewed, approved and in place (D9). Risk acceptance does not replace this.
-5. Pull request #35 is accepted by the human reviewer and merged. Its live services stay off and are tested separately.
+5. Pull request #35 is accepted by the code reviewer and merged. Its live services stay off and are tested separately.
 6. The baseline and its permission controls are re-verified.
 7. Implementation authorisation: the Project Owner gives a separate yes to start.
 
@@ -449,7 +449,7 @@ CoS remains the sole enterprise orchestrator.
 
 Independent QA reports directly to CoS.
 
-Product Director has bounded delegation authority, **if the Project Owner approves D3**. If D3 is rejected, the hierarchy and workflow are redesigned before specification approval.
+Product Director has bounded delegation authority, within the limits of D3 in section 6.
 
 Workflow integrity
 

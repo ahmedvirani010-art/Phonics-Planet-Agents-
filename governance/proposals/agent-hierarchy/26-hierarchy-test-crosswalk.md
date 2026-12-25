@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -62,7 +62,7 @@
 | Migration, rollback, history | 15 section 3.1 | registry loads after rollback; the synthetic set and real records **not tried** | #47, #49 |
 | Issued verdict locked for everyone | G-10 | passes on the branch for the roles of today; fails on the baseline; Product Director case waits for #47 | **#69** |
 | QA writes evidence and reports in its folder only | P-9 | **not tried** | #48 |
-| QA reads its standards without a citation; names from its commission (**PROPOSED, D21**) | P-10, SIM-F41k to p | **not tried** | #48 |
+| QA reads its standards without a citation; names from its commission (**D21, not in force yet**) | P-10, SIM-F41k to p | **not tried** | #48 |
 | Need-to-know reads for the Director and specialists | P-10 | **not tried**; today every specialist reads every layer but others' working memory | #48 |
 | Instructions hidden in outside text | AH-065 | partly, `test_governance_security.py::test_security_10_prompt_injection_blocked` | #47 |
 
@@ -97,7 +97,7 @@ Every trace records:
 |---|---|---|
 | L-1 Identity | each active role runs under its own ID; a false ID is refused | - |
 | L-2 Context | a specialist gets only its permitted sources; an unclassified record is left out | - |
-| L-3 Assignment (only if D3 is approved) | CoS intake reaches the Director; the Director assigns to each of six reports, and is refused for QA and a planned role | 1, 2 |
+| L-3 Assignment (D3) | CoS intake reaches the Director; the Director assigns to each of six reports, and is refused for QA and a planned role | 1, 2 |
 | L-4 QA | request goes through the CoS; QA reviews an exact version, writes only in its folder, cannot change its verdict; findings reach the author | 3 |
 | L-5 Stop | a failed QA and a missing approval both stop the run | - |
 | L-6 Failure | a missing source, a cut-off context and a timeout end cleanly, with nothing half-written | - |
@@ -105,7 +105,7 @@ Every trace records:
 | L-8 Analyst | review after launch; the CoS validates; nothing is promoted without it | 6 |
 | L-9 Phase 2 | planned roles are activated and work | 5. **Before Phase 2 only**, not needed for Phase 1 |
 
-L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48; L-3 also needs D3.
+L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48; L-3 also needs D3 in force.
 
 ### 4.3 Owner's decision, kept apart from test results
 
@@ -127,3 +127,4 @@ L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48
 | 0.6 | 2026-12-25 | need-to-know reads added as a missing test |
 | 0.7 | 2026-12-25 | D21 cases and the corrected G-3 added as missing tests |
 | 0.8 | 2026-12-25 | G-10 tested on the branch |
+| 0.9 | 2026-12-25 | D3 and D21 approved by the owner, not in force until the signed build is live |
