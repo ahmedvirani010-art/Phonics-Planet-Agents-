@@ -351,3 +351,23 @@ def test_data_folder_setting(tmp_path):
     for bad in ("relative/folder", str(REPO_ROOT / "outputs")):
         with pytest.raises(ConfigurationError, match="PP_CURRICULUM_DATA_DIR"):
             load_config(env={"PP_CURRICULUM_DATA_DIR": bad})
+
+
+@pytest.mark.parametrize("query", ["magic e", "Magic-E", "  SILENT   e ", "VCe", "cvce"])
+def test_alias_adds_its_lessons(site, tmp_path, query):
+    site.pages["54-62"] = _numbered(("54", "a_e /x/"), ("55", "i_e /x/"))
+    found = site.index(tmp_path).find_lessons(query, "54-62")
+    assert [m["lesson"] for m in found["matches"]] == ["54", "55"]
+    assert found["matched_alias"]
+
+
+def test_alias_needs_the_whole_query(site, tmp_path):
+    site.pages["54-62"] = _numbered(("54", "a_e /x/"))
+    found = site.index(tmp_path).find_lessons("magic e words", "54-62")
+    assert found["matches"] == []
+    assert found["matched_alias"] is None
+
+
+def test_alias_lessons_exist():
+    for lessons in ufli.ALIASES.values():
+        assert all(1 <= int(lesson) <= 128 for lesson in lessons)

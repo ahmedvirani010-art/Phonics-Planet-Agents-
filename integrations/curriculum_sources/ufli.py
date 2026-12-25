@@ -61,6 +61,20 @@ _LESSON_ID = re.compile(r"(?:getting ready )?([a-j]|[1-9]\d{0,2}[a-z]?)", re.IGN
 _TOKEN_SPLIT = re.compile(r"[\s,;:/()]+")
 
 
+# Teacher terms that UFLI's concept text does not use. The grouping is ours, not UFLI's.
+_ALIAS_GROUPS: tuple[tuple[tuple[str, ...], tuple[int, ...]], ...] = (
+    (("magic e", "silent e", "vce", "cvce"), (*range(54, 63),)),
+    (("digraph", "digraphs"), (*range(44, 54),)),
+    (("r controlled", "bossy r"), (*range(77, 84),)),
+    (("vowel team", "vowel teams"), (*range(84, 95),)),
+    (("diphthong", "diphthongs"), (*range(95, 98),)),
+    (("silent letters",), (98, 118)),
+    (("prefix", "prefixes"), (103, 104, 105, 127)),
+    (("suffix", "suffixes"), (*range(99, 103), *range(119, 127))),
+)
+ALIASES = {term: frozenset(map(str, ids)) for terms, ids in _ALIAS_GROUPS for term in terms}
+
+
 class SourceUnreachableError(PluginError):
     """The site could not be reached at all, so further requests are pointless."""
 
@@ -345,10 +359,12 @@ class UfliIndex:
         raise PluginError(f"UFLI has no lesson '{wanted}'. Section {section} has: {known}")
 
     def find_lessons(self, query: str, section: str | None = None) -> dict[str, Any]:
-        """Lessons whose concept holds every query word."""
+        """Lessons whose concept holds every query word, plus those of a matching alias."""
         words = {w.strip("-") or w for w in _TOKEN_SPLIT.split(query.casefold()) if w}
         if not words:
             raise PluginError("Query needs at least one letter or number")
+        term = " ".join(query.casefold().replace("-", " ").replace("_", " ").split())
+        aliased = ALIASES.get(term, frozenset())
         matches: list[dict[str, Any]] = []
         failed: list[dict[str, str]] = []
         offline: str | None = None
@@ -364,7 +380,7 @@ class UfliIndex:
                 offline = offline or data["refresh_error"]
             for entry in data["lessons"]:
                 tokens = _tokens(entry["concept"] or "")
-                if all(_matches(w, tokens) for w in words):
+                if entry["lesson"] in aliased or all(_matches(w, tokens) for w in words):
                     matches.append(
                         {
                             "lesson": entry["lesson"],
@@ -377,6 +393,7 @@ class UfliIndex:
             raise PluginError(failed[0]["error"])
         return {
             "query": query,
+            "matched_alias": term if aliased else None,
             "matches": matches,
             "complete": not failed,
             "unavailable_sections": failed,

@@ -39,7 +39,9 @@ TOOLS: tuple[dict[str, Any], ...] = (
     {
         "name": "ufli_find_lessons",
         "description": "Find UFLI Foundations lessons by concept, such as 'qu', 'sh' or "
-        "'short a'. The first search reads up to 15 pages and can take a minute.",
+        "'short a'. These terms also work on their own: magic e, silent e, VCe, digraph, "
+        "r-controlled, bossy r, vowel team, diphthong, silent letters, prefix, suffix. "
+        "The first search reads up to 15 pages and can take a minute.",
         "inputSchema": _schema(
             {
                 "query": _text("Words that must all appear in the lesson concept.", 100),
