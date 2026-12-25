@@ -87,7 +87,7 @@
 | 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.8 | design |
 | 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 1.0 | design |
 | 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 1.1 | design |
-| 24 | [Issue progress register](./24-issue-progress-register.md) | 1.0 | report |
+| 24 | [Issue progress register](./24-issue-progress-register.md) | 1.1 | report |
 | 25 | [Role access matrix](./25-role-access-matrix.md) | 0.6 | design |
 | 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.8 | report |
 | 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source, unchanged |
