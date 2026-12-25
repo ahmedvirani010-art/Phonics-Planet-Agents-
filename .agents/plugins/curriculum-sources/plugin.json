@@ -1,0 +1,7 @@
+{
+  "owner": "owner",
+  "name": "curriculum-sources",
+  "description": "Read-only MCP server for the UFLI Foundations lesson index and EdReports pages saved by the owner.",
+  "homepage": "https://ufli.education.ufl.edu/foundations/toolbox/",
+  "status": "active"
+}

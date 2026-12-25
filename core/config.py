@@ -16,6 +16,7 @@ DEFAULT_LC_MCP_URL = "https://kg.mcp.learningcommons.org/mcp"
 DEFAULT_MCP_TIMEOUT_SECONDS = 30
 SECRET_FIELD_NAMES = frozenset({"lcommon_api_key", "identity_signing_secret"})
 MIN_SIGNING_SECRET_LENGTH = 32
+DEFAULT_CURRICULUM_DATA_DIR = Path("~/.phonics-planet/curriculum-sources")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,6 +34,7 @@ class AppConfig:
     mcp_timeout_seconds: int = DEFAULT_MCP_TIMEOUT_SECONDS
     lcommon_api_key: str | None = None
     identity_signing_secret: str | None = None
+    curriculum_data_dir: Path = DEFAULT_CURRICULUM_DATA_DIR
 
     @property
     def schemas_dir(self) -> Path:
@@ -65,6 +67,7 @@ class AppConfig:
             "drive_master_index_file_id": self.drive_master_index_file_id,
             "lc_mcp_url": self.lc_mcp_url,
             "mcp_timeout_seconds": self.mcp_timeout_seconds,
+            "curriculum_data_dir": str(self.curriculum_data_dir),
             "lcommon_api_key": "***REDACTED***" if self.lcommon_api_key else None,
             "identity_signing_secret": "***REDACTED***" if self.identity_signing_secret else None,
         }
@@ -89,6 +92,18 @@ def _parse_timeout(raw: str | None) -> int:
             f"Invalid PP_MCP_TIMEOUT_SECONDS value {timeout}: must be between 1 and 300"
         )
     return timeout
+
+
+def _parse_curriculum_data_dir(raw: str | None, repo_root: Path) -> Path:
+    path = Path((raw or "").strip() or DEFAULT_CURRICULUM_DATA_DIR).expanduser()
+    if not path.is_absolute():
+        raise ConfigurationError(f"Invalid PP_CURRICULUM_DATA_DIR {raw!r}: must be an absolute path")
+    path = path.resolve()
+    if path.is_relative_to(repo_root.resolve()):
+        raise ConfigurationError(
+            f"Invalid PP_CURRICULUM_DATA_DIR {raw!r}: must be outside the repository"
+        )
+    return path
 
 
 def load_config(
@@ -140,6 +155,9 @@ def load_config(
 
     mcp_timeout = _parse_timeout(source.get("PP_MCP_TIMEOUT_SECONDS"))
     lcommon_api_key = source.get("LCOMMON_API_KEY", "").strip() or None
+    curriculum_data_dir = _parse_curriculum_data_dir(
+        source.get("PP_CURRICULUM_DATA_DIR"), repo_root
+    )
 
     return AppConfig(
         environment=environment,
@@ -151,4 +169,5 @@ def load_config(
         mcp_timeout_seconds=mcp_timeout,
         lcommon_api_key=lcommon_api_key,
         identity_signing_secret=signing_secret,
+        curriculum_data_dir=curriculum_data_dir,
     )

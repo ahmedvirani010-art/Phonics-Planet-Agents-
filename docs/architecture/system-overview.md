@@ -26,7 +26,7 @@ Historical documents never override any of these. A mismatch between this docume
 
 ## 3. What runs
 
-The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
+The repository is a library plus agent definitions. It has no scheduler, and its only server is the local `curriculum-sources` MCP server, which Claude Code starts from [`.mcp.json`](../../.mcp.json). A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
 
 ```mermaid
 flowchart TB
@@ -142,6 +142,9 @@ flowchart TB
 | `integrations/command_centre/gateway.py` | `ExecutiveCommandCentre`: owner view and owner actions ([contract](../contracts/executive-command-centre-contract.md)) |
 | `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
 | `integrations/plugins/registry.py` | Plugin manifest loading. No runtime caller |
+| `integrations/curriculum_sources/server.py` | Read-only MCP server with four lookup tools |
+| `integrations/curriculum_sources/ufli.py` | UFLI lesson index from the 15 public toolbox pages, cached for 7 days |
+| `integrations/curriculum_sources/edreports.py` | Lists EdReports pages the owner saved. Makes no network request. The report parser is not built yet |
 | `scripts/governance/enforcer.py` | `GovernanceEnforcer`: signed sessions, owner approvals and the single-use execution ledger |
 | `scripts/validation/schema_validator.py` | Schema and lifecycle validation used by `DriveMemoryClient` |
 | `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |
@@ -209,6 +212,7 @@ Two classes are named `GDriveCliTransport`. The one in `transport.py` is read-on
 | `PP_*` variables, see [`.env.example`](../../.env.example) | Configuration |
 | `PP_OWNER_APPROVAL_KEY` | Signs and checks every owner approval. Without it they are all refused. Keep it out of agent environments |
 | Learning Commons MCP ([plugin](../../.agents/plugins/learning-commons/plugin.json)), `LCOMMON_API_KEY` | Academic standards lookup |
+| UFLI toolbox pages, through the curriculum sources MCP ([plugin](../../.agents/plugins/curriculum-sources/plugin.json)) | Lesson order and links. Cached outside the repository in `PP_CURRICULUM_DATA_DIR` |
 | `jsonschema`, `PyYAML` | Runtime Python packages |
 
 ## 9. Owner-only steps

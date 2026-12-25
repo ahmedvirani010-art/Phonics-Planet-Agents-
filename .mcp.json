@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "curriculum-sources": {
+      "command": "python3",
+      "args": [
+        ".agents/plugins/curriculum-sources/server.py"
+      ]
+    }
+  }
+}
