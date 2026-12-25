@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.8 |
+| Version | 1.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -267,6 +267,25 @@ The owner asked for it. Package 3 is void. Its combined hash was `6ba06f0483632f
 
 Author checks, not independent QA.
 
+### 7.8 Agent cards, and three statements withdrawn, 2026-12-25
+
+Decision pack 1.11 and file 07 version 1.10 were pushed with wrong statements. They are withdrawn:
+
+| Statement | Fact |
+|---|---|
+| the stage 4 owner approval is new, waits for the owner and voids package 4 | 09, 11 and 13 had it when they were hashed. Package 4 is valid |
+| the owner had not approved `G-10` as a rule | approved 2026-12-25: 07 |
+| the owner's first brief numbered the stages 3, 4 and 5 | it uses the labels 5c, 8, 8b and 8c, as the PRD does. The numbers came from list formatting |
+
+| Check of the cards in pack 1.12 | Result |
+|---|---|
+| eleven roles, status and reporting line against 09 section 3 | equal, by script |
+| each refusal of the old section 4 still in section 2 | yes, by script |
+| job, output and refusal against 09 sections 3 to 6, 13 sections 2 to 4 | no right added, by reading |
+| the eleven files against their hash list | unchanged |
+
+Author checks, not independent QA.
+
 ## 8. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
@@ -291,3 +310,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.6 | 2026-12-25 | G-10 and DEP-13 checks |
 | 1.7 | 2026-12-25 | D3 conflict settled by the owner; two reviewers (D22) |
 | 1.8 | 2026-12-25 | files under review renewed; package 3 void |
+| 1.9 | 2026-12-25 | agent cards checked; three wrong statements withdrawn |

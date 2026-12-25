@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | exact Git branch refs, commits, CI workflow runs, issues #40, #42, #45, #46 and #69, plus the #69 evidence comment; reconciled 2026-12-25 |
@@ -62,7 +62,7 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 | #41 | F1 to F21 in the [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1. Six criteria pass on an AI check only | human verification | [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) | no reviewer |
 | #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F2 written to Drive; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
 | #43 | tests mapped; evidence list for a live host: [26](./26-hierarchy-test-crosswalk.md) sections 2 to 4 | traces L-1 to L-8 observed | MEM and SYS tests | no host |
-| #44 | [decision pack](./decision-pack.md) 1.10; [PRD 2.1.4 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
+| #44 | [decision pack](./decision-pack.md) 1.12; [PRD 2.1.4 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
 | #45 | form with 23 criteria in the [QA checklist](./qa-checklist.md), all BLOCKED. Two AI reviews ([18](./18-review-response-r1.md), [19](./19-review-response-r2.md)) do not count | the whole review | the form | no reviewer |
 | #46 | empty form in the pack; hash list in [17](./17-implementation-readiness-assessment.md) | Level 2: signature on the exact hash; D1, D2. D3 and D21 approved 2026-12-25, in force only with the build. The version 0.5 approval was Level 1 only (D17) | the form | #45 |
 | #47 | design and a scratch trial only: [21](./21-phase-b-registry-and-permissions.md) to [23](./23-phase-b-migration-and-tests.md) | all code and tests | SYS validators and tests | section 4 |
@@ -161,6 +161,15 @@ Read in full on 2026-12-25: `c1ca1c4`, 5 commits, 40 files, base `feat/cos-basel
 **Effect on #47 and #48 (D18).** They need the code and permission changes accepted and merged. They do **not** need live services, which stay off. The rights name today's agents, so C2 must map each to a new role ([23](./23-phase-b-migration-and-tests.md) section 7). Canva design rights go to no new role until the owner decides.
 
 ## 5. Change register
+
+### 5.000000 Agent cards in the pack, 2026-12-25
+
+| File | Version | Why |
+|---|---|---|
+| Decision pack | 1.11, 1.12 | 1.11 held three wrong statements, withdrawn in 1.12: [16](./16-cross-document-consistency-report.md) section 7.8. 1.12 has one plain line per agent |
+| 07 | 1.10, 1.11 | D23: added wrongly as a change, then corrected |
+| 00, 16, this file | 1.10, 1.9, 1.3 | index, report |
+| The eleven files under review, code, issues, Drive | nothing | review package 4 stays valid |
 
 ### 5.00000 Review package 4, 2026-12-25
 
@@ -294,3 +303,4 @@ All in commit `286d356`: PRD 2.1 draft, one stage 8 wording, QA rights, eleven-f
 | 1.0 | 2026-12-25 | reconciled to the exact branch refs at `7b646d3` |
 | 1.1 | 2026-12-25 | merged with 1.0; D3, D21, K-F1 approved; K-F1 in Drive; two reviewers (D22) |
 | 1.2 | 2026-12-25 | review package 4; package 3 void |
+| 1.3 | 2026-12-25 | agent cards in the pack; pack 1.11 corrected |
