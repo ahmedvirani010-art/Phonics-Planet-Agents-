@@ -11,7 +11,7 @@
 | Depends on | [delta register](./delta-register.md) |
 | Unresolved | the owner decision register in [07](./07-owner-decisions-and-open-questions.md) |
 
-Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document, a merge or a green CI run is not operational acceptance. All ten issues are open. None is COMPLETED. **No hierarchy code exists on any branch.**
+Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document, a merge or a green CI run is not operational acceptance. All ten issues are open. None is COMPLETED. **No hierarchy implementation is present on the assessed working branch or baseline.**
 
 ## 1. Branches assessed
 
@@ -170,7 +170,7 @@ Read in full on 2026-12-25: `c1ca1c4`, 5 commits, 40 files, base `feat/cos-basel
 | 07 | 1.7 | answers on the constitution, the record list and `G-10` |
 | 00, 16, 17, 21, 22, 23, 26, decision pack, this file | 1.7, 1.6, 1.6, 0.8, 1.0, 1.0, 0.8, 1.8, 0.9 | state of `G-10` and DEP-13 |
 | The eleven files under review | nothing | review package version 3 stays valid |
-| #42, #45, #69 | one comment each | same |
+| #40, #42, #45, #46, #69 | status reconciled to the exact branch refs and register v1.0 | same |
 
 #35 changes `registry_version` in the same schema list, now 1.9.0 here. Whoever merges second picks the next number.
 
