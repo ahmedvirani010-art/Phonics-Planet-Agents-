@@ -46,22 +46,25 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 
 | ID | Decision | Recommendation | If missing |
 |---|---|---|---|
-| D1 | two independent people: reviewer 1 for design and teaching content (#45), reviewer 2 for code (#69 fixes and #35). Name, role and independence of each. Names stay off GitHub | people who wrote none of it; reviewer 2 must read code | #45 and all after it stay blocked; #69 and #35 are not accepted |
+| D1 | two independent people: reviewer 1 for design and teaching content (#45), reviewer 2 for code (#69 fixes and #35). Name, role, independence and ties of each. Names stay off GitHub | people who wrote none of it; reviewer 2 must read code | #45 and all after it stay blocked; #69 and #35 are not accepted |
 | D2 | signature on the exact hash list. It confirms every decision below and every `P-`, `S-` and `G-` item | after #45 passes | nothing may be built |
-| D6 | UFLI edition and date. The owner has no copy of the manual and plans a website connector; not built | attach the official file, or read the edition from a manual | stage 3A cannot start and QA-2 cannot pass a product |
+| D6 | UFLI edition and date. **Not established.** The owner has no copy of the manual and plans a website connector; not built. Seen online, not verified: ISBN 978-1-7320468-2-5, Ventris Learning; one library says 2022, sellers say 2023; no edition number | read edition, year and printing from the copyright page of a manual, or ask the publisher | stage 3A cannot start and QA-2 cannot pass a product |
 | D7 | the owner's public key; then allow the #69 fixes onto the baseline. Owner: later | key first | every approval is refused after the merge |
-| K-F2 | run the approved script that writes the access levels to Drive | before the verdict lock is live | seven records can no longer get a level |
+| K-F2 | run the approved script that writes the access levels to Drive. Of the 35 records it covers 31; the four product drafts wait, because a change would cancel their QA pass. **Not run:** on 2026-12-25 none of the 35 had changed | check first, then run; before the verdict lock is live | seven records can no longer get a level |
 | Level 3 | a separate yes to build | last, after section 4 | no code |
 | #35 | accept its permission changes: outside-service rights for five specialists | after reviewer 2's report | #35 stays blocked |
-| Branch protection | require the `integrity-gate` check on `feat/cos-baseline` | yes, before the first merge | a failed check does not stop a merge |
+| Branch protection | require the `integrity-gate` check on `feat/cos-baseline` and `main`; steps in section 4.3. The design does not make it a condition for building; the owner may | yes, before the first merge | a failed check does not stop a merge |
 | Live host | a place to run the agents for L-1 to L-8 | before go-live | no go-live |
-| Series roadmap | who holds the product-series roadmap | the Director proposes, the CoS sets priority | one duty has no holder |
+| Series roadmap | who holds the product-series roadmap. **Not decided** | the Director proposes it by `HOF`; the CoS sets the priority; the owner approves each initiative in it, and any change of strategy (OA-12) | one duty has no holder |
 | Cost inputs | may a specialist see the owner's cost figures | one `internal` summary figure; the rest restricted | the case marks cost as unknown |
 | `APR-000001` | pending; it lapses on 28 December 2026 | let it lapse, if no longer wanted | it lapses |
 | Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
 | Q-29 | redact a Drive folder ID and a shared link in two older files | redact; turn the link off | they stay public |
 | Q-30 | run one product on today's pipeline first | yes | no measure to compare with |
-| Q-31 | merge some of the 25 steps | after that product, with measured time | the steps stay |
+| Q-31 | merge some of the 25 steps | after the first product made on the 25 steps, by section 2.3. The product of Q-30 runs on today's pipeline: it gives a comparison, not a measure of the 25 steps | the steps stay |
+| Q-35 | which labels a finding carries. Constitution rule 11: verified, observed, inferred, a guess to test, unknown. Design section 11: verified, estimate, assumption, hypothesis, unknown | one set in both, chosen before the signature | two sets in force |
+| Q-36 | constitution rule 9 says the owner writes the guides for adults. Design stage 3A has an agent write the adult script of a lesson. Is that script such a guide? | the agent drafts what must be said; the owner writes the final words | the first product breaks one of the two rules |
+| Q-37 | OA-12 and OA-13 (strategy; a known material risk) have no approval scope in the schema | an owner `DEC`, as design section 12.2 now says; confirmed with D2 | two approvals without a form |
 | OD-02, OD-08 | confirm that two older worksheet answers are replaced | confirm | two answers on record |
 
 ### 2.2 Made
@@ -99,6 +102,22 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 
 Q-04 to Q-14, Q-16, Q-19 to Q-25, Q-27, Q-28, Q-32 and Q-33 were answered as written into the design. Options and wording of every answer: [archive/07](./archive/07-owner-decisions-and-open-questions.md).
 
+### 2.3 Review of the 25 steps after the first product (Q-31)
+
+**Proposed, not approved.** No step is merged before this review.
+
+| Point | Content |
+|---|---|
+| Which product | the first one made on the 25 steps |
+| Finished when | its 11 gate is passed on a first owner export; all six QA types are on record; no gate was skipped |
+| Evidence | the owner's hours log (design 14.4); task and handoff dates; returns; verdicts; gate stops |
+| Measures | days worked and days waited per step; owner hours, build shown apart; rework rounds; first-pass QA; stale-approval stops; **for each step: what it caught or changed** |
+| A step is a candidate when | it caught nothing, changed no decision, and its check can stand in a neighbouring step with the same actor |
+| Never a candidate | the mandatory gates of PRD 2.0, the independence of QA, owner approval at 4 and 9 |
+| When | at the first monthly review after that 11 gate |
+| Who | the CoS proposes; **the owner decides** |
+| Then | a merge changes `design.md`: new version, human review, signature, and a yes to build |
+
 ## 3. Built, tried, never tried
 
 "Tested by the author" is not independent. None of the 11-role design has been checked by a person outside its authorship.
@@ -126,6 +145,20 @@ Q-04 to Q-14, Q-16, Q-19 to Q-25, Q-27, Q-28, Q-32 and Q-33 were answered as wri
 - rollback with real operational records; anything on a live host.
 
 **Known in today's code:** on the baseline QA and the owner can still rewrite an issued verdict. Without the owner's public key the branch refuses every approval. Which statistics the owner's Etsy account exports, and whether open tasks name old agent IDs, is **UNVERIFIED**.
+
+### 3.1 Owner-gated actions: what code does today
+
+The list itself is design section 12.2.
+
+| Actions | In today's code | Gap |
+|---|---|---|
+| OA-01 to OA-10 | the enforcer refuses them without a stored owner approval of the right scope, stage, target and hash. On the baseline | the signature is checked on the working branch only (DEP-01). Until the switch the SEO role may also ask for OA-05 and OA-06, and the AEO and Faceless roles for OA-07 |
+| OA-14 to OA-17 | the memory service concerned asks for the approval. On the baseline | the same signature gap |
+| OA-11 | an approval scope exists; no action in code | a rule in text only |
+| OA-12, OA-13 | nothing | a rule in text only (Q-37) |
+| OA-18 | nothing | not built (G-3) |
+
+Tested by the author only. In real use: **UNVERIFIED**.
 
 ## 4. What blocks building
 
@@ -177,7 +210,7 @@ Class 1: mandatory before the build. 2: needed, but not for this build. 3: not r
 | DEP-26, #70 review, medium 4 | two Drive clients call the tool differently | no | no | open | 2 and 5 |
 | DEP-27, #70 review, medium 6 | single use of an approval across machines | no | no | open | 2 and 5 |
 | DEP-28, #70 review, low 8 | approval conditions are taken on the caller's word | no | no | open | 2 |
-| DEP-29 | failed checks stop a merge | no | no | **no** | 4 |
+| DEP-29 | failed checks stop a merge (section 4.3) | no | no | **no** | 4 |
 
 Twenty class 1 rows: 7 on the baseline, 11 built on the branch only (DEP-03 partly on the baseline), 2 are owner texts. None has an independent human check. Write the levels (DEP-11) before the verdict lock (DEP-12) goes live. DEP-23 is settled in row 6 of section 4; DEP-25 to DEP-28 before live Drive use.
 
@@ -196,6 +229,32 @@ Read in full at `c1ca1c4` on 2026-12-25. It adds one governed tool layer for Ets
 | Open question | its setup guide calls the Etsy shared secret optional; its report says a missing one is refused |
 | Disposition | **BLOCKED** |
 
+### 4.3 Branch protection (DEP-29)
+
+**State on 2026-12-25: off.** GitHub reports `feat/cos-baseline` (`0bd0561`) and `main` (`2554b4d`) as not protected, with no required check and no ruleset. The checks run on every pull request and show a result. They stop nothing. Seven of the nine pull requests merged into these two branches show no check result at all; none was found merged with a failed one.
+
+Only the owner can switch it on: GitHub, Settings, Rules, Rulesets, New branch ruleset.
+
+| Setting | Value |
+|---|---|
+| Enforcement status | Active |
+| Bypass list | empty, so that the owner cannot skip it by accident |
+| Target branches | `feat/cos-baseline`, `main`, and `test/protection` for the test below |
+| Restrict deletions; block force pushes | on |
+| Require a pull request before merging | on. Required approvals: 0, until reviewer 2 has a GitHub account |
+| Require status checks to pass | on; add `integrity-gate`; branches must be up to date |
+
+**The test**, on `test/protection`, so that the baseline stays untouched. Not done.
+
+| # | Try | Must happen |
+|---|---|---|
+| 1 | merge a pull request with one test broken on purpose | refused |
+| 2 | merge it as the owner, by any route GitHub offers | refused |
+| 3 | push straight to the branch | refused |
+| 4 | repair the test and merge | accepted |
+
+Record commit, pull request number and a picture of each result. DEP-29 closes only when reviewer 2 has seen them.
+
 ## 5. Main risks
 
 | Risk | Control |
@@ -213,12 +272,14 @@ Read in full at `c1ca1c4` on 2026-12-25. It adds one governed tool layer for Ets
 
 | File | SHA-256 |
 |---|---|
-| `design.md`, version 1.0 | `46cd074036d55e00c9fd24e4b139e2623f016b586dc6580e6703f3044623cd0c` |
-| `build-and-test-plan.md`, version 1.0 | `98f601f56078bfbca6cd4f2896536639cc641c99828c71a1cbf57bb9a06da490` |
+| `design.md`, version 1.1 | `5d2f06321236fab3502139ee65c5e2548e1bdfb3b57889f758e6402aff0a99b0` |
+| `build-and-test-plan.md`, version 1.1 | `4917b2b83b32816f18701988d44c30acd2bfd8c181bee38e9580c638cb3f3a26` |
 
-Combined SHA-256: `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`
+Combined SHA-256: `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`
 
 It is the hash of the output of `sha256sum design.md build-and-test-plan.md`, run inside this folder.
+
+**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5. It was never reviewed or signed. No list has ever been approved.
 
 ## 7. Approval form (#46)
 
@@ -239,8 +300,18 @@ Leave empty until #45 passes and the hash is final.
 | Reviewer verdicts (#45) | |
 | Approved by, date, decision record | |
 
+**Level 3, the yes to build, is a separate entry.** Leave empty until rows 1 to 7 of section 4 are met.
+
+| Field | Entry |
+|---|---|
+| Commit of the baseline | |
+| Rows 1 to 7 of section 4 met, with evidence | |
+| Combined SHA-256 of Level 2 | |
+| Approved by, date, decision record | |
+
 ## 8. Changes of this set
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | findings QA-01 to QA-10. Signed files to 1.1: one list of owner-gated actions (design 12.2); four kinds of review and approval kept apart (build plan 1); a `DEC` on a failed check opens no gate (design 4.2); listings state US spelling and standards (design 8.6); step count explained. Here: sections 2.3, 3.1, 4.3, the Level 3 form, Q-35 to Q-37 |
 | 2026-12-25 | 35 files became four working files and the owner's PRD. The rest moved to the archive. Earlier history: the change tables in the archive files |

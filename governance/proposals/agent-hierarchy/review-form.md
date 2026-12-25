@@ -5,11 +5,16 @@
 | Reviewer record | Reviewer 1 | Reviewer 2 |
 |---|---|---|
 | Name and role (not on GitHub: role only) | | |
-| Statement: "I wrote none of the reviewed files" | | |
+| Statement: "I wrote none of the reviewed files or code" | | |
+| Ties to the owner or the project: family, work, money. "None" if none | | |
+| Statement: "My pay, if any, does not depend on the verdict" | | |
+| Helper used, and for what | | |
 | Commit reviewed | | |
 | Combined SHA-256 recomputed | | |
 | Date | | |
 | Verdict: PASS, CONDITIONAL PASS or FAIL | | |
+
+Reviewer 1 and reviewer 2 are two different people. A tie does not exclude a reviewer by itself: the owner writes down why it is acceptable, and the reviewer still decides alone. The filled form is kept in Drive. GitHub gets the role, date, hash and result only.
 
 Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or record. One FAIL on authority, permissions, QA independence or release control means no overall PASS.
 
@@ -32,7 +37,7 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-13 | QA rights | evidence, verdict and approval are apart; verdicts locked; QA writes only in its folder | D 8.3, 8.4, 10.2 | BLOCKED | |
 | HR-14 | UFLI | every deviation field is there; no endorsement is implied | D 8.5, 12.1 | BLOCKED | |
 | HR-15 | Access | each right is needed; nothing wider was given to get round K-F1 to K-F3 | D 10 | BLOCKED | |
-| HR-16 | Owner decisions | reserved items stay with the owner; nothing unapproved is shown as approved | D 12; S 2 | BLOCKED | |
+| HR-16 | Owner decisions | reserved items stay with the owner; nothing unapproved is shown as approved; the list of owner-gated actions covers every gate in the two rule files | D 12, 12.2; S 2, 3.1 | BLOCKED | |
 | HR-17 | Tests | every refusal has a test; untried ones say so | B 6; S 3 | BLOCKED | |
 | HR-18 | Rollback | the limit on real records is stated; the synthetic set is complete | B 6.4, 8 | BLOCKED | |
 | HR-19 | Limits | no claim about live behaviour or the full Drive without evidence | B 6.7; S 3 | BLOCKED | |

@@ -1,6 +1,6 @@
 # Phonics Planet agent design
 
-**Owner:** business owner. **Version:** 1.0, 2026-12-25.
+**Owner:** business owner. **Version:** 1.1, 2026-12-25.
 
 > **Nothing here is in force until the signed build is live. Until then only the Chief of Staff assigns tasks.** Today's agents, rights and stages stay as they are. Independent QA keeps today's reading right: `00`, `01`, `08`, `09` and the records a deliverable under review names. When a standard it needs is not cited, it reports BLOCKED and gives no pass.
 
@@ -134,7 +134,7 @@ A change is **material** if it alters approved content, scope, price, cost input
 | CoS wrote or materially shaped the content | the owner accepts at 8c |
 | Two roles claim one record | the Director names the writer from section 9; the CoS decides a dispute |
 | Two roles disagree on a finding | each keeps its record; the CoS resolves it and records why |
-| The owner disagrees with a QA fail | the owner orders a new review, or accepts a named risk in a `DEC`. The verdict stays as issued |
+| The owner disagrees with a QA fail | the owner may order a new review. The owner may also put a named risk on record in a `DEC`; that opens no gate. Without a pass nothing goes ahead (constitution, rule 8). The verdict stays as issued |
 
 ## 5. RACI
 
@@ -194,6 +194,8 @@ Where PD has A for a specialist's stage, it answers for the stage result. For QA
 | 9 Owner Approval | 9 | runs |
 | 10 Authorised Implementation | 10 | runs |
 | 11 Post-launch Performance Review | 11, 11 gate | runs |
+
+That is 14 stages with 25 steps. Without stage 8, 24 steps run in Phase 1.
 
 **Stage 8 is inactive in Phase 1. Stages 8b and 8c remain mandatory. No stage in Phase 1 depends on stage 8 outputs. Activation of stage 8 requires separate Phase 2 approval.**
 
@@ -385,9 +387,9 @@ Each check has its own type, so a later pass cannot hide an earlier fail. Comple
 
 - QA alone issues verdicts. It wrote no part of the target, edits no deliverable, reviews no work of its own and takes no owner-reserved decision.
 - Only the CoS commissions. The Director may ask. A Director `TASK` to QA is always refused.
-- The CoS may ask for a second reviewer or a person. The Director may not choose one.
+- **Routine second review:** the CoS may ask for a second reviewer or a person on one deliverable. It counts for that deliverable only. The Director may not choose one.
 - In a dispute the author gives evidence to the CoS. The CoS may order a new review that names the disputed verdict. It may not change a verdict.
-- QA-1 to QA-6 are model reviews. They do not replace the human reviewers of #45 and #49.
+- **Independent human review** is something else: #45, the #69 fixes, pull request #35 and #49. QA-1 to QA-6 are model reviews. Neither they nor a routine second review replace it. Who, when and what it opens: build plan, section 1.
 
 ### 8.4 Report, verdict, approval: three things
 
@@ -430,7 +432,7 @@ A new `SPEC` version needs the decision again. After a second review of an uncha
 
 | Rule | Applies to | Checked by |
 |---|---|---|
-| US English spelling, pronunciation and letter-sound patterns in every product and listing | blueprint, `SPEC`, files, listing | QA-1, QA-4, QA-5 |
+| US English spelling, pronunciation and letter-sound patterns in every product and listing, for all buyers. Each listing says that it uses US spelling and US standards | blueprint, `SPEC`, files, listing | QA-1, QA-4, QA-5 |
 | Each objective names the matching US Common Core standard, or says "none" | blueprint, `SPEC` | QA-2 |
 | UFLI sets the teaching order. A Common Core gap is reported, not hidden | blueprint | QA-2 |
 
@@ -635,24 +637,11 @@ Each material statement carries one label:
 | Initiative | before stage 1 | `draft_preparation`, `draft_approval` | research, drafting, assignment and QA in scope until expiry |
 | Specification | **4 approval** | `product_investment`, `production_investment_approval` | stage 5 drafting and the 5b build of that exact version |
 | Final package | **stage 9** | `live_listing_publish`, `publishing_approval` | the exact listing, which cites the manifest version and hash |
-| Owner-gated action | each time | the matching scope | one signed, hash-bound approval per action |
+| Owner-gated action | each time | the scope in section 12.2 | one signed, hash-bound approval per action |
 
 A change of scope or version, or an expired approval, stops the work. An approval is given by the owner's signature, never by silence, chat or a draft.
 
-Owner-gated actions are **all** of those in force today, plus UFLI deviations (an owner `DEC`, not an `APR`):
-
-| From `governance/approval-workflow.yaml` level 3 | From `governance/permission-contract.yaml` |
-|---|---|
-| `strategic_positioning_or_philosophy_changes` | `financial_expenditure` |
-| `significant_product_investment` | `pricing_or_discount_changes` |
-| `pricing_discounts_or_paid_spend` | `live_listing_publish_or_edit` |
-| `live_listing_publish_or_edit` | `external_social_or_community_post` |
-| `external_public_communications` | `protected_memory_modification` |
-| `new_paid_tools_or_architecture_changes` | `permanent_file_deletion` |
-| `material_educational_ip_compliance_or_brand_risks` | `git_remote_push` |
-| `category_c_protected_memory_diffs` | `architecture_or_permission_expansion` |
-
-If those files and this table differ, the files govern.
+Every owner-gated action is in section 12.2.
 
 Only the owner holds the signing key and signs an `APR`. An agent may only queue a pending one.
 
@@ -661,6 +650,35 @@ Only the owner holds the signing key and signs an `APR`. An agent may only queue
 A factual mention is allowed, with a no-affiliation note. Never in a listing title or tag. Never as endorsement or affiliation.
 
 QA-5 checks this and lists each mention. The release package repeats the list. **The owner approves each mention with the stage 9 `APR`.** A changed record needs it again.
+
+### 12.2 Owner-gated actions: the one list
+
+Every other file points here. A is `governance/approval-workflow.yaml`, level 3. P is `governance/permission-contract.yaml`. They name the same things differently; this list says which names belong together. If those files and this list differ, the files govern.
+
+**True for every row.** One approval per action, for one exact target, version and hash, unexpired and used once. No agent approves, signs or waives it. Evidence: the owner's approval, the execution ledger entry, and the result checked against what was approved. What code enforces today is in [decisions-and-status.md](./decisions-and-status.md), section 3.1.
+
+| ID | Action, name in code | Covers | Same thing in A and P | Owner's approval | Agent that may ask | Who does it |
+|---|---|---|---|---|---|---|
+| OA-01 | `commit_product_investment` | building from an approved `SPEC`; any significant investment | A `significant_product_investment` | `APR`, `product_investment` | CoS | owner |
+| OA-02 | `spend_money` | any payment, advert or paid help | A `pricing_discounts_or_paid_spend`; P `financial_expenditure` | `APR`, `expenditure` | CoS | owner |
+| OA-03 | `paid_api_call` | use of a paid tool or service | A `new_paid_tools_or_architecture_changes`; P `financial_expenditure` | `APR`, `expenditure` | CoS | owner |
+| OA-04 | `change_pricing` | price or discount | A `pricing_discounts_or_paid_spend`; P `pricing_or_discount_changes` | `APR`, `pricing_or_discount` | CoS | owner |
+| OA-05 | `publish_live_listing` | a new live listing | A and P `live_listing_publish_or_edit` | `APR`, `live_listing_publish` | CoS | owner |
+| OA-06 | `edit_live_listing` | any change to a live listing | A and P `live_listing_publish_or_edit` | `APR`, `live_listing_publish` | CoS | owner |
+| OA-07 | `post_external_communication` | posts, messages, e-mail, community answers | A `external_public_communications`; P `external_social_or_community_post` | `APR`, `external_communication` | CoS | owner |
+| OA-08 | `modify_constitution` | the constitution and other protected memory | A `category_c_protected_memory_diffs`; P `protected_memory_modification` | `APR`, `protected_memory_change` | none; the CoS may propose a `CHG` | owner |
+| OA-09 | `permanent_delete` | deleting any file for good | P `permanent_file_deletion` | `APR`, `protected_memory_change` | none | owner |
+| OA-10 | `git_remote_push` | an agent sending code to GitHub. Work on this repository itself follows `AGENTS.md` | P `git_remote_push` | `APR`, `system_architecture_change` | none | owner |
+| OA-11 | no name in code | a new or changed agent, right, tool, connector or Drive folder; activating a planned role | A `new_paid_tools_or_architecture_changes`; P `architecture_or_permission_expansion` | `APR`, `system_architecture_change` | CoS | whoever the owner names |
+| OA-12 | no name in code | strategy, positioning, teaching philosophy | A `strategic_positioning_or_philosophy_changes` | owner `DEC`; no `APR` scope fits | CoS | CoS, after the `DEC` |
+| OA-13 | no name in code | going ahead with a known teaching, copyright, compliance or brand risk. Never opens a QA gate (4.2) | A `material_educational_ip_compliance_or_brand_risks` | owner `DEC`; no `APR` scope fits | CoS | CoS, after the `DEC` |
+| OA-14 | `approve_observation_promotion_l3` | a lesson that becomes policy, protected or restricted knowledge | - | `APR`, `observation_promotion` | CoS | promotion service |
+| OA-15 | `approve_memory_rollout` | switching a memory feature on | - | `APR`, `memory_rollout` | CoS | rollout service |
+| OA-16 | `evaluation_baseline_update` | changing the memory test baseline | - | `APR`, `evaluation_baseline_update` | CoS | evaluation service |
+| OA-17 | `entity_merge` | merging two entries when restricted information is involved | - | `APR`, `entity_merge` | CoS | memory service |
+| OA-18 | - | a UFLI deviation (8.5) | - | owner `DEC` that names the exact `SPEC` and verdict | CoS | nobody; it is a decision |
+
+Not in the list: approval of an initiative, which is the first row of the table above; and a mention of UFLI, which is part of the stage 9 `APR` (12.1). The approval scope `wiki_publish` exists in the schema, and no code uses it.
 
 ## 13. Skills and capabilities
 
@@ -862,8 +880,6 @@ The owner sets the limits between C and D after the first baseline. Until then t
 
 **Owner time.** On the first product the owner logs hours for: initiative approval, UFLI deviation decisions, specification approval, build, hashes with page images and test print, release approval with live action, monthly export; and elapsed days per stage. A limit is set before the second product. If owner time without the build exceeds the review cadence of `governance/approval-workflow.yaml` for a month, the CoS proposes fewer steps or roles. Agent count is not a benefit in itself: compare with a product made on today's six-agent pipeline (Q-30).
 
-A result leads to a fix in instructions, skills or data. It never changes an agent's rights by itself: that is an owner decision.
-
 The CoS reports these in the weekly briefing, with monthly detail. Each item shows source, count and "unknown" where data is absent.
 
 ## 15. Phases, scope and exclusions
@@ -901,7 +917,7 @@ PRD 2.0 stays as the owner wrote it. Everything not listed here follows it.
 | 5 | deviation evidence | the same ten items as record fields, with the owner's `DEC` found by exact version and hash (8.5) | the locked verdict cannot be edited later |
 | 6 | the Director may not create agents, commission QA or approve | also: not alter scope, not assign to QA or a planned role (3.1, 4.1) | D3 |
 | 6 | QA may not modify the deliverable | also: writes only in the `Quality Assurance` folder (10.2) | least privilege |
-| 6 | explicit risk acceptance by the owner | not for the constitution and classification prerequisites (build plan, section 1) | D9 |
+| 6 | explicit risk acceptance by the owner | not for the constitution and classification prerequisites (build plan, section 1); and it opens no QA gate (4.2) | D9; constitution, rule 8 |
 | 7 | least privilege; assignments left to the implementation workstream | the assignments are here (10); #48 only enforces them | D20, D21 |
 | 10 | - | rollback with real records is untested, and said so (build plan, section 8) | honest limit |
 | 11, 12 | - | exact prerequisites, three approval levels, live-host test before go-live, approval tied to one hash list; a green CI run is not acceptance (build plan, sections 1 and 9) | testable wording |

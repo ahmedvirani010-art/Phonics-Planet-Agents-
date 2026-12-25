@@ -1,6 +1,6 @@
 # Build and test plan
 
-**Owner:** business owner. **Version:** 1.0, 2026-12-25.
+**Owner:** business owner. **Version:** 1.1, 2026-12-25.
 
 How the design in [design.md](./design.md) is built, tested, switched on and undone. This file is no permission to build: section 1 is. What has been built, tried or approved so far stands only in [decisions-and-status.md](./decisions-and-status.md).
 
@@ -13,6 +13,17 @@ Three approvals, in this order. None stands for another.
 | 1 Design progression | planning and documents | owner |
 | 2 Specification approval | nothing by itself; fixes the exact design | owner's signature on the exact hash list (#46), after a human PASS (#45) |
 | 3 Implementation authorisation | starting C1 | owner's separate yes, after everything below holds |
+
+Four things that are easy to mix up:
+
+| | Who | What it opens | Record |
+|---|---|---|---|
+| Routine QA, and a routine second review | QA; a second reviewer if the CoS asks (design 8.3) | one stage of one product | `QA` |
+| Independent human review | two different people, outside the authorship (D1, D22). Reviewer 1: design and teaching content (#45). Reviewer 2: code of the #69 fixes and #35. For #49 the owner names people who wrote none of the build | reviewer 1: the signature. Reviewer 2: rows 2 and 5 below | the filled [review form](./review-form.md) |
+| Pre-build approval | owner. It is Level 2 | nothing by itself | the approval form and an owner `DEC` |
+| Final implementation authorisation | owner. It is Level 3 | C1 | an owner `DEC` that names the baseline commit |
+
+None replaces another. A human PASS is not an approval, and an approval does not replace a human PASS.
 
 | # | Needed before C1 |
 |---|---|
@@ -276,7 +287,7 @@ None may be left out of the switch.
 | P-6 | new `agent-actions.yaml` in `governance/`; new `agent_actions.py` in `core/`; `services/governance_service.py`, `scripts/governance/enforcer.py` | `AGENT_ACTION_ALLOWLIST`, `AGENT_WORKING_MEMORY_FOLDERS`, `WORKING_MEMORY_FOLDER_BY_AGENT`, `SPECIALIST_AGENT_IDS` | one table replaces both action lists and both folder lists (Q-32); the specialist list gains the new IDs. It returns actions for `active` agents only |
 | P-6 | the shared action table | row `agent-customer-intelligence` | `create_deliverable_draft`, so it can store `customer_research` |
 | P-6 | `services/memory_taxonomy.py`, `core/identity.py` | `AGENT_MAX_CLASSIFICATION`, principal list | `internal`; new IDs |
-| P-6 | `scripts/governance/enforcer.py` | `OWNER_APPROVAL_ACTIONS` | remove retired roles as requesters at C6; add none. The CoS requests |
+| P-6 | `scripts/governance/enforcer.py`, `services/governance_service.py` | `OWNER_APPROVAL_ACTIONS` | remove retired roles as requesters at C6; add none. The CoS requests. The two lists differ today: the first lacks OA-14 and OA-15, the second OA-01. Both must agree with design section 12.2 |
 | P-6, P-5 | `core/write_policy.py` | `check` | refuse every actor that is not `active`, before any other rule |
 | P-7 | `governance/agent-registry-policy.yaml` | tool list per level | Learning Commons, read-only |
 | G-1, G-2 | `core/write_policy.py` | `check_completion` | six types; claims QA always |
@@ -310,7 +321,7 @@ None may be left out of the switch.
 
 | File in `workflows/` | Stages | Valid |
 |---|---|---|
-| `product-lifecycle-phase-1.yaml` | 25, without stage 8 | from C6 |
+| `product-lifecycle-phase-1.yaml` | 25 IDs, without stage 8: the 24 steps of Phase 1, step 5 with two IDs | from C6 |
 | `product-lifecycle-phase-2.yaml` | 26, with stage 8 | once Content Distribution is active |
 | `end-to-end-product-pipeline.yaml` | today's 13 | until C6; then `deprecated`, restored by a rollback |
 
