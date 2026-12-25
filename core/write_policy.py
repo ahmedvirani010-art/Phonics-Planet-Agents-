@@ -194,12 +194,16 @@ def within(path: str, folder: str) -> bool:
 
 
 @lru_cache
+def load_contract(root: Path = REPO_ROOT) -> dict[str, Any]:
+    text = (root / "governance" / "permission-contract.yaml").read_text(encoding="utf-8")
+    return yaml.safe_load(text)
+
+
 def chief_of_staff_folders(root: Path = REPO_ROOT) -> tuple[str, ...]:
     """Folders the permission contract lets the Chief of Staff write to."""
-    text = (root / "governance" / "permission-contract.yaml").read_text(encoding="utf-8")
     return tuple(
         f"{layer}/{subfolder}" if subfolder else layer
-        for layer, roles in yaml.safe_load(text)["drive_layers"].items()
+        for layer, roles in load_contract(root)["drive_layers"].items()
         for verb in roles.get("chief_of_staff", ())
         if (subfolder := CHIEF_OF_STAFF_WRITE_VERBS.get(verb)) is not None
     )
@@ -541,11 +545,35 @@ class WritePolicy:
             status = record.get("status")
             if status != existing.get("status") and status not in _DIRECTOR_TASK_STATUSES:
                 raise PermissionDeniedError(f"{task_id}: the Director may not set '{status}'")
+        self._check_names_readable(record, existing or {})
         initiative = self._initiative(record.get("initiative_id"))
         if initiative is None or initiative.get("status") not in _RUNNING_INITIATIVE:
             raise PermissionDeniedError(
                 f"{task_id}: {record.get('initiative_id')} is missing or not approved"
             )
+
+    def _check_names_readable(self, record: dict[str, Any], before: dict[str, Any]) -> None:
+        """N2: the Director opens for a report only what it may read itself.
+
+        Checked when the name is written: later a task shows only its author, not who added a name.
+        """
+        added = set(record.get("input_refs") or ()) - set(before.get("input_refs") or ())
+        if not added:
+            return
+        from core.review_scope import NeedToKnow, layers_in_force  # that module imports this one
+
+        contract = load_contract()
+        whole = {
+            layer for layer, roles in layers_in_force(contract, True).items()
+            if "read" in (roles.get("product_director") or ())
+        }
+        opened = NeedToKnow(self.transport, contract, table=self.table).opened(DIRECTOR)
+        for name in sorted(added):
+            paths = [p for p in self.transport.list_paths("") if p.endswith(f"/{name}.json")]
+            if not any(p in opened or p.split("/", 1)[0] in whole for p in paths):
+                raise PermissionDeniedError(
+                    f"{record.get('id')}: the Director names '{name}', which it may not read"
+                )
 
     def _check_target_record(
         self,
@@ -639,6 +667,8 @@ class WritePolicy:
                 f"{record_id} cites {', '.join(sorted(unbound))} without version and hash in cited_evidence."
             )
         self._check_cited_evidence(record)
+        if self.profile.target and record.get("verdict") == "pass":
+            self._check_standards(record)
         others = {q["id"]: q for q in self._issued_reviews() if q.get("id") != record_id}
         named = record.get("corrects") or []
         for qa_id in named:
@@ -682,6 +712,19 @@ class WritePolicy:
                 f"{record.get('id')} passes unchanged work that failed. That needs a Chief of Staff task for "
                 "QA, made after the fail and naming the work, in 'commission_task'."
             )
+
+    def _check_standards(self, review: dict[str, Any]) -> None:
+        """Q5: a provisional record is a claim, not a standard. Its author may be the author under review."""
+        for name in sorted(n for n in review.get("evidence_refs") or [] if n.startswith("KB-")):
+            held = [
+                self.transport.read_json(p)
+                for p in self.transport.list_paths("02 - Shared Business Knowledge")
+                if p.endswith(f"/{name}.json")
+            ]
+            if not held or any(k.get("validation_status") not in {"validated", "authoritative"} for k in held):
+                raise PermissionDeniedError(
+                    f"{review.get('id')} cannot pass by {name}: it is not validated. The verdict is 'blocked'."
+                )
 
     def _check_cited_evidence(self, review: dict[str, Any]) -> None:
         folders = (_EVIDENCE, QA_REPORTS) if self.profile.target else (_EVIDENCE,)

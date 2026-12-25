@@ -16,7 +16,8 @@ from core.exceptions import (
     GovernanceViolationError,
     PromptInjectionDetectedError,
 )
-from core.pipeline_profiles import INDEPENDENT_QA, QA_SKILL
+from core.pipeline_profiles import active_profile
+from core.review_scope import contract_role, layers_in_force
 from core.write_policy import CHECKPOINTS, within
 from services.content_safety import inspect_external_content
 
@@ -69,6 +70,7 @@ CONTRACT_WRITE_VERBS: dict[str, tuple[str, str]] = {
     "append_evidence": ("append_provisional_evidence", ""),
     "append_provisional": ("append_provisional_evidence", ""),
     "update_assigned_initiative": ("update_assigned_initiative", ""),
+    "create_product_task": ("delegate_task", ""),
     "create_update_assigned_drafts": ("create_deliverable_draft", ""),
     "record_observation": ("record_observation", ""),
     "read_write_own_folder": ("write_own_working_memory", ""),
@@ -86,7 +88,6 @@ CURATED_FOLDERS: tuple[str, ...] = (
     "02 - Shared Business Knowledge/Knowledge Graph",
     "02 - Shared Business Knowledge/Compiled Wiki",
 )
-QA_IDS = frozenset({QA_SKILL, INDEPENDENT_QA})
 
 
 @dataclass(frozen=True)
@@ -224,9 +225,9 @@ class GovernanceService:
         path = resource.strip().strip("/")
         if "\\" in path or any(part.strip() in {"", ".", ".."} for part in path.split("/")):
             return False
-        role = "qa_skill" if agent_id in QA_IDS else "specialists"
-        for layer, roles in self.policy.contract["drive_layers"].items():
-            for verb in roles.get(role, ()):
+        role = contract_role(agent_id)
+        for layer, roles in layers_in_force(self.policy.contract).items():
+            for verb in roles.get(role) or ():
                 granted, subfolder = CONTRACT_WRITE_VERBS.get(verb, ("", ""))
                 if granted != action:
                     continue
@@ -243,7 +244,7 @@ class GovernanceService:
     def may_read(self, agent_id: str, resource: str) -> bool:
         """Whether the permission contract lets this agent read that folder.
 
-        Records opened to QA by a deliverable under review are added by the Drive clients.
+        Records opened one by one (core/review_scope.py) are added by the Drive clients.
         """
         path = resource.strip().strip("/")
         if "\\" in path or any(part.strip() in {"", ".", ".."} for part in path.split("/")):
@@ -252,19 +253,18 @@ class GovernanceService:
             return True
         if not self.policy.is_known_agent(agent_id):
             return False
-        roles = self.policy.contract["drive_layers"].get(path.split("/", 1)[0])
+        roles = layers_in_force(self.policy.contract).get(path.split("/", 1)[0])
         if roles is None:
             return False
-        role = "qa_skill" if agent_id in QA_IDS else "specialists"
-        if agent_id == "agent-chief-of-staff":
-            role = "chief_of_staff"
-        verbs = roles.get(role, ())
+        verbs = roles.get(contract_role(agent_id)) or ()
         if "read" in verbs:
             return True
-        # Checkpoints are shared: agents hold ``load_checkpoint``, and clearance still applies.
+        # Checkpoints are shared until the switch: agents hold ``load_checkpoint``, and clearance
+        # still applies. After it, one opens only to the agent that saved it.
+        shared = not active_profile().target and within(path, CHECKPOINTS)
         own_folder = self.policy.working_memory_folders.get(agent_id, "").rstrip("/")
         return "read_write_own_folder" in verbs and (
-            within(path, CHECKPOINTS) or (bool(own_folder) and within(path, own_folder))
+            shared or (bool(own_folder) and within(path, own_folder))
         )
 
     def authorize(

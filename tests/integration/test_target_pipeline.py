@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -30,14 +31,26 @@ def switched(tmp_path_factory) -> Path:
     return switched_copy(tmp_path_factory.mktemp("target"))
 
 
+@pytest.fixture(scope="module")
+def target_runs(switched) -> dict:
+    """Both target test files, side by side."""
+    flags = ("-m", "pytest", "-q", "-p", "no:cacheprovider")
+    with ThreadPoolExecutor(2) as pool:
+        return {
+            name: pool.submit(_python, switched, *flags, f"tests/target/{name}.py")
+            for name in ("phase_1_pipeline", "need_to_know")
+        }
+
+
 @pytest.mark.parametrize("name", [PHASE_1, PHASE_2])
 def test_the_new_pipelines_are_switched_off_here(name):
     with pytest.raises(WorkflowError, match="is planned"):
         WorkflowEngine().load_and_validate(REPO_ROOT / pipeline_file(name))
 
 
-def test_phase_1_end_to_end_in_the_switched_copy(switched):
-    done = _python(switched, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/target/phase_1_pipeline.py")
+@pytest.mark.parametrize("name", ["phase_1_pipeline", "need_to_know"])
+def test_the_target_in_the_switched_copy(target_runs, name):
+    done = target_runs[name].result()
     assert done.returncode == 0, done.stdout[-6000:] + done.stderr[-2000:]
     assert " passed" in done.stdout and "skipped" not in done.stdout
 

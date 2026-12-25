@@ -17,6 +17,17 @@ authority_tiers:
       - update_assigned_category_a_memory
       - prepare_assigned_drafts_and_va_specs
       - append_provisional_evidence
+  # In force from the switch to the target hierarchy. Owner gates stay as they are.
+  level_1_product_director:
+    actor: product_director
+    actions:
+      - assign_product_tasks_inside_an_approved_initiative
+      - return_work_for_revision
+      - assemble_release_package
+  level_1_independent_qa:
+    actor: qa_skill
+    actions:
+      - issue_quality_verdicts_on_exact_versions
   level_2_execute_and_report:
     actor: chief_of_staff
     actions:

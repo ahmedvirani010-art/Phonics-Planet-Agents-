@@ -146,7 +146,7 @@ flowchart TB
 | `services/governance_service.py` | Default-deny actions from `core/agent_actions.py`, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
 | `services/approval_service.py` | Approval record verification, including the owner signature |
 | `core/write_policy.py` | The one set of write rules both Drive clients call: folders, record types, ownership, approved and validated claims, QA completion gate |
-| `core/review_scope.py` | Records the QA skill may open because a deliverable under review names them. Links in QA's own reports do not count, and working memory never opens |
+| `core/review_scope.py` | Records the QA skill may open because a deliverable under review names them. Links in QA's own reports do not count, and working memory never opens. From the switch to the target hierarchy: need-to-know for every role below the Chief of Staff |
 | `core/authority_integrity.py` | Checks that no contract, instruction or step grants authority the policy withholds |
 | `core/canonical.py` | Drive path normalization and the content hash approvals and QA bind to |
 | `services/content_safety.py` | Prompt-injection detection |
@@ -182,6 +182,8 @@ flowchart LR
 ```
 
 Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A record read through `MemoryService` or `DriveMemoryClient` without a verified caller is denied, unless `MemoryService` was built with `strict_auth=False`. Both apply classification clearance. Both also keep working memory to its own agent, the Chief of Staff and the owner, except the shared checkpoints, which the QA skill cannot read. Direct reads, search and context packages check every folder against the [permission contract](../../governance/permission-contract.yaml). The QA skill reads the index, the constitution, research and deliverables. It opens any other record only if a deliverable under review names it ([`review_scope.py`](../../core/review_scope.py)). `DriveMemoryClient` treats a record with no classification as readable.
+
+The `from_switch` part of the permission contract is written and tested in a switched copy, but not in force. It lets a role open its own records, and a record that somebody else names in its open task or handoff. It shuts shared checkpoints to all but the Chief of Staff and the agent that saved them.
 
 ## 7. Write path
 

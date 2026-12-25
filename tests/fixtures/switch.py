@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 from core.config import REPO_ROOT
@@ -19,7 +20,6 @@ NEW = (
 OLD = ("product-innovation", "seo-marketplace", "aeo-brand-authority", "faceless-marketing")
 OLD_IDS = [*(f"agent-{name}" for name in OLD), "skill-educational-quality-assurance"]
 SPECIALISTS = tuple(f"agent-{name}" for name in ("customer-intelligence", *NEW[2:]))
-SKIP = shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv")
 
 
 def _edit(path: Path, *changes: tuple[str, str]) -> None:
@@ -30,9 +30,25 @@ def _edit(path: Path, *changes: tuple[str, str]) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def _copy_repository(root: Path) -> None:
+    """Only what git knows or would add: no test output, caches or private local files."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=REPO_ROOT, capture_output=True, check=True,
+    ).stdout.decode("utf-8")
+    for name in filter(None, listed.split("\0")):
+        source = REPO_ROOT / name
+        if source.is_file():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, root / name)
+    # The validator asks git which files are ignored.
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True, capture_output=True)
+
+
 def switched_copy(target: Path, date: str = "2026-12-01T00:00:00+00:00") -> Path:
     root = target / "switched"
-    shutil.copytree(REPO_ROOT, root, ignore=SKIP)
+    _copy_repository(root)
     _edit(
         root / "core/pipeline_profiles.py",
         ("ACTIVE_PIPELINE = CURRENT", "ACTIVE_PIPELINE = PHASE_1"),
@@ -64,6 +80,8 @@ def switched_copy(target: Path, date: str = "2026-12-01T00:00:00+00:00") -> Path
     )
     _edit(
         root / "governance/agent-actions.yaml",
+        ("\n  skill-educational-quality-assurance:\n",
+         "\n  skill-educational-quality-assurance:\n    status: deprecated\n"),
         ("    working_memory: Customer Intelligence\n    actions:\n",
          "    working_memory: Customer Intelligence\n    actions:\n      - create_deliverable_draft\n"),
     )

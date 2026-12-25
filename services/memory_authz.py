@@ -14,7 +14,8 @@ from typing import Any
 
 from core.exceptions import GovernanceViolationError, PermissionDeniedError
 from core.identity import ActorAuthenticator, ActorPrincipal, Reader, resolve_reader
-from core.review_scope import opened_by_review, records_named_for_review
+from core.pipeline_profiles import active_profile
+from core.review_scope import opened_by_review, records_opened
 from core.write_policy import CHECKPOINTS, WORKING_MEMORY, within
 from services.governance_service import GovernanceService
 from services.memory_taxonomy import MemoryTaxonomy
@@ -52,7 +53,7 @@ class MemoryAuthorizer:
         reader = resolve_reader(caller, self.authenticator, now=now)
         if not reader.authenticated:
             return reader
-        named = records_named_for_review(self.transport, reader.agent_id)
+        named = records_opened(self.transport, reader.agent_id, self.governance.policy.contract)
         return replace(reader, review_records=named) if named else reader
 
     def can_read(self, reader: Reader, classification: Any) -> bool:
@@ -68,6 +69,8 @@ class MemoryAuthorizer:
             return self.governance.may_read(reader.agent_id, path) or opened_by_review(
                 path, reader.review_records
             )
+        if active_profile().target:
+            return False  # need-to-know starts with knowing who asks
         # An unproven name owns no working-memory folder.
         return not within(path, WORKING_MEMORY) or within(path, CHECKPOINTS)
 

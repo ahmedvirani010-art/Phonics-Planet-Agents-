@@ -35,8 +35,8 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | #44 | decision pack | PARTIALLY COMPLETED | signature | signature, owner |
 | #45 | review of the design | **PASS stated by the owner, not independent** (D27) | evidence per criterion was not given | signature (#46), owner |
 | #46 | approval | version 1.3 approved for building only (D28), without a signed sheet | the switch and every merge need their own yes | ask after C5, agent |
-| #47 | hierarchy build | IN PROGRESS on the working branch, switched off: C1 to C4 built | the switch C6 | after C5, owner |
-| #48 | memory and access build | NOT STARTED; allowed by D28 | C5 | C5, agent |
+| #47 | hierarchy build | IN PROGRESS on the working branch, switched off: C1 to C5 built | the switch C6 | separate yes to C6, owner |
+| #48 | memory and access build | IN PROGRESS on the working branch, not in force: need-to-know reads and folder rights built (C5) | the switch C6; record levels; new Drive folders | separate yes to C6, owner |
 | #49 | implementation QA | NOT STARTED, gated | all | after #47 and #48 |
 
 **The owner reviewed the older set (package 4) on 2026-12-25** and found it too long, with a risk of inconsistency. That is owner feedback, not the independent review, and it is why this shorter set exists. Package 4 is void.

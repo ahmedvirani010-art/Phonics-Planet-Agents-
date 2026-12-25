@@ -3,7 +3,8 @@ owner: owner
 description: >
   The one list of what each actor may do. Read by core/agent_actions.py for both
   Drive clients. Anything not listed is refused. An action is not enough: the write
-  policy then limits folder, record, field and author. Only agents whose IDENTITY.md
+  policy then limits folder, record, field and author. `replaces` names the old IDs whose
+  records the agent may read as its own from the switch; nobody may change those. Only agents whose IDENTITY.md
   says "active" get their row; a planned, deprecated or retired agent gets nothing.
   Changes are Material under change-control.md and need owner approval.
 
@@ -156,6 +157,7 @@ actors:
       - load_checkpoint
 
   agent-opportunity-intelligence:
+    replaces: [agent-product-innovation]
     working_memory: Opportunity Intelligence
     actions:
       - read_drive
@@ -172,6 +174,7 @@ actors:
       - load_checkpoint
 
   agent-instructional-intelligence:
+    replaces: [agent-product-innovation]
     working_memory: Instructional Intelligence
     actions:
       - read_drive
@@ -186,6 +189,7 @@ actors:
       - load_checkpoint
 
   agent-product-architect:
+    replaces: [agent-product-innovation]
     working_memory: Product Architect
     actions:
       - read_drive
@@ -200,6 +204,7 @@ actors:
       - load_checkpoint
 
   agent-seo-aeo-listing-optimizer:
+    replaces: [agent-seo-marketplace, agent-aeo-brand-authority]
     working_memory: SEO-AEO-Listing Optimizer
     actions:
       - read_drive
@@ -230,6 +235,7 @@ actors:
       - load_checkpoint
 
   agent-independent-qa:
+    replaces: [skill-educational-quality-assurance]
     working_memory: Independent QA
     actions:
       - read_drive
@@ -245,4 +251,5 @@ actors:
     actions: []
 
   agent-content-distribution:
+    replaces: [agent-faceless-marketing]
     actions: []

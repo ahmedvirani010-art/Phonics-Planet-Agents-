@@ -97,7 +97,10 @@ def test_director_creates_only_a_plain_pending_task(changes):
 ])
 def test_director_reorders_pauses_and_reassigns(changes):
     start = h.task(**({"deliverable_type": "evidence"} if "assigned_to" in changes else {}))
-    World(h.initiative(), start, h.task(9, status="completed")).write(DIRECTOR, {**start, **changes, **NEXT})
+    # An input it names must exist and be open to it (N2).
+    named = h.deliverable(
+        "DELIV-000001", "instructional_blueprint", TEACHING, classification="internal")
+    World(h.initiative(), start, h.task(9, status="completed"), named).write(DIRECTOR, {**start, **changes, **NEXT})
 
 
 @pytest.mark.parametrize("changes", [
@@ -467,3 +470,32 @@ def test_every_no_of_the_director():
         ({**request, "status": "approved", "approved_by": "owner"}, "05 - Decisions and Approvals/Owner Approval Queue"),
     ):
         refused(world, DIRECTOR, record, folder)
+
+
+@pytest.mark.parametrize(("status", "verdict", "stands"), [
+    ("provisional", "pass", False), (None, "pass", False), ("review_due", "pass", False),
+    ("validated", "pass", True), ("authoritative", "pass", True), ("provisional", "blocked", True),
+])
+def test_qa_passes_only_by_a_validated_standard(status, verdict, stands):
+    """SIM-F41p."""
+    spec = h.specification()
+    world = World(h.initiative(), spec)
+    if status:
+        world.transport.write_json(
+            "02 - Shared Business Knowledge/KB-000001.json", {"id": "KB-000001", "validation_status": status})
+    verdict = h.review(1, "educational_qa", spec, verdict, evidence_refs=["KB-000001"])
+    world.write(QA, verdict) if stands else refused(world, QA, verdict)
+
+
+def test_a_contract_without_target_rights_gives_none():
+    from core.exceptions import GovernanceViolationError
+    from core.review_scope import layers_in_force
+    from core.write_policy import load_contract
+
+    contract = load_contract()
+    today = layers_in_force(contract)
+    assert today == contract["drive_layers"]  # nothing changes before the switch
+    later = layers_in_force({**contract, "from_switch": {}}, True)
+    assert not any(set(roles) - {"chief_of_staff", "owner"} for roles in later.values())
+    with pytest.raises(GovernanceViolationError):
+        layers_in_force({"drive_layers": contract["drive_layers"]}, True)

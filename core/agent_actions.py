@@ -69,6 +69,8 @@ class ActionTable:
         for actor, row in rows.items():
             if not isinstance(row, dict) or not is_str_list(row.get("actions")):
                 raise RegistryError(f"{ACTIONS}: '{actor}' needs a list of actions")
+            if not is_str_list(row.get("replaces", [])) or not set(row.get("replaces", [])) <= set(rows):
+                raise RegistryError(f"{ACTIONS}: '{actor}' replaces an unknown actor")
             if not is_str_list(row.get("drive_client_only", [])):
                 raise RegistryError(f"{ACTIONS}: '{actor}' drive_client_only must be a list")
         agents = _identities(root / "agents")

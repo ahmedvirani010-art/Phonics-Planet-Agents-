@@ -19,7 +19,7 @@ import yaml
 from core.agent_actions import DRIVE_CLIENT, agent_statuses, current_table
 from core.canonical import canonical_content_hash
 from core.exceptions import ApprovalError, GovernanceViolationError, PromptInjectionDetectedError
-from core.review_scope import opened_by_review, records_named_for_review
+from core.review_scope import opened_by_review, records_opened
 from core.write_policy import load_agent_tools
 from scripts.validation.schema_validator import validate_record
 from services.approval_service import require_owner_signature
@@ -1039,7 +1039,7 @@ class GovernanceEnforcer:
         return verified
 
     def may_read(self, agent_id: str, path: str, named: frozenset[str] | None = None) -> bool:
-        """Folder limits from the permission contract, plus records a review opens to QA."""
+        """Folder limits from the permission contract, plus records opened one by one."""
         if self._readers is None:
             self._readers = GovernanceService(replace(GovernancePolicy.from_yaml(), contract=self.contract))
         if self._readers.may_read(agent_id, path):
@@ -1048,7 +1048,7 @@ class GovernanceEnforcer:
 
     def review_records(self, agent_id: str) -> frozenset[str]:
         transport = self.drive_client.transport if self.drive_client else None
-        return records_named_for_review(transport, agent_id)
+        return records_opened(transport, agent_id, self.contract)
 
     def inspect_external_research(self, text: str, source: str) -> str:
         """Treat external text strictly as data; reject embedded instruction-override attempts."""

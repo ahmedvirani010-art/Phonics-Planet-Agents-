@@ -98,6 +98,19 @@ CASES = {
         "gives qa_skill 'approve'",
     ),
     "new role": (CONTRACT, "    owner: [authorize_permanent_delete]", "    intern: [write]", "unknown role 'intern'"),
+    "specialists read every decision after the switch": (
+        CONTRACT, "    product_director: [read_linked_records]\n    specialists: [read_named_records]", "    product_director: [read_linked_records]\n    specialists: [read]",
+        "from_switch gives specialists 'read' on '05 - Decisions and Approvals'",
+    ),
+    "the Director approves after the switch": (
+        CONTRACT, "product_director: [read_linked_records]\n    specialists: [read_named_records]",
+        "product_director: [read_linked_records, approve]\n    specialists: [read_named_records]",
+        "from_switch gives product_director 'approve'",
+    ),
+    "a new role after the switch": (
+        CONTRACT, "    product_director: [read_write_own_folder]", "    intern: [read]",
+        "from_switch names unknown role 'intern'",
+    ),
     "split over two sentences": (
         f"{SEO}/AGENTS.md", "\n", "\nThe agent may publish listings.\nApproval is not required.\n",
         f"{SEO}/AGENTS.md:3 permits an owner-reserved action",

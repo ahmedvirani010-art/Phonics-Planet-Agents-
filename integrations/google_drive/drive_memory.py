@@ -778,9 +778,16 @@ class DriveMemoryClient:
             validate_record(updated_record, schema_name)
 
             if schema_name in {"initiative", "task"}:
-                validate_lifecycle_transition(
-                    current["status"], updated_record["status"], record_type=schema_name
+                # From the switch, open work may change its due date, holder or inputs and keep its status.
+                stays = (
+                    self.policy.profile.target
+                    and current["status"] == updated_record["status"]
+                    and current["status"] not in {"completed", "cancelled", "rejected"}
                 )
+                if not stays:
+                    validate_lifecycle_transition(
+                        current["status"], updated_record["status"], record_type=schema_name
+                    )
             checkpoint_id = f"pre-update-{record_id}-v{expected_version}"
             verify_lease()
             self.transport.write_json(f"{CHECKPOINTS}/{checkpoint_id}.json", current)
@@ -915,6 +922,10 @@ class DriveMemoryClient:
         if within(path, CHECKPOINTS) and path.rsplit("/", 1)[-1].startswith(("pre-update-", "reconcile-")):
             raise PermissionDeniedError(f"'{checkpoint_id}' is reserved for record updates.")
         with self._record_lock(path, verified.agent_id) as verify_lease:
+            if self.policy.profile.target:  # from the switch a checkpoint belongs to who saved it
+                if self.transport.exists(path) and not self.enforcer.may_read(verified.agent_id, path):
+                    raise PermissionDeniedError(f"'{checkpoint_id}' belongs to another agent")
+                state = {**state, "saved_by": verified.agent_id}
             verify_lease()
             self.transport.write_json(path, state)
         return path
@@ -926,4 +937,6 @@ class DriveMemoryClient:
     ) -> dict[str, Any]:
         path = normalize_drive_path(f"07 - Agent Working Memory/Checkpoints/{checkpoint_id}.json")
         verified = self._authorize(principal, "load_checkpoint", resource=path)
+        if self.policy.profile.target and not self.enforcer.may_read(verified.agent_id, path):
+            raise PermissionDeniedError(f"'{verified.agent_id}' may not read this checkpoint")
         return self._cleared(verified.agent_id, self.transport.read_json(path))

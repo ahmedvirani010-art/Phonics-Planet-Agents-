@@ -70,6 +70,19 @@ def check_contract_limits(root: Path) -> list[str]:
                 errors.append(f"{CONTRACT} gives {role} '{verb}' on '{layer}'")
         for role in sorted(set(spec) - {"specialists", "chief_of_staff", "qa_skill", "owner"}):
             errors.append(f"{CONTRACT} names unknown role '{role}' on '{layer}'")
+    later = contract.get("from_switch") or {}
+    for layer, spec in later.items():
+        if layer not in layers:
+            errors.append(f"{CONTRACT} from_switch names unknown folder '{layer}'")
+        for role, verbs in spec.items():
+            ceiling = limits["from_switch"].get(role)
+            if ceiling is None:
+                errors.append(f"{CONTRACT} from_switch names unknown role '{role}' on '{layer}'")
+                continue
+            for verb in sorted(set(verbs or ()) - set(ceiling.get(layer) or ())):
+                errors.append(f"{CONTRACT} from_switch gives {role} '{verb}' on '{layer}'")
+    for layer in sorted(set(limits["specialist_verbs"]) - set(later)):
+        errors.append(f"{CONTRACT} from_switch must define '{layer}'")
     for layer in sorted(set(layers) - set(limits["specialist_verbs"])):
         errors.append(f"{CONTRACT} layer '{layer}' has no ceiling in {POLICY}")
     present = set(contract.get("prohibited_without_owner_approval") or ())

@@ -1,4 +1,4 @@
-schema_version: "1.0.0"
+schema_version: "1.1.0"
 description: "Centralized Google Drive & action permission contract for Phonics Planet agents."
 
 # The QA skill also opens a record that a deliverable under review names (core/review_scope.py).
@@ -52,6 +52,64 @@ drive_layers:
     chief_of_staff: [read, archive_controlled]
     specialists: [read]
     owner: [authorize_permanent_delete]
+
+# In force from the switch to the target hierarchy (core/pipeline_profiles.py). It then replaces
+# the rows of every role below the Chief of Staff above. `read` is the whole folder. The other
+# three open one record at a time (core/review_scope.py): own, named by somebody else in open
+# work, or linked to an initiative the Director runs. A folder left out is shut.
+from_switch:
+  "00 - Master Index and Context":
+    product_director: [read]
+    specialists: [read]
+    qa_skill: [read]
+  "01 - Business Constitution":
+    product_director: [read]
+    specialists: [read]
+    qa_skill: [read]
+  "02 - Shared Business Knowledge":
+    product_director: [read]
+    specialists: [read, append_provisional, update_assigned_area, submit_merge_proposal]
+    qa_skill: [read]
+  "03 - Active Initiatives":
+    product_director: [read_own_records, read_linked_records, create_product_task, update_assigned_initiative]
+    specialists: [read_own_records, update_assigned_initiative]
+    qa_skill: [read_named_records]
+  "04 - Episodic Memory":
+    product_director: [read_own_records, read_linked_records]
+    specialists: [read_own_records, read_named_records, append]
+    qa_skill: [read_named_records]
+  "05 - Decisions and Approvals":
+    product_director: [read_linked_records]
+    specialists: [read_named_records]
+    qa_skill: [read_named_records]
+  "06 - Performance and Learning":
+    product_director: [read_own_records, read_linked_records, record_observation]
+    specialists: [read_own_records, read_named_records, record_observation]
+    qa_skill: [read_named_records, record_observation]
+  "07 - Agent Working Memory":
+    product_director: [read_write_own_folder]
+    specialists: [read_write_own_folder]
+    qa_skill: [read_write_own_folder]
+  "08 - Research and Evidence":
+    product_director: [read_linked_records]
+    specialists: [read_own_records, read_named_records, append_evidence]
+    qa_skill: [read]
+  "09 - Business Deliverables":
+    product_director: [read_own_records, read_linked_records, create_update_assigned_drafts]
+    specialists: [read_own_records, read_named_records, create_update_assigned_drafts]
+    qa_skill: [read, create_qa_report]
+  "10 - Governance":
+    product_director: [read_named_records]
+    specialists: [read_named_records]
+    qa_skill: [read_named_records]
+  "11 - Staging and Review":
+    product_director: [read_own_records, read_named_records, create_proposal]
+    specialists: [read_own_records, read_named_records, create_proposal]
+    qa_skill: [read_named_records]
+  "99 - Archive":
+    product_director: [read_named_records]
+    specialists: [read_named_records]
+    qa_skill: [read_named_records]
 
 prohibited_without_owner_approval:
   - financial_expenditure
