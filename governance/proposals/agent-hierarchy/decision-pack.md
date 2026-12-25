@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.10 DRAFT |
+| Version | 1.11 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -58,7 +58,8 @@ The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.
 | D18 | Pull request #35 needs its code and permission changes accepted by the reviewer. Live services stay off until tested separately |
 | D22 | Two human reviewers: design, and code. Replaces D19 |
 | D3 | **Approved with limits.** The Director may assign work only to its six active specialists, only inside an initiative you approved, under the Chief of Staff and today's approval controls. It may not create agents, change approved scope, assign to anyone else or override the Chief of Staff. **Gives no permission until the signed build is live** |
-| D21 | **Approved.** QA reads shared knowledge (`02`) itself, and records the Chief of Staff names when ordering the review. From the same day |
+| D21 | **Approved.** QA reads shared knowledge (`02`) itself, and records the Chief of Staff names when ordering the review. **Not in force until the signed build is live.** Amends D15 |
+| D23 | **Owner approval at stage 4 as well as stage 9.** Stage 4: you approve the exact specification and the QA verdict before listing work starts. Stage 9: you approve the release before implementation. Chosen in chat 2026-12-25; the D2 signature confirms it. Design change: the hashed files are not yet changed (see section 15) |
 | K-F1 | Constitution version 2 approved and saved in Drive |
 | D20 | Need-to-know reading. A role opens its own work and the records its task or handoff names, not every folder. The first review form would have failed on this (HR-15) |
 | QA folder | QA keeps its evidence, reports and verdicts in the Quality Assurance folder only |
@@ -103,7 +104,7 @@ As the tree shows. The Chief of Staff is the only enterprise orchestrator. **D3,
 | Director | create agents; override the Chief of Staff; write decisions; commission, choose, change or waive QA; change approved specifications; accept deliverables; approve anything reserved to you |
 | Specialists | approve; hand work to each other; write another role's records |
 | Independent QA | edit the deliverable; review its own work; change an issued verdict; approve a deliverable; take a decision reserved to you; write outside its folder |
-| Planned roles | do anything |
+| Planned roles | may not do anything; no active responsibility |
 
 All 13 refusals and the rights: [13](./13-decision-authority-matrix.md) sections 2 and 3.
 
@@ -130,7 +131,7 @@ One product skill splits into three. Eight package workflow IDs are renamed to a
 
 ## 8. Stage map
 
-[11](./11-workflow-operating-model.md) section 4 puts your stages first and the control steps inside them. Stage labels are those of your PRD and of the code:
+[11](./11-workflow-operating-model.md) section 4 puts your stages first and the control steps inside them. Stage labels are those of PRD 27's table. Your first brief numbered these steps 3, 4 and 5 (QA, listing, approval); that numbering is superseded. Steps are in the same order either way:
 
 | Stage | Label |
 |---|---|
@@ -140,6 +141,7 @@ One product skill splits into three. Eight package workflow IDs are renamed to a
 | Build (owner); Final Artifact QA | 5b; 5c |
 | GTM Claim QA; Completeness and Evidence QA | 8b; 8c |
 | Owner Approval; Implementation; Performance Review | 9; 10; 11 |
+| Owner approval before listing work (D23) | 4 |
 
 **Stage 8 is inactive in Phase 1. Stages 8b and 8c remain mandatory. Neither depends on stage 8 outputs. Activation of stage 8 requires separate Phase 2 approval.** 5c inspects the exported files. A changed file loses its pass.
 
@@ -155,9 +157,9 @@ Reports to the Chief of Staff. Reads the exact target and its hash.
 |---|---|---|
 | Evidence and reports | QA, in its folder | none on a gate |
 | Verdict | QA only | opens or shuts a gate |
-| Deliverable approval | Chief of Staff at 8c; you at 4 approval and 9 | a QA pass is not an approval |
+| Deliverable approval | Chief of Staff at 8c; you at stage 4 (before listing work starts, D23) and stage 9 (before release) | a QA pass is not an approval |
 
-A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. You approved this lock (`G-10`) on 2026-12-25. It is built and tested on the working branch under **#69**. **It is not on the baseline yet:** there, QA or you can still rewrite an issued verdict (AH-096, AH-103).
+A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. You asked for this lock (`G-10`) to be built on 2026-12-25. It is built and tested on the working branch under **#69**. Its approval as a rule is part of the D2 signature. **It is not on the baseline yet:** there, QA or you can still rewrite an issued verdict (AH-096, AH-103).
 
 A failed or stale verdict stops the pipeline. Every verdict names the target version and file hashes and the QA identity. [11](./11-workflow-operating-model.md) section 5.
 
@@ -183,7 +185,7 @@ Target specification: [09](./09-target-specification.md) **version 1.5**. PRD: *
 
 Combined SHA-256: `f986df50ec507b4993319e2199f51204e0ad60cdd6f5d332f6886ced4bb34cce`
 
-**Waiting for human QA. Not for signature yet.** The listed files now carry your answers on D3 and D21. Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
+**Waiting for human QA. Not for signature yet.** The listed files now carry your answers on D3 and D21. **D23 (stage 4 approval) is not yet in the listed files.** Adding it changes eleven-file hashes and voids the current package; that happens only after your written approval of the gate text. Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 
 ## What the supplied files changed
 

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.9 |
+| Version | 1.10 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -120,6 +120,7 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | D21 | **approved.** Independent QA reads shared knowledge (`02`) without a citation, and records the Chief of Staff names when ordering the review. Amends D15 from the same day; until then D15 stays in force |
 | K-F1 | **version 2 approved** (37 rules). Written to Drive layer `01` as `KB-000001` and a readable copy; read back and equal to the approved text. The ID register still offers `KB-000001`; the owner has a step to correct it |
 | D22 Reviewers | two people, not one. Replaces D19. Neither is named yet |
+| D23 Owner approval at stage 4 | **chosen in chat, 2026-12-25 (option B): owner approves at stage 4 (exact specification and QA verdict, before listing work starts) and at stage 9 (release, before implementation).** PRD 27 has stage 9 only; PRD 27 is not edited. The hashed design files are **not yet changed**: waiting for your written approval of the gate text. D2 signature confirms it |
 
 The files under review were renewed the same day, with the owner's yes. They now say: approved, not in force until the signed build is live. New hashes, review package 4. Package 3 is void; nobody had started on it.
 
@@ -204,3 +205,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.7 | 2026-12-25 | G-10 and K-F2 approved; constitution conflicts settled |
 | 1.8 | 2026-12-25 | D3, D21 and K-F1 approved; D22 two reviewers; D6 and D7 updated; K-F1 written to Drive |
 | 1.9 | 2026-12-25 | files under review renewed for D3 and D21 |
+| 1.10 | 2026-12-25 | D23 added (owner approval at stage 4 and 9, option B); hashed files not yet changed |
