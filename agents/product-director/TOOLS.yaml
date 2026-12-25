@@ -1,0 +1,26 @@
+schema_version: "1.0.0"
+agent_id: agent-product-director
+
+authorized_tools:
+  google_drive:
+    permissions: [read, update_assigned_area, create_update_assigned_drafts, write_own_working_memory]
+    scope:
+      - "03 - Active Initiatives/"
+      - "07 - Agent Working Memory/Product Director/"
+      - "09 - Business Deliverables/Release Packages/"
+    restrictions:
+      - never_overwrite_constitution
+      - never_delete_material_files
+      - never_modify_sharing_permissions
+  subagent_orchestration:
+    permissions: [delegate_task, review_output]
+    # Filled when its reports move to it at the switch. A planned agent delegates nothing.
+    targets: []
+
+prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
+  - live_etsy_or_tpt_publishing_or_editing
+  - pricing_or_discount_activation_without_owner_approval
+  - paid_api_or_tool_expenditure
+  - external_community_posting
+  - git_remote_push

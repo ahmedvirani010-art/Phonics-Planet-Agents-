@@ -3,7 +3,7 @@ name: aeo-community-authority
 version: 1.1.0
 description: "Draft helpful answers and measure observed citations."
 scope: specialist
-allowed_agents: [agent-aeo-brand-authority]
+allowed_agents: [agent-aeo-brand-authority, agent-seo-aeo-listing-optimizer]
 ---
 # AEO, Customer Questions and Community Authority
 

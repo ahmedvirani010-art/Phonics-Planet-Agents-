@@ -25,7 +25,7 @@ def _load_json(path: Path) -> dict:
 def test_skill_manifest_inventory_paths_digests_and_frontmatter():
     manifest = _load_json(MANIFEST_PATH)
     rows = manifest["skills"]
-    assert len(rows) == len({r["name"] for r in rows}) == 18
+    assert len(rows) == len({r["name"] for r in rows}) == 23
 
     manifest_paths = {REPO_ROOT / r["path"] for r in rows}
     actual_paths = set(REPO_ROOT.glob("skills/**/SKILL.md"))
@@ -54,7 +54,7 @@ def test_skill_manifest_inventory_paths_digests_and_frontmatter():
             assert row["agents"] == ["agent-chief-of-staff"]
         if fm["scope"] == "independent_on_demand":
             assert fm["commissioned_by"] == ["agent-chief-of-staff"]
-            assert row["agents"] == ["skill-educational-quality-assurance"]
+            assert row["agents"] == ["skill-educational-quality-assurance", "agent-independent-qa"]
         if "eight governance fields" in body:
             for key in manifest["owner_packet_keys"]:
                 assert f"`{key}`" in body

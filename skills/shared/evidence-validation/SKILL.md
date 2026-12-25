@@ -3,7 +3,7 @@ name: evidence-validation
 version: 2.1.0
 description: "Check claims and independent evidence before reuse."
 scope: shared
-allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing, skill-educational-quality-assurance]
+allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing, skill-educational-quality-assurance, agent-product-director, agent-opportunity-intelligence, agent-instructional-intelligence, agent-product-architect, agent-seo-aeo-listing-optimizer, agent-performance-analyst, agent-independent-qa]
 ---
 # Evidence Validation, Deduplication and Claim Audit
 

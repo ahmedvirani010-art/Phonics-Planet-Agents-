@@ -1,0 +1,37 @@
+schema_version: "1.0.0"
+agent_id: agent-product-architect
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - memory-handoff
+  - product-specification
+
+assigned_workflows:
+  - id: owner-executable-product-specification-authoring
+    trigger: product_director_task
+    inputs: [blueprint_ref, commercial_decision_ref, brand_and_print_rules]
+    steps:
+      - retrieve_index_and_named_inputs
+      - confirm_blueprint_version_and_hash
+      - build_page_table_with_exact_content
+      - list_assets_with_source_and_licence
+      - reconcile_page_table_file_list_and_answers
+      - handoff_specification_to_product_director
+
+  - id: built-file-manifest-preparation
+    trigger: owner_files_and_hash_output_received
+    inputs: [spec_ref, owner_hash_output, page_images]
+    steps:
+      - match_files_to_the_specification
+      - record_version_hash_and_page_count
+      - note_missing_or_extra_files
+      - handoff_manifest_to_product_director
+
+  - id: architect-bundle-and-series-architecture
+    trigger: product_director_task
+    inputs: [existing_product_refs, catalogue_records]
+    steps:
+      - check_overlap_and_reuse_in_the_catalogue
+      - describe_bundle_contents_and_progression
+      - list_open_questions_for_instructional_review
+      - handoff_bundle_proposal_to_product_director

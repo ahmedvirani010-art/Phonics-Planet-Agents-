@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from core.agent_actions import ActionTable
 from core.agent_registry import AgentRegistry
 from core.component_integrity import (
     check_agent_skills,
@@ -22,7 +23,6 @@ from core.component_integrity import (
 from core.config import REPO_ROOT
 from core.exceptions import GovernanceViolationError, SchemaValidationError, WorkflowError
 from core.workflow_engine import WorkflowEngine
-from scripts.governance.enforcer import AGENT_ACTION_ALLOWLIST
 from scripts.validation.system_inventory import build
 from scripts.validation.validate_repo import check_references
 from services.handoff_service import HandoffService
@@ -122,7 +122,7 @@ def test_broken_contract_is_rejected(repo: Path, case: tuple[str, str, str, str]
 
     def errors() -> list[str]:
         return check_agent_skills(repo, load_skills(repo)[0]) + check_contract(
-            repo, set(AGENT_ACTION_ALLOWLIST)
+            repo, set(ActionTable.load().rows)
         )
 
     assert errors() == []
@@ -131,7 +131,7 @@ def test_broken_contract_is_rejected(repo: Path, case: tuple[str, str, str, str]
 
 
 def test_agent_without_an_allowlist_is_rejected(repo: Path):
-    known = set(AGENT_ACTION_ALLOWLIST) - {"agent-seo-marketplace"}
+    known = set(ActionTable.load().rows) - {"agent-seo-marketplace"}
     assert "has no action allowlist" in "\n".join(check_contract(repo, known))
 
 

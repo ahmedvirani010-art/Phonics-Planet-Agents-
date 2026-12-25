@@ -1,0 +1,30 @@
+schema_version: "1.0.0"
+agent_id: agent-opportunity-intelligence
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - memory-handoff
+  - opportunity-screening-and-commercial-model
+
+assigned_workflows:
+  - id: stage-1-commercial-and-build-time-triage
+    trigger: product_director_task
+    inputs: [idea, catalogue_records]
+    steps:
+      - retrieve_index_catalogue_and_earlier_decisions
+      - observe_comparable_listings_and_state_coverage
+      - estimate_build_hours_and_reuse_as_inferred
+      - rate_known_criteria_and_list_unknown_weight
+      - test_the_four_hard_disqualifiers
+      - handoff_screening_assessment_to_product_director
+
+  - id: opportunity-cost-and-commercial-validation
+    trigger: product_director_task
+    inputs: [customer_brief, keyword_ledger, approved_cost_inputs]
+    steps:
+      - read_customer_brief_and_keyword_ledger
+      - model_downside_base_and_upside_with_sources
+      - show_owner_time_apart_from_cash
+      - compare_with_free_substitutes_and_reuse
+      - state_cheapest_test_exit_test_and_reversal_condition
+      - handoff_commercial_case_to_product_director

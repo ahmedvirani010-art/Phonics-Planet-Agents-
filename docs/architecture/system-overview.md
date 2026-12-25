@@ -91,6 +91,7 @@ flowchart TB
 |---|---|
 | `core/agent_registry.py` | Loads agent definitions |
 | `core/agent_integrity.py` | Agent rules from [`agent-registry-policy.yaml`](../../governance/agent-registry-policy.yaml) |
+| `core/agent_actions.py` | What each actor may do, from [`agent-actions.yaml`](../../governance/agent-actions.yaml). Only `active` agents get their row; both Drive clients use it |
 | `core/component_integrity.py` | Skill, pipeline-contract and exception checks |
 | `core/doc_integrity.py` | Documentation checks |
 | `core/code_integrity.py` | Secret, dependency, duplicate-ID, removed-name and test-reach checks |
@@ -140,7 +141,7 @@ flowchart TB
 
 | Module | Role |
 |---|---|
-| `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
+| `services/governance_service.py` | Default-deny actions from `core/agent_actions.py`, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
 | `services/approval_service.py` | Approval record verification, including the owner signature |
 | `core/write_policy.py` | The one set of write rules both Drive clients call: folders, record types, ownership, approved and validated claims, QA completion gate |
 | `core/review_scope.py` | Records the QA skill may open because a deliverable under review names them. Links in QA's own reports do not count, and working memory never opens |

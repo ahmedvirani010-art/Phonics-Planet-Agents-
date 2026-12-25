@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from core.agent_actions import MEMORY_SERVICE, WORKING_MEMORY, ActionTable
 from core.config import REPO_ROOT
 from core.exceptions import (
     GovernanceViolationError,
@@ -20,87 +21,9 @@ from services.content_safety import inspect_external_content
 
 DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
 
-# Default-deny matrix: only explicitly listed actions are permitted per agent.
-AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = {
-    "agent-chief-of-staff": frozenset(
-        {
-            "read_drive",
-            "write_drive_governed",
-            "propose_diff",
-            "approve_category_b",
-            "delegate_task",
-            "prioritize_initiative",
-            "commission_educational_qa",
-            "archive_controlled",
-            "escalate_owner_action",
-            "record_observation",
-        }
-    ),
-    "agent-customer-intelligence": frozenset(
-        {
-            "read_drive",
-            "append_provisional_evidence",
-            "update_assigned_initiative",
-            "write_own_working_memory",
-            "propose_diff",
-            "read_only_web_research",
-            "record_observation",
-        }
-    ),
-    "agent-product-innovation": frozenset(
-        {
-            "read_drive",
-            "append_provisional_evidence",
-            "update_assigned_initiative",
-            "write_own_working_memory",
-            "create_deliverable_draft",
-            "propose_diff",
-            "record_observation",
-        }
-    ),
-    "agent-seo-marketplace": frozenset(
-        {
-            "read_drive",
-            "append_provisional_evidence",
-            "update_assigned_initiative",
-            "write_own_working_memory",
-            "create_deliverable_draft",
-            "propose_diff",
-            "read_only_marketplace_research",
-            "record_observation",
-        }
-    ),
-    "agent-aeo-brand-authority": frozenset(
-        {
-            "read_drive",
-            "append_provisional_evidence",
-            "update_assigned_initiative",
-            "write_own_working_memory",
-            "create_deliverable_draft",
-            "propose_diff",
-            "read_only_web_research",
-            "record_observation",
-        }
-    ),
-    "agent-faceless-marketing": frozenset(
-        {
-            "read_drive",
-            "append_provisional_evidence",
-            "update_assigned_initiative",
-            "write_own_working_memory",
-            "create_deliverable_draft",
-            "propose_diff",
-            "record_observation",
-        }
-    ),
-    "skill-educational-quality-assurance": frozenset(
-        {
-            "read_drive",
-            "create_qa_report",
-            "record_observation",
-        }
-    ),
-}
+# Default-deny: only the actions listed in governance/agent-actions.yaml are permitted.
+_TABLE = ActionTable.load()
+AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = _TABLE.actions(MEMORY_SERVICE)
 
 OWNER_APPROVAL_ACTIONS: dict[str, str] = {
     "spend_money": "expenditure",
@@ -117,11 +40,7 @@ OWNER_APPROVAL_ACTIONS: dict[str, str] = {
 }
 
 AGENT_WORKING_MEMORY_FOLDERS: dict[str, str] = {
-    "agent-customer-intelligence": "07 - Agent Working Memory/Customer Intelligence/",
-    "agent-product-innovation": "07 - Agent Working Memory/Product Innovation/",
-    "agent-seo-marketplace": "07 - Agent Working Memory/SEO and Marketplace/",
-    "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO and Brand Authority/",
-    "agent-faceless-marketing": "07 - Agent Working Memory/Faceless Marketing/",
+    agent: f"{WORKING_MEMORY}/{folder}/" for agent, folder in _TABLE.folders(MEMORY_SERVICE).items()
 }
 
 PROTECTED_DRIVE_LAYERS: frozenset[str] = frozenset(

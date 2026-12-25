@@ -1,0 +1,28 @@
+schema_version: "1.0.0"
+agent_id: agent-performance-analyst
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - memory-handoff
+  - performance-review-method
+
+assigned_workflows:
+  - id: post-launch-performance-review
+    trigger: product_director_task
+    inputs: [export_evidence_ref, launch_handoff_ref, forecast_ref]
+    steps:
+      - run_the_seven_data_checks
+      - compute_only_metrics_with_known_parts
+      - compare_with_forecast_over_equal_periods
+      - grade_each_listing_with_enough_data
+      - rate_possible_reasons_with_evidence
+      - handoff_review_to_product_director
+
+  - id: monthly-kpi-and-experiment-synthesis
+    trigger: monthly_owner_export
+    inputs: [export_evidence_ref, change_log]
+    steps:
+      - store_export_without_buyer_data
+      - summarise_counts_rates_and_unknowns
+      - list_running_tests_and_their_state
+      - handoff_summary_to_product_director

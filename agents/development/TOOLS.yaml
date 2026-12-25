@@ -1,0 +1,13 @@
+schema_version: "1.0.0"
+agent_id: agent-development
+
+# No tool before the owner approves Phase 2.
+authorized_tools: {}
+
+prohibited_tools_or_actions:
+  - self_approval_of_educational_qa
+  - live_etsy_or_tpt_publishing_or_editing
+  - pricing_or_discount_activation_without_owner_approval
+  - paid_api_or_tool_expenditure
+  - external_community_posting
+  - git_remote_push

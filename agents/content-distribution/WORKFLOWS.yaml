@@ -1,0 +1,28 @@
+schema_version: "1.0.0"
+agent_id: agent-content-distribution
+skills: []
+
+assigned_workflows:
+  - id: distribution-faceless-product-showcase-creation
+    trigger: phase_2_activation
+    inputs: [checked_product_refs]
+    steps:
+      - confirm_owner_approved_activation
+      - draft_script_and_storyboard_without_people
+      - handoff_draft_to_product_director
+
+  - id: distribution-pinterest-and-organic-campaign-staging
+    trigger: phase_2_activation
+    inputs: [checked_product_refs]
+    steps:
+      - confirm_owner_approved_activation
+      - draft_pin_text_and_image_briefs
+      - handoff_campaign_draft_to_product_director
+
+  - id: distribution-creative-compliance-and-refresh-review
+    trigger: phase_2_activation
+    inputs: [existing_asset_refs]
+    steps:
+      - confirm_owner_approved_activation
+      - check_assets_for_people_and_unsupported_claims
+      - handoff_corrections_to_product_director

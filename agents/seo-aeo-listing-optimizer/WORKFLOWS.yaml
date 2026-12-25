@@ -1,0 +1,57 @@
+schema_version: "1.0.0"
+agent_id: agent-seo-aeo-listing-optimizer
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - memory-handoff
+  - marketplace-listing-optimization
+  - aeo-community-authority
+
+assigned_workflows:
+  - id: marketplace-keyword-and-tag-competition-research
+    trigger: product_director_task
+    inputs: [product_or_topic, customer_language_ref]
+    steps:
+      - retrieve_index_and_existing_keyword_records
+      - observe_public_listings_and_their_tags
+      - record_date_source_and_coverage
+      - separate_observed_from_inferred
+      - handoff_keyword_ledger_to_product_director
+
+  - id: optimizer-aeo-question-and-entity-architecture
+    trigger: product_director_task
+    inputs: [spec_ref, customer_brief_ref]
+    steps:
+      - list_real_buyer_questions_with_sources
+      - draft_short_answers_from_checked_content
+      - define_terms_and_product_facts
+      - handoff_answer_content_to_product_director
+
+  - id: optimizer-citation-readiness-and-authority-audit
+    trigger: product_director_task
+    inputs: [listing_or_page_refs]
+    steps:
+      - check_each_claim_against_its_source
+      - list_unclear_or_missing_facts
+      - separate_observed_results_from_guesses
+      - handoff_audit_to_product_director
+
+  - id: optimizer-listing-audit-and-deliverable-verification
+    trigger: product_director_task
+    inputs: [listing_ref, file_manifest_ref, qa_verdict_ref]
+    steps:
+      - compare_listing_promises_with_the_files
+      - check_disclosures_and_naming_rules
+      - rank_corrections_by_buyer_harm
+      - handoff_audit_to_product_director
+
+  - id: optimizer-draft-listing-and-visual-brief-production
+    trigger: product_director_task
+    inputs: [spec_ref, keyword_ledger_ref, customer_brief_ref]
+    steps:
+      - draft_title_tags_and_description
+      - add_question_block_and_disclosures
+      - write_image_and_video_briefs_without_people
+      - match_every_claim_to_its_source
+      - reconcile_final_text_with_the_file_manifest
+      - handoff_listing_to_product_director

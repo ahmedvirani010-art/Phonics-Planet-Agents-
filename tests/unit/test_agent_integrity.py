@@ -37,7 +37,8 @@ def edit(repo: Path, path: str, old: str, new: str) -> None:
 
 def test_current_definitions_pass(repo: Path):
     registry = load(repo)
-    assert len(registry) == 6
+    assert len(registry) == 15
+    assert sum(a.status == "active" for a in registry.list_agents()) == 6
     assert "daily-triage-and-reconciliation" in registry.get("agent-chief-of-staff").assigned_workflows
 
 

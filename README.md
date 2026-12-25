@@ -31,6 +31,10 @@ Synthetic tests only. Live Drive rollout needs owner approval; see the system de
   3. [`agents/seo-marketplace/`](./agents/seo-marketplace/)
   4. [`agents/aeo-brand-authority/`](./agents/aeo-brand-authority/)
   5. [`agents/faceless-marketing/`](./agents/faceless-marketing/)
+- **Target hierarchy (built, switched off):** nine roles with status `planned`. Every service refuses them until the owner approves the switch.
+  - [`agents/product-director/`](./agents/product-director/), [`agents/independent-qa/`](./agents/independent-qa/)
+  - [`agents/opportunity-intelligence/`](./agents/opportunity-intelligence/), [`agents/instructional-intelligence/`](./agents/instructional-intelligence/), [`agents/product-architect/`](./agents/product-architect/), [`agents/seo-aeo-listing-optimizer/`](./agents/seo-aeo-listing-optimizer/), [`agents/performance-analyst/`](./agents/performance-analyst/)
+  - Phase 2 only: [`agents/development/`](./agents/development/), [`agents/content-distribution/`](./agents/content-distribution/)
 - **Independent On-Demand Skill:** [`skills/educational-quality-assurance/`](./skills/educational-quality-assurance/)
 
 ## Quick Validation

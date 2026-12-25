@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from core.agent_actions import DRIVE_CLIENT, ActionTable, agent_statuses
 from core.canonical import canonical_content_hash
 from core.exceptions import ApprovalError, GovernanceViolationError, PromptInjectionDetectedError
 from core.review_scope import opened_by_review, records_named_for_review
@@ -34,113 +35,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
 AGENTS_DIR = REPO_ROOT / "agents"
 
-# Default-deny matrix: only explicitly listed actions are permitted per agent.
-AGENT_ACTION_ALLOWLIST: dict[str, set[str]] = {
-    "owner": {
-        "read_drive",
-        "write_drive_governed",
-        "propose_diff",
-        "approve_category_b",
-        "approve_level_3",
-        "delegate_task",
-        "prioritize_initiative",
-        "commission_educational_qa",
-        "archive_controlled",
-        "escalate_owner_action",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "save_checkpoint",
-        "load_checkpoint",
-        "reconcile_write",
-        "spend_money",
-        "paid_api_call",
-        "change_pricing",
-        "publish_live_listing",
-        "edit_live_listing",
-        "post_external_communication",
-        "modify_constitution",
-        "git_remote_push",
-        "permanent_delete",
-        "commit_product_investment",
-    },
-    "agent-chief-of-staff": {
-        "read_drive",
-        "write_drive_governed",
-        "propose_diff",
-        "approve_category_b",
-        "delegate_task",
-        "prioritize_initiative",
-        "commission_educational_qa",
-        "archive_controlled",
-        "escalate_owner_action",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "save_checkpoint",
-        "load_checkpoint",
-        "reconcile_write",
-    },
-    "agent-customer-intelligence": {
-        "read_drive",
-        "append_provisional_evidence",
-        "update_assigned_initiative",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "propose_diff",
-        "read_only_web_research",
-        "save_checkpoint",
-        "load_checkpoint",
-    },
-    "agent-product-innovation": {
-        "read_drive",
-        "append_provisional_evidence",
-        "update_assigned_initiative",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "create_deliverable_draft",
-        "propose_diff",
-        "save_checkpoint",
-        "load_checkpoint",
-    },
-    "agent-seo-marketplace": {
-        "read_drive",
-        "append_provisional_evidence",
-        "update_assigned_initiative",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "create_deliverable_draft",
-        "propose_diff",
-        "read_only_marketplace_research",
-        "save_checkpoint",
-        "load_checkpoint",
-    },
-    "agent-aeo-brand-authority": {
-        "read_drive",
-        "append_provisional_evidence",
-        "update_assigned_initiative",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "create_deliverable_draft",
-        "propose_diff",
-        "read_only_web_research",
-        "save_checkpoint",
-        "load_checkpoint",
-    },
-    "agent-faceless-marketing": {
-        "read_drive",
-        "append_provisional_evidence",
-        "update_assigned_initiative",
-        "write_own_working_memory",
-        "read_own_working_memory",
-        "create_deliverable_draft",
-        "propose_diff",
-        "save_checkpoint",
-        "load_checkpoint",
-    },
-    "skill-educational-quality-assurance": {
-        "read_drive",
-        "create_qa_report",
-    },
-}
+# Default-deny: only the actions listed in governance/agent-actions.yaml are permitted.
+_TABLE = ActionTable.load()
+AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = _TABLE.actions(DRIVE_CLIENT)
 
 # Level 3 actions: require independent Owner APR-* lookup, persisted target binding,
 # explicit approval stage, and full-lifecycle replay protection.
@@ -198,14 +95,7 @@ OWNER_APPROVAL_ACTIONS: dict[str, tuple[str, str, set[str]]] = {
     ),
 }
 
-WORKING_MEMORY_FOLDER_BY_AGENT: dict[str, str] = {
-    "agent-chief-of-staff": "Chief of Staff",
-    "agent-customer-intelligence": "Customer Intelligence",
-    "agent-product-innovation": "Product Innovation",
-    "agent-seo-marketplace": "SEO and Marketplace",
-    "agent-aeo-brand-authority": "AEO and Brand Authority",
-    "agent-faceless-marketing": "Faceless Marketing",
-}
+WORKING_MEMORY_FOLDER_BY_AGENT: dict[str, str] = _TABLE.folders(DRIVE_CLIENT)
 
 VALID_EXECUTION_OUTCOMES = {"succeeded", "failed", "uncertain"}
 VALID_RECONCILIATION_STATES = {"reconciled_succeeded", "reconciled_failed"}
@@ -227,32 +117,14 @@ def _ledger_path(approval_id: str) -> str:
 
 
 def load_registered_agents(agents_dir: Path = AGENTS_DIR) -> set[str]:
-    """Discover registered agents from agents/*/IDENTITY.md plus owner and QA skill."""
-    registered: set[str] = {"owner", "skill-educational-quality-assurance"}
-    if not agents_dir.exists():
-        return registered
-    for id_path in sorted(agents_dir.glob("*/IDENTITY.md")):
-        text = id_path.read_text(encoding="utf-8")
-        if text.startswith("---\n"):
-            end = text.find("\n---\n", 4)
-            if end != -1:
-                fm = yaml.safe_load(text[4:end]) or {}
-                agent_id = fm.get("id")
-                if isinstance(agent_id, str) and agent_id:
-                    registered.add(agent_id)
-    return registered
+    """Actors that may act or take work: active agents, the owner and the QA skill."""
+    active = {a for a, status in agent_statuses(agents_dir).items() if status == "active"}
+    return {"owner", "skill-educational-quality-assurance"} | active
 
 
 canonical_json_digest = canonical_content_hash
 
-SPECIALIST_AGENT_IDS: frozenset[str] = frozenset({
-    "agent-customer-intelligence",
-    "agent-product-innovation",
-    "agent-seo-marketplace",
-    "agent-aeo-brand-authority",
-    "agent-faceless-marketing",
-    "skill-educational-quality-assurance",
-})
+SPECIALIST_AGENT_IDS: frozenset[str] = _TABLE.scoped_actors
 
 PRIVILEGED_CONNECTORS: frozenset[str] = frozenset({
     "principal_signing_authority",

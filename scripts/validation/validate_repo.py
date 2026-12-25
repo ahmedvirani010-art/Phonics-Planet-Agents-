@@ -20,6 +20,7 @@ import yaml
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from core.agent_actions import ActionTable
 from core.agent_registry import AgentRegistry
 from core.authority_integrity import check_authority
 from core.code_integrity import (
@@ -45,7 +46,6 @@ from core.exceptions import PluginError, RegistryError, WorkflowError
 from core.findings import SEVERITIES, Finding, finding
 from core.workflow_engine import WorkflowEngine
 from integrations.plugins.registry import PluginRegistry
-from scripts.governance.enforcer import AGENT_ACTION_ALLOWLIST
 from scripts.validation.system_inventory import build, list_files
 from services.validation_service import ValidationService
 
@@ -201,7 +201,7 @@ def _check_components(root: Path, reports: dict) -> list[Finding]:
     agents = {a.agent_id for a in registry.list_agents()}
     found += [_located(root, "PP205", e, "agents") for e in check_authority(root, skills, agents)]
     if (root / "governance" / "permission-contract.yaml").is_file():
-        contract_errors = check_contract(root, set(AGENT_ACTION_ALLOWLIST))
+        contract_errors = check_contract(root, set(ActionTable.load(root).rows))
         found += [_located(root, "PP201", e, "agents") for e in contract_errors]
     return found + [_located(root, "PP203", e, "skills") for e in skill_errors]
 

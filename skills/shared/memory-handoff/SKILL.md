@@ -3,7 +3,7 @@ name: memory-handoff
 version: 2.1.0
 description: "Verify writes and transfer work to a named receiver."
 scope: shared
-allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing]
+allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing, agent-product-director, agent-opportunity-intelligence, agent-instructional-intelligence, agent-product-architect, agent-seo-aeo-listing-optimizer, agent-performance-analyst]
 ---
 # Memory Handoff and Verified Persistence
 

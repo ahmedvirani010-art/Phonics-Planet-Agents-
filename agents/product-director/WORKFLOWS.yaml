@@ -1,0 +1,40 @@
+schema_version: "1.0.0"
+agent_id: agent-product-director
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - memory-handoff
+  - product-task-coordination
+
+assigned_workflows:
+  - id: product-lifecycle-orchestration-phase-1
+    trigger: cos_task_assignment
+    inputs: [approved_initiative, stage_status, returned_handoffs]
+    steps:
+      - retrieve_index_and_approved_initiative_scope
+      - assign_screening_to_opportunity_intelligence
+      - record_screening_advance_or_hold
+      - assign_each_next_stage_with_named_inputs
+      - check_handoff_ids_versions_and_gaps
+      - request_each_qa_review_from_chief_of_staff
+      - assemble_release_package_with_bound_references
+      - handoff_release_package_to_chief_of_staff
+
+  - id: qa-rework-and-defect-resolution
+    trigger: failed_qa_verdict_or_returned_handoff
+    inputs: [qa_verdict, affected_record_ref]
+    steps:
+      - read_verdict_and_named_defects
+      - return_work_to_its_author_by_task
+      - confirm_new_version_and_hash
+      - request_new_qa_review_from_chief_of_staff
+      - escalate_after_two_rounds_on_the_same_defect
+
+  - id: post-launch-performance-handoff
+    trigger: launch_handoff_from_chief_of_staff
+    inputs: [launch_handoff, owner_export_ref, forecast_ref]
+    steps:
+      - assign_review_to_performance_analyst
+      - check_review_for_sources_and_unknowns
+      - forward_review_to_chief_of_staff
+      - relay_findings_to_the_specialist_concerned

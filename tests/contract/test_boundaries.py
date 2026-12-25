@@ -69,7 +69,7 @@ def test_boundary_accepts_valid_and_rejects_broken_records(name: str) -> None:
 
 
 def test_agent_ids_match_between_registry_and_governance() -> None:
-    agents = AgentRegistry.from_directory().list_agents()
+    agents = [a for a in AgentRegistry.from_directory().list_agents() if a.status == "active"]
     ids = {a.agent_id for a in agents}
     specialists = {a.agent_id for a in agents if a.authority_level != "orchestrator"}
     assert set(AGENT_ACTION_ALLOWLIST) == ids | {QA_SKILL}

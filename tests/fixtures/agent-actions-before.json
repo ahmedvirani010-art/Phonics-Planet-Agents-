@@ -1,0 +1,198 @@
+{
+ "source": "commit 295e5a4, before one table replaced the two lists",
+ "memory": {
+  "agent-aeo-brand-authority": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "propose_diff",
+   "read_drive",
+   "read_only_web_research",
+   "record_observation",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-chief-of-staff": [
+   "approve_category_b",
+   "archive_controlled",
+   "commission_educational_qa",
+   "delegate_task",
+   "escalate_owner_action",
+   "prioritize_initiative",
+   "propose_diff",
+   "read_drive",
+   "record_observation",
+   "write_drive_governed"
+  ],
+  "agent-customer-intelligence": [
+   "append_provisional_evidence",
+   "propose_diff",
+   "read_drive",
+   "read_only_web_research",
+   "record_observation",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-faceless-marketing": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "propose_diff",
+   "read_drive",
+   "record_observation",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-product-innovation": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "propose_diff",
+   "read_drive",
+   "record_observation",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-seo-marketplace": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "propose_diff",
+   "read_drive",
+   "read_only_marketplace_research",
+   "record_observation",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "skill-educational-quality-assurance": [
+   "create_qa_report",
+   "read_drive",
+   "record_observation"
+  ]
+ },
+ "drive": {
+  "agent-aeo-brand-authority": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "load_checkpoint",
+   "propose_diff",
+   "read_drive",
+   "read_only_web_research",
+   "read_own_working_memory",
+   "save_checkpoint",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-chief-of-staff": [
+   "approve_category_b",
+   "archive_controlled",
+   "commission_educational_qa",
+   "delegate_task",
+   "escalate_owner_action",
+   "load_checkpoint",
+   "prioritize_initiative",
+   "propose_diff",
+   "read_drive",
+   "read_own_working_memory",
+   "reconcile_write",
+   "save_checkpoint",
+   "write_drive_governed",
+   "write_own_working_memory"
+  ],
+  "agent-customer-intelligence": [
+   "append_provisional_evidence",
+   "load_checkpoint",
+   "propose_diff",
+   "read_drive",
+   "read_only_web_research",
+   "read_own_working_memory",
+   "save_checkpoint",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-faceless-marketing": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "load_checkpoint",
+   "propose_diff",
+   "read_drive",
+   "read_own_working_memory",
+   "save_checkpoint",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-product-innovation": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "load_checkpoint",
+   "propose_diff",
+   "read_drive",
+   "read_own_working_memory",
+   "save_checkpoint",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "agent-seo-marketplace": [
+   "append_provisional_evidence",
+   "create_deliverable_draft",
+   "load_checkpoint",
+   "propose_diff",
+   "read_drive",
+   "read_only_marketplace_research",
+   "read_own_working_memory",
+   "save_checkpoint",
+   "update_assigned_initiative",
+   "write_own_working_memory"
+  ],
+  "owner": [
+   "approve_category_b",
+   "approve_level_3",
+   "archive_controlled",
+   "change_pricing",
+   "commission_educational_qa",
+   "commit_product_investment",
+   "delegate_task",
+   "edit_live_listing",
+   "escalate_owner_action",
+   "git_remote_push",
+   "load_checkpoint",
+   "modify_constitution",
+   "paid_api_call",
+   "permanent_delete",
+   "post_external_communication",
+   "prioritize_initiative",
+   "propose_diff",
+   "publish_live_listing",
+   "read_drive",
+   "read_own_working_memory",
+   "reconcile_write",
+   "save_checkpoint",
+   "spend_money",
+   "write_drive_governed",
+   "write_own_working_memory"
+  ],
+  "skill-educational-quality-assurance": [
+   "create_qa_report",
+   "read_drive"
+  ]
+ },
+ "memory_folders": {
+  "agent-aeo-brand-authority": "07 - Agent Working Memory/AEO and Brand Authority/",
+  "agent-customer-intelligence": "07 - Agent Working Memory/Customer Intelligence/",
+  "agent-faceless-marketing": "07 - Agent Working Memory/Faceless Marketing/",
+  "agent-product-innovation": "07 - Agent Working Memory/Product Innovation/",
+  "agent-seo-marketplace": "07 - Agent Working Memory/SEO and Marketplace/"
+ },
+ "drive_folders": {
+  "agent-aeo-brand-authority": "AEO and Brand Authority",
+  "agent-chief-of-staff": "Chief of Staff",
+  "agent-customer-intelligence": "Customer Intelligence",
+  "agent-faceless-marketing": "Faceless Marketing",
+  "agent-product-innovation": "Product Innovation",
+  "agent-seo-marketplace": "SEO and Marketplace"
+ },
+ "specialists": [
+  "agent-aeo-brand-authority",
+  "agent-customer-intelligence",
+  "agent-faceless-marketing",
+  "agent-product-innovation",
+  "agent-seo-marketplace",
+  "skill-educational-quality-assurance"
+ ]
+}

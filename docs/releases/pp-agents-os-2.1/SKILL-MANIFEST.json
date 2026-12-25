@@ -17,9 +17,16 @@
         "agent-seo-marketplace",
         "agent-aeo-brand-authority",
         "agent-faceless-marketing",
-        "skill-educational-quality-assurance"
+        "skill-educational-quality-assurance",
+        "agent-product-director",
+        "agent-opportunity-intelligence",
+        "agent-instructional-intelligence",
+        "agent-product-architect",
+        "agent-seo-aeo-listing-optimizer",
+        "agent-performance-analyst",
+        "agent-independent-qa"
       ],
-      "sha256": "5ff10066e956e911c05ae44c8aa8bf5a7282af1b254379807ab809247b3002fe",
+      "sha256": "f6dbf7dcf4309cbca392510ec9c0a3880fb2f534f02e9d1681fed009225684dd",
       "scope": "shared",
       "description": "Retrieve scoped context before work or resumption."
     },
@@ -37,9 +44,15 @@
         "agent-product-innovation",
         "agent-seo-marketplace",
         "agent-aeo-brand-authority",
-        "agent-faceless-marketing"
+        "agent-faceless-marketing",
+        "agent-product-director",
+        "agent-opportunity-intelligence",
+        "agent-instructional-intelligence",
+        "agent-product-architect",
+        "agent-seo-aeo-listing-optimizer",
+        "agent-performance-analyst"
       ],
-      "sha256": "8173afec8abf543ff3ee8b1ee4fa1fa1eb3909c00687970b91436c40914316cb",
+      "sha256": "fac393340ebff4efe6ee755be6afe3e7c64d92b1e28e3ec30b226135aa9b2c26",
       "scope": "shared",
       "description": "Verify writes and transfer work to a named receiver."
     },
@@ -98,9 +111,16 @@
         "agent-seo-marketplace",
         "agent-aeo-brand-authority",
         "agent-faceless-marketing",
-        "skill-educational-quality-assurance"
+        "skill-educational-quality-assurance",
+        "agent-product-director",
+        "agent-opportunity-intelligence",
+        "agent-instructional-intelligence",
+        "agent-product-architect",
+        "agent-seo-aeo-listing-optimizer",
+        "agent-performance-analyst",
+        "agent-independent-qa"
       ],
-      "sha256": "aa8bf50b997d3aae12b443589345c81697f86a2b4a15fcc842ff51ed8bac0513",
+      "sha256": "1f10fbef890690bf077e4d81d024688dc24c9f910df89494ebbd854fd5162e79",
       "scope": "shared",
       "description": "Check claims and independent evidence before reuse."
     },
@@ -173,9 +193,10 @@
       "priority": "P0",
       "gap": "REM-005, REM-014; OBS-007",
       "agents": [
-        "skill-educational-quality-assurance"
+        "skill-educational-quality-assurance",
+        "agent-independent-qa"
       ],
-      "sha256": "3697531c47785c59aee75425c153eff9d0a3537e85846c5586c115172fe678c6",
+      "sha256": "f384ec7f0046b4d8dd48a0e49878ae8797f7e59b6b89d7ad88c93a2456e245fb",
       "scope": "independent_on_demand",
       "description": "Review phonics content against the taught inventory."
     },
@@ -218,9 +239,10 @@
       "priority": "P1",
       "gap": "SEO listing scoring, experiments, benchmarking and promise-vs-file checks",
       "agents": [
-        "agent-seo-marketplace"
+        "agent-seo-marketplace",
+        "agent-seo-aeo-listing-optimizer"
       ],
-      "sha256": "d10cac6a39ea690426f917cce74a95a909534605ad12f2153df24bfd093bb970",
+      "sha256": "75c5c5c13279a961fbed293f365d83891347e94565698c5301873ad1168e61b3",
       "scope": "specialist",
       "description": "Audit an Etsy listing or draft a controlled change."
     },
@@ -233,9 +255,10 @@
       "priority": "P1",
       "gap": "AEO visibility testing, community strategy, trust and distribution",
       "agents": [
-        "agent-aeo-brand-authority"
+        "agent-aeo-brand-authority",
+        "agent-seo-aeo-listing-optimizer"
       ],
-      "sha256": "2f394013e0dadee83e5d350b48d736943056b4a720f02d4cbf4859afa361f370",
+      "sha256": "d85873ca51edbac5c60df0bd5d645c4ec4b1dfe5762c6347ce25e13e46323ffc",
       "scope": "specialist",
       "description": "Draft helpful answers and measure observed citations."
     },
@@ -298,6 +321,81 @@
       "sha256": "cdc268a1b2bc2d4dfcd5d950a7f6780e23e3bbf1a57aaa6692b352692e44f9f8",
       "scope": "orchestrator_only",
       "description": "Coordinate a controlled pilot and report its limits."
+    },
+    {
+      "name": "instructional-blueprint",
+      "title": "Instructional Blueprint",
+      "path": "skills/specialist/instructional-blueprint/SKILL.md",
+      "version": "1.0.0",
+      "action": "New, for the target hierarchy; holder is switched off",
+      "priority": "P1",
+      "gap": "#47",
+      "agents": [
+        "agent-instructional-intelligence"
+      ],
+      "sha256": "80f170ff9c160da1a19c1f2363bf37d6d8ab3a76a836fa9e8e2f8ecc580a94b1",
+      "scope": "specialist",
+      "description": "Design original decodable content and adult guidance."
+    },
+    {
+      "name": "opportunity-screening-and-commercial-model",
+      "title": "Opportunity Screening and Commercial Model",
+      "path": "skills/specialist/opportunity-screening-and-commercial-model/SKILL.md",
+      "version": "1.0.0",
+      "action": "New, for the target hierarchy; holder is switched off",
+      "priority": "P1",
+      "gap": "#47",
+      "agents": [
+        "agent-opportunity-intelligence"
+      ],
+      "sha256": "607a89e72cbc21fd6f9824a06c21daa94bd4e81633f8e04edcbd8658957b4140",
+      "scope": "specialist",
+      "description": "Screen product ideas and model their commercial case."
+    },
+    {
+      "name": "performance-review-method",
+      "title": "Performance Review Method",
+      "path": "skills/specialist/performance-review-method/SKILL.md",
+      "version": "1.0.0",
+      "action": "New, for the target hierarchy; holder is switched off",
+      "priority": "P1",
+      "gap": "#47",
+      "agents": [
+        "agent-performance-analyst"
+      ],
+      "sha256": "e1c99892096c7750f11dc5421c6b410abcb4a6917ff283f438f6bcefe4540133",
+      "scope": "specialist",
+      "description": "Review sales after launch from owner exports."
+    },
+    {
+      "name": "product-specification",
+      "title": "Product Specification and File Manifest",
+      "path": "skills/specialist/product-specification/SKILL.md",
+      "version": "1.0.0",
+      "action": "New, for the target hierarchy; holder is switched off",
+      "priority": "P1",
+      "gap": "#47",
+      "agents": [
+        "agent-product-architect"
+      ],
+      "sha256": "431c9bb0416dd262b1da7263620b715942030af2b1dcf51b0185da9fcff09b4f",
+      "scope": "specialist",
+      "description": "Specify pages the owner can build, then list the built files."
+    },
+    {
+      "name": "product-task-coordination",
+      "title": "Product Task Coordination",
+      "path": "skills/specialist/product-task-coordination/SKILL.md",
+      "version": "1.0.0",
+      "action": "New, for the target hierarchy; holder is switched off",
+      "priority": "P1",
+      "gap": "#47",
+      "agents": [
+        "agent-product-director"
+      ],
+      "sha256": "0dac2e48a9cab0627b80410e8ab3cf4dedb481ef03c64af487583c09dc4b77fd",
+      "scope": "specialist",
+      "description": "Assign and order product tasks inside one approved initiative."
     }
   ],
   "note": "Candidate only. Repository comparison used selected default-branch files. Source commit refers to the uploaded pack.",

@@ -1,0 +1,30 @@
+schema_version: "1.0.0"
+agent_id: agent-instructional-intelligence
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - memory-handoff
+  - instructional-blueprint
+
+assigned_workflows:
+  - id: ufli-aligned-scope-and-decodable-inventory-design
+    trigger: product_director_task
+    inputs: [customer_brief_ref, commercial_decision_ref, scope_and_sequence_ref]
+    steps:
+      - retrieve_index_and_named_inputs
+      - define_learner_stage_prerequisites_and_objective
+      - build_original_word_and_sentence_inventory
+      - map_every_item_to_taught_patterns
+      - declare_each_deviation_with_reason_and_mitigation
+      - draft_adult_script_and_error_correction
+      - handoff_blueprint_to_product_director
+
+  - id: instructional-qa-remediation
+    trigger: returned_blueprint_with_named_defects
+    inputs: [qa_verdict_ref, blueprint_ref]
+    steps:
+      - read_each_named_defect
+      - correct_words_sentences_or_labels
+      - recheck_the_whole_inventory
+      - raise_version_and_list_changes
+      - handoff_new_version_to_product_director

@@ -1,0 +1,248 @@
+schema_version: "1.0.0"
+owner: owner
+description: >
+  The one list of what each actor may do. Read by core/agent_actions.py for both
+  Drive clients. Anything not listed is refused. An action is not enough: the write
+  policy then limits folder, record, field and author. Only agents whose IDENTITY.md
+  says "active" get their row; a planned, deprecated or retired agent gets nothing.
+  Changes are Material under change-control.md and need owner approval.
+
+# Everything else is read by both clients.
+memory_service_only: [record_observation]
+drive_client_only: [read_own_working_memory, save_checkpoint, load_checkpoint, reconcile_write]
+
+actors:
+  # The memory service handles the owner without an action list.
+  owner:
+    actions:
+      - read_drive
+      - write_drive_governed
+      - propose_diff
+      - approve_category_b
+      - delegate_task
+      - prioritize_initiative
+      - commission_educational_qa
+      - archive_controlled
+      - escalate_owner_action
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+      - reconcile_write
+      - approve_level_3
+      - change_pricing
+      - commit_product_investment
+      - edit_live_listing
+      - git_remote_push
+      - modify_constitution
+      - paid_api_call
+      - permanent_delete
+      - post_external_communication
+      - publish_live_listing
+      - spend_money
+    drive_client_only: [read_drive, write_drive_governed, propose_diff, approve_category_b, delegate_task, prioritize_initiative, commission_educational_qa, archive_controlled, escalate_owner_action, write_own_working_memory, edit_live_listing, publish_live_listing, permanent_delete, change_pricing, post_external_communication, paid_api_call, commit_product_investment, git_remote_push, approve_level_3, modify_constitution, spend_money]
+
+  agent-chief-of-staff:
+    working_memory: Chief of Staff
+    actions:
+      - read_drive
+      - write_drive_governed
+      - propose_diff
+      - record_observation
+      - approve_category_b
+      - delegate_task
+      - prioritize_initiative
+      - commission_educational_qa
+      - archive_controlled
+      - escalate_owner_action
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+      - reconcile_write
+    drive_client_only: [write_own_working_memory]
+
+  agent-customer-intelligence:
+    working_memory: Customer Intelligence
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - propose_diff
+      - record_observation
+      - read_only_web_research
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-product-innovation:
+    working_memory: Product Innovation
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-seo-marketplace:
+    working_memory: SEO and Marketplace
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - read_only_marketplace_research
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-aeo-brand-authority:
+    working_memory: AEO and Brand Authority
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - read_only_web_research
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-faceless-marketing:
+    working_memory: Faceless Marketing
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  skill-educational-quality-assurance:
+    actions:
+      - read_drive
+      - create_qa_report
+      - record_observation
+
+  # Target hierarchy. These rows do nothing until the agent is active.
+  agent-product-director:
+    working_memory: Product Director
+    actions:
+      - read_drive
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - delegate_task
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-opportunity-intelligence:
+    working_memory: Opportunity Intelligence
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - read_only_web_research
+      - read_only_marketplace_research
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-instructional-intelligence:
+    working_memory: Instructional Intelligence
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-product-architect:
+    working_memory: Product Architect
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-seo-aeo-listing-optimizer:
+    working_memory: SEO-AEO-Listing Optimizer
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - read_only_marketplace_research
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-performance-analyst:
+    working_memory: Performance Analyst
+    actions:
+      - read_drive
+      - append_provisional_evidence
+      - update_assigned_initiative
+      - create_deliverable_draft
+      - propose_diff
+      - record_observation
+      - read_only_marketplace_research
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  agent-independent-qa:
+    working_memory: Independent QA
+    actions:
+      - read_drive
+      - create_qa_report
+      - record_observation
+      - write_own_working_memory
+      - read_own_working_memory
+      - save_checkpoint
+      - load_checkpoint
+
+  # Planned for Phase 2. No action is defined before activation is approved.
+  agent-development:
+    actions: []
+
+  agent-content-distribution:
+    actions: []

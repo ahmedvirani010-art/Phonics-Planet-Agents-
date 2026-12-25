@@ -1,0 +1,45 @@
+schema_version: "1.0.0"
+agent_id: agent-independent-qa
+skills:
+  - memory-retrieval
+  - evidence-validation
+  - educational-quality-assurance
+
+assigned_workflows:
+  - id: stage-4-design-quality-review
+    trigger: cos_commission
+    inputs: [spec_ref, blueprint_ref, ufli_reference]
+    steps:
+      - confirm_commission_version_and_hash
+      - check_every_word_sentence_and_answer
+      - compare_order_and_terms_with_the_reference
+      - check_pages_rights_and_file_list
+      - record_evidence_and_deviations
+      - issue_one_verdict_per_check
+
+  - id: stage-5c-final-file-review
+    trigger: cos_commission
+    inputs: [file_manifest_ref, spec_ref, page_images_and_print_proof]
+    steps:
+      - confirm_file_hashes_against_the_manifest
+      - compare_each_page_with_the_specification
+      - inspect_page_images_and_print_proof
+      - issue_final_file_verdict
+
+  - id: stage-8b-claim-review
+    trigger: cos_commission
+    inputs: [listing_refs, spec_ref, file_manifest_ref]
+    steps:
+      - list_every_claim_count_and_age_range
+      - trace_each_claim_to_checked_content
+      - check_disclosures_and_naming_rules
+      - issue_claim_verdict_per_record
+
+  - id: stage-8b-release-package-review
+    trigger: cos_commission
+    inputs: [release_package_ref]
+    steps:
+      - confirm_every_listed_record_is_current
+      - confirm_every_required_verdict_passes
+      - list_open_notes_for_the_owner
+      - issue_package_verdict

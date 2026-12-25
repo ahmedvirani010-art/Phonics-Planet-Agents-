@@ -25,8 +25,8 @@ from tests.fixtures.records import make_valid_records
 
 def test_all_six_agents_load_and_preserve_responsibilities():
     registry = AgentRegistry.from_directory()
-    assert len(registry) == 6
-    ids = {a.agent_id for a in registry.list_agents()}
+    assert len(registry) == 15
+    ids = {a.agent_id for a in registry.list_agents() if a.status == "active"}
     assert ids == {
         "agent-chief-of-staff",
         "agent-customer-intelligence",

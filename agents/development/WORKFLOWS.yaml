@@ -1,0 +1,12 @@
+schema_version: "1.0.0"
+agent_id: agent-development
+skills: []
+
+assigned_workflows:
+  - id: planned-printable-asset-assembly
+    trigger: phase_2_activation
+    inputs: [approved_spec_ref]
+    steps:
+      - confirm_owner_approved_activation
+      - assemble_draft_files_from_the_specification
+      - handoff_draft_files_to_product_director
