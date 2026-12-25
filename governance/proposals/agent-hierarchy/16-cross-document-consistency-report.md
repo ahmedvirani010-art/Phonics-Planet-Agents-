@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6 |
+| Version | 1.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -172,7 +172,7 @@ PASS means the documents agree. It does not mean the thing exists or is approved
 | 17 | approval tied to hashes | PASS | 17 section 5 |
 | 18 | issues match the register | PASS | #40 to #49, #69; 24 |
 
-**Contradictions left between authoritative documents:** one, and it needs the owner. The 2026-12-15 authority documents in Drive do not let agents assign tasks; the proposed design does (D3). It is recorded, not settled.
+**Update, version 1.7: settled by the owner (D3), from the day the build is live.** **Contradictions left between authoritative documents:** one, and it needs the owner. The 2026-12-15 authority documents in Drive do not let agents assign tasks; the proposed design does (D3). It is recorded, not settled.
 
 ### 7.3 Final QA report
 
@@ -186,7 +186,7 @@ PASS means the documents agree. It does not mean the thing exists or is approved
 | Not run | the eight verdict-lock tests; synthetic migration, rollback and history; live host; live Etsy, browser, Canva, ProfitTree; real-record rollback |
 | Unresolved | DEP-12 and DEP-13 in code; DEP-23, 25 to 29; `P-9`, S-9 and UFLI field refusals not tried |
 | Owner decisions | 07, owner decision register |
-| Human QA | not done. One person for #45, the #69 rows and #35 (D19) |
+| Human QA | not done. Two people: #45, and the #69 rows with #35 (D22) |
 
 These are the author's checks on made-up data. **They are not independent QA.**
 
@@ -274,3 +274,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.4 | 2026-12-25 | check of the human review register; access design |
 | 1.5 | 2026-12-25 | five defects of the pre-review; three earlier passes withdrawn |
 | 1.6 | 2026-12-25 | G-10 and DEP-13 checks |
+| 1.7 | 2026-12-25 | D3 conflict settled by the owner; two reviewers (D22) |

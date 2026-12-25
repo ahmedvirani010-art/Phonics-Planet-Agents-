@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7 |
+| Version | 1.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -84,14 +84,11 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 
 | ID | Decision | Recommendation | If missing |
 |---|---|---|---|
-| D1 (Q-18, D19) | human reviewer: name, role, independence. One person for #45, the #69 fixes and #35 | a person who wrote none of it and can read code, or brings someone who can | #45 stays blocked, and all after it |
+| D1 (Q-18, D22) | two human reviewers: one for the design and teaching content (#45), one for the code (#69 fixes and #35). Name, role and independence of each | people who wrote none of it; the second must read code | without the first, #45 stays blocked, and all after it. Without the second, #69 and #35 are not accepted |
 | D2 (Q-03, Q-28) | signature on the exact hash list, naming each `P-`, `S-` and `G-` item | after D1 passes | nothing may be built |
-| D3 (Q-02) | may the Director assign work, within the limits of [09](./09-target-specification.md) section 4.1? **PROPOSED** | yes, by a dated decision that replaces the 2026-12-15 rule | two rule sets in force; the Director role does not work |
-| D21 | **PROPOSED amendment to D15.** May Independent QA read shared knowledge (`02`) without a citation, and records the Chief of Staff names when ordering the review? | yes: otherwise the author under review decides which standards QA sees. Confirm with D2 | D15 stays; QA reports BLOCKED when a standard is not cited |
-| D6 (Q-15) | UFLI edition and date | from the owner's own copy | curriculum QA cannot pass a product |
-| D7 | public key; then allow the #69 fixes onto the baseline | key first | every approval is refused after the merge |
-| K-F1 | final yes on the constitution, version 2. Conflicts A to F are settled (below) | approve, or name the rule to change | roles have no operating rules to read |
-| Drive | separate yes for each Drive write that follows from K-F1 and K-F2. The levels go first, before the verdict lock is live | after the constitution is approved | Drive stays as it is |
+| D6 (Q-15) | UFLI edition and date. The owner has no copy of the manual | the owner plans a website connector to fetch the source; not built. Until then: attach the official file, or read the edition from a manual | curriculum QA cannot pass a product |
+| D7 | public key; then allow the #69 fixes onto the baseline. Owner, 2026-12-25: **later** | key first | every approval is refused after the merge |
+| Drive, K-F2 | write approved 2026-12-25. The owner runs a small script, because the connector may not edit these files | run it before the verdict lock is live; the agent then checks, read only | seven records can no longer get a level |
 | Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
 | Q-30 | run one product on today's pipeline first? | yes | no measure to compare with |
 | Q-29 | redact a Drive folder ID and a shared link in two older files | redact; turn the link off | they stay public |
@@ -112,14 +109,25 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | K-F1, A and B | one profit target and one total budget. Figures are only in the private draft |
 | K-F1, C | no fixed number of owner hours; agents ask for as little as possible |
 | K-F1, D | no helper in Phase 1. Agents leave helper cost out and never reject an idea because of it |
-| K-F1, E | only the Chief of Staff assigns tasks unless the owner approves another role in writing. **D3 stays open** |
+| K-F1, E | only the Chief of Staff assigns tasks unless the owner approves another role in writing. D3 was open at that time; approved later the same day, below |
 | K-F1, F | US English and US standards for all buyers, stated in each listing |
+
+**Settled on 2026-12-25, after version 1.7.** Given in chat. Not a signed `DEC` or `APR`, and not the #46 signature.
+
+| Item | Owner's answer |
+|---|---|
+| D3 | **approved with limits.** The Director may assign work only to its six active specialists, only inside an initiative the owner approved, under the Chief of Staff. It may not create agents, change scope, assign QA or take an owner decision. Replaces the 2026-12-15 rule **from the day the signed 11-role build is live**. Until then only the Chief of Staff assigns |
+| D21 | **approved.** Independent QA reads shared knowledge (`02`) without a citation, and records the Chief of Staff names when ordering the review. Amends D15 from the same day; until then D15 stays in force |
+| K-F1 | **version 2 approved** (37 rules). Written to Drive layer `01` as `KB-000001` and a readable copy; read back and equal to the approved text. The ID register still offers `KB-000001`; the owner has a step to correct it |
+| D22 Reviewers | two people, not one. Replaces D19. Neither is named yet |
+
+The eleven files under review still mark D3 and D21 as PROPOSED. That is right for the text the reviewer has: changing it would void the review package. The marks change in the next version, before the signature (D2).
 
 Today's product skill still asks for helper hours. It is replaced in the 11-role build; not changed now.
 
-**Evidence for the four main ones.** D1: "The Human QA is pending further development", 2026-12-25. D2: form empty. D3: "keep it proposed", 2026-12-25. D9: "Before the build", 2026-12-25; **never changed since**. So K-F1 and K-F2 must each be reviewed, approved and in place. A general risk acceptance does not count.
+**Evidence for the four main ones.** D1: "The Human QA is pending further development", 2026-12-25. D2: form empty. D3: "keep it proposed", then approved with limits, both 2026-12-25. D9: "Before the build", 2026-12-25; **never changed since**. So K-F1 and K-F2 must each be reviewed, approved and in place: K-F1 is, K-F2 is approved but not yet written. A general risk acceptance does not count.
 
-**Settled for design text, to be confirmed by the one signature in D2:** D4, D5, D8, D9, D11 to D20; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
+**Settled for design text, to be confirmed by the one signature in D2:** D3, D21, D22, D4, D5, D8, D9, D11 to D20; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
 
 ## Brief of 2026-12-24 (second)
 
@@ -130,7 +138,7 @@ Given in chat. Not a signed `DEC` or `APR`.
 | Where the pack is kept | owner chose: GitHub, redacted. Replaces worksheet OD-08 for these documents |
 | PRD, ZIP and DOCX files | owner will attach them. Not yet received |
 | Director and QA | no appointment, control, override or waiver. Read as replacing OD-02 "complete control"; **to confirm** |
-| Q-02 | the 2026-12-15 Delegation and Authority Matrix has now been read: agents may not assign tasks. Explicit supersession needed |
+| Q-02 | the 2026-12-15 Delegation and Authority Matrix has now been read: agents may not assign tasks. Superseded by D3, 2026-12-25, from the day the build is live |
 | New choices | D5 control steps inside stages; D7 four unmerged code commits; D10 `APR-000001`. See the [decision pack](./decision-pack.md) |
 
 ## Files and answers of 2026-12-25
@@ -146,19 +154,19 @@ Given in chat. Not a signed `DEC` or `APR`.
 | D13 Weak ideas | owner chose: hold. Stage 1 stops only for a hard reason |
 | D14 Customization note | the received file is current |
 | Fixes under #69 | owner chose: combine both fix branches here, review, fix, test. No merge to the baseline |
-| D15 QA read scope | owner chose: two folders plus the records a review names. The folders are research (`08`) and deliverables (`09`). The contract listed performance (`06`) and deliverables (`09`), so it was changed; the index and constitution were added so a task can start. **Still in force.** An amendment is proposed: D21 |
+| D15 QA read scope | owner chose: two folders plus the records a review names. The folders are research (`08`) and deliverables (`09`). The contract listed performance (`06`) and deliverables (`09`), so it was changed; the index and constitution were added so a task can start. **In force until the build is live**; then D21 |
 | D4 Commercial validation | owner chose: the Director recommends, the Chief of Staff decides. Replaces the worksheet answer |
 | D5 Control steps | owner chose: keep them inside the stages |
 | D8 Build order | owner chose: #69 fixes, pull request #35, then the hierarchy |
 | D9 Memory gaps | owner chose: fix before the build. The agent drafts; Drive writes need a separate approval |
 | D10 `APR-000001` | owner asked what it covers. Summary in the [decision pack](./decision-pack.md). Not changed |
-| D3 Task assignment by the Director | asked again with exact limits. Owner: **keep it proposed**. Decided with #46 |
+| D3 Task assignment by the Director | asked again with exact limits. Owner: **keep it proposed**. Approved later the same day; see above |
 | PRD | owner chose: a new 2.1 draft; 2.0 kept unchanged. [28](./28-agent-hierarchy-prd-v2.1-draft.md) |
 | QA evidence and reports | owner chose: the Quality Assurance folder only |
 | D16 Live host | owner chose: a live-host test is **required before go-live**. Design review and building may go on once their own gates pass. This is a decision, not a test result |
 | D17 Version 0.5 | owner confirmed: "Approve v0.5 as is" meant Level 1 only |
 | D18 Bar for #35 | owner chose: code and permission changes reviewed and accepted, then merged after the #69 fixes. Live services stay off and BLOCKED until tested separately. The hierarchy build does not wait for them |
-| D19 Reviewer | owner chose: the same human for #45, the #69 fixes and #35. Not named yet. An AI review does not count |
+| D19 Reviewer | **replaced by D22.** Owner first chose: the same human for #45, the #69 fixes and #35. Not named yet. An AI review does not count |
 | D20 Reading rights | owner chose: need-to-know. The Director and specialists read the index, constitution, shared knowledge and their own work, plus records their task or handoff names. Design only; code later under #48. [25](./25-role-access-matrix.md) section 1 |
 
 These answers settle the design text. They are **not** the #46 approval.
@@ -194,3 +202,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.5 | 2026-12-25 | D20; two small owner items: series roadmap, cost inputs |
 | 1.6 | 2026-12-25 | D21 PROPOSED, amends D15; hierarchy PRD shown as supplied |
 | 1.7 | 2026-12-25 | G-10 and K-F2 approved; constitution conflicts settled |
+| 1.8 | 2026-12-25 | D3, D21 and K-F1 approved; D22 two reviewers; D6 and D7 updated; K-F1 written to Drive |

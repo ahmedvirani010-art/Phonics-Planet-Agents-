@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
@@ -151,7 +151,7 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | Code | `core/write_policy.py`: `_refuse_locked`, `_check_verdict`, `_check_commission`, `_check_cited_evidence`, `verify_deliverable_qa`. Both write paths, `drive_memory.py` and `memory_service.py`, go through it. `delete_record` asks it too |
 | Schema | `schemas/quality-review.schema.json` 1.3.0: optional `cited_evidence` (record ID, version, hash), `corrects`, `commission_task`. Older records stay valid |
 | Tests written by | the author of the #69 fix, in `tests/security/test_both_clients.py`, so each case runs through both write paths. Each new rule was also broken on purpose, 21 ways, and a test failed each time |
-| Tests checked by | the human reviewer (D19) |
+| Tests checked by | the code reviewer (D22) |
 | Permission change | yes: it ends the owner's own right to edit an issued verdict. **Owner approved it on 2026-12-25**, before any code |
 | Limits | an edit made by hand in Google Drive does not pass through this code. The gate then notices changed evidence, not a changed verdict. The date order of a commission rests on dates the records state |
 | Before it goes live | four stored reviews and three evidence records will lock. Their access level (K-F2) must be written first |
@@ -293,3 +293,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.8 | 2026-12-25 | P-10 and SIM-F41a to j, need-to-know reads |
 | 0.9 | 2026-12-25 | SIM-F41k to p for QA (D21, PROPOSED); the scratch trial of G-3 used `decision_ref`, now said plainly |
 | 1.0 | 2026-12-25 | G-10 built under #69 and tested for the roles of today |
+| 1.1 | 2026-12-25 | code reviewer named by role (D22) |

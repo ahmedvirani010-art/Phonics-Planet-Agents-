@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7 |
+| Version | 1.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -70,7 +70,7 @@
 | 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 1.4 | analysis |
 | 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 1.2 | normative |
 | 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.11 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.7 | decisions |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.8 | decisions |
 | 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 1.1 | evidence |
 | 09 | [Target specification](./09-target-specification.md) | 1.4 | normative |
 | 10 | [Package corrections](./10-package-corrections.md) | 0.9 | normative |
@@ -79,20 +79,20 @@
 | 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.8 | normative |
 | 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.9 | normative |
 | 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.11 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 1.6 | report |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 1.7 | report |
 | 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 1.6 | report, approval hash list |
 | 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
 | 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
 | 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
 | 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.8 | design |
 | 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 1.0 | design |
-| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 1.0 | design |
-| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.9 | report |
+| 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 1.1 | design |
+| 24 | [Issue progress register](./24-issue-progress-register.md) | 1.0 | report |
 | 25 | [Role access matrix](./25-role-access-matrix.md) | 0.6 | design |
 | 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.8 | report |
 | 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source, unchanged |
 | 28 | [Hierarchy PRD v2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md) | 2.1.3 | normative, PROPOSED |
-| - | [Decision pack](./decision-pack.md) | 1.8 draft | owner brief |
+| - | [Decision pack](./decision-pack.md) | 1.9 draft | owner brief |
 | - | [Delta register](./delta-register.md) | - | evidence |
 | - | [Discovery report](./issues-40-42-consolidated-report.md) | - | evidence |
 | - | [QA checklist](./qa-checklist.md) | - | human review form; older AI entries |
@@ -157,3 +157,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 1.5 | 2026-12-25 | need-to-know reads; new hashes |
 | 1.6 | 2026-12-25 | five defects fixed; new hashes |
 | 1.7 | 2026-12-25 | G-10 and DEP-13 built on the branch under #69; hashes unchanged |
+| 1.8 | 2026-12-25 | D3, D21 and K-F1 approved; D22 two reviewers; hashes unchanged |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.8 DRAFT |
+| Version | 1.9 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -33,12 +33,10 @@
 
 | ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
-| D1 | Human reviewer: name, role, independence. **Deferred by you, 2026-12-25.** One person for the design (#45), the #69 fixes and pull request #35 (D19). An AI review does not count | someone who wrote none of it and can read code, or brings someone who can | #45 and all building |
+| D1 | Two human reviewers, by your choice of 2026-12-25 (D22): one for the design and teaching content (#45), one for the code (#69 fixes and pull request #35). Name, role, independence. An AI review does not count | people who wrote none of it; the second must read code | #45 and all building |
 | D2 | Approve the exact version and hash, with each permission (`P-`), gate (`G-`) and record (`S-`) change | only after D1 passes | #46 |
-| D3 | **PROPOSED, not approved.** May the Director assign work? Only to its six approved active direct reports. Only inside an initiative you approved. Always under the Chief of Staff and today's approval controls. It may not create agents, change approved scope, assign to anyone else or override the Chief of Staff. The 15 December documents do not allow it | yes, by a dated decision. **Until you say yes, it is a proposal and gives no permission.** If you say no, the design is redone before you sign | #46 |
-| D6 | UFLI reference edition and date | take them from your own copy | curriculum QA of any product |
+| D6 | UFLI reference edition and date. You have no copy; you plan a website connector to fetch it | until it exists, attach the official file, or read the edition from a manual | curriculum QA of any product |
 | D7 | The control fixes are now on this branch, tested by the author. Once merged to the baseline, **every approval is refused until you add a public key** | make the key on your own device with the [signing page](../../../scripts/approval/owner-signing-page.html); send only the public file; then allow the merge | #47 |
-| D21 | **Proposed change to your choice D15.** Today QA can open a brand rule or a teaching-order record only if the work under review cites it. So the author can hide a rule by not citing it | let QA read shared knowledge (`02`) itself, and records the Chief of Staff names when ordering the review. Confirm with your signature (D2). Until then D15 stays | #46, #48 |
 
 The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.md), owner decision register.
 
@@ -53,12 +51,15 @@ The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.
 | D4 | The Director recommends on commercial validation. The Chief of Staff decides. Replaces your earlier worksheet answer |
 | D5 | Your stage list stays, with the control steps inside it. Review after one product |
 | D8 | Order: #69 fixes, then pull request #35, then the 11-role build |
-| D9 | Fix the empty constitution and the missing classification **before** the build. Drafts go to you first; nothing is written to Drive without your approval. **Accepting the risk instead is not an option** |
-| D15 | Independent QA reads research (`08`), deliverables (`09`), the index and constitution, and the exact records a deliverable under review names. Nothing else. **A change is proposed: D21, above** |
+| D9 | Fix the empty constitution and the missing classification **before** the build. The constitution is approved and in Drive. The record levels are approved; you run the script that writes them. **Accepting the risk instead is not an option** |
+| D15 | Independent QA reads research (`08`), deliverables (`09`), the index and constitution, and the exact records a deliverable under review names. Nothing else. Replaced by D21 once the build is live |
 | D16 | A live-host test must pass before go-live. Review and building may go on once their own gates pass |
 | D17 | Your approval of version 0.5 was Level 1 only |
 | D18 | Pull request #35 needs its code and permission changes accepted by the reviewer. Live services stay off until tested separately |
-| D19 | One human reviewer for #45, the #69 fixes and #35 |
+| D22 | Two human reviewers: design, and code. Replaces D19 |
+| D3 | **Approved with limits.** The Director may assign work only to its six active specialists, only inside an initiative you approved, under the Chief of Staff and today's approval controls. It may not create agents, change approved scope, assign to anyone else or override the Chief of Staff. **Gives no permission until the signed build is live** |
+| D21 | **Approved.** QA reads shared knowledge (`02`) itself, and records the Chief of Staff names when ordering the review. From the same day |
+| K-F1 | Constitution version 2 approved and saved in Drive |
 | D20 | Need-to-know reading. A role opens its own work and the records its task or handoff names, not every folder. The first review form would have failed on this (HR-15) |
 | QA folder | QA keeps its evidence, reports and verdicts in the Quality Assurance folder only |
 
@@ -93,7 +94,7 @@ Active: Chief of Staff, Product Director, Opportunity Intelligence, Customer Int
 
 ## 3. Reporting and delegation
 
-As the tree shows. The Chief of Staff is the only enterprise orchestrator. **PROPOSED (D3):** the Director assigns work only to its six active specialists, inside an initiative you approved. If the Director is unavailable, the Chief of Staff may delegate directly, with the reason logged. Nothing goes to a planned role. Table: [09](./09-target-specification.md) section 4.
+As the tree shows. The Chief of Staff is the only enterprise orchestrator. **D3, approved with limits, not in force yet:** the Director assigns work only to its six active specialists, inside an initiative you approved. If the Director is unavailable, the Chief of Staff may delegate directly, with the reason logged. Nothing goes to a planned role. Table: [09](./09-target-specification.md) section 4.
 
 ## 4. Responsibility boundaries
 
@@ -169,7 +170,7 @@ Need-to-know (D20). Clearance `internal` for every new role. Each role has its o
 
 ## 13. Decision register
 
-D1 to D20 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
+D1 to D22 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
 
 ## 14. Migration and rollback
 
@@ -181,7 +182,7 @@ Target specification: [09](./09-target-specification.md) **version 1.4**. PRD: *
 
 Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`
 
-**Waiting for human QA. Not for signature yet.** Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
+**Waiting for human QA. Not for signature yet.** The listed files still mark D3 and D21 as PROPOSED; a new version with new hashes removes those marks before you sign. Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 
 ## What the supplied files changed
 
@@ -208,7 +209,7 @@ Findings AH-088 to AH-114 in [04](./04-consistency-and-conflict-register.md). PR
 | Note against PRD: approvals, dotted line | PRD followed, confirmed by you (D11, D12) |
 | PRD: stage 8 "optional" in section 4, "bypassed" in section 9 | one wording: inactive in Phase 1 (PRD 2.1) |
 | PRD chart leaves out the two planned roles under the Director | kept there, planned |
-| 15 December matrix: agents may not assign tasks | open (D3) |
+| 15 December matrix: agents may not assign tasks | replaced by you (D3), from the day the build is live |
 | Worksheet: the Director accepts commercial validation | replaced by you: the Chief of Staff decides (D4) |
 | QA report findings F-01 to F-11 | mapped in [01](./01-source-material-digestion.md) |
 | Package text errors | [10](./10-package-corrections.md) |
@@ -217,9 +218,9 @@ Findings AH-088 to AH-114 in [04](./04-consistency-and-conflict-register.md). PR
 
 | Gate | Blocker |
 |---|---|
-| #45 | human QA deferred; no reviewer named |
+| #45 | human QA deferred; no reviewer named (two needed) |
 | #46 | #45; then your signature |
-| #47, #48 | all of: Level 2 (#46); each mandatory #69 row on the baseline and checked, `G-10` included; your public key (D7); constitution text approved, and it and the approved classification list in place (D9); pull request #35 accepted and merged (D18); the baseline re-verified; then Level 3. Exact rows: [24](./24-issue-progress-register.md) section 4 |
+| #47, #48 | all of: Level 2 (#46); each mandatory #69 row on the baseline and checked, `G-10` included; your public key (D7); the approved classification levels written to Drive (D9; the constitution is in place); pull request #35 accepted and merged (D18); the baseline re-verified; then Level 3. Exact rows: [24](./24-issue-progress-register.md) section 4 |
 | #49 | #47, #48; the synthetic migration, rollback and history tests |
 | Go-live | live-host test passes (D16); no host yet |
 
