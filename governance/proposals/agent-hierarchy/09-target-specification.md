@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
@@ -181,7 +181,7 @@ One entry per deviation. All fields are required in a new entry. Old records hav
 | `expected` | expected sequence | - |
 | `actual` | actual sequence | - |
 | `category` | `order`, `prerequisite`, `terminology`, `heart_word`, `untaught_pattern`, `other` | proposed list |
-| `severity` | `blocking`, `major`, `minor` (11 section 5.2) | see the drift note in [22](./22-phase-b-workflow-and-qa.md) section 8 |
+| `severity` | `S1` to `S4` (11 section 5.2) | the scale the QA skill already uses |
 | `instructional_impact` | effect on the learner | - |
 | `rationale` | why the deviation is made | - |
 | `mitigation` | correction or mitigation | - |
@@ -199,7 +199,7 @@ One entry per deviation. All fields are required in a new entry. Old records hav
 | Each objective names the matching US Common Core standard, or says "none" | blueprint, `SPEC` | QA-2 |
 | UFLI sets the teaching order. A Common Core gap is reported, not hidden | blueprint | QA-2 |
 
-The standards text and version are cited, never copied from memory. The version to cite is open (Q-34). No claim of certification by either body.
+The standards text and version are cited, never copied from memory. Cite the Common Core State Standards for English Language Arts, 2010, Reading: Foundational Skills (owner, 2026-12-25, Q-34). No claim of certification by either body.
 
 ### 6.2 Permission additions for Phase C
 
@@ -411,3 +411,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.7 | 2026-12-24 | check of Phase B: G-9; limits on P-1, P-6, G-3, G-4 and G-8; wider S-8; two skills not extended |
 | 0.8 | 2026-12-24 | UFLI deviation record widened to the full field list (6.1.1); G-3 follows |
 | 0.9 | 2026-12-25 | comparison with the PRD and the customization note: S-9; US English and Common Core rules (6.1.2) |
+| 1.0 | 2026-12-25 | severity S1 to S4; Common Core ELA 2010; D11 to D13 settled |

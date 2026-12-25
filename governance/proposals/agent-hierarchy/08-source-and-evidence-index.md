@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft |
 | Sources | as listed |
@@ -72,7 +72,7 @@ Baseline `feat/cos-baseline` @ `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e`.
 |---|---|---|
 | `claude/elegant-tesla-a0tgu9` | `d5a0e14` | source register, delta register, corpus inventory |
 | `claude/project-thread-kwrisi` | `e11ff9b` | [CoS change specification](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/blob/e11ff9b69435dd19813184141213d39b99318b51/governance/proposals/agent-hierarchy/cos-transformation-change-spec.md): probes, RACI, PRD trace. Models one new agent, so older than the package |
-| `claude/sys-69-read-limits` | `12c61d7` | unmerged read limits |
+| `claude/sys-69-read-limits` | `12c61d7` | read limits; merged into this branch 2026-12-25, not the baseline |
 | `refactor/phase1-context-structure` | `b0d1fae` | alternative roster, unmerged |
 | [PR #35](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/35) | `c1ca1c4` | open integrations |
 | [PR #70](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/70) | `de5a9ea` | merged integrity and memory stack |
@@ -127,7 +127,7 @@ F1 to F21 are from the delta register, K-F1 to K-F3 from the corpus inventory, b
 | F21 | planned agents delegable | fixed |
 | K-F1 | Constitution layer empty | open; #69, owner |
 | K-F2 | no business record classified | AH-026; #69 |
-| K-F3 | no per-folder read check | open; #69 |
+| K-F3 | no per-folder read check | fixed on this branch; open at the baseline; #69 |
 
 ## Checks made for version 0.3
 
@@ -314,3 +314,4 @@ Self-review by the author. Not independent QA.
 | 0.7 | 2026-12-24 | review log |
 | 0.8 | 2026-12-24 | evidence rows for AH-082 to AH-087 |
 | 0.9 | 2026-12-25 | two source hashes added |
+| 1.0 | 2026-12-25 | read limits on this branch |

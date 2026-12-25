@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 DRAFT |
+| Version | 1.2 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -16,7 +16,7 @@
 
 **Proposal.** Nine active and two planned roles. You → Chief of Staff → Product Director and Independent QA. The Director leads the specialists. QA never answers to the Director.
 
-**Where it stands.** The design is written. No code has changed. Building is blocked until a person reviews it (#45) and you sign the exact version (#46).
+**Where it stands.** The design is written. No hierarchy code exists. Control fixes for today's six agents (#69) are on this branch and not live. Building is blocked until a person reviews it (#45) and you sign the exact version (#46).
 
 **Not proven.** No agent has been observed running on a live host. No evidence shows today's six agents are a bottleneck.
 
@@ -30,14 +30,20 @@
 | D4 | Who accepts commercial validation? Your earlier worksheet said the Director | Director recommends, Chief of Staff decides | #46 |
 | D5 | Your stage list is kept. The design adds control steps inside stages. Keep them? | keep; review after one product | #46 |
 | D6 | UFLI reference edition and date | take them from your own copy | curriculum QA of any product |
-| D7 | Four unreviewed code commits sit on another branch. Once merged, **every approval is refused until you add a public key** | review them separately, under #69 | #47 |
-| D8 | Order before building | #69 fixes, then read limits, then pull request #35, then hierarchy | #47 |
-| D9 | Memory gaps: empty constitution, unclassified records, no per-folder read check | fix first; or accept in writing with a review date | #48 |
+| D7 | The control fixes are now on this branch, tested by the author. Once merged to the baseline, **every approval is refused until you add a public key** | make the key on your own device with the [signing page](../../../scripts/approval/owner-signing-page.html); send only the public file; then allow the merge | #47 |
+| D8 | Order before building | #69 fixes with read limits (ready on this branch), then pull request #35, then hierarchy | #47 |
+| D9 | Memory gaps: empty constitution, unclassified records. The per-folder read check is built on this branch | fix first; or accept in writing with a review date | #48 |
 | D10 | `APR-000001` was last recorded as pending and expires 2026-12-28 | decide or let it expire knowingly | - |
-| D11 | Approvals. Your note: every action needs your approval. Your PRD: none for routine research and drafting | PRD: approve the initiative, the specification and each reserved action | #46 |
-| D12 | QA and Director. Your note: dotted line. Your PRD: independent, asked through the Chief of Staff | PRD: the Director reads verdicts, nothing more | #46 |
-| D13 | Weak ideas at stage 1. Your note: kill at once. The design stops only on a hard reason; a weak score means hold, because customer evidence comes later | design; the Chief of Staff confirms each stop | #46 |
-| D14 | Customization note: the file you sent differs from the one recorded earlier. Which US Common Core version should products cite? | use the file you sent; cite the version your buyers' states use | final hash; curriculum QA |
+| D15 | What may Independent QA read? The contract lists research and deliverables; the code allows everything except private working memory | keep the two layers, plus the exact records a review names | #48 |
+
+**Settled by you on 2026-12-25** (design text only, not the #46 approval):
+
+| ID | Your choice |
+|---|---|
+| D11 | You approve initiatives, specifications and reserved actions. Not each research or drafting task |
+| D12 | QA is fully independent. The Director may only read verdicts |
+| D13 | A weak idea is held. Stage 1 stops only for a hard reason |
+| D14 | The note you sent is current. Products cite Common Core ELA, 2010 |
 
 **Please also confirm two replacements.** Your earlier worksheet gave the Director "complete control" over product development (OD-02); your newer brief gives no control over QA, and this pack follows the newer one. It also said transformation documents stay in Drive only (OD-08); on 2026-12-24 you chose a redacted copy on GitHub.
 
@@ -131,11 +137,11 @@ Every deviation is a record with: reference and edition or date; sequence or ski
 
 ## 12. Memory and context
 
-Least privilege. Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits are not enforced today (K-F3).
+Least privilege. Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits are built on this branch, not on the baseline (K-F3).
 
 ## 13. Decision register
 
-D1 to D14 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
+D1 to D15 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
 
 ## 14. Migration and rollback
 
@@ -143,7 +149,7 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 ## 15. Target version and SHA-256
 
-Target specification: [09](./09-target-specification.md) **version 0.8**. The approval set, each file's SHA-256 and one combined SHA-256 are in [17](./17-implementation-readiness-assessment.md) section 5. **Current, waiting for human QA. Not for signature yet.** Any correction from that review changes them.
+Target specification: [09](./09-target-specification.md) **version 1.0**. The approval set, each file's SHA-256 and one combined SHA-256 are in [17](./17-implementation-readiness-assessment.md) section 5. **Current, waiting for human QA. Not for signature yet.** Any correction from that review changes them.
 
 ## What the supplied files changed
 
@@ -167,7 +173,7 @@ Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PR
 | Package: eight workflow IDs clash with existing ones | renamed ([05](./05-agent-and-component-migration-matrix.md) 7.4) |
 | Worksheet: VA builds. Brief and QA report: you build | you build in Phase 1 (Q-16) |
 | Worksheet: Director has complete control | replaced, for you to confirm |
-| Note against PRD: approvals, dotted line | PRD followed (D11, D12) |
+| Note against PRD: approvals, dotted line | PRD followed, confirmed by you (D11, D12) |
 | PRD: stage 8 "optional" in section 4, "bypassed" in section 9 | bypassed |
 | PRD chart leaves out the two planned roles under the Director | kept there, planned |
 | 15 December matrix: agents may not assign tasks | open (D3) |

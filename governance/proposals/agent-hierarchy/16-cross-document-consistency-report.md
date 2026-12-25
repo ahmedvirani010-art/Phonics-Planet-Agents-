@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 27; `schemas/`, pipeline file at `0bd0561` |
@@ -106,3 +106,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 0.8 | 2026-12-24 | a check that every refused right has a test; version 0.6 passed when it should have failed |
 | 0.9 | 2026-12-24 | files 24 to 26 and the reissued pack added. Author checks only; section 1 results were not rerun except role count, links and UFLI fields |
 | 1.0 | 2026-12-25 | PRD, package, note and QA report compared by reading, clause by clause. Eight findings the earlier checks had missed: AH-088 to AH-095 |
+| 1.1 | 2026-12-25 | author rerun of links, versions, finding counts and hashes after the #69 merge. The version of 09 named in the pack was one behind; corrected |

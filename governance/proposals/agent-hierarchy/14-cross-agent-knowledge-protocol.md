@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
-| Revision date | 2026-12-24 |
+| Version | 0.6 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `docs/architecture/system-overview.md`, ADR-0001, `docs/architecture/mem-06-08-design-and-runbook.md`, `services/observation_learning_service.py`, `core/write_policy.py`, `schemas/` at `0bd0561` |
 | Depends on | [09](./09-target-specification.md) section 6; issues #53, #69 |
@@ -104,7 +104,7 @@ Each material statement carries one label.
 
 Layer `04` has no Drive scope for specialists: they append through the memory service only. Proposing in layer `11` is a right every specialist has today; the Director keeps it.
 
-Clearance: `internal` for every new role; `restricted` stays with the CoS and owner. Planned roles have no access. **Gap (fact):** read limits per folder are not enforced at the baseline. They sit on the unmerged `claude/sys-69-read-limits` branch (Q-21).
+Clearance: `internal` for every new role; `restricted` stays with the CoS and owner. Planned roles have no access. **Gap (fact):** read limits per folder are not enforced at the baseline. They are built and tested on this branch, not yet on the baseline (Q-21).
 
 ## 7. Shared knowledge and versions
 
@@ -158,3 +158,4 @@ The repository is public (checked 2026-12-24).
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: Director rights reduced to the stated ones, QA sends no handoff, export storage moved to the analyst, handoff hashes, repository advice |
 | 0.5 | 2026-12-24 | review R2: layer 04 route stated |
+| 0.6 | 2026-12-25 | read limits now on this branch |

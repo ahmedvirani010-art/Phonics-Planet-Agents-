@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -67,31 +67,31 @@
 | 01 | [Source digestion](./01-source-material-digestion.md) | 0.5 | evidence |
 | 02 | [Existing system inventory](./02-existing-system-inventory.md) | 0.4 | evidence |
 | 03 | [Current against target](./03-current-vs-target-comparison.md) | 0.4 | analysis |
-| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 0.9 | analysis |
+| 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 1.0 | analysis |
 | 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.7 | normative |
 | 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.7 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.0 | decisions |
-| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 0.9 | evidence |
-| 09 | [Target specification](./09-target-specification.md) | 0.9 | normative |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.1 | decisions |
+| 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 1.0 | evidence |
+| 09 | [Target specification](./09-target-specification.md) | 1.0 | normative |
 | 10 | [Package corrections](./10-package-corrections.md) | 0.7 | normative |
-| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 0.9 | normative |
+| 11 | [Workflow operating model](./11-workflow-operating-model.md) | 1.0 | normative |
 | 12 | [Agent performance framework](./12-agent-performance-framework.md) | 0.5 | normative |
 | 13 | [Decision authority matrix](./13-decision-authority-matrix.md) | 0.5 | normative |
-| 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.5 | normative |
+| 14 | [Cross-agent knowledge protocol](./14-cross-agent-knowledge-protocol.md) | 0.6 | normative |
 | 15 | [Simulation and acceptance plan](./15-simulation-and-acceptance-plan.md) | 0.7 | normative |
-| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 1.0 | report |
-| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 1.0 | report, approval hash list |
+| 16 | [Cross-document consistency report](./16-cross-document-consistency-report.md) | 1.1 | report |
+| 17 | [Implementation-readiness assessment](./17-implementation-readiness-assessment.md) | 1.1 | report, approval hash list |
 | 18 | [Response to review R1](./18-review-response-r1.md) | 0.5 | report |
 | 19 | [Response to review R2](./19-review-response-r2.md) | 0.5 | report |
 | 20 | [Owner test guide](./20-owner-test-guide.md) | 0.5 | form |
 | 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.3 | design |
-| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.5 | design |
+| 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.6 | design |
 | 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.5 | design |
-| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.2 | report |
-| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.1 | design |
-| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.1 | report |
+| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.3 | report |
+| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.2 | design |
+| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.2 | report |
 | 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source |
-| - | [Decision pack](./decision-pack.md) | 1.1 draft | owner brief |
+| - | [Decision pack](./decision-pack.md) | 1.2 draft | owner brief |
 | - | [Delta register](./delta-register.md) | - | evidence |
 | - | [Discovery report](./issues-40-42-consolidated-report.md) | - | evidence |
 | - | [QA checklist](./qa-checklist.md) | - | form |
@@ -149,3 +149,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 0.8 | 2026-12-24 | check of Phase B; version 0.7 of six design files |
 | 0.9 | 2026-12-24 | files 24 to 26, pack reissued, discovery files listed |
 | 1.0 | 2026-12-25 | source files compared; PRD added; human QA pending |
+| 1.1 | 2026-12-25 | D11 to D14 settled; #69 fixes on this branch |

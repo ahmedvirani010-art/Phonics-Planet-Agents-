@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.2 |
-| Revision date | 2026-12-25 (UTC) |
+| Version | 0.3 |
+| Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | issues #40–#49 and #69; the branches in section 1 |
 | Depends on | [delta register](./delta-register.md) |
-| Unresolved | human QA; owner decisions D1 to D14 |
+| Unresolved | human QA; owner decisions D1 to D10 and D15 |
 
 Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document or a merged change is not operational acceptance. All ten issues are open. None is COMPLETED.
 
@@ -18,13 +18,13 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 | Branch | Commit | State |
 |---|---|---|
 | `feat/cos-baseline` | `0bd0561` | code baseline; unchanged; CI passed |
-| `claude/stoic-einstein-7lpakf` | `ec4247a` | 14 commits, no pull request, in no issue; CI passed. Documents to `45b3889`; then four code commits |
+| `claude/stoic-einstein-7lpakf` | `ec4247a` | 14 commits, no pull request; CI passed. Documents and four code commits, all merged into this branch |
 | `claude/elegant-tesla-a0tgu9` | `d5a0e14` | discovery documents; CI failed on one medium validator finding |
-| `claude/sys-69-read-limits` | `12c61d7` | read-limit fix for K-F3; CI passed; no pull request |
+| `claude/sys-69-read-limits` | `12c61d7` | read-limit fix for K-F3; CI passed; merged into this branch |
 | `feat/int-01-integrations` | `c1ca1c4` | pull request #35, open |
-| `claude/youthful-bohr-ewc15h` | this file's branch | `0bd0561` plus the documents of the two branches above; no code change |
+| `claude/youthful-bohr-ewc15h` | this file's branch | `0bd0561`, the design documents, and the #69 code fixes. No hierarchy code |
 
-Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it conflicts in `schemas/schema-versions.yaml`.
+Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 
 ## 2. Summary
 
@@ -84,7 +84,7 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Reuse | the inventory. No new census; excluded records stay closed |
 | Depends on | #69 |
 | Contradictions | none |
-| Blockers | K-F1 and K-F2 need the owner; K-F3 fix is unmerged |
+| Blockers | K-F1 and K-F2 need the owner; K-F3 fix waits for the baseline merge |
 | Next | owner answers D9 in the [decision pack](./decision-pack.md) |
 | Acceptance still open | criterion-level independent QA; live retrieval unproven |
 
@@ -110,7 +110,7 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Objective | concise delta and owner decision pack |
 | Done | pack reissued for 11 roles; design set 09–15, 21–23 |
 | Evidence | [decision pack](./decision-pack.md); [17](./17-implementation-readiness-assessment.md) section 5 |
-| Outstanding | independent QA; owner answers D11 to D14 |
+| Outstanding | independent QA |
 | Reuse | design set from `45b3889` |
 | Depends on | #45 |
 | Contradictions | pack of 2026-12-23 proposed one new agent: superseded |
@@ -145,7 +145,7 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Depends on | #45 PASS |
 | Contradictions | the 2026-12-15 authority matrix bars agents from assigning tasks; the Director needs an explicit supersession |
 | Blockers | #45 |
-| Next | owner decisions D1 to D14 |
+| Next | owner decisions D1 to D10 |
 | Acceptance still open | all |
 
 ### #47, #48, #49
@@ -158,7 +158,7 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Outstanding | all code | all code and tests | all |
 | Reuse | SYS validators and tests | MEM services | #47, #48 and SYS, MEM results |
 | Depends on | #46, #69 items, #35 | #46, K-F1 to K-F3 | #47, #48 |
-| Contradictions | unmerged code on `ec4247a` drifts from the design ([22](./22-phase-b-workflow-and-qa.md) section 8) | contract lets every specialist read every layer | - |
+| Contradictions | code of #69 against the design: settled in [22](./22-phase-b-workflow-and-qa.md) section 8 | contract lets every specialist read every layer | - |
 | Blockers | #46 | #46 | #47, #48 |
 | Next | none until approval | none until approval | none |
 | Acceptance still open | all | all | all |
@@ -169,8 +169,10 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 |---|---|
 | K-F1 constitution empty | #48; rules the Director is bound by |
 | K-F2 business records unclassified | #48 clearance |
-| K-F3 per-folder read check | #48; fix on `claude/sys-69-read-limits` |
-| The four code commits on `ec4247a` | #47 start; not in #69 text yet |
+| K-F3 per-folder read check | #48; fixed on this branch, not the baseline |
+| Approval, task and stale-work controls (`ec4247a` and later fixes) | #47 start; on this branch, not the baseline |
+| Owner public key | every approval, once merged to the baseline |
+| QA read scope (D15) | #48 |
 
 ## Change history
 
@@ -178,3 +180,4 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-25 | source files compared; human QA deferred |
+| 0.3 | 2026-12-25 | #69 fixes on this branch; D11 to D14 settled |

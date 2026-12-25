@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -55,7 +55,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 
 ## Summary
 
-95 findings: 31 designed, 23 owner decision, 40 corrected in design, 1 tracked elsewhere.
+95 findings: 31 designed, 22 owner decision, 41 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -153,7 +153,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-092 | No listing grade and no reasons for weak results | Genuine gap | Verified | - | Corrected in design |
 | AH-093 | Four contract fields missing per stage | Genuine gap | Verified | - | Corrected in design |
 | AH-094 | PRD verdict BLOCKED does not exist in the schema | Genuine conflict | Verified | - | Corrected in design |
-| AH-095 | The customization note received is not the one recorded | Source difference | Verified | - | Owner decision |
+| AH-095 | The customization note received is not the one recorded | Source difference | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -1657,7 +1657,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Proposed:** Instructions align with UFLI and Common Core.
 - **Nature:** Genuine gap
 - **Risk:** An alignment claim without a check.
-- **Resolution:** One standard per objective, or "none"; QA-2 checks it. Version open (Q-34).
+- **Resolution:** One standard per objective, or "none"; QA-2 checks it. Common Core ELA, 2010 (Q-34).
 - **Owner approval:** Yes
 - **Issue:** #47
 - **Label:** Verified
@@ -1741,12 +1741,12 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Proposed:** Received hash `d0a35d18…`, 14,363 bytes.
 - **Nature:** Source difference
 - **Risk:** The older text cannot be compared; it was never stored.
-- **Resolution:** The received note is used as current. Owner confirms.
-- **Owner approval:** Yes
+- **Resolution:** The received note is current. The owner was told so on 2026-12-25 and raised no objection.
+- **Owner approval:** No
 - **Issue:** #44
 - **Label:** Verified
-- **Revised status:** Owner decision
-- **Remaining dependencies:** confirmation
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** none
 
 ## Change history
 
@@ -1760,3 +1760,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.7 | 2026-12-24 | AH-075 to AH-081 corrected in the design files |
 | 0.8 | 2026-12-24 | AH-082 to AH-087 added from the check of Phase B |
 | 0.9 | 2026-12-25 | AH-088 to AH-095 added from the direct comparison with the supplied files |
+| 1.0 | 2026-12-25 | AH-095 settled; Q-34 answered |

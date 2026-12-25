@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -110,7 +110,7 @@ New fields are optional and new values are additions. All sample records of toda
 | S-2 | `schemas/deliverable.schema.json` | three new types |
 | S-3 | `schemas/quality-review.schema.json` | four new review types; version and hash required |
 | S-4 | same | stages `final_files`, `release_package` |
-| S-5 | same | `ufli_deviations`: every field of 09 section 6.1.1. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`blocking`, `major`, `minor`, as in 11 section 5.2; the scratch copy used `critical` for the first), `summary`, `location` |
+| S-5 | same | `ufli_deviations`: every field of 09 section 6.1.1. Required, may be empty, for `curriculum_alignment_qa`. `defects`: `severity` (`S1` to `S4`, as in 11 section 5.2; the scratch copy used `critical` for the first), `summary`, `location` |
 | S-6 | `schemas/deliverable.schema.json` | `files`: `name`, `version`, `sha256`, `page_count`, `computed_by`, `proof_ref`. Required for a manifest |
 | S-7 | `schemas/task.schema.json` | `reviewer`, `input_refs`, `exclusions`, `due_date`, `reason` |
 | S-8 | `schemas/agent-handoff.schema.json`, `schemas/deliverable.schema.json`, `schemas/decision.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash`. Optional in the schemas; code demands it for the package and for a deviation decision |
@@ -163,20 +163,20 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 
 ## 8. Code drift since this design
 
-**Fact.** Four code commits on `claude/stoic-einstein-7lpakf` (`45b3889..ec4247a`) were made after this design was tried. They are unmerged, have no pull request and are **not** part of this branch. CI passed on `ec4247a`. They must be reviewed under #69 before Phase C, and Phase C must then be tried again.
+**Fact.** On 2026-12-25 the four code commits of `claude/stoic-einstein-7lpakf` (`ec4247a`) and the read limits of `claude/sys-69-read-limits` (`12c61d7`) were merged into this branch, `claude/youthful-bohr-ewc15h`, under #69. They are **not** on `feat/cos-baseline`. Phase C must be tried again on top of them.
 
-| Commit behaviour | Effect on this design | Needed |
+| Behaviour in the code | Settled as | Left for Phase C |
 |---|---|---|
-| `opportunity_assessment` is stored under `Product Specifications` and excluded from specification QA | 09 section 6 uses `Opportunity Assessments` | pick one folder |
-| Folder table per deliverable type; none for `customer_research` or the three new types | a task for those types is refused for a specialist | add four rows |
-| Task field `deliverable_type` must fit the assignee | P-1 and S-7 do not mention it | the Director may set it at creation only |
-| Agent findings use severity `S1` to `S4` | 09 6.1.1 and 11 use `blocking`, `major`, `minor` | reuse `S1` to `S4`: `S1` blocking, `S2` major, `S3` and `S4` minor |
-| Runner resumes from saved records; `required_records` per stage | G-6 is partly built; each new stage needs `required_records` | narrow G-6 |
+| `opportunity_assessment` is stored under `Product Specifications` | the design keeps its own folder. Sharing it would let the Opportunity role write specifications, against P-4 | change one row of the folder table |
+| Folder table has no row for `customer_research` or the three new types | correct today: research is saved as `EVD`, and no current role may write the type | add four rows with P-4 |
+| Task field `deliverable_type` must fit the assignee; the assignee may not change its brief | compatible with P-1 and S-7 | the Director may set it at creation only |
+| Severity `S1` to `S4` | the design now uses it (11 section 5.2) | `defects` uses the same values |
+| Runner resumes from saved records; `required_records` per stage | G-6 is partly built | each new stage names its `required_records` |
 | Only the CoS or owner completes a task; level 3 work needs a signed approval | compatible | retest |
-| Owner approvals are checked with a public key | **every approval is refused until the key file is added** | owner adds the key before merge |
-| A host reviewer file `.claude/agents/independent-qa-reviewer.md` | not the registered Independent QA agent, and not the #45 reviewer | name it in the registry design or keep it outside |
+| Owner approvals are checked with a public key | **every approval is refused until the key file is added** | owner adds the key before the baseline merge |
+| Host reviewer file `.claude/agents/independent-qa-reviewer.md` | a helper. Not the registered Independent QA agent and not the #45 reviewer | keep it outside the registry |
 
-It also conflicts with PR #35 in `schemas/schema-versions.yaml`.
+`schemas/schema-versions.yaml` still conflicts with PR #35.
 
 ## Change history
 
@@ -187,3 +187,4 @@ It also conflicts with PR #35 in `schemas/schema-versions.yaml`.
 | 0.3 | 2026-12-24 | deviation decision bound to the specification; old verdicts limited; package contents tried |
 | 0.4 | 2026-12-24 | UFLI field list; code drift recorded |
 | 0.5 | 2026-12-25 | S-9 |
+| 0.6 | 2026-12-25 | section 8 settled after the code was merged into this branch |

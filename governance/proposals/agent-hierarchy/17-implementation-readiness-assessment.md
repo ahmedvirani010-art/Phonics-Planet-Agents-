@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
@@ -76,7 +76,7 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 
 ## 5. Hash list for approval
 
-**Waiting for human QA. Not approved. Do not sign yet.** 09, 11 and 12 changed on 2026-12-25 after the source files were compared.
+**Waiting for human QA. Not approved. Do not sign yet.** 09, 11, 12 and 14 changed on 2026-12-25.
 
 One signature covers all lines. If any file changes, its line and the approval are void. This file is not on the list. `G-9` ends a right today's specialists have: to edit an initiative they are assigned to.
 
@@ -84,15 +84,15 @@ One signature covers all lines. If any file changes, its line and the approval a
 |---|---|
 | `05-agent-and-component-migration-matrix.md` | `f1600899edd86676bb01e482e4fd3f4dfc799455065ed827c3aeb77b2c4b83af` |
 | `06-integration-roadmap.md` | `8dfddd84f2bec88ed44451075c76a6f924169f9b915c779f098d462050994e5c` |
-| `09-target-specification.md` | `b15fd619b42f613a1fca02c1bad3f36e44b6ad1869eb25c5572ed9adcc80162e` |
+| `09-target-specification.md` | `feda9463c788645c35800c8e0004789c7028011888b8be46c0de2db5fd63b145` |
 | `10-package-corrections.md` | `f873135550ec22966b57687a9dce47f2d68744fb58544c5f9145fbddaa5beeda` |
-| `11-workflow-operating-model.md` | `c20c2a013a03a14c5b96798ec24a54b7d5b59fe57d4d204aa897b68fc1eea66d` |
+| `11-workflow-operating-model.md` | `be92b61022ca7a0b7dff97da495d6426954ab7cc052636c3ebfcce5449f9c33d` |
 | `12-agent-performance-framework.md` | `39a3f91198b4e7d8872a782290571885e5106b865d31e32a21da9061bb067180` |
 | `13-decision-authority-matrix.md` | `606737446fcab082f7e004bbc61ba4557aa0fb81510c682b7e0a978771793d7c` |
-| `14-cross-agent-knowledge-protocol.md` | `e92a3ba3cd6e420adbb5abadb777a67883b734b92177ef497fbdd496999930bd` |
+| `14-cross-agent-knowledge-protocol.md` | `a2b4cc4f01e0bad563dd29c8fa613f4cf9fadb902256045588874fba896c967d` |
 | `15-simulation-and-acceptance-plan.md` | `ae888a62c71ab716c83d60d37e78c22b0a7fd7f8b9cf66cc082fe8a90925bade` |
 
-Combined SHA-256: `db9f68a5921bba6a01ee312752e036b2e3446acf9d928addb6605ffee55c82b8`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
+Combined SHA-256: `c46dad6268d5fd041aa8ae18a7f8bac580fc8b7848e33dd72ec8a68bf33aa81e`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
 
 | Approval field | Value |
 |---|---|
@@ -115,3 +115,4 @@ Combined SHA-256: `db9f68a5921bba6a01ee312752e036b2e3446acf9d928addb6605ffee55c8
 | 0.8 | 2026-12-24 | version 0.7 of six files; hashes renewed; new approval needed |
 | 0.9 | 2026-12-24 | 09 and 11 version 0.8; hash list renewed, marked provisional; combined hash added |
 | 1.0 | 2026-12-25 | source files compared; human QA pending; hash list renewed |
+| 1.1 | 2026-12-25 | 09, 11 and 14 changed; hash list renewed |

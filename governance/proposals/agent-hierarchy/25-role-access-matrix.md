@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
-| Revision date | 2026-12-24 |
+| Version | 0.2 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED. For issue #48 |
 | Sources | [09](./09-target-specification.md) sections 6 and 6.2; [14](./14-cross-agent-knowledge-protocol.md) section 6; [21](./21-phase-b-registry-and-permissions.md) section 5; [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md); `governance/permission-contract.yaml` at `0bd0561` |
 | Depends on | #46 approval; #69 findings K-F1 to K-F3 |
@@ -35,7 +35,7 @@ Columns: CoS Chief of Staff, PD Director, OI Opportunity, CI Customer, II Instru
 | `11` staging | r, review | r p | r p | r p | r p | r p | r p | r p | r |
 | `99` archive | archive | r | r | r | r | r | r | r | r |
 
-The contract is wider than need in places: it gives every specialist read on every layer. Narrowing reads needs the read limits now on `claude/sys-69-read-limits` (K-F3).
+The contract is wider than need in places: it gives every specialist read on every layer. The read limits that enforce it are on this branch, not on the baseline (K-F3).
 
 ## 2. Records, classification and context
 
@@ -62,7 +62,8 @@ Each role writes only its own working memory. Anything another role needs become
 |---|---|---|
 | K-F1 constitution layer empty | no operating rules to read in `01` | #69, business owner |
 | K-F2 no business record classified | clearance cannot be relied on; some evidence cannot be cited | #69 (from #53) |
-| K-F3 no per-folder read check | every `-` and "own" above is a write rule only at the baseline | #69 |
+| K-F3 no per-folder read check at the baseline | fixed on this branch for direct reads. A search does not check other folders | #69 |
+| QA read scope | the contract lists layers `08` and `09` for QA; the code lets it read all except working memory | D15, owner |
 
 No role is given wider access to work around these.
 
@@ -82,3 +83,4 @@ Allowed and denied cases are P-1 to P-7 in [23](./23-phase-b-migration-and-tests
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.2 | 2026-12-25 | read limits; QA read scope |

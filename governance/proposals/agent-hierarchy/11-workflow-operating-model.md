@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
@@ -722,11 +722,14 @@ The PRD asks every workflow for these. The tables above hold the rest. Context i
 
 ### 5.2 Defect severity
 
+The scale is the one in `skills/educational-quality-assurance/SKILL.md`. No second scale is used.
+
 | Severity | Meaning | Effect |
 |---|---|---|
-| Blocking | wrong teaching content, wrong answer, rights problem, safety problem, false claim | verdict `fail` |
-| Major | missing content, mismatch with the `SPEC` or files, undeclared deviation | verdict `needs_revision` |
-| Minor | wording or layout that misleads no one | may pass; listed for the author |
+| S1 critical | teaches something wrong, or is unsafe; also a rights problem or a false claim | verdict `fail` |
+| S2 major | breaks the promise or the teaching order; missing content, mismatch with the `SPEC` or files, undeclared deviation | `fail` or `needs_revision` |
+| S3 minor | correct, but harder to use | fix and recheck before `pass` |
+| S4 note | improvement idea | does not block; listed for the author |
 
 Today a `pass` with an entry in `blocking_issues` is invalid (fact). Severity needs the `defects` list (S-5).
 
@@ -739,7 +742,7 @@ These add to the test program in `skills/educational-quality-assurance/SKILL.md`
 - **QA-3:** blueprint version cited; exact content on every page; one key or rubric per question; rights per asset; page table equals file list; print size and margins stated.
 - **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen. Proposed, for a phonics expert to confirm: single-story a and g where the `SPEC` asks for them; minimum text size and line height as set in the `SPEC`.
 - **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI naming check: the mention is factual and suggests no partnership or endorsement, the no-affiliation note is present, the owner approved this mention in this version, and the name is not in the title or tags; no outcome promise; no person on camera and no child image, real or synthetic.
-- **QA-6:** every record in the package has a current hash; every required verdict exists and passes; deviations decided; approvals unexpired; open minor defects listed for the owner.
+- **QA-6:** every record in the package has a current hash; every required verdict exists and passes; deviations decided; approvals unexpired; open S4 notes listed for the owner.
 
 ### 5.4 File proof (AH-059)
 
@@ -774,3 +777,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.7 | 2026-12-24 | check of Phase B: deviation decision bound to the specification; package contents at 8c |
 | 0.8 | 2026-12-24 | canonical stage map over the contracts; deviation fields point to 09 6.1.1 |
 | 0.9 | 2026-12-25 | conservative revenue, keyword competition, US English, Common Core, listing grade, per-stage context and escalation (4.1), `blocked` verdict |
+| 1.0 | 2026-12-25 | severity S1 to S4 in place of a second scale |
