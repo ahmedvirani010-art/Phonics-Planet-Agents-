@@ -9,7 +9,7 @@
 | Finding | Original severity | Status | Left to do |
 |---|---|---|---|
 | QA-01 Review package | not supplied | REMEDIATED | reviewer 1 checks the inventory |
-| QA-02 Human review | not supplied | REMEDIATED | the owner names two people (D1) |
+| QA-02 Human review | not supplied | REMEDIATED | nothing. The owner later chose to be the only reviewer (D27), which drops independence |
 | QA-03 Branch protection | not supplied | OWNER DECISION REQUIRED | the owner switches it on; four merge tests |
 | QA-04 Owner-gated actions | not supplied | REMEDIATED | reviewer 1 (HR-16) |
 | QA-05 K-F2 levels | not supplied | IN PROGRESS | the owner runs the script; then all 35 are checked |
@@ -42,7 +42,7 @@ Files changed: `design.md` and `build-and-test-plan.md` (1.0 to 1.1; then 1.2 fo
 
 | Document | Role | State |
 |---|---|---|
-| `design.md` 1.2, `build-and-test-plan.md` 1.2 | under review, on the hash list | in the package |
+| `design.md` 1.3, `build-and-test-plan.md` 1.3 | under review, on the hash list | in the package |
 | `review-form.md` | HR-01 to HR-23 | in the package, also as Word |
 | `decisions-and-status.md` | state and open decisions | in the package |
 | `27-agent-hierarchy-prd-v2.md` | owner's PRD 2.0, unchanged | in the package |
@@ -125,7 +125,7 @@ New inconsistencies found on the way:
 
 | Question | Answer |
 |---|---|
-| For independent human review | **yes, as documents**, once two people are named. |
+| For human review | done by the owner, not independent (D27). Where this file says reviewer 1 or 2, it is now the owner |
 | For approval to build | **no.** Rows 1 to 7 of status section 4 are not met |
 
 No hierarchy code, permission, rule file, Drive record or live service was touched. No issue was closed.

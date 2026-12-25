@@ -1,6 +1,6 @@
 # Build and test plan
 
-**Owner:** business owner. **Version:** 1.2, 2026-12-25.
+**Owner:** business owner. **Version:** 1.3, 2026-12-25.
 
 How the design in [design.md](./design.md) is built, tested, switched on and undone. This file is no permission to build: section 1 is. What has been built, tried or approved so far stands only in [decisions-and-status.md](./decisions-and-status.md).
 
@@ -19,7 +19,7 @@ Four things that are easy to mix up:
 | | Who | What it opens | Record |
 |---|---|---|---|
 | Routine QA, and a routine second review | QA; a second reviewer if the CoS asks (design 8.3) | one stage of one product | `QA` |
-| Independent human review | two different people, outside the authorship (D1, D22). Reviewer 1: design and teaching content (#45). Reviewer 2: code of the #69 fixes and #35. For #49 the owner names people who wrote none of the build | reviewer 1: the signature. Reviewer 2: rows 2 and 5 below | the filled [review form](./review-form.md) |
+| Human review | **the owner alone** (D27): design and teaching content (#45), code of the #69 fixes and #35, and #49. The owner directed the design, so **this review is not independent**. The owner accepts that risk | #45: the signature. Code: rows 2 and 5 below | the filled [review form](./review-form.md) |
 | Pre-build approval | owner. It is Level 2 | nothing by itself | the approval form and an owner `DEC` |
 | Final implementation authorisation | owner. It is Level 3 | C1 | an owner `DEC` that names the baseline commit |
 
@@ -28,10 +28,10 @@ None replaces another. A human PASS is not an approval, and an approval does not
 | # | Needed before C1 |
 |---|---|
 | 1 | Level 2 |
-| 2 | Each #69 control marked mandatory in [decisions-and-status.md](./decisions-and-status.md) is on the baseline, tested there and checked by the independent code reviewer. The verdict lock (`G-10`) is one of them |
+| 2 | Each #69 control marked mandatory in [decisions-and-status.md](./decisions-and-status.md) is on the baseline, tested there and accepted by the owner (D27). The verdict lock (`G-10`) is one of them |
 | 3 | The owner's public key on the baseline. Without it every approval is refused |
 | 4 | Constitution text (K-F1) and record classification (K-F2) reviewed, approved and in place (D9). **Risk acceptance does not replace this** |
-| 5 | Pull request #35: code and permission changes accepted by the code reviewer, then merged after row 2 (D8, D18). Its live services stay off and are tested separately |
+| 5 | Pull request #35: code and permission changes accepted by the owner (D27), then merged after row 2 (D8, D18). Its live services stay off and are tested separately |
 | 6 | The baseline re-verified after rows 2, 3 and 5: suite, validator, permission tests |
 | 7 | The owner's answer on a baseline product (Q-30). "No" is an answer |
 | 8 | Level 3 |
@@ -413,7 +413,7 @@ Each step must validate alone and revert cleanly. If C2 cannot, merge it into C6
 | implementing engineer or coding agent, named at the start | C1 to C6 |
 | CoS | drain check and task reassignment |
 | owner of #69 | #69 findings |
-| human reviewers | the verdict on design, code and simulations |
+| owner, as the only human reviewer (D27) | the verdict on design, code and simulations |
 
 ## 6. Tests
 

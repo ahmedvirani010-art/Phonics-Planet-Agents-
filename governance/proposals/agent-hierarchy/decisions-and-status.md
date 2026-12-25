@@ -29,11 +29,11 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | Issue | Subject | Status | Outstanding | Next, by |
 |---|---|---|---|---|
 | #40 | programme | PARTIALLY COMPLETED | every gate from #45 on | keep this file current, agent |
-| #41 | hierarchy delta | PARTIALLY COMPLETED | human check of F1 to F21 | review, reviewer 1 |
+| #41 | hierarchy delta | PARTIALLY COMPLETED | sample check of F1 to F21 in the owner's review | signature, owner |
 | #42 | knowledge corpus | PARTIALLY COMPLETED | K-F2 written to Drive; K-F3 on the baseline; human check | run the level script, owner |
 | #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | traces L-1 to L-8 | provide a host before go-live, owner |
-| #44 | decision pack | PARTIALLY COMPLETED | human check | review, reviewer 1 |
-| #45 | independent QA | BLOCKED | the whole review | name two reviewers, owner |
+| #44 | decision pack | PARTIALLY COMPLETED | signature | signature, owner |
+| #45 | review of the design | **PASS stated by the owner, not independent** (D27) | evidence per criterion was not given | signature (#46), owner |
 | #46 | approval | OWNER DECISION REQUIRED; unsigned | signature on the exact hash | after #45, owner |
 | #47 | hierarchy build | NOT STARTED, gated | all code and tests | section 4 first |
 | #48 | memory and access build | NOT STARTED, gated | all code and tests | section 4 first |
@@ -47,13 +47,12 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 
 | ID | Decision | Recommendation | If missing |
 |---|---|---|---|
-| D1 | two independent people: reviewer 1 for design and teaching content (#45), reviewer 2 for code (#69 fixes and #35). Name, role, independence and ties of each. Names stay off GitHub | people who wrote none of it; reviewer 2 must read code | #45 and all after it stay blocked; #69 and #35 are not accepted |
 | D2 | signature on the exact hash list. It confirms every decision below and every `P-`, `S-` and `G-` item | after #45 passes | nothing may be built |
 | D6 | UFLI edition and date. **Not established.** The owner has no copy of the manual and plans a website connector; not built. Seen online, not verified: ISBN 978-1-7320468-2-5, Ventris Learning; one library says 2022, sellers say 2023; no edition number | read edition, year and printing from the copyright page of a manual, or ask the publisher | stage 3A cannot start and QA-2 cannot pass a product |
 | D7 | the owner's public key; then allow the #69 fixes onto the baseline. Owner: later | key first | every approval is refused after the merge |
 | K-F2 | run the approved script that writes the access levels to Drive. Of the 35 records it covers 31; the four product drafts wait, because a change would cancel their QA pass. **Not run:** on 2026-12-25 none of the 35 had changed | check first, then run; before the verdict lock is live | seven records can no longer get a level |
 | Level 3 | a separate yes to build | last, after section 4 | no code |
-| #35 | accept its permission changes: outside-service rights for five specialists | after reviewer 2's report | #35 stays blocked |
+| #35 | accept its permission changes: outside-service rights for five specialists | after the owner has seen a plain summary of the changes | #35 stays blocked |
 | Branch protection | require the `integrity-gate` check on `feat/cos-baseline` and `main`; steps in section 4.3. The design does not make it a condition for building; the owner may | yes, before the first merge | a failed check does not stop a merge |
 | Live host | a place to run the agents for L-1 to L-8 | before go-live | no go-live |
 | Series roadmap | who holds the product-series roadmap. **Not decided** | the Director proposes it by `HOF`; the CoS sets the priority; the owner approves each initiative in it, and any change of strategy (OA-12) | one duty has no holder |
@@ -87,7 +86,8 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 | D18 | #35: code and permission changes accepted and merged after the #69 fixes; live services stay off until tested separately | now |
 | D20 | need-to-know reading for the Director and specialists | with the build |
 | D21 | QA reads `02` without a citation, and records the CoS names in the commission | when the signed build is live |
-| D22 | two reviewers, not one. Replaces D19 | now |
+| D22 | two reviewers, not one. Replaces D19 | **replaced by D27** |
+| D27 | **the owner is the only human reviewer, for design and code. Replaces D1 and D22.** Nobody independent has checked either. The owner directed the design and does not read code, so the code rests on the author's tests. Risk accepted by the owner on 2026-12-25. Look at it again before go-live, at the latest on 2027-03-25 (proposed date) | now |
 | D23 | the owner approves at stage 4 and at stage 9 | with the build |
 | D24 | a mention of UFLI is approved with the final package at stage 9, not before stage 8b | with the build |
 | D25 | web and Etsy pages only where a step needs them. Any other role asks the CoS, who has a role with that source collect it | with the build |
@@ -122,7 +122,7 @@ Q-04 to Q-14, Q-16, Q-19 to Q-25, Q-27, Q-28, Q-32 and Q-33 were answered as wri
 
 ## 3. Built, tried, never tried
 
-"Tested by the author" is not independent. None of the 11-role design has been checked by a person outside its authorship.
+"Tested by the author" is not independent. None of the 11-role design has been checked by a person outside its authorship, and D27 no longer asks for it.
 
 | Item | On the working branch | On the baseline | Independently tested | In real use |
 |---|---|---|---|---|
@@ -168,19 +168,19 @@ Tested by the author only. In real use: **UNVERIFIED**.
 
 | # | Condition | State | Who | Issue |
 |---|---|---|---|---|
-| 1 | Level 2: human PASS, then signature | not done | reviewer 1, owner | #45, #46 |
-| 2 | every class 1 row below on the baseline, tested there, checked by reviewer 2 | part done | agent, reviewer 2, owner allows the merge | #69 |
+| 1 | Level 2: human PASS, then signature | PASS stated 2026-12-25, not independent (D27); **not signed** | owner | #45, #46 |
+| 2 | every class 1 row below on the baseline, tested there, accepted by the owner | part done | agent; owner accepts and allows the merge | #69 |
 | 3 | public key on the baseline | missing | owner | #69 |
 | 4 | K-F1 and K-F2 in place | K-F1 in Drive; K-F2 approved, not written | owner | #69, #42 |
-| 5 | pull request #35 accepted and merged | **BLOCKED** | reviewer 2, owner | #35 |
-| 6 | baseline re-verified after 2, 3 and 5 | cannot start | agent, reviewer 2 | #69 |
+| 5 | pull request #35 accepted and merged | **BLOCKED** | owner | #35 |
+| 6 | baseline re-verified after 2, 3 and 5 | cannot start | agent | #69 |
 | 7 | answer on Q-30, then Level 3 | open | owner | #46 |
 
 Not needed to build, but later: the migration and rollback tests (release), a live host (go-live), the UFLI edition (first product).
 
 ### 4.1 #69, finding by finding
 
-Class 1: mandatory before the build. 2: needed, but not for this build. 3: not relevant. 4: owner decision. 5: unverified. A class 1 row closes when the control is on the baseline, its tests pass there, reviewer 2 has checked it, and any skipped test has a written answer. Test names per row: [archive/24](./archive/24-issue-progress-register.md) section 4.1.
+Class 1: mandatory before the build. 2: needed, but not for this build. 3: not relevant. 4: owner decision. 5: unverified. A class 1 row closes when the control is on the baseline, its tests pass there, the owner has accepted it (D27), and any skipped test has a written answer. Test names per row: [archive/24](./archive/24-issue-progress-register.md) section 4.1.
 
 | Finding | Control | #47 | #48 | On the baseline | Class |
 |---|---|---|---|---|---|
@@ -222,7 +222,7 @@ Read in full at `c1ca1c4` on 2026-12-25. It adds one governed tool layer for Ets
 
 | Field | State |
 |---|---|
-| Review | none on GitHub. Acceptance by reviewer 2, then the owner allows the merge |
+| Review | none on GitHub. The owner accepts it and allows the merge (D27) |
 | Conflict | one line, `registry_version` in `schemas/schema-versions.yaml`; settled in a throwaway copy only. The shared permission files merge without a text conflict; their **meaning has not been reviewed** |
 | Tests | CI green at that commit. With this branch, in a throwaway copy: 1,321 passed, 1 skipped; `test_integrity_gate.py` not run. **All against stand-ins** |
 | Security | six self-reported findings, two partial, one partial against a full rewrite of the audit file. No independent review |
@@ -243,7 +243,7 @@ Only the owner can switch it on: GitHub, Settings, Rules, Rulesets, New branch r
 | Bypass list | empty, so that the owner cannot skip it by accident |
 | Target branches | `feat/cos-baseline`, `main`, and `test/protection` for the test below |
 | Restrict deletions; block force pushes | on |
-| Require a pull request before merging | on. Required approvals: 0, until reviewer 2 has a GitHub account |
+| Require a pull request before merging | on. Required approvals: 0, as the owner is the only reviewer |
 | Require status checks to pass | on; add `integrity-gate`; branches must be up to date |
 
 **The test**, on `test/protection`, so that the baseline stays untouched. Not done.
@@ -255,7 +255,7 @@ Only the owner can switch it on: GitHub, Settings, Rules, Rulesets, New branch r
 | 3 | push straight to the branch | refused |
 | 4 | repair the test and merge | accepted |
 
-Record commit, pull request number and a picture of each result. DEP-29 closes only when reviewer 2 has seen them.
+Record commit, pull request number and a picture of each result. DEP-29 closes only when the owner has seen them.
 
 ## 5. Main risks
 
@@ -270,18 +270,18 @@ Record commit, pull request number and a picture of each result. DEP-29 closes o
 
 ## 6. Hash list
 
-**Waiting for the human review. Not approved. Do not sign yet.** One set, one signature. A change to a signed file, even a spelling fix, changes the hash; the list is then renewed. A change in substance also needs a new review and a new signature.
+**The owner stated PASS on 2026-12-25, for HR-02 to HR-20. Ready for the owner's signature. Not signed, so not approved.** Changes since that statement: D27 only. One set, one signature. A change to a signed file, even a spelling fix, changes the hash; the list is then renewed. A change in substance also needs a new review and a new signature.
 
 | File | SHA-256 |
 |---|---|
-| `design.md`, version 1.2 | `fbb3f9174cfb8b1df26aebe66566aa2dc0df966ce9f3cb1419e96098b9f429ce` |
-| `build-and-test-plan.md`, version 1.2 | `6150ef4dd6e6a90b9cf14d4827e4a5172ba84d1cf3c35f996eabedd9d9a89ec2` |
+| `design.md`, version 1.3 | `8622003cac1508fa09f73e43b70e05f303b83bff66e3777027262e820252155d` |
+| `build-and-test-plan.md`, version 1.3 | `7b4a514358b03fe60f1388cffcfb7ae302c52768d0f544599829ca6bc39bc81f` |
 
-Combined SHA-256: `ef2e83709dbdd3ee8eba82fec7b7fc0ed8dec7fce2682717c7ca1d4beeceb5d6`
+Combined SHA-256: `2b238c973b95689528d7e379e7700d4e3c4279ab6c6d7fb4be0d4b72277db28c`
 
 It is the hash of the output of `sha256sum design.md build-and-test-plan.md`, run inside this folder.
 
-**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5; and version 1.1 at `f1005ac`, combined `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`, review package 6. Neither was ever reviewed or signed. No list has ever been approved.
+**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5; and version 1.1 at `f1005ac`, combined `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`, review package 6; and version 1.2 at `7907e5c`, combined `ef2e83709dbdd3ee8eba82fec7b7fc0ed8dec7fce2682717c7ca1d4beeceb5d6`, review package 7. None was ever signed. No list has ever been approved.
 
 ## 7. Approval form (#46)
 
@@ -299,7 +299,7 @@ Leave empty until #45 passes and the hash is final.
 | Workflow stage map (design 6) | |
 | Migration scope (build plan 2, 5, 7) | |
 | Exclusions (design 15) | |
-| Reviewer verdicts (#45) | |
+| Review result (#45), not independent (D27) | |
 | Approved by, date, decision record | |
 
 **Level 3, the yes to build, is a separate entry.** Leave empty until rows 1 to 7 of section 4 are met.
@@ -315,6 +315,7 @@ Leave empty until #45 passes and the hash is final.
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | D27: the owner is the only reviewer and stated PASS for the design. Signed files to 1.3: who reviews (build plan 1, 5; design 8.3). Nothing else changed |
 | 2026-12-25 | owner answers to Q-29, Q-35, Q-36, Q-37. Signed files to 1.2: one set of finding labels (design 11); the owner writes the final adult text, and how 5c checks it (design 8.6). No other rule changed |
 | 2026-12-25 | findings QA-01 to QA-10. Signed files to 1.1: one list of owner-gated actions (design 12.2); four kinds of review and approval kept apart (build plan 1); a `DEC` on a failed check opens no gate (design 4.2); listings state US spelling and standards (design 8.6); step count explained. Here: sections 2.3, 3.1, 4.3, the Level 3 form, Q-35 to Q-37 |
 | 2026-12-25 | 35 files became four working files and the owner's PRD. The rest moved to the archive. Earlier history: the change tables in the archive files |

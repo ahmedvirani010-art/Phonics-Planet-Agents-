@@ -1,6 +1,6 @@
 # Phonics Planet agent design
 
-**Owner:** business owner. **Version:** 1.2, 2026-12-25.
+**Owner:** business owner. **Version:** 1.3, 2026-12-25.
 
 > **Nothing here is in force until the signed build is live. Until then only the Chief of Staff assigns tasks.** Today's agents, rights and stages stay as they are. Independent QA keeps today's reading right: `00`, `01`, `08`, `09` and the records a deliverable under review names. When a standard it needs is not cited, it reports BLOCKED and gives no pass.
 
@@ -389,7 +389,7 @@ Each check has its own type, so a later pass cannot hide an earlier fail. Comple
 - Only the CoS commissions. The Director may ask. A Director `TASK` to QA is always refused.
 - **Routine second review:** the CoS may ask for a second reviewer or a person on one deliverable. It counts for that deliverable only. The Director may not choose one.
 - In a dispute the author gives evidence to the CoS. The CoS may order a new review that names the disputed verdict. It may not change a verdict.
-- **Independent human review** is something else: #45, the #69 fixes, pull request #35 and #49. QA-1 to QA-6 are model reviews. Neither they nor a routine second review replace it. Who, when and what it opens: build plan, section 1.
+- **Human review of the design and code** is something else: #45, the #69 fixes, pull request #35 and #49. QA-1 to QA-6 are model reviews. Neither they nor a routine second review replace it. Who, when and what it opens: build plan, section 1.
 
 ### 8.4 Report, verdict, approval: three things
 

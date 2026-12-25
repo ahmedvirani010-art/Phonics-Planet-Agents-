@@ -1,6 +1,6 @@
 # Human review form (#45, #69, #35)
 
-**State: BLOCKED. No independent reviewer is named.** Two are needed: reviewer 1 for HR-01 to HR-20 (design and teaching content), reviewer 2 for HR-21 to HR-23 (code). No entry may be filled in by an AI or by an author. AI checks and the owner's own reading do not count.
+**State, 2026-12-25: the owner is the only reviewer (D27) and stated: PASS, all 20 design checks made by the owner.** No evidence per criterion was given, so the rows below keep their old mark. HR-01, independence, is **not met**: the owner waived it. HR-21 to HR-23 (code) have no result yet. No entry may be filled in by an AI.
 
 | Reviewer record | Reviewer 1 | Reviewer 2 |
 |---|---|---|
@@ -14,7 +14,7 @@
 | Date | | |
 | Verdict: PASS, CONDITIONAL PASS or FAIL | | |
 
-Reviewer 1 and reviewer 2 are two different people. A tie does not exclude a reviewer by itself: the owner writes down why it is acceptable, and the reviewer still decides alone. The filled form is kept in Drive. GitHub gets the role, date, hash and result only.
+Both columns are the owner since D27. If an independent person is named later, the same form is used. The filled form is kept in Drive. GitHub gets the role, date, hash and result only.
 
 Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or record. One FAIL on authority, permissions, QA independence or release control means no overall PASS.
 
