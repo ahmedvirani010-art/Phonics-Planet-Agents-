@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
-| Sources | issues #40–#49 and #69; the branches in section 1, read on 2026-12-25 |
+| Sources | exact Git branch refs, commits, CI workflow runs, issues #40, #42, #45, #46 and #69, plus the #69 evidence comment; reconciled 2026-12-25 |
 | Depends on | [delta register](./delta-register.md) |
 | Unresolved | the owner decision register in [07](./07-owner-decisions-and-open-questions.md) |
 
@@ -17,8 +17,8 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 
 | Branch | Commit | State |
 |---|---|---|
-| `feat/cos-baseline` | `0bd0561` | code baseline; unchanged; CI passed |
-| `claude/youthful-bohr-ewc15h` | assessed at `286d356` | baseline, design documents and #69 fixes. Not merged, no pull request. CI passed on Linux and Windows at `bfcf597` and `286d356`. At `5d62535` Windows failed on one test with too short a time limit; only the test was changed |
+| `feat/cos-baseline` | `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e` (`0bd0561`) | current default branch and baseline; Integrity Gates workflow succeeded. Does not contain the 11 working-branch-only fixes in section 4.1; seven of 20 mandatory rows are already on this baseline. |
+| `claude/youthful-bohr-ewc15h` | `7b646d3262a13bd48e28d929d5e1990115936e15` (`7b646d3`) | verified Git ref at 2026-12-25 08:44 UTC; 39 commits ahead of baseline, 0 behind at that snapshot. Parent `4dc5422721468ee8a7bd3f9087ffd5f45048c4e0` (`4dc5422`) contains G-10 and DEP-13. `7b646d3` is a documentation/governance commit. Integrity Gates workflow succeeded on `7b646d3`. No PR; not merged. The register reconciliation is a subsequent documentation-only commit. |
 | `claude/stoic-einstein-7lpakf` | `ec4247a` | merged into the branch above; nothing left to take |
 | `claude/sys-69-read-limits` | `12c61d7` | merged into the branch above; nothing left to take |
 | `claude/elegant-tesla-a0tgu9` | `d5a0e14` | first discovery documents; kept as history |
@@ -30,9 +30,9 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 |---|---|---|---|---|
 | #40 | programme | PARTIALLY COMPLETED | keep this register current | agent |
 | #41 | hierarchy delta | PARTIALLY COMPLETED | human QA | reviewer |
-| #42 | knowledge corpus | PARTIALLY COMPLETED | final yes on the K-F1 text; then a separate yes to write K-F1 and K-F2 to Drive | owner |
+| #42 | knowledge corpus | PARTIALLY COMPLETED | final yes on K-F1 v2; then separate owner authorisation and verified writes for K-F1/K-F2; K-F3 on baseline and human review | owner |
 | #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | provide a host before go-live | owner |
-| #44 | decision pack | PARTIALLY COMPLETED | human QA | reviewer |
+| #44 | decision pack | PARTIALLY COMPLETED | human QA of decision pack v1.8 and PRD v2.1.3 draft | reviewer |
 | #45 | independent QA | BLOCKED, deferred by the owner | name a human reviewer | owner |
 | #46 | approval | OWNER DECISION REQUIRED; unsigned | D1, then D2 and D3 | owner |
 | #47 | implement hierarchy | NOT STARTED, gated | none until section 4 is met | owner, reviewer first |
@@ -45,7 +45,7 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 
 | Item | On the branch | On the baseline | Independently tested | Works in real use |
 |---|---|---|---|---|
-| Design documents, PRD 2.1 draft | yes | no | **no** | n/a |
+| Design documents, PRD v2.1.3 draft | yes | no | **no** | n/a |
 | K-F3 per-folder read limits, QA limits included | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Approval, task and stale-work checks (#69) | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Owner's public key | no | no | - | - |
@@ -60,9 +60,9 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 |---|---|---|---|---|
 | #40 | scope, this register, [00](./00-master-index.md) | every gate from #45 on | #15–#22, #25–#32, #36–#39 | #45 |
 | #41 | F1 to F21 in the [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1. Six criteria pass on an AI check only | human verification | [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) | no reviewer |
-| #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F1 owner approval; K-F1 and K-F2 written to Drive; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
+| #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F1 v2 final owner approval; separate Drive-write authorisations and verified writes for K-F1/K-F2; K-F3 on baseline; human QA | DISC-02 | owner; #69 |
 | #43 | tests mapped; evidence list for a live host: [26](./26-hierarchy-test-crosswalk.md) sections 2 to 4 | traces L-1 to L-8 observed | MEM and SYS tests | no host |
-| #44 | [decision pack](./decision-pack.md) 1.7; [PRD 2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
+| #44 | [decision pack](./decision-pack.md) 1.8; [PRD 2.1.3 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
 | #45 | form with 23 criteria in the [QA checklist](./qa-checklist.md), all BLOCKED. Two AI reviews ([18](./18-review-response-r1.md), [19](./19-review-response-r2.md)) do not count | the whole review | the form | no reviewer |
 | #46 | empty form in the pack; hash list in [17](./17-implementation-readiness-assessment.md) | Level 2: signature on the exact hash; D1, D2, D3. The version 0.5 approval was Level 1 only (D17) | the form | #45 |
 | #47 | design and a scratch trial only: [21](./21-phase-b-registry-and-permissions.md) to [23](./23-phase-b-migration-and-tests.md) | all code and tests | SYS validators and tests | section 4 |
@@ -92,7 +92,7 @@ The "outside review is done" note of 2026-12-24 was replaced by the owner on 202
 
 **Classes.** 1 mandatory before the hierarchy build. 2 required, but another programme's work; does not hold up the build. 3 not relevant to the hierarchy. 4 owner decision. 5 unverified.
 
-**Evidence.** B is the baseline `0bd0561`. H is this branch at `286d356`. Tests were run on both on 2026-12-25: `tests/security` and `tests/contract`, 412 passed on B, 600 on H; ten more files, 181 passed on B; the same ten and three that exist only on H, 246 passed and 1 skipped. Throwaway probes are not counted. All data is made up. **No human has checked any row.** "Fixed" means the code is there and the author's tests pass.
+**Evidence.** B is baseline `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e`. H was verified at `7b646d3262a13bd48e28d929d5e1990115936e15`; its code parent is `4dc5422721468ee8a7bd3f9087ffd5f45048c4e0`. The #69 owner/author update reports 1,364 passed and 1 skipped on the code at `4dc5422` (the skipped test requires the owner's public key). These are synthetic-record, author-run tests, not independent QA or live Drive/runtime evidence. The Integrity Gates workflow succeeded on `7b646d3`; that is CI evidence for that commit, not independent human review. Earlier targeted baseline/branch counts are historical and are not a fresh full-suite comparison. **No human has checked any mandatory row.** "Fixed on H" means code is present and author tests pass; it does not mean baseline acceptance.
 
 | Finding | Control | #47? | #48? | Code today | On the baseline | Evidence | Class and disposition |
 |---|---|---|---|---|---|---|---|
@@ -128,7 +128,7 @@ The "outside review is done" note of 2026-12-24 was replaced by the owner on 202
 
 **A class 1 row closes when** the control is on the baseline, its tests pass there, the human reviewer has checked it, and any skipped or missing test has a written answer.
 
-**Count:** 20 mandatory rows. 7 are on the baseline. 11 are fixed on this branch only (DEP-03 is partly on the baseline). 2 are not done: the two owner texts, not in Drive yet. None of the 20 has a human check.
+**Count at the verified working-branch snapshot:** 20 mandatory rows. 7 are on baseline; 11 are fixed on H only (DEP-03 is partly on baseline); 2 remain incomplete: K-F1 final approval/placement and K-F2 placement. K-F2's list is approved (32 internal, 3 restricted), but neither K-F1 nor K-F2 has been written to Drive. The owner's public key is still absent. None of the 20 has an independent human check.
 
 ### 4.2 Pull request #35, reconciliation register
 
@@ -162,7 +162,23 @@ Read in full on 2026-12-25: `c1ca1c4`, 5 commits, 40 files, base `feat/cos-basel
 
 ## 5. Change register
 
-### 5.000 The last two code fixes and the owner's answers, 2026-12-25
+### 5.000 Reconciliation to verified branch snapshot `7b646d3`, 2026-12-25
+
+The branch ref was read directly. At the source snapshot, `claude/youthful-bohr-ewc15h` pointed to `7b646d3262a13bd48e28d929d5e1990115936e15`; parent `4dc5422` contains the latest code fixes. `feat/cos-baseline` pointed to `0bd0561a59e27a11f00c0d215df3539a2c4b9c2e`. Compare: 39 ahead, 0 behind. `7b646d3` changed governance documents only; it did not merge the code fixes into baseline. Integrity Gates succeeded on `7b646d3` and `0bd0561`.
+
+| Reconciled item | Current position |
+|---|---|
+| G-10 / DEP-12 | built on H at `4dc5422`; owner approved the rule on 2026-12-25, including loss of the owner's ability to edit an issued verdict; not on B; author tests only; no human check |
+| DEP-13 | built on H at `4dc5422`; not on B; author tests only; no human check |
+| K-F2 | owner-approved list: 32 internal, 3 restricted; not written to Drive |
+| K-F1 | version 2 draft; six conflicts settled; final owner approval and Drive write remain outstanding |
+| D3 / D21 | D3 remains proposed/unapproved; D21 remains proposed/unapproved; D15 remains in force |
+| #45 / #46 | human QA blocked; Level 2 signature absent; Level 3 implementation authorisation absent |
+| #35 | open; human review and owner permission approval outstanding; no merge |
+
+The eleven-file approval package hash in #45/#46 remains `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`. `24-issue-progress-register.md` is not one of the eleven hash-listed files; this register reconciliation does not change that approval hash. The register update itself is a subsequent documentation-only commit and does not change the reviewed design package. This is not approval or implementation.
+
+### 5.001 The last two code fixes and the owner's answers, 2026-12-25
 
 | Item | What | Why |
 |---|---|---|
@@ -189,7 +205,7 @@ Details and results: [16](./16-cross-document-consistency-report.md) section 7.5
 | [03](./03-current-vs-target-comparison.md), [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [08](./08-source-and-evidence-index.md), [decision pack](./decision-pack.md) | 0.6, 1.4, 1.6, 1.1, 1.7 | PRD state; AH-110 to AH-114; D21 |
 | [QA checklist](./qa-checklist.md), [16](./16-cross-document-consistency-report.md), [17](./17-implementation-readiness-assessment.md), [00](./00-master-index.md), this file | -, 1.5, 1.5, 1.6, 0.8 | PRD version; report; new hashes; index |
 
-Issues #45, #46 and #48: body and one comment each. No issue closed.
+Issues #40, #42, #45, #46 and #69: current-status comments reconciled to the verified branch snapshot and register v1.0. No issue closed.
 
 ### 5.0 Check of the human review register, 2026-12-25
 
