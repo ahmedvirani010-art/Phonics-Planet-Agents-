@@ -152,6 +152,10 @@ _DONE_INITIATIVE = frozenset({"completed", "performance_review"})
 _NON_EDUCATIONAL_TYPES = frozenset({"operations", "analytics", "technical_governance"})
 CLASSIFICATION_ORDER = ("public", "internal", "restricted", "owner_only")
 DELIVERABLES = "09 - Business Deliverables"
+_QA_REPORTS = f"{DELIVERABLES}/Quality Assurance"
+_EVIDENCE = "08 - Research and Evidence"
+# A quality review in one of these has been issued. From then on nobody changes it.
+_ISSUED = frozenset({"completed", "remediation_required"})
 # What the Chief of Staff may change while triaging an owner's instruction.
 _TRIAGE_FIELDS = frozenset(
     {"status", "target_initiative_id", "related_records", "updated_at", "record_version"}
@@ -253,6 +257,9 @@ class WritePolicy:
             # Recovery writes name no schema. The record ID still fixes it.
             source = record or existing or {}
             schema_name = SCHEMA_BY_ID_PREFIX.get(str(source.get("id", "")).split("-")[0])
+        # Before every owner exemption: this lock holds for the owner too.
+        if existing is not None and record != existing:
+            self._refuse_locked(path, existing)
         if agent_id != "owner":
             _check_identity(path, record, existing)
             if existing is not None and not cleared_for(agent_id, existing):
@@ -468,6 +475,109 @@ class WritePolicy:
             self._check_start(agent_id, record, existing)
         elif schema_name == "approval":
             self._check_start_approval(record, before)
+        elif schema_name == "quality-review" and record != existing and _is_issued(record):
+            self._check_verdict(record)
+
+    # --- issued quality reviews ---
+
+    def check_delete(self, path: str) -> None:
+        """An issued review and the evidence it cites stay in the audit trail."""
+        path = normalize_drive_path(path)
+        if self.transport.exists(path):
+            self._refuse_locked(path, self.transport.read_json(path))
+
+    def _issued_reviews(self) -> list[dict[str, Any]]:
+        """Every issued review, also one stored outside the usual folder."""
+        found = (
+            self.transport.read_json(p)
+            for p in self.transport.list_paths(DELIVERABLES)
+            if p.endswith(".json") and p.rsplit("/", 1)[-1].startswith("QA-")
+        )
+        return [q for q in found if _is_issued(q)]
+
+    def _refuse_locked(self, path: str, stored: dict[str, Any]) -> None:
+        if within(path, WORKING_MEMORY):
+            return
+        record_id = str(stored.get("id", ""))
+        if record_id.startswith("QA-") and _is_issued(stored):
+            raise PermissionDeniedError(
+                f"{record_id} is issued and cannot change. Correct it with a new review that names it."
+            )
+        if record_id.startswith("EVD-"):
+            for review in self._issued_reviews():
+                if record_id in _cited(review):
+                    raise PermissionDeniedError(
+                        f"{record_id} is cited by the issued review {review['id']} and cannot change. "
+                        "Add new evidence instead."
+                    )
+
+    def _check_verdict(self, record: dict[str, Any]) -> None:
+        """What a review must show at the moment it is issued."""
+        record_id = record.get("id")
+        unbound = _cited(record) - {c["record_id"] for c in record.get("cited_evidence") or []}
+        if unbound:
+            raise PermissionDeniedError(
+                f"{record_id} cites {', '.join(sorted(unbound))} without version and hash in cited_evidence."
+            )
+        self._check_cited_evidence(record)
+        others = {q["id"]: q for q in self._issued_reviews() if q.get("id") != record_id}
+        named = record.get("corrects") or []
+        for qa_id in named:
+            earlier = others.get(qa_id)
+            if earlier is None or any(
+                earlier.get(f) != record.get(f) for f in ("target_record_id", "review_type")
+            ):
+                raise PermissionDeniedError(
+                    f"{record_id} cannot correct {qa_id}: it is not an issued review of the same work and type."
+                )
+        if record.get("verdict") != "pass":
+            return
+        failed = _open_fails(others.values(), record)
+        if not failed:
+            return
+        silent = sorted(q["id"] for q in failed if q["id"] not in named)
+        if silent:
+            raise PermissionDeniedError(
+                f"{record_id} passes unchanged work that failed: name {', '.join(silent)} in 'corrects'."
+            )
+        # The Chief of Staff's own check needs no commission from itself.
+        if record.get("review_type") != "deliverable_qa":
+            self._check_commission(record, failed, others.values())
+
+    def _check_commission(
+        self, record: dict[str, Any], failed: list[dict[str, Any]], others: Collection[dict[str, Any]]
+    ) -> None:
+        task_id = record.get("commission_task")
+        if any(q.get("commission_task") == task_id for q in others if task_id):
+            raise PermissionDeniedError(f"{task_id} already commissioned another review.")
+        task = next((t for t in self._tasks() if task_id and t.get("id") == task_id), {})
+        about = {record.get("target_record_id"), *(q["id"] for q in failed)}
+        if (
+            task.get("assigned_to") != QA_AGENT
+            or task.get("created_by") not in _TRUSTED
+            or task.get("status") == "cancelled"
+            or not about & set(task.get("related_records") or [])
+            or any(_when(task) <= _when(q) for q in failed)
+        ):
+            raise PermissionDeniedError(
+                f"{record.get('id')} passes unchanged work that failed. That needs a Chief of Staff task for "
+                "QA, made after the fail and naming the work, in 'commission_task'."
+            )
+
+    def _check_cited_evidence(self, review: dict[str, Any]) -> None:
+        for cited in review.get("cited_evidence") or []:
+            stored = [
+                self.transport.read_json(p)
+                for p in self.transport.list_paths(_EVIDENCE)
+                if p.endswith(f"/{cited['record_id']}.json")
+            ]
+            if len(stored) != 1 or (
+                stored[0].get("record_version"), canonical_content_hash(stored[0])
+            ) != (cited["record_version"], cited["content_hash"]):
+                raise PermissionDeniedError(
+                    f"{review.get('id')} cites {cited['record_id']} v{cited['record_version']}, "
+                    "which is missing or has changed."
+                )
 
     def _check_deliverable(self, path: str, record: dict[str, Any], before: dict[str, Any]) -> None:
         status, was = record.get("status"), before.get("status")
@@ -689,16 +799,18 @@ class WritePolicy:
         deliv_id = deliv.get("id")
         deliv_version, deliv_hash = _reviewed_state(deliv)
 
-        qa_paths = self.transport.list_paths("09 - Business Deliverables/Quality Assurance")
+        qa_paths = self.transport.list_paths(_QA_REPORTS)
         qa_records = [self.transport.read_json(p) for p in qa_paths if p.endswith(".json")]
         matching = [
             q
             for q in qa_records
-            if q.get("review_type") == review_type and q.get("target_record_id") == deliv_id
+            if _is_issued(q)
+            and q.get("review_type") == review_type
+            and q.get("target_record_id") == deliv_id
         ]
         if not matching:
             raise PermissionDeniedError(
-                f"Educational QA gate failed: no '{review_type}' QA-* record targeting deliverable {deliv_id}"
+                f"Educational QA gate failed: no issued '{review_type}' QA-* record targeting deliverable {deliv_id}"
             )
 
         latest = max(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))
@@ -728,6 +840,18 @@ class WritePolicy:
             raise PermissionDeniedError(
                 f"Stale Educational QA {latest.get('id')}: persisted deliverable {deliv_id} content hash changed since QA"
             )
+        # Dates are written by the author, so an unanswered fail counts whatever its date.
+        issued = self._issued_reviews()
+        answered = {
+            qa_id for q in matching if q.get("verdict") == "pass" for qa_id in q.get("corrects") or []
+        }
+        unanswered = sorted(q["id"] for q in _open_fails(issued, latest) if q["id"] not in answered)
+        if unanswered:
+            raise PermissionDeniedError(
+                f"Educational QA gate blocked for {deliv_id}: {', '.join(unanswered)} failed this version "
+                "and no later review names it"
+            )
+        self._check_cited_evidence(latest)
         return latest
 
     def find_initiative_deliverables(self, folder: str, initiative_id: str) -> list[tuple[str, dict[str, Any]]]:
@@ -806,6 +930,35 @@ def check_handoff_route(sender: str, from_agent: str, to_agent: str) -> None:
         raise PermissionDeniedError(
             f"'{from_agent}' must route handoffs through '{CHIEF_OF_STAFF}', not '{to_agent}'"
         )
+
+
+def _is_issued(review: Mapping[str, Any]) -> bool:
+    return review.get("status") in _ISSUED
+
+
+def _cited(review: Mapping[str, Any]) -> set[str]:
+    """IDs of the evidence records a review rests on."""
+    refs = {str(r).rsplit("/", 1)[-1].removesuffix(".json") for r in review.get("evidence_refs") or []}
+    return {r for r in refs if r.startswith("EVD-")} | {
+        c["record_id"] for c in review.get("cited_evidence") or []
+    }
+
+
+def _open_fails(reviews: Collection[dict[str, Any]], review: dict[str, Any]) -> list[dict[str, Any]]:
+    """Reviews that did not pass the same version of the same work. One without a version counts."""
+    return [
+        q
+        for q in reviews
+        if q.get("verdict") != "pass"
+        and all(q.get(f) == review.get(f) for f in ("target_record_id", "review_type"))
+        and all(
+            q.get(f) in (None, review.get(f)) for f in ("target_record_version", "target_content_hash")
+        )
+    ]
+
+
+def _when(record: Mapping[str, Any]) -> datetime:
+    return datetime.fromisoformat(str(record["created_at"]))
 
 
 def _check_owner_records(

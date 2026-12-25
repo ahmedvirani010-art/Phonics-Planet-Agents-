@@ -1,7 +1,7 @@
 # Canonical version registry for all Phonics Planet JSON Schemas.
 # Contract test tests/contract/test_schema_registry.py asserts this matches available_schemas().
 
-registry_version: "1.8.0"
+registry_version: "1.9.0"
 schemas:
   _base:
     version: "1.0.0"
@@ -76,9 +76,9 @@ schemas:
     compatibility: backward_compatible
     notes: Shared classification, derivation_type, source_locator, and claim_provenance definitions.
   quality-review:
-    version: "1.2.0"
+    version: "1.3.0"
     compatibility: backward_compatible
-    notes: QA-* educational quality review contract. Optional human_reviewer since 1.1.0, agent_findings and answers since 1.2.0.
+    notes: QA-* educational quality review contract. Optional human_reviewer since 1.1.0, agent_findings and answers since 1.2.0, cited_evidence, corrects and commission_task since 1.3.0.
   relationship:
     version: "1.0.0"
     compatibility: backward_compatible

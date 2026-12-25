@@ -326,6 +326,24 @@ def test_drive_client_reads_do_not_leak_owner_only_records() -> None:
     assert "KB-000001" not in str(found)
 
 
+def test_the_context_package_withholds_an_uncleared_constitution_document() -> None:
+    rule = {**RECORDS["knowledge"], "id": "KB-000009", "statement": "Owner rule text.", "classification": "restricted"}
+    public = {**RECORDS["knowledge"], "id": "KB-000008", "classification": "internal"}
+    files = {
+        "00 - Master Index and Context/Master-Memory-Index.json": {"schema_version": "1"},
+        **{f"01 - Business Constitution/{r['id']}.json": r for r in (rule, public)},
+    }
+    client = DriveMemoryClient(InMemoryTestDriveTransport(initial_files=files))
+    found = {a: client.get_context(client.enforcer.auth_authority.issue_principal(a)) for a in (SEO, COS)}
+    assert [d["id"] for d in found[SEO]["constitution"]] == ["KB-000008"]
+    assert found[SEO]["constitution_withheld"] == 1 and "KB-000009" not in str(found[SEO])
+    assert len(found[COS]["constitution"]) == 2 and found[COS]["constitution_withheld"] == 0
+    # Rules that exist but are withheld are not reported as missing.
+    client.transport.delete_file("01 - Business Constitution/KB-000008.json")
+    seo = client.get_context(client.enforcer.auth_authority.issue_principal(SEO))
+    assert not seo["constitution"] and not seo["constitution_missing"]
+
+
 def test_uncleared_agent_cannot_overwrite_a_record_it_cannot_read() -> None:
     old = {**RECORDS["knowledge"], "classification": "owner_only"}
     with pytest.raises(PermissionDeniedError, match="not cleared"):

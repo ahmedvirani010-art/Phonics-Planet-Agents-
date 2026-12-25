@@ -537,7 +537,8 @@ class DriveMemoryClient:
 
         master_index = self.transport.read_json("00 - Master Index and Context/Master-Memory-Index.json")
 
-        constitution_docs = [self.transport.read_json(p) for p in readable("01 - Business Constitution")]
+        stored = [self.transport.read_json(p) for p in readable("01 - Business Constitution")]
+        constitution_docs = [doc for doc in stored if self._is_cleared(agent_id, doc)]
 
         applicable_decisions = []
         for p in readable("05 - Decisions and Approvals/Decision Ledger"):
@@ -593,7 +594,9 @@ class DriveMemoryClient:
             "agent_id": agent_id,
             "session_id": verified.session_id,
             "constitution": constitution_docs,
-            "constitution_missing": len(constitution_docs) == 0,
+            "constitution_missing": not stored,
+            # Withheld is not missing: the agent must know that rules exist which it may not read.
+            "constitution_withheld": len(stored) - len(constitution_docs),
             "applicable_decisions": applicable_decisions,
             "initiative": initiative,
             "tasks": tasks,
@@ -811,6 +814,7 @@ class DriveMemoryClient:
         verified = self.enforcer.authenticate_agent(principal, now=now)
         if verified.agent_id != "owner":
             raise PermissionDeniedError("Permanent deletion is restricted exclusively to 'owner'")
+        self.policy.check_delete(norm_path)
         res = self.enforcer.reserve_execution(
             verified,
             action="permanent_delete",

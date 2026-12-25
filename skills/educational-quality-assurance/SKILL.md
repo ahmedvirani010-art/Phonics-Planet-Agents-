@@ -29,6 +29,8 @@ Record item/page, exact issue, severity, evidence, correction and retest. For sm
 ## Output
 QA schema record with `review_type: educational_qa`, `verdict: pass | fail | needs_revision`, findings, blocking_issues, reviewer and target. Attach target file ID/version/hash, author/reviewer identity, test matrix, population/scope, source refs, remediation and retest. The schema requires target record ID, version and hash for `educational_qa` and `gtm_claim_qa`; give them for `deliverable_qa` too. File hashes are not in the schema, so list them in the findings. Store in controlled companion packet and require actual gate before release. Pass requires independent review of final version, no blocking issues and evidence of corrective retest. Never imply that a spec-only review covers a finished product.
 
+A review is issued once saved as `completed` or `remediation_required`. From then on nobody can change it, the owner included, and the evidence it cites is locked. List each `EVD` record you rely on in `cited_evidence` with its ID, version and hash. To correct a verdict, write a new review that names the old one in `corrects`. To pass unchanged work that failed, also give the Chief of Staff's task in `commission_task`. Corrected work has a new version and needs only a normal new review.
+
 ## Severity and tools
 
 | Level | Meaning | Example | Effect |
