@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -36,7 +36,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056, AH-067 |
 | 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075, AH-086 |
 | 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071, AH-077, AH-078, AH-081 |
-| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085, AH-096 |
+| 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085, AH-096, AH-103, AH-104 |
 | 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085, AH-097 |
 | 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
@@ -159,6 +159,12 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-098 | Stage 8 had three names in Phase 1 | Contradiction in the set | Verified | - | Corrected in design |
 | AH-099 | The PRD and the access matrix were outside the approval hash list | Genuine gap | Verified | - | Corrected in design |
 | AH-100 | Rollback and history tests were not spelled out | Genuine gap | Verified | - | Corrected in design |
+| AH-101 | A plain "Director `TASK`" read as a permission | Contradiction in the set | Verified | - | Corrected in design |
+| AH-102 | A risk route stood beside D9 | Contradiction in the set | Verified | - | Corrected in design |
+| AH-103 | A new pass can be filed over a fail | Genuine gap | Verified | - | Corrected in design |
+| AH-104 | A QA verdict has no field for its evidence | Genuine gap | Verified | - | Corrected in design |
+| AH-105 | Chat approval of version 0.5 read as more than it was | Contradiction in the set | Verified | - | Corrected in design |
+| AH-106 | "#69 fixes" and "#35 reconciled" were not testable | Genuine gap | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -1823,6 +1829,90 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Revised status:** Corrected in design
 - **Remaining dependencies:** human QA; approval of the hash list; code and tests
 
+### AH-101 — A plain "Director `TASK`" read as a permission
+
+- **Files:** 09 4.1, 11 header
+- **Existing:** The workflow file used the Director's task as a normal trigger while D3 is not approved.
+- **Proposed:** Marked at every use; one binding rule in 09 and 11.
+- **Nature:** Contradiction in the set
+- **Risk:** Someone builds or uses a right the owner has not given.
+- **Resolution:** 09 4.1, 11 header
+- **Owner approval:** Yes, D3
+- **Issue:** #44, #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; none in code
+
+### AH-102 — A risk route stood beside D9
+
+- **Files:** 06, 28, 07
+- **Existing:** #42 and #49 let the owner accept the constitution and classification gaps; D9 says fix first.
+- **Proposed:** Route removed; D9 named as the one rule.
+- **Nature:** Contradiction in the set
+- **Risk:** Building starts on empty rules and unclassified records.
+- **Resolution:** 06, 28, 07
+- **Owner approval:** No, D9 stands
+- **Issue:** #42, #49
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; none in code
+
+### AH-103 — A new pass can be filed over a fail
+
+- **Files:** 23 4.2 rule 6
+- **Existing:** QA can save a second verdict, `pass`, on the same unchanged target without naming the `fail`. The gate reads the latest.
+- **Proposed:** A new pass counts only if the CoS commissioned it and it names the fail.
+- **Nature:** Genuine gap
+- **Risk:** A failed product passes in silence.
+- **Resolution:** 23 4.2 rule 6
+- **Owner approval:** Yes, as part of G-10
+- **Issue:** #69
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; code and tests under #69
+
+### AH-104 — A QA verdict has no field for its evidence
+
+- **Files:** 23 4.2, 09 6.4
+- **Existing:** `quality-review.schema.json` names the target's version and hash, but no evidence record.
+- **Proposed:** A field with evidence ID, version and hash, added with G-10.
+- **Nature:** Genuine gap
+- **Risk:** Evidence is changed after the verdict and nobody can tell.
+- **Resolution:** 23 4.2, 09 6.4
+- **Owner approval:** Yes, as part of G-10
+- **Issue:** #69
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; code and tests under #69
+
+### AH-105 — Chat approval of version 0.5 read as more than it was
+
+- **Files:** 17 1.1
+- **Existing:** 17, 00 and 07 called it approval of the design files.
+- **Proposed:** Three levels defined once; version 0.5 is Level 1.
+- **Nature:** Contradiction in the set
+- **Risk:** Planning permission is taken for permission to build.
+- **Resolution:** 17 1.1
+- **Owner approval:** Confirmed, D17
+- **Issue:** #46
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; none in code
+
+### AH-106 — "#69 fixes" and "#35 reconciled" were not testable
+
+- **Files:** 24 4.1, 4.2
+- **Existing:** Two prerequisites without a list of what must hold.
+- **Proposed:** A finding-level table and a register for #35.
+- **Nature:** Genuine gap
+- **Risk:** A needed control is missed, or the build waits for an unrelated one.
+- **Resolution:** 24 4.1, 4.2
+- **Owner approval:** No
+- **Issue:** #47, #48
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; none in code
+
 ## Change history
 
 | Version | Date | Change |
@@ -1837,3 +1927,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.9 | 2026-12-25 | AH-088 to AH-095 added from the direct comparison with the supplied files |
 | 1.0 | 2026-12-25 | AH-095 settled; Q-34 answered |
 | 1.1 | 2026-12-25 | AH-096 to AH-100 added from the remediation of 2026-12-25 |
+| 1.2 | 2026-12-25 | AH-101 to AH-106 added from the six-finding remediation |

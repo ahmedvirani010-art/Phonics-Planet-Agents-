@@ -39,6 +39,11 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-18 | Rollback | the limit on real records is stated; the synthetic set is complete | 05 section 7.2, 15 section 3.1 | BLOCKED | |
 | HR-19 | Limits | no claim about live behaviour or the full Drive without evidence | 26 section 4 | BLOCKED | |
 | HR-20 | Scope | no repeat of #15 to #22, #25 to #32, #36 to #39; no hierarchy code on any branch | 24 | BLOCKED | |
+| HR-21 | #69 controls | each mandatory row in 24 section 4.1 is on the baseline and its tests pass there; every skipped test has a written answer | 24 section 4.1 | BLOCKED | |
+| HR-22 | Verdict lock | SIM-F39a to h give the required result | 23 section 4.2 | BLOCKED | |
+| HR-23 | Pull request #35 | code, permission changes and limits read; accepted or rejected | 24 section 4.2 | BLOCKED | |
+
+HR-21 to HR-23 cover code (D19). They do not hold up the design verdict in #45. They hold up the start of building.
 
 If a listed file changes after the review, its hash changes and the review of it no longer counts.
 

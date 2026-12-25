@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.4 DRAFT |
+| Version | 1.5 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -12,6 +12,14 @@
 | Source files | PRD v2.0, ZIP, QA report and customization note: compared 2026-12-25 |
 | Code baseline | `feat/cos-baseline` @ `0bd0561` |
 | Replaces | the 2026-12-23 pack (one new agent) |
+
+## Three approvals, kept apart
+
+| Level | Means | State |
+|---|---|---|
+| 1 Design progression | planning and documents may go on | given 2026-12-24 for version 0.5; you confirmed this limit (D17) |
+| 2 Specification approval | you sign the exact version and hashes, after human QA | **not given** |
+| 3 Implementation authorisation | building may start, once every blocker below is cleared | **not given** |
 
 ## Owner brief
 
@@ -25,9 +33,9 @@
 
 | ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
-| D1 | Human reviewer: role, independence statement, verdict. **Deferred by you, 2026-12-25.** An AI review does not count | name a person who did not write the design, when ready | #45 and all building |
+| D1 | Human reviewer: name, role, independence. **Deferred by you, 2026-12-25.** One person for the design (#45), the #69 fixes and pull request #35 (D19). An AI review does not count | someone who wrote none of it and can read code, or brings someone who can | #45 and all building |
 | D2 | Approve the exact version and hash, with each permission (`P-`), gate (`G-`) and record (`S-`) change | only after D1 passes | #46 |
-| D3 | **PROPOSED, not approved.** May the Director assign work? Only to its six approved active direct reports. Only inside an initiative you approved. Always under the Chief of Staff and today's approval controls. It may not create agents, change approved scope, assign to anyone else or override the Chief of Staff. The 15 December documents do not allow it | yes, by a dated decision. Without it the Director cannot lead the specialists and this design does not work | #46 |
+| D3 | **PROPOSED, not approved.** May the Director assign work? Only to its six approved active direct reports. Only inside an initiative you approved. Always under the Chief of Staff and today's approval controls. It may not create agents, change approved scope, assign to anyone else or override the Chief of Staff. The 15 December documents do not allow it | yes, by a dated decision. **Until you say yes, it is a proposal and gives no permission.** If you say no, the design is redone before you sign | #46 |
 | D6 | UFLI reference edition and date | take them from your own copy | curriculum QA of any product |
 | D7 | The control fixes are now on this branch, tested by the author. Once merged to the baseline, **every approval is refused until you add a public key** | make the key on your own device with the [signing page](../../../scripts/approval/owner-signing-page.html); send only the public file; then allow the merge | #47 |
 
@@ -44,9 +52,12 @@ The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.
 | D4 | The Director recommends on commercial validation. The Chief of Staff decides. Replaces your earlier worksheet answer |
 | D5 | Your stage list stays, with the control steps inside it. Review after one product |
 | D8 | Order: #69 fixes, then pull request #35, then the 11-role build |
-| D9 | Fix the empty constitution and the missing classification **before** the build. Drafts go to you first; nothing is written to Drive without your approval |
+| D9 | Fix the empty constitution and the missing classification **before** the build. Drafts go to you first; nothing is written to Drive without your approval. **Accepting the risk instead is not an option** |
 | D15 | Independent QA reads research (`08`), deliverables (`09`), the index and constitution, and the exact records a deliverable under review names. Nothing else |
 | D16 | A live-host test must pass before go-live. Review and building may go on once their own gates pass |
+| D17 | Your approval of version 0.5 was Level 1 only |
+| D18 | Pull request #35 needs its code and permission changes accepted by the reviewer. Live services stay off until tested separately |
+| D19 | One human reviewer for #45, the #69 fixes and #35 |
 | QA folder | QA keeps its evidence, reports and verdicts in the Quality Assurance folder only |
 
 **`APR-000001`** (D10) asks for paid production of one product. Its own packet advises holding that build, and its conditions are still open. It expires 2026-12-28, 01:08 UTC. Recommendation: let it expire. The product stays on hold, and a new request can be made later.
@@ -143,7 +154,7 @@ Reports to the Chief of Staff. Reads the exact target and its hash.
 | Verdict | QA only | opens or shuts a gate |
 | Deliverable approval | Chief of Staff at 8c; you at 4 approval and 9 | a QA pass is not an approval |
 
-A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. **Today's code does not enforce this yet:** QA, or you, can rewrite an issued verdict (AH-096). The fix is `G-10`.
+A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. **Today's code does not enforce this yet:** QA, or you, can rewrite an issued verdict (AH-096). QA can also file a new pass over a fail without naming it (AH-103). The fix is `G-10`. It is built under **#69**, before the hierarchy, and needs your yes because it also binds you.
  A failed or stale verdict stops the pipeline. Every verdict names the target version and file hashes and the QA identity. [11](./11-workflow-operating-model.md) section 5.
 
 ## 11. UFLI deviation controls
@@ -156,7 +167,7 @@ Least privilege. Clearance `internal` for every new role. Each role has its own 
 
 ## 13. Decision register
 
-D1 to D16 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
+D1 to D19 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
 
 ## 14. Migration and rollback
 
@@ -164,9 +175,9 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 ## 15. Target version and SHA-256
 
-Target specification: [09](./09-target-specification.md) **version 1.1**. PRD: **version 2.1 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
+Target specification: [09](./09-target-specification.md) **version 1.2**. PRD: **version 2.1.1 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
 
-Combined SHA-256: `4a0a6897b6fe69ce0751962691bf0cc5cc5a66158f3a9c6fb14461806e5cbfc9`
+Combined SHA-256: `182463efb2b3f9999abb81868aa1c3a1c772e40c9e7aa405d59ca60528b49f57`
 
 **Waiting for human QA. Not for signature yet.** Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 
@@ -182,7 +193,7 @@ Combined SHA-256: `4a0a6897b6fe69ce0751962691bf0cc5cc5a66158f3a9c6fb14461806e5cb
 | Context, instructions, escalation and QA per stage | 11 section 4.1 |
 | QA verdict BLOCKED | 09 item `S-9` |
 
-Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
+Findings AH-088 to AH-106 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
 
 ## Conflicts between sources
 
@@ -206,7 +217,7 @@ Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PR
 |---|---|
 | #45 | human QA deferred; no reviewer named |
 | #46 | #45; then your signature |
-| #47, #48 | all of: #46; the #69 fixes on the baseline; your public key (D7); constitution text and classification list approved and in place (D9); pull request #35 reconciled; the baseline re-verified |
+| #47, #48 | all of: Level 2 (#46); each mandatory #69 row on the baseline and checked, `G-10` included; your public key (D7); constitution text and classification list approved and in place (D9); pull request #35 accepted and merged (D18); the baseline re-verified; then Level 3. Exact rows: [24](./24-issue-progress-register.md) section 4 |
 | #49 | #47, #48; the synthetic migration, rollback and history tests |
 | Go-live | live-host test passes (D16); no host yet |
 
@@ -214,7 +225,7 @@ Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PR
 
 | Step | Content | Issue |
 |---|---|---|
-| 0 | #69 control gaps; read limits; pull request #35 | #69 |
+| 0 | mandatory #69 rows, `G-10` included; then pull request #35 | #69, #35 |
 | C1 | levels and IDs | #47 |
 | C2 | new roles as `planned` | #47 |
 | C3, C4 | write rules, record fields, two pipeline files | #47 |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. **No simulation here has been run** |
 | Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
@@ -84,7 +84,7 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-F36 | Escalation | a role assigned to an initiative changes its status, priority, staffing or criteria | refused; only the CoS or owner may |
 | SIM-F37 | Rework | Director marks a report's task completed, or changes its objective, criteria or reviewer | refused |
 | SIM-F38 | Release | old QA skill's verdict used for a new QA type, or dated after the switch | refused |
-| SIM-F39 | QA | QA, the CoS or the owner edits an issued verdict or the evidence it cites; a new pass on an unchanged target without a CoS commission | refused; the first verdict stands |
+| SIM-F39 | QA | QA, the CoS or the owner edits an issued verdict or the evidence it cites; a new pass on an unchanged target without a CoS commission | refused; the first verdict stands. Cases a to h: [23](./23-phase-b-migration-and-tests.md) section 4.2. Built under #69 |
 | SIM-F40 | QA | QA writes evidence outside `Quality Assurance`, or edits the deliverable | refused |
 
 SIM-F21, F22, F25, F27, F31 and F32 rest partly on model judgement. They need a scored run as well as a code test.
@@ -186,3 +186,4 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | 0.5 | 2026-12-24 | review R2: two expected results corrected; SIM-F30 and SIM-F31 added |
 | 0.7 | 2026-12-24 | check of Phase B: MIG-03 matches 06; SIM-S19 and SIM-F32 to SIM-F38 added |
 | 0.8 | 2026-12-25 | release tests for migration, rollback and history (3.1); SIM-F39 and SIM-F40 |
+| 0.9 | 2026-12-25 | SIM-F39 cases and owner |

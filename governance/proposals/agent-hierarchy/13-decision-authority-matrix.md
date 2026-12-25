@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `governance/approval-workflow.yaml`, `governance/permission-contract.yaml`, `core/write_policy.py`, `core/agent_integrity.py` at `0bd0561`; package `RESPONSIBILITIES.md` files; owner choices in [07](./07-owner-decisions-and-open-questions.md) |
@@ -110,7 +110,9 @@ R does the work. A answers for it, one per row. C is asked. I is told. Sp is the
 | Knowledge, authoritative | A/R | C | - | - | C | - |
 | Agent, permission or architecture change | A | R | C | - | C | - |
 
-**Fact:** code also lets the owner write a QA verdict and rewrite an issued one. The design stops the rewriting for everyone (G-10, AH-096). If the owner disagrees with a fail, the owner orders a new review or accepts a named risk in a `DEC`; the verdict itself stays as issued.
+**Fact:** code also lets the owner write a QA verdict and rewrite an issued one. The design stops the rewriting for everyone (G-10, AH-096; built under #69). If the owner disagrees with a fail, the owner orders a new review or accepts a named risk in a `DEC`; the verdict itself stays as issued.
+
+**D3 applies to the whole table.** Where PD has A for a specialist's stage, it answers for the stage result. It may assign that work only if D3 is approved; until then the CoS assigns.
 
 For QA rows, A means the CoS answers for the review taking place. The verdict belongs to Independent QA. Planned roles have no entry in any row.
 
@@ -141,3 +143,4 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 | 0.4 | 2026-12-24 | review R1: rows follow the one-actor stages |
 | 0.5 | 2026-12-24 | review R2: Director returns work by the handoff, not by deliverable status |
 | 0.6 | 2026-12-25 | D3 limits marked PROPOSED; two Director refusals written out; QA evidence and reports; verdict lock |
+| 0.7 | 2026-12-25 | D3 note for the RACI table; G-10 owner |

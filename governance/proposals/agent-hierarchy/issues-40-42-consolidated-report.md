@@ -49,7 +49,7 @@ Results: PASS, FAIL, PARTIAL, BLOCKED. "Agent retest" is a repeat check, not a s
 | Subtask: steward, classification, retention mapped | PARTIAL | DISC-02 section 9 | Assessment done. The data is missing: 0 of 35 records classified, 0 with retention, 6 without an owner; 25 unopened files have no steward | counted | NOT DONE |
 | Subtask: record-level coverage | PARTIAL | 77 of 206 files opened; 129 excluded, by category | Exclusions kept. Opening more needs owner approval | counted | NOT DONE |
 | Subtask: duplicate, stale, orphan, schema issues | PARTIAL | DISC-02 section 5 | Legacy file contents not compared | F4, F5, F7, F8, F17 retested | NOT DONE |
-| Mandatory: high findings resolved or risk accepted | **BLOCKED** | DISC-02 F1, F2, F3 open; F4, F5 fixed in code | Owner to fix or accept, with a review date | yes | NOT DONE |
+| Mandatory: high findings resolved or risk accepted | **BLOCKED** | DISC-02 F1, F2, F3 open; F4, F5 fixed in code | Owner to fix or accept, with a review date. **Replaced 2026-12-25 by D9: K-F1 and K-F2 are fixed first; accepting the risk is not an option** | yes | NOT DONE |
 | Mandatory: independent reviewer | **BLOCKED** | none exists | Needs a person. Section 6 | n/a | NOT DONE |
 
 ## 3. Verification of F14 to F17

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. Each phase needs separate owner approval. Nothing is executed |
 | Sources | issues #40 to #49, #69; QA report sections 6 to 9 |
@@ -34,10 +34,11 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 - **Risks:** target contradicts the unseen PRDs; decisions recorded without a hash.
 - **Accept when:** every Q in 07 is answered or deferred with a date; reviewer passes; hash approved.
 - **Evidence:** decision record, reviewer report, SHA-256.
+- **State:** the owner let Phase B planning go on (Level 1, [17](./17-implementation-readiness-assessment.md) section 1.1). The conditions above for a reviewer pass and an approved hash are **not met**. They are now Level 2.
 
 ## Phase B — Governance and architecture preparation
 
-**Prerequisites:** Phase A gate.
+**Prerequisites:** Level 1 approval, given 2026-12-24 for version 0.5. It covers planning and documents, not code.
 
 | Task | Design | Register | Issue |
 |---|---|---|---|
@@ -61,15 +62,16 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 | # | Needed before C1 | State, 2026-12-25 |
 |---|---|---|
-| 1 | Signed approval of the exact hash list (#46), after a human PASS (#45) | not given |
-| 2 | #69 control fixes on the baseline (Q-20, K-F3) | on `claude/youthful-bohr-ewc15h` only |
+| 1 | Level 2: signed approval of the exact hash list (#46), after a human PASS (#45). It answers D3 | not given |
+| 2 | Each mandatory #69 row named in [24](./24-issue-progress-register.md) section 4.1 on the baseline, tested there and checked by the human reviewer (D19), `G-10` included | part on the baseline, part on `claude/youthful-bohr-ewc15h` only, `G-10` not built |
 | 3 | Owner's public key on the baseline. Without it every approval is refused | missing |
-| 4 | Constitution text (K-F1) and classification (K-F2), approved and in place | drafts with the owner; Drive unchanged |
-| 5 | Pull request #35 merged after the #69 fixes and reconciled (D8) | open; see [24](./24-issue-progress-register.md) section 4 |
+| 4 | Constitution text (K-F1) and classification (K-F2) reviewed, approved and in place (D9). **No risk acceptance replaces this** | drafts with the owner; Drive unchanged |
+| 5 | Pull request #35: code and permission changes accepted by the reviewer, then merged after row 2 (D8, D18). Live services stay off | blocked: no review. [24](./24-issue-progress-register.md) section 4.2 |
 | 6 | The baseline re-verified after 2, 3 and 5: suite, validator, permission tests | not possible yet |
 | 7 | Baseline product decision (Q-30) | open |
+| 8 | Level 3: the owner's separate yes to start building ([17](./17-implementation-readiness-assessment.md) section 1.1) | not given |
 
-Items 1 to 6 are fixed conditions (PRD 2.1 section 11). Item 7 needs an answer from the owner; "no" is an answer.
+Items 1 to 6 and 8 are fixed conditions (PRD 2.1 section 11). Item 7 needs an answer from the owner; "no" is an answer.
 
 A live host is not needed to build. It is needed to go live (Phase E).
 
@@ -79,7 +81,7 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 |---|---|---|---|---|
 | C1 | Authority levels, identity, schema enum (old IDs kept); per-level tools and Drive scopes; policy load of the new IDs | registry policy, `core/agent_integrity.py`, `core/identity.py`, `schemas/_base.schema.json` | registry loads; negative level and scope tests | #47, #48 |
 | C2 | New definitions as `planned`, with no delegation targets until C6; new workflow IDs; one action table for both services, for `active` agents only; skill matrix | `agents/`, `skills/`, governance services, validator, `docs/architecture/system-overview.md` | registry loads old and new together; planned roles refused by every service | #47 |
-| C3 | Write policy, task creation, handoff routes and answers, new schema values, `G-1` to `G-5` for the new types, `G-8`, `G-10`, `P-9`, and `G-9` prepared but not in force. A role that is not `active` is refused by the write rules. Support for the new QA actor is added beside the current one | `core/write_policy.py`, `schemas/`, `scripts/workflow/runner.py` | allowed and denied tests; old verdicts still accepted | #47 |
+| C3 | Write policy, task creation, handoff routes and answers, new schema values, `G-1` to `G-5` for the new types, `G-8`, `P-9`, and `G-9` prepared but not in force. A role that is not `active` is refused by the write rules. Support for the new QA actor is added beside the current one | `core/write_policy.py`, `schemas/`, `scripts/workflow/runner.py` | allowed and denied tests; old verdicts still accepted; `G-10`, built earlier under #69, still holds for both QA identities | #47 |
 | C4 | Two target pipeline files, Phase 1 without stage 8 and Phase 2 with it (AH-078), both inactive; engine, validator, runner and gateway able to load either; `G-6`; the file-hash script | `workflows/`, `core/`, `scripts/workflow/` | current pipeline output unchanged; each target file tested on a scratch registry in its own phase; the Phase 2 file refused while its role is planned; stop and resume tested | #47 |
 | C5 | Permission contract with its limits and fixed role names (AH-076); folders | permission contract, `core/authority_integrity.py`, registry policy; Drive folders under separate approval | access tests | #48 |
 | C6 | Drain, freeze, switch: activate new roles, make the target pipeline current, move the QA actor, set the switch date for old verdicts, put `G-9` in force, deprecate old roles and the old skill, update documents | all of section 5 in 05 | one atomic commit; full suite; SIM and MIG set | #47 |
@@ -99,7 +101,7 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 |---|---|---|
 | T-01 | Registry: one orchestrator, two delegators, no cycle | AH-001, AH-002 |
 | T-02 | Planned roles take no task, stage or handoff | AH-029 |
-| T-03 | Director delegates only to its reports; specialist delegation denied; fallback logged | AH-007, AH-009 |
+| T-03 (if D3 is approved) | Director delegates only to its reports; specialist delegation denied; fallback logged | AH-007, AH-009 |
 | T-04 | Handoffs: allowed pairs pass; peer and forged fail | AH-008 |
 | T-05 | Unauthorised skill or action denied, per role | AH-004, AH-005, AH-006 |
 | T-06 | QA: only QA writes verdicts; nobody alters an issued one; QA writes nowhere but its folder; Director cannot commission; stale hash fails | AH-015, AH-016 |
@@ -138,7 +140,7 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 | E1 Evidence pack | Hash approval, commits, test logs, access matrix, rollback proof | #49 |
 | E2 Independent review | Reviewer who authored none of it | #49 |
 | E3 Live checks | Host identity and retrieval behaviour; Drive folders. **Must pass before go-live** (owner, 2026-12-25); evidence list in [26](./26-hierarchy-test-crosswalk.md) section 4 | #43 |
-| E4 Release decision | Owner accepts residual risks | #49 |
+| E4 Release decision | Owner accepts residual risks. K-F1 and K-F2 are not among them (D9) | #49 |
 
 **Release criteria** (QA report §9, plus the thresholds in 15 section 4): approved hash; registry loads with planned roles blocked and one orchestrator; skills authorised per role; Phase 1 path complete; QA identity and hash binding; final files reviewed; access matches policy; history traceable; negative, stale, escalation, unavailable-role and rollback tests pass; live-host test passes; independent sign-off. A green CI run alone is not acceptance.
 
@@ -159,3 +161,4 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 | 0.6 | 2026-12-24 | Phase B: action rows for active agents only, two pipeline files, rule for existing tests |
 | 0.7 | 2026-12-24 | check of Phase B: G-9, T-22 and T-23 |
 | 0.8 | 2026-12-25 | prerequisite table; live host before go-live; G-10, P-9; rollback test set |
+| 0.9 | 2026-12-25 | approval levels; exact #69 rows; D9 without a risk route; #35 bar (D18); G-10 moved to #69 |

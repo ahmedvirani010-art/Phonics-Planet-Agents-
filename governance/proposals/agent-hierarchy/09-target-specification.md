@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
@@ -74,7 +74,7 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 | From | To | Allowed |
 |---|---|---|
 | CoS | Director, Independent QA | yes |
-| CoS | a Director's specialist | only as a logged fallback when the Director is unavailable |
+| CoS | a Director's specialist (today's rule: the CoS assigns to every agent) | only as a logged fallback when the Director is unavailable |
 | Director | its six active specialists | **PROPOSED (D3):** yes, inside an initiative the owner approved; limits in 4.1 |
 | Director | Independent QA | no; it asks the CoS |
 | Specialist | Director or CoS | handoffs only |
@@ -84,7 +84,7 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 
 ### 4.1 Director's assignment right (D3)
 
-**PROPOSED. Not approved.** The organisation documents of 2026-12-15 do not let an agent assign tasks. The owner decides this with #46. Without a yes, only the CoS assigns tasks and the Director role must be redesigned.
+**PROPOSED. Not approved. Not an operational permission.** The organisation documents of 2026-12-15 do not let an agent assign tasks. Until the owner approves D3, every mention in this set of a Director assigning, tasking, allocating, delegating or reworking through a `TASK` describes a proposed capability only. If D3 is rejected, the hierarchy and the workflow are redesigned before the specification goes to #46.
 
 | The Director may | The Director may not |
 |---|---|
@@ -92,10 +92,11 @@ Decision rights: [13](./13-decision-authority-matrix.md).
 | do so only inside an initiative the owner approved, within its scope and expiry | change the approved scope, or start or suspend an initiative |
 | reorder, pause and return that work | create an agent, or change a role, right or reporting line |
 | recommend to the CoS | override a CoS decision, or take a task the CoS has reserved |
+| use the existing task, approval, identity and scope controls | approve anything reserved to the owner |
 
 The CoS may stop, reassign or take back any such task at any time. All existing approval controls stay in force. Field limits: `P-1`.
 
-The Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006). The keyword feed to Opportunity Intelligence is an optional Director task (AH-010).
+If D3 is approved, the Director's delegation right needs its own scoped skill, not the orchestrator-only set (AH-006). The keyword feed to Opportunity Intelligence is an optional Director task (AH-010).
 
 ## 5. Stage map (Q-07, Q-08; AH-011 to AH-015, AH-040)
 
@@ -177,7 +178,9 @@ The blueprint, assessments and manifests must stay out of `Product Specification
 
 - **Identity-bound:** the verdict names its reviewer, and only that signed-in identity can write it.
 - **Version-bound:** it names record ID, version and content hash. Another version needs another verdict.
-- **Immutable:** a correction is a new `QA` record under a new ID. It names the old one, and needs a new CoS commission.
+- **Immutable:** a correction is a new `QA` record under a new ID. It names the old one, and needs a new CoS commission. The old one stays readable.
+- **Four separate rights:** create a report; issue a verdict; correct a verdict by a new record; approve a deliverable. Holding one gives none of the others.
+- **Built under #69,** not #47. Rules and tests: [23](./23-phase-b-migration-and-tests.md) section 4.2.
 - QA writes these only in `Quality Assurance`, plus its own working memory and observations. It never edits the deliverable, reviews its own work or takes an owner-reserved decision.
 
 ### 6.1 Schema additions for Phase C
@@ -248,7 +251,7 @@ No role gains publishing, spending, pricing, approval or deletion rights. No rol
 
 ### 6.3 Gate and engine changes for Phase C
 
-These tighten or complete existing code. None may be left out of the switch.
+These tighten or complete existing code. None may be left out of the switch. `G-10` repairs a defect in today's code, so **#69 builds it**; #47 only checks it again for the new QA identity.
 
 | ID | Change | Why |
 |---|---|---|
@@ -261,7 +264,7 @@ These tighten or complete existing code. None may be left out of the switch.
 | G-7 | New workflow IDs, so old and new definitions load together | AH-051 |
 | G-8 | Gate code accepts `agent-independent-qa` as QA actor and knows the new stages. A verdict of the old skill counts only for `educational_qa` and `gtm_claim_qa`, and only if dated before the switch | the old actor is written into five places (AH-068); it never did the four new checks (AH-085) |
 | G-9 | From the switch on, only the CoS or owner changes an `INIT`. Other roles report by `TASK` and `HOF` | 13 section 3 and 14 section 6 say so; code lets an assigned specialist edit one (AH-082) |
-| G-10 | An issued verdict is locked for everyone, the owner included, and so is the `EVD` it cites. A new verdict on an unchanged target counts only if the CoS commissioned it and it names the old one. A gate counts only an issued verdict | today QA can turn its own `fail` into `pass`, and so can the owner (probe of 2026-12-25, AH-096) |
+| G-10 | An issued verdict is locked for everyone, the owner included, and so is the `EVD` it cites. A new verdict on an unchanged target counts only if the CoS commissioned it and it names the old one. A gate counts only an issued verdict | today QA can turn its own `fail` into `pass`, and so can the owner; QA can also file a new `pass` on the same target without naming the `fail` (probes of 2026-12-25, AH-096, AH-103) |
 
 ### 6.4 Where each change goes (AH-068)
 
@@ -298,7 +301,7 @@ These tighten or complete existing code. None may be left out of the switch.
 | G-8 | `integrations/command_centre/gateway.py` | `commission_independent_qa` | assignee |
 | G-8 | `scripts/governance/enforcer.py` | `load_registered_agents` | the old skill stays readable. New agents are found from their files |
 | G-9 | `core/write_policy.py` | `_check_layer` | refuse an `INIT` edit by any role but the CoS or owner, once the target pipeline is active |
-| G-10 | `core/write_policy.py` | `_check_record`, `verify_deliverable_qa` | refuse any change to an issued `QA` and the `EVD` it cites; re-review rule; count issued verdicts only |
+| G-10 (**#69**) | `core/write_policy.py`; `schemas/quality-review.schema.json` | `_check_record`, `verify_deliverable_qa` | refuse any change to an issued `QA` and the `EVD` it cites; re-review rule; count issued verdicts only; a new field for evidence ID, version and hash |
 | P-9 | `core/write_policy.py` | `_check_layer`, `DELIVERABLE_FOLDERS`, `split_deliverables` | `EVD` by the QA ID in `Quality Assurance` only; such an `EVD` is not a release deliverable |
 | G-1, G-3, G-8 | new `pipeline_profiles.py` in `core/` | - | gates, owners and order for each pipeline, read by engine, validator, runner and write policy; an unknown pipeline gets the strict set |
 | all | `scripts/validation/validate_repo.py`, `docs/architecture/system-overview.md` | `PIPELINE`; list of `core/` files | the path of the active pipeline; each new `core/` file must be named (AH-076) |
@@ -444,3 +447,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.9 | 2026-12-25 | comparison with the PRD and the customization note: S-9; US English and Common Core rules (6.1.2) |
 | 1.0 | 2026-12-25 | severity S1 to S4; Common Core ELA 2010; D11 to D13 settled |
 | 1.1 | 2026-12-25 | D3 limits (4.1, PROPOSED); stage 8 wording; QA evidence, verdict and approval kept apart (6.0); P-9, G-10; stale PRD note corrected |
+| 1.2 | 2026-12-25 | D3 is not an operational permission; G-10 built under #69, with its evidence field; four QA rights |

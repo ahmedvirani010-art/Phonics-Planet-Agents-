@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.7 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [10](./10-package-corrections.md) |
-| Unresolved | Q-20, Q-21, Q-27, Q-30 |
+| Unresolved | D3, Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #48.
 
@@ -45,7 +45,7 @@ Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #
 | State | CoS | Director |
 |---|---|---|
 | M2, M3 | today's five | none; it is `planned` |
-| M4 | Director, Independent QA | six active specialists |
+| M4 | Director, Independent QA | six active specialists, **if D3 is approved** |
 
 **Fallback (P-8).** The CoS target list never names a specialist of the Director. If the Director is unavailable, the CoS writes a `TASK` to that specialist and states why in `reason` (S-7). The write is tried and allowed. No code refuses an empty `reason` yet: C3 adds that check for a CoS task whose assignee reports to the Director. **Not tried.**
 
@@ -122,7 +122,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 | **G-5** | Only the CoS or owner writes `deliverable_qa` |
 | **G-9** initiative | Only the CoS or owner changes an `INIT`. In force from C6. Today an assigned specialist may edit one, and existing tests expect it, so C3 to C5 leave that as it is |
 | **P-9** QA evidence | Independent QA creates `EVD` in `Quality Assurance` only. **Not tried** |
-| **G-10** verdict lock | An issued `QA`, and the `EVD` it cites, cannot be changed by anyone. **Not tried** |
+| **G-10** verdict lock | An issued `QA`, and the `EVD` it cites, cannot be changed by anyone. **Built under #69**; C3 only repeats its tests for the new QA identity. Not built, not tried |
 | **P-6** status | An actor that is not `active`, or not known, writes nothing |
 | Who reports to whom | read from the agent files, not written into code |
 
@@ -164,3 +164,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 | 0.2 | 2026-12-24 | matched to version 0.6 of the design |
 | 0.3 | 2026-12-24 | initiative edits, task fields, inactive roles and two skills made explicit |
 | 0.4 | 2026-12-25 | P-9, G-10; QA access follows D15; P-1 marked PROPOSED |
+| 0.5 | 2026-12-25 | D3 condition on targets; G-10 owner |

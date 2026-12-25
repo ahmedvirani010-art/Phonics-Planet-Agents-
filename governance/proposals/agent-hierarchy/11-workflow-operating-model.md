@@ -4,14 +4,16 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
 | Depends on | [09](./09-target-specification.md) records and permissions; [13](./13-decision-authority-matrix.md) rights |
-| Unresolved | Q-15, Q-16, Q-22, Q-23, Q-24, Q-30, Q-31 |
+| Unresolved | D3, Q-15, Q-16, Q-22, Q-23, Q-24, Q-30, Q-31 |
 
 Index: [00](./00-master-index.md). Everything here is a recommendation awaiting approval unless marked as a fact. "New" skills and `S-` or `P-` items do not exist yet.
+
+> **D3 is not approved.** Wherever this file says "Director `TASK` (D3)", or that the Director tasks, routes, coordinates or reworks through a task, it describes a **proposed** step. It gives no permission. Today only the Chief of Staff assigns tasks. Limits: [09](./09-target-specification.md) section 4.1. If the owner rejects D3, this file is redesigned before #46.
 
 ## 1. Workflow catalogue
 
@@ -24,8 +26,8 @@ Index: [00](./00-master-index.md). Everything here is a recommendation awaiting 
 | WF-05 | Escalation | whoever finds it | rule W-3 | `HOF` or `owner_action_required` | CoS, then owner |
 | WF-06 | Performance review, stages 11 and 11 gate | Performance Analyst | owner export and review date | `performance_review`, `OBS` | CoS validates |
 | WF-07 | Knowledge promotion | CoS | eligible `OBS` | `KB` | CoS or owner ([14](./14-cross-agent-knowledge-protocol.md)) |
-| WF-08 | Bundle and series proposal | Product Architect | Director `TASK` | `HOF` describing the bundle | enters WF-02 at stage 1; Instructional Intelligence checks progression at 3A; the `SPEC` starts at 3B |
-| WF-09 | Listing audit of a live product | SEO-AEO-Listing | Director `TASK` | `listing_audit` | any live edit needs its own `APR` |
+| WF-08 | Bundle and series proposal | Product Architect | Director `TASK` (D3) | `HOF` describing the bundle | enters WF-02 at stage 1; Instructional Intelligence checks progression at 3A; the `SPEC` starts at 3B |
+| WF-09 | Listing audit of a live product | SEO-AEO-Listing | Director `TASK` (D3) | `listing_audit` | any live edit needs its own `APR` |
 | WF-10 | Daily reconciliation, weekly review, midweek approvals, monthly audit | CoS | calendar | `BRIEF`, updated records | as today |
 | WF-11 | CoS fallback delegation | CoS | Director unavailable past the next daily reconciliation | `TASK` with the reason logged | CoS |
 | WF-12 | Pilot assurance | CoS | owner authorisation | evidence report | owner |
@@ -40,7 +42,7 @@ The repository has no scheduler or dispatcher (fact). A host or person starts ea
 |---|---|---|
 | Waits of days: 4 approval, 5b, 9, 11 | host or person starts the next step when the record exists | resume from verified records: G-6 |
 | 5 beside 5b | run in either order; 5d waits for both | none if run in sequence |
-| Rework after a failure | Director issues a new `TASK` | failure routes: G-6 |
+| Rework after a failure | Director issues a new `TASK` (D3) | failure routes: G-6 |
 
 Until G-6 exists, no document may claim that the pipeline runs unattended.
 
@@ -164,7 +166,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | Director `TASK` inside an approved `INIT` |
+| Trigger | Director `TASK` (D3) inside an approved `INIT` |
 | Responsible | `agent-opportunity-intelligence` |
 | Required inputs | idea or gap; catalogue; public comparables. Optional: keyword ledger |
 | Input validation | `INIT` approved and unexpired; not a duplicate of a live product or an open `OPP` |
@@ -224,7 +226,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | Director `TASK` after advance |
+| Trigger | Director `TASK` (D3) after advance |
 | Responsible | `agent-customer-intelligence` |
 | Required inputs | assessment; existing customer knowledge; research questions listed as unknown at stage 1 |
 | Input validation | existing records checked first; records without a classification may be denied (AH-026) |
@@ -244,7 +246,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | Director `TASK` after the stage 2 brief is accepted |
+| Trigger | Director `TASK` (D3) after the stage 2 brief is accepted |
 | Responsible | `agent-opportunity-intelligence` |
 | Required inputs | stage 1 assessment; customer brief; keyword ledger; owner-approved cost inputs, including the owner's opportunity cost, kept in Drive |
 | Input validation | brief version matches the `HOF`; cost inputs approved or marked hypothetical |
@@ -276,7 +278,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Failure conditions | Director's recommendation used as the decision; rejection without a reopening condition |
 | Retry and rework | back to 2 or 2b for named gaps |
 | Authorised next stage | 3A on build or pilot |
-| Handoff | `HOF` to the Director, who tasks Instructional Intelligence |
+| Handoff | `HOF` to the Director, who tasks Instructional Intelligence (D3) |
 | Approval | **CoS.** Owner if significant investment, pricing or strategy is involved |
 | Record creation and ownership | CoS owns the `DEC` |
 
@@ -284,7 +286,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | approved commercial `DEC` and Director `TASK` |
+| Trigger | approved commercial `DEC` and Director `TASK` (D3) |
 | Responsible | `agent-instructional-intelligence` |
 | Required inputs | customer brief; `DEC`; scope-and-sequence `KB`; UFLI reference named in Q-15 |
 | Input validation | `DEC` approved and current; reference edition recorded |
@@ -296,7 +298,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Failure conditions | undeclared deviation; copied curriculum text; picture-guessing prompts |
 | Retry and rework | W-1. After a stage 4 failure the author issues a new version |
 | Authorised next stage | 3B |
-| Handoff | `HOF` naming blueprint version and hash, to the Director, who tasks the Product Architect |
+| Handoff | `HOF` naming blueprint version and hash, to the Director, who tasks the Product Architect (D3) |
 | Approval | none |
 | Record creation and ownership | Instructional Intelligence creates and owns the blueprint. It is locked by version, not by file permission |
 
@@ -304,7 +306,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | Director `TASK` citing a blueprint version |
+| Trigger | Director `TASK` (D3) citing a blueprint version |
 | Responsible | `agent-product-architect` |
 | Required inputs | blueprint; `DEC`; customer brief; brand and print rules; reusable assets |
 | Input validation | blueprint version and hash match the `HOF` |
@@ -384,7 +386,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | specification `APR` and Director `TASK` |
+| Trigger | specification `APR` and Director `TASK` (D3) |
 | Responsible | `agent-seo-aeo-listing-optimizer` |
 | Required inputs | approved `SPEC`; customer brief; `QA` claim limits; keyword ledger |
 | Input validation | `APR` and `SPEC` hash current |
@@ -464,7 +466,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | QA-4 pass and Director `TASK` |
+| Trigger | QA-4 pass and Director `TASK` (D3) |
 | Responsible | `agent-seo-aeo-listing-optimizer` |
 | Required inputs | `LIST` and `AEO` drafts from 5; passed manifest |
 | Input validation | manifest version equals the version QA-4 passed |
@@ -484,7 +486,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 
 | Field | Contract |
 |---|---|
-| Trigger | none in Phase 1. In Phase 2, a Director `TASK` after activation |
+| Trigger | none in Phase 1. In Phase 2, a Director `TASK` (D3) after activation |
 | Responsible | none in Phase 1; `agent-content-distribution` after activation |
 | Required inputs | final `LIST` and visual brief from 5d; passed manifest; `SPEC` |
 | Input validation | role is active; otherwise the task is refused |
@@ -714,8 +716,8 @@ The PRD asks every workflow for these. The tables above hold the rest. Context i
 | Reviewer authority | `agent-independent-qa` alone issues verdicts. It may not edit the work, review its own work or take an owner-reserved decision |
 | Evidence and reports | QA stores its test tables and report as `EVD` in `Quality Assurance` (P-9) and cites them in the verdict. They open no gate |
 | Verdict is not approval | the CoS accepts at 8c; the owner approves at 4 approval and 9 |
-| Locked once issued | nobody changes an issued verdict, or the evidence it cites: not QA, the CoS or the owner (G-10). A correction is a new `QA` record that names the old one. **Fact:** today's code lets QA and the owner rewrite one (AH-096) |
-| Commissioning | CoS only. The Director may ask. A Director `TASK` to QA is refused |
+| Locked once issued | nobody changes an issued verdict, or the evidence it cites: not QA, the CoS or the owner (G-10). A correction is a new `QA` record that names the old one. Built under #69. **Fact:** today's code lets QA and the owner rewrite one (AH-096) |
+| Commissioning | CoS only. The Director may ask. A Director `TASK` to QA is always refused |
 | Independence | The reviewer wrote no part of the target. The CoS may ask for a second reviewer or a person; the Director may not choose one |
 | Verdict | `pass`, `fail`, `needs_revision`; `blocked` once S-9 exists. PRD terms: PASS is `pass`; FAIL is `fail` or `needs_revision`; BLOCKED is `blocked`. Until then a review that cannot be done writes no verdict, so the gate stays shut |
 | Dispute | The author gives evidence to the CoS. The CoS may order a new review, which names the disputed verdict. It may not change a verdict |
@@ -784,3 +786,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.9 | 2026-12-25 | conservative revenue, keyword competition, US English, Common Core, listing grade, per-stage context and escalation (4.1), `blocked` verdict |
 | 1.0 | 2026-12-25 | severity S1 to S4 in place of a second scale |
 | 1.1 | 2026-12-25 | stage 8 wording; QA evidence, verdict lock and approval kept apart (5.1) |
+| 1.2 | 2026-12-25 | every Director task marked as waiting for D3; G-10 built under #69 |

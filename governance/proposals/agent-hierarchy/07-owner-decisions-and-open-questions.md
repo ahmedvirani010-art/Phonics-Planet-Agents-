@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 |
+| Version | 1.4 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -20,7 +20,7 @@ Index: [00](./00-master-index.md).
 | Topic | Answer | Recorded as |
 |---|---|---|
 | Phase A | closed by the owner | Phase B design started |
-| Design files at `a98433b` | "Approve v0.5 as is" | basis for Phase B: nine active and two planned roles, the stages in 11, and the recommendations used in that set |
+| Design files at `a98433b` | "Approve v0.5 as is" | **Level 1, design progression only** ([17](./17-implementation-readiness-assessment.md) section 1.1; D17). Not approval of the content, the specification or building |
 | Outside review | "Outside review is done" | reported by the owner. Role, independence and verdict **not supplied**; #45 stays open |
 | UFLI name | "Factual mention allowed" | with a no-affiliation note and owner approval for each use. Edition and date **not supplied** |
 
@@ -84,7 +84,7 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 
 | ID | Decision | Recommendation | If missing |
 |---|---|---|---|
-| D1 (Q-18) | human reviewer: role, independence, verdict | a person who wrote none of it | #45 stays blocked, and all after it |
+| D1 (Q-18, D19) | human reviewer: name, role, independence. One person for #45, the #69 fixes and #35 | a person who wrote none of it and can read code, or brings someone who can | #45 stays blocked, and all after it |
 | D2 (Q-03, Q-28) | signature on the exact hash list, naming each `P-`, `S-` and `G-` item | after D1 passes | nothing may be built |
 | D3 (Q-02) | may the Director assign work, within the limits of [09](./09-target-specification.md) section 4.1? **PROPOSED** | yes, by a dated decision that replaces the 2026-12-15 rule | two rule sets in force; the Director role does not work |
 | D6 (Q-15) | UFLI edition and date | from the owner's own copy | curriculum QA cannot pass a product |
@@ -97,7 +97,14 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | Q-29 | redact a Drive folder ID and a shared link in two older files | redact; turn the link off | they stay public |
 | OD-02, OD-08 | confirm two older worksheet answers are replaced | confirm | two answers on record |
 
-**Settled for design text, to be confirmed by the one signature in D2:** D4, D5, D8, D9, D11 to D16; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
+| Level 3 | a separate yes to start building, after every row of [06](./06-integration-roadmap.md) Phase C is met | last | no code |
+| G-10 | approve the verdict lock under #69. It also ends the owner's own right to edit an issued verdict | yes | a fail can be turned into a pass |
+| #35 | accept its permission changes: new outside-service rights for five specialists | after the reviewer's report | #35 stays blocked |
+| Branch protection | require the `integrity-gate` check on `feat/cos-baseline` | yes | a failed check does not stop a merge |
+
+**Evidence for the four main ones.** D1: "The Human QA is pending further development", 2026-12-25. D2: form empty. D3: "keep it proposed", 2026-12-25. D9: "Before the build", 2026-12-25; **never changed since**. So K-F1 and K-F2 must each be reviewed, approved and in place. A general risk acceptance does not count.
+
+**Settled for design text, to be confirmed by the one signature in D2:** D4, D5, D8, D9, D11 to D19; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
 
 ## Brief of 2026-12-24 (second)
 
@@ -134,6 +141,9 @@ Given in chat. Not a signed `DEC` or `APR`.
 | PRD | owner chose: a new 2.1 draft; 2.0 kept unchanged. [28](./28-agent-hierarchy-prd-v2.1-draft.md) |
 | QA evidence and reports | owner chose: the Quality Assurance folder only |
 | D16 Live host | owner chose: a live-host test is **required before go-live**. Design review and building may go on once their own gates pass. This is a decision, not a test result |
+| D17 Version 0.5 | owner confirmed: "Approve v0.5 as is" meant Level 1 only |
+| D18 Bar for #35 | owner chose: code and permission changes reviewed and accepted, then merged after the #69 fixes. Live services stay off and BLOCKED until tested separately. The hierarchy build does not wait for them |
+| D19 Reviewer | owner chose: the same human for #45, the #69 fixes and #35. Not named yet. An AI review does not count |
 
 These answers settle the design text. They are **not** the #46 approval.
 
@@ -164,3 +174,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.1 | 2026-12-25 | D11 to D14 and Q-34 answered; D15 added |
 | 1.2 | 2026-12-25 | D4, D5, D8, D9 and D15 answered; D3 stays open |
 | 1.3 | 2026-12-25 | decision register rebuilt; stale "open" marks on Q-20, Q-21 and Q-27 corrected; D16; D3 stays proposed |
+| 1.4 | 2026-12-25 | D17 to D19; version 0.5 recorded at Level 1; D9 without a risk route; four owner actions added |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -79,7 +79,7 @@ A **runtime** gate is checked by code from stored records. A **manual** gate is 
 | 8c | a current `deliverable_qa` by the CoS on the package, and a complete contents list (G-4) | rule tried |
 | 9, 10 | as today | unchanged code |
 
-**Verdict lock (G-10).** A gate reads only issued verdicts. An issued one cannot be edited. If a later verdict covers the same unchanged target, it counts only when the CoS commissioned it and it names the earlier one. **Not tried.**
+**Verdict lock (G-10).** A gate reads only issued verdicts. An issued one cannot be edited. If a later verdict covers the same unchanged target, it counts only when the CoS commissioned it and it names the earlier one. **Built under #69, not here. Not tried.**
 
 "Current" means the verdict names the stored version and hash. A verdict of the old QA skill counts only for `educational_qa` and `gtm_claim_qa`, only if dated before the switch, and only if its hash still matches (G-8). The switch date is written into the profile file in C6. The old actor cannot write after the switch, so it cannot backdate a new verdict. Tried.
 
@@ -171,14 +171,14 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 |---|---|---|
 | `opportunity_assessment` is stored under `Product Specifications` | the design keeps its own folder. Sharing it would let the Opportunity role write specifications, against P-4 | change one row of the folder table |
 | Folder table has no row for `customer_research` or the three new types | correct today: research is saved as `EVD`, and no current role may write the type | add four rows with P-4 |
-| Task field `deliverable_type` must fit the assignee; the assignee may not change its brief | compatible with P-1 and S-7 | the Director may set it at creation only |
+| Task field `deliverable_type` must fit the assignee; the assignee may not change its brief | compatible with P-1 and S-7 | the Director may set it at creation only (D3) |
 | Severity `S1` to `S4` | the design now uses it (11 section 5.2) | `defects` uses the same values |
 | Runner resumes from saved records; `required_records` per stage | G-6 is partly built | each new stage names its `required_records` |
 | Only the CoS or owner completes a task; level 3 work needs a signed approval | compatible | retest |
 | Owner approvals are checked with a public key | **every approval is refused until the key file is added** | owner adds the key before the baseline merge |
 | Host reviewer file `.claude/agents/independent-qa-reviewer.md` | a helper. Not the registered Independent QA agent and not the #45 reviewer | keep it outside the registry |
 
-**Verdict rewriting (AH-096).** Probe of 2026-12-25 on this branch at `bfcf597`: the QA actor changed its own issued `fail` to `pass` through the memory service, and so did the owner. The Chief of Staff was refused. Reported to #69; no code was changed.
+**Verdict rewriting (AH-096).** Probe of 2026-12-25 on this branch at `bfcf597`: the QA actor changed its own issued `fail` to `pass` through the memory service, and so did the owner. The Chief of Staff was refused. Reported to #69; no code was changed. A second probe the same day, on `0bd0561` and `286d356`: both cases repeat on both, and QA could also file a new `pass` on the same unchanged target without naming the `fail` (AH-103).
 
 **Pull request #35.** The only text conflict is one line in `schemas/schema-versions.yaml`. With that line settled, the trial copy passed the validator, lint and 1,321 tests (1 skipped; `test_integrity_gate.py` not run). Details: [24](./24-issue-progress-register.md) section 4.
 
@@ -193,3 +193,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | 0.5 | 2026-12-25 | S-9 |
 | 0.6 | 2026-12-25 | section 8 settled after the code was merged into this branch |
 | 0.7 | 2026-12-25 | verdict lock; #35 trial result |
+| 0.8 | 2026-12-25 | G-10 owner; second verdict probe |

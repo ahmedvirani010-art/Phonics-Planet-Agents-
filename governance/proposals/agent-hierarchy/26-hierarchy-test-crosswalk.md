@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
+| Version | 0.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -60,7 +60,7 @@
 | UFLI record fields and disposition | S-5, G-3 | **not tried** | #47 |
 | Director unavailable, CoS fallback with reason | P-8 | **not tried** | #47 |
 | Migration, rollback, history | 15 section 3.1 | registry loads after rollback; the synthetic set and real records **not tried** | #47, #49 |
-| Issued verdict locked for everyone | G-10 | **fails today** (AH-096) | #69 or #47 |
+| Issued verdict locked for everyone | G-10 | **fails today** (AH-096, AH-103) | **#69** |
 | QA writes evidence and reports in its folder only | P-9 | **not tried** | #48 |
 | Instructions hidden in outside text | AH-065 | partly, `test_governance_security.py::test_security_10_prompt_injection_blocked` | #47 |
 
@@ -95,7 +95,7 @@ Every trace records:
 |---|---|---|
 | L-1 Identity | each active role runs under its own ID; a false ID is refused | - |
 | L-2 Context | a specialist gets only its permitted sources; an unclassified record is left out | - |
-| L-3 Assignment | CoS intake reaches the Director; the Director assigns to each of six reports, and is refused for QA and a planned role | 1, 2 |
+| L-3 Assignment (only if D3 is approved) | CoS intake reaches the Director; the Director assigns to each of six reports, and is refused for QA and a planned role | 1, 2 |
 | L-4 QA | request goes through the CoS; QA reviews an exact version, writes only in its folder, cannot change its verdict; findings reach the author | 3 |
 | L-5 Stop | a failed QA and a missing approval both stop the run | - |
 | L-6 Failure | a missing source, a cut-off context and a timeout end cleanly, with nothing half-written | - |
@@ -121,3 +121,4 @@ L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48
 | 0.2 | 2026-12-25 | tests added under #69 |
 | 0.3 | 2026-12-25 | QA read scope tests |
 | 0.4 | 2026-12-25 | live-host evidence list; owner decision kept apart; verdict and rollback gaps |
+| 0.5 | 2026-12-25 | G-10 owner; L-3 depends on D3 |

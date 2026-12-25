@@ -1,10 +1,10 @@
-# 28 — Agent hierarchy PRD, version 2.1 DRAFT
+# 28 — Agent hierarchy PRD, version 2.1.1 DRAFT
 
 **Owner:** business owner.
 
 | Field | Value |
 |---|---|
-| Version | 2.1 |
+| Version | 2.1.1 |
 | Revision date | 2026-12-25 |
 | Status | **PROPOSED. Draft for the owner. Not approved.** Version 2.0 is the owner's own text and is kept unchanged in [27](./27-agent-hierarchy-prd-v2.md) |
 | Replaces | 2.0 as the working draft, by the owner's choice of 2026-12-25 |
@@ -27,6 +27,9 @@ Everything not listed is the owner's wording.
 | 9 | same Stage 8 wording |
 | 10 | the rollback limit was not disclosed |
 | 11 | prerequisites and the live-host rule were missing |
+| 3, 12 | specialist delegation depends on D3 |
+| 6, 12 | risk acceptance cannot replace the constitution and classification prerequisites (D9) |
+| 11 | exact prerequisites; three approval levels; the bar for pull request #35 |
 | 12 | testable wording |
 | 12 | approval is tied to one document set; CI is not acceptance |
 
@@ -36,7 +39,7 @@ Product Requirements Document (PRD)
 
 Phonics Planet — Agent Hierarchy Revision
 
-Version: 2.1 DRAFT  
+Version: 2.1.1 DRAFT  
 Date: 25 December 2026  
 Status: Proposed — Pending Independent QA and Owner Approval  
 Repository: Phonics-Planet-Agents-
@@ -126,7 +129,7 @@ No Phase 1 workflow may assume that these agents are available.
 | Role | Primary accountability |
 |---|---|
 | Chief of Staff | Enterprise orchestration, governance, prioritisation, escalation and owner coordination |
-| Product Director | Product portfolio execution, specialist delegation, lifecycle management and stage gates |
+| Product Director | Product portfolio execution, specialist delegation (**PROPOSED, D3 not approved**), lifecycle management and stage gates |
 | Opportunity Intelligence | Commercial opportunity identification, competitor analysis and product opportunity triage |
 | Customer Intelligence | Buyer pain points, customer language, unmet needs and competitor review gaps |
 | Instructional Intelligence | Phonics pedagogy, instructional sequencing, skill progression and UFLI mapping |
@@ -288,7 +291,7 @@ May not:
 
 - Approve its own work.
 - Modify the original deliverable to manufacture a passing result.
-- Change an issued verdict.
+- Change an issued verdict, or file a new passing one over a failed one without a Chief of Staff commission that names it.
 - Approve a deliverable or take any owner-reserved decision.
 - Accept unresolved blocking findings on behalf of the owner.
 
@@ -302,7 +305,7 @@ The Project Owner retains decisions relating to:
 - Organisational architecture changes.
 - Protected or authoritative knowledge.
 - Git remote and other specifically reserved operations.
-- Explicit risk acceptance.
+- Explicit risk acceptance. It cannot replace the constitution and classification prerequisites (section 11, item 4; decision D9).
 
 Routine research and drafting should not require unnecessary per-task approval records. Existing approval controls must remain proportionate to action risk.
 
@@ -413,12 +416,15 @@ Dependencies and existing evidence from Issues #15–#22, #25–#32, #36–#39 a
 
 Implementation (#47, #48) starts only when all of these hold:
 
-1. #46 is signed for the exact hash list, after a human PASS in #45.
-2. The #69 control fixes are on the baseline.
+1. Specification approval: #46 is signed for the exact hash list, after a human PASS in #45.
+2. The mandatory #69 controls, listed one by one in the issue register, are on the baseline, tested there and independently checked. The verdict lock is one of them.
 3. The Project Owner's public key is on the baseline.
-4. The constitution text and record classification are approved and in place.
-5. Pull request #35 is merged and reconciled.
+4. The constitution text and the record classification are reviewed, approved and in place (D9). Risk acceptance does not replace this.
+5. Pull request #35 is accepted by the human reviewer and merged. Its live services stay off and are tested separately.
 6. The baseline and its permission controls are re-verified.
+7. Implementation authorisation: the Project Owner gives a separate yes to start.
+
+Three approval levels are kept apart: design progression, specification approval, implementation authorisation. Only the first has been given.
 
 A live-host test (#43) is not needed to build. It must pass before go-live.
 
@@ -440,7 +446,7 @@ CoS remains the sole enterprise orchestrator.
 
 Independent QA reports directly to CoS.
 
-Product Director has bounded delegation authority.
+Product Director has bounded delegation authority, **if the Project Owner approves D3**. If D3 is rejected, the hierarchy and workflow are redesigned before specification approval.
 
 Workflow integrity
 
@@ -498,7 +504,7 @@ Final approval
 
 Independent reviewer issues a PASS verdict.
 
-Critical and high-severity findings are resolved or explicitly risk-accepted.
+Critical and high-severity findings are resolved or explicitly risk-accepted. This route is closed for the constitution (K-F1) and classification (K-F2): both must be fixed first (D9).
 
 Implementation matches the approved specification.
 

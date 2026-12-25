@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
@@ -17,19 +17,31 @@ Index: [00](./00-master-index.md).
 
 **Not ready for implementation. Phase B design is drafted and tried on a copy.** (Proposed)
 
-Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are in [18](./18-review-response-r1.md) and [19](./19-review-response-r2.md). The owner closed Phase A on 2026-12-24 and approved the version 0.5 design files as the basis for Phase B, in chat. Phase B is in [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) and [23](./23-phase-b-migration-and-tests.md). No one has reviewed it.
+Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are in [18](./18-review-response-r1.md) and [19](./19-review-response-r2.md). The owner closed Phase A on 2026-12-24 and let Phase B planning go on from version 0.5, in chat. That is Level 1 below, nothing more. Phase B is in [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) and [23](./23-phase-b-migration-and-tests.md). No one has reviewed it.
+
+### 1.1 Three approval levels
+
+One does not imply the next. This is the only place that defines them.
+
+| Level | Allows | Needs | State |
+|---|---|---|---|
+| **1 Design progression** | more Phase B planning and documents | the owner's word | **Given** 2026-12-24 for version 0.5: "Approve v0.5 as is". On 2026-12-25 the owner confirmed it meant Level 1 only (D17) |
+| **2 Specification approval** | the exact target and its full hash list become the approved design | Level 1; human PASS (#45); D3 answered; signature (#46) | **Not given** |
+| **3 Implementation authorisation** | start of C1 (#47, #48) | Level 2; all rows of [06](./06-integration-roadmap.md) Phase C; the owner's separate yes | **Not given** |
+
+### 1.2 Gates
 
 | Gate | State |
 |---|---|
 | Phase A | closed by the owner, 2026-12-24 |
 | AI review R1 | fail, on version 0.3 |
 | AI review R2 | fail, on version 0.4 |
-| Owner test | no result table supplied; the owner approved the files |
+| Owner test | no result table supplied. Level 1 only |
 | Human review (#45) | **pending**, deferred by the owner on 2026-12-25 |
-| Owner approval of the hash list (#46) | version 0.5 given in chat for design work. The current list waits for human QA and is **not approved**. No signature |
+| Owner approval of the hash list (#46) | Level 2 **not given**. The current list waits for human QA. No signature |
 | Source files | compared 2026-12-25 |
 | Phase B design | drafted, checked by its author, corrected, tried again on a copy; not reviewed by anyone else |
-| Phase C prerequisites | open: seven listed in [06](./06-integration-roadmap.md) |
+| Phase C prerequisites | open: eight listed in [06](./06-integration-roadmap.md) |
 | Live host | never observed. Must pass before go-live (D16) |
 | Simulations | none run. The copy tests rules, not the SIM and MIG scenarios |
 
@@ -38,7 +50,7 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 | # | Question | Where | Answer |
 |---|---|---|---|
 | 1 | The existing system | 02 | **Yes**, for the repository. Live use is unverified |
-| 2 | The approved target system | 09 | **No.** A target exists, approved in chat as a design basis. No signed approval |
+| 2 | The approved target system | 09 | **No.** A proposed target exists. No Level 2 approval |
 | 3 | Why each change is needed | 03 section 8, 04 | **Partly.** No evidence of a recurring bottleneck, and no measure of owner time (Q-26, Q-30) |
 | 4 | Who owns each responsibility | 09 sections 3 and 6, 13 | **Yes**, proposed |
 | 5 | How each workflow works | 11 | **Yes on paper** for the pipeline and QA. Waits and rework are driven by people until G-6 exists. WF-01 and WF-08 to WF-12 are catalogue entries; today's instructions still define them |
@@ -70,9 +82,9 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 | Draft taken as approved | status line in every file; no hash approved |
 | This check taken as independent | #45 needs a person outside the authorship |
 | Design built on missing PRDs | recorded as unverified; reviewer decides if it matters |
-| Memory gaps carried into new roles | fixed before the build (D9) |
+| Memory gaps carried into new roles | fixed before the build (D9); no risk acceptance instead |
 | Merge conflict with pull request #35 | #69 first, then #35 (D8) |
-| An issued QA verdict is rewritten | `G-10`; reported to #69 |
+| An issued QA verdict is rewritten | `G-10`, built under #69 before the hierarchy |
 | Open control gaps visible in a public repository | Q-17; make it private, recommended, or move detail to Drive |
 | More steps than one owner can carry | baseline product and time limit (Q-30) |
 
@@ -84,19 +96,19 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 
 | File | SHA-256 |
 |---|---|
-| `05-agent-and-component-migration-matrix.md` | `69c5a060396c4a3065d192c572d96ecf161e0ae199adb6ed3e5dfb8485a160b4` |
-| `06-integration-roadmap.md` | `846626c28ef1dec70abcb8f9a6813d17cb44ebae4f05b8100d5f57daf577505b` |
-| `09-target-specification.md` | `b17949afb993e7bafce92d321b94ca41bf04679d39cb3a6a61f7b56d26275342` |
+| `05-agent-and-component-migration-matrix.md` | `a2c969f1cf027bf14e2585752c196a63c5efbf788c8f00758f4e5f00d6bff4dd` |
+| `06-integration-roadmap.md` | `2bbbc142e6bf93d31e1f25d3ad01570a71095ed0928b2e0de9e9ce271a5ca03e` |
+| `09-target-specification.md` | `145d25524d271d85b827f785b7c8b31e28f3a3f0793e5b06cea6efdeef655b23` |
 | `10-package-corrections.md` | `f873135550ec22966b57687a9dce47f2d68744fb58544c5f9145fbddaa5beeda` |
-| `11-workflow-operating-model.md` | `75a8dcbfda4d0bbdb5cb12fc570cce9d15883ab2df85ab2364bb389106d06bdd` |
+| `11-workflow-operating-model.md` | `60e58836ee630b13d25c66024afe558462145ac15048720eb87c59b7fa81b157` |
 | `12-agent-performance-framework.md` | `39a3f91198b4e7d8872a782290571885e5106b865d31e32a21da9061bb067180` |
-| `13-decision-authority-matrix.md` | `1175877b315ae341af8e5a81ffc2e2664ce7b5a06897a43ae4b5edda6b5325a3` |
+| `13-decision-authority-matrix.md` | `c8310c7a125bd2b28340b8698615a26e1fd9c18a5153b25e43c76a1446470723` |
 | `14-cross-agent-knowledge-protocol.md` | `f5ccc1e9221e626df38b6cc35a40fbedaa1dc89e12593eb71cd7cb9c67d1975a` |
-| `15-simulation-and-acceptance-plan.md` | `b83971ded60adfbb510f23e6dee00b669673cdeacaec3a4e1af1754b6cc6ea64` |
+| `15-simulation-and-acceptance-plan.md` | `39441ded67ba38d6734ca53de1cece7010db820ecc69969bf3dc5dfea358e17d` |
 | `25-role-access-matrix.md` | `4034607ff06acde8e47029329ed81a3cc85771f6ab8c5c09f614c754d3771331` |
-| `28-agent-hierarchy-prd-v2.1-draft.md` | `07b5e7c8134344f4191ff700c64cf4a31251ae37a12d7f31480969a73acef1d2` |
+| `28-agent-hierarchy-prd-v2.1-draft.md` | `f9dd41237d4dd03335aa23a47e8f72b2c2bc3ee3f5567c556245e7114948483d` |
 
-Combined SHA-256: `4a0a6897b6fe69ce0751962691bf0cc5cc5a66158f3a9c6fb14461806e5cbfc9`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
+Combined SHA-256: `182463efb2b3f9999abb81868aa1c3a1c772e40c9e7aa405d59ca60528b49f57`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
 
 | Approval field | Value |
 |---|---|
@@ -121,3 +133,4 @@ Combined SHA-256: `4a0a6897b6fe69ce0751962691bf0cc5cc5a66158f3a9c6fb14461806e5cb
 | 1.0 | 2026-12-25 | source files compared; human QA pending; hash list renewed |
 | 1.1 | 2026-12-25 | 09, 11 and 14 changed; hash list renewed |
 | 1.2 | 2026-12-25 | eleven files; hash list renewed; void-on-change rule; live host |
+| 1.3 | 2026-12-25 | three approval levels; hash list renewed |

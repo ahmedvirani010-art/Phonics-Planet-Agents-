@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) |
-| Unresolved | Q-20, Q-21, Q-27, Q-30 |
+| Unresolved | D3, Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B6 and B7 of 06.
 
@@ -88,7 +88,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 
 | Item | Must be allowed | Must be refused | State |
 |---|---|---|---|
-| P-1 | Director creates or moves a task among its reports; pauses, resumes, reorders | task for QA, CoS, itself, a planned or an old role; initiative missing or not approved; taking a QA task; a specialist creating a task; Director sets `completed`, `cancelled`, `quality_review` or `owner_action_required`; changes objective, deliverables, criteria, reviewer or initiative; reopens a closed task | tried; gateway not tried |
+| P-1 (**PROPOSED, D3**) | Director creates or moves a task among its reports; pauses, resumes, reorders | task for QA, CoS, itself, a planned or an old role; initiative missing or not approved; taking a QA task; a specialist creating a task; Director sets `completed`, `cancelled`, `quality_review` or `owner_action_required`; changes objective, deliverables, criteria, reviewer or initiative; reopens a closed task | tried; gateway not tried |
 | P-2 | recipient accepts, rejects or asks for revision | a third party; the CoS for someone else; any change of content | tried |
 | P-3 | specialist and Director, Director and CoS, specialist and CoS | specialist to specialist; Director to QA or a planned role; QA sending; false sender | tried |
 | P-4 | each writer in its own folder | the same writer in the six other output folders | tried |
@@ -104,7 +104,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-6 | stop for days, resume, follow a failure route | resume with a changed record; checkpoint used as proof | not tried |
 | G-7 | old and new definitions load together | one workflow ID used twice | tried |
 | G-8 | verdict by the new agent; verdict by the old skill for its two types, dated before the switch | the old skill for each of the four new types; the old skill dated after the switch; Director or CoS as QA; stale hash | tried |
-| G-10 | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | not tried |
+| G-10 (**#69**) | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | not tried |
 | P-9 | QA stores its evidence and report in `Quality Assurance` | the same in `08` or another folder; QA evidence taken for a release deliverable | not tried |
 | G-9 | CoS changes an initiative | Director or an assigned specialist changes status, priority, staffing, criteria, title or evidence links | tried |
 | S-1 | old and new IDs | unknown ID | tried |
@@ -140,6 +140,39 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | Promote knowledge | writes or promotes a `KB` | existing rule |
 | Set a deliverable to accepted or rejected | sets each status on a listing | P-4 |
 | Write a `DEC` | writes one | existing rule |
+
+### 4.2 Verdict lock, G-10
+
+| Field | Value |
+|---|---|
+| Built under | **#69 only.** It is a defect in today's code and #69 goes first (D8). #47 links here and builds nothing |
+| Code | `core/write_policy.py`: `_check_record` (line 947) and `verify_deliverable_qa` (line 681) at `286d356`; the write path is `services/memory_service.py`, `update_record` and `create_record` |
+| Schema | `schemas/quality-review.schema.json` has no field for evidence. It needs one: record ID, version, hash |
+| Tests written by | the author of the #69 fix, in `tests/security/test_write_authority.py` |
+| Tests checked by | the human reviewer (D19) |
+| Permission change | yes: it ends the owner's own right to edit an issued verdict. The owner approves it under #69 before any code |
+
+**Rules.**
+
+1. An issued verdict never changes. "Issued" means saved with status `completed` or `remediation_required`.
+2. The evidence it cites is locked, and the verdict names its version and hash.
+3. A correction is a new record that names the first one.
+4. The first record stays readable in the audit trail.
+5. No edit of a stored record can change which verdict is the latest valid one.
+6. A failed verdict never becomes a pass in silence: a new pass on an unchanged target needs a CoS commission and must name the fail.
+7. A gate checks that the verdict is issued, unchanged, and matches the exact evidence version.
+8. Creating a report, issuing a verdict, correcting one and approving a deliverable are four separate rights.
+
+| Test (proposed) | Who tries | Must be | Today |
+|---|---|---|---|
+| SIM-F39a | Independent QA edits its issued verdict | refused | **allowed** (probe) |
+| SIM-F39b | owner edits it | refused | **allowed** (probe) |
+| SIM-F39c | Chief of Staff edits it | refused | refused; `test_educational_qa_verdict_cannot_be_overturned` |
+| SIM-F39d | Product Director edits it | refused | cannot run: no such role. #47 runs it in C3 |
+| SIM-F39e | another agent edits it | refused | refused; same test |
+| SIM-F39f | anyone edits cited evidence | refused | no such link exists |
+| SIM-F39g | QA files a new pass over a fail, same target, not named | not counted | **allowed** (probe; AH-103) |
+| SIM-F39h | gate reads a verdict whose evidence version changed | shut | no such check |
 
 ## 5. Findings assigned to Phase B and their design
 
@@ -193,7 +226,7 @@ Read on 2026-12-24; rechecked 2026-12-25. The first two are now combined on `cla
 
 | Work | Overlaps C1 to C6 in | Recommended place |
 |---|---|---|
-| Control gaps under #69 (Q-20, Q-27) | write policy | first |
+| Mandatory #69 rows, `G-10` included ([24](./24-issue-progress-register.md) section 4.1) | write policy | first |
 | `claude/sys-69-read-limits` @ `12c61d7`, 9 files | `services/governance_service.py`, system overview | second |
 | [PR #35](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/pull/35) @ `c1ca1c4`, open | registry policy, permission contract, validator, six `TOOLS.yaml`, sample records | third |
 | C1 | - | after all three |
@@ -206,10 +239,10 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 |---|---|
 | Signed approval of the hash list and of each `P-`, `G-` and `S-` item | owner |
 | D3, Q-30 | owner |
-| The seven prerequisites in [06](./06-integration-roadmap.md) Phase C | as listed there |
+| The eight prerequisites in [06](./06-integration-roadmap.md) Phase C | as listed there |
 | UFLI edition and date (Q-15) | owner; needed before the first product, not before code |
 | Outside review of this phase's design | a person outside the authorship |
-| Permission to change code | owner |
+| Level 3: permission to change code | owner |
 
 ## Change history
 
@@ -221,3 +254,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.4 | 2026-12-24 | two untried refusal tests for the wider UFLI record |
 | 0.5 | 2026-12-25 | untried test for S-9 |
 | 0.6 | 2026-12-25 | P-9, G-10; two Director refusals; rollback limit; prerequisites |
+| 0.7 | 2026-12-25 | G-10 owner, rules and tests (4.2); D3 condition; Level 3 |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -134,7 +134,63 @@ Author's check. **Not independent QA.**
 | Transformation and System Integrity PRDs | not found; compatibility **UNVERIFIED** |
 | Human review | not done |
 
-## 7. Limits
+## 7. Six-finding remediation, 2026-12-25
+
+### 7.1 Report per finding
+
+| # | Finding | Evidence read | Real? | Changed | Issues | Still blocking |
+|---|---|---|---|---|---|---|
+| 1 | D3 used as if approved | 05, 06, 07, 09, 11, 13, 15, 21 to 26, 28, pack | yes: about ten plain uses in 11, two in the PRD | 05, 09, 11, 13, 21, 23, 26, 28, pack | #44, #46, #47 | D3 is not approved |
+| 2 | risk route beside D9 | D9 in 07: "Before the build", never changed; #42, #49, #69 | yes: #42 and #49; the PRD had no exception | 06, 07, 24, 28, pack | #42, #47, #48, #49 | K-F1, K-F2 |
+| 3 | `G-10` had no single owner | `write_policy.py`, `memory_service.py`, QA schema and skill, tests; new probes | yes, and wider: a new pass can hide a fail; no evidence field | 09, 11, 13, 15, 21 to 23, 26 | #47, #69 | not built; owner yes needed |
+| 4 | version 0.5 approval overstated | 07: the owner's words; owner's answer of 2026-12-25 | yes: 00, 07 and 17 | 00, 06, 07, 17, 28, pack | #44 to #47 | Levels 2 and 3 |
+| 5 | #35 called reconciled after a trial | whole pull request, CI, its three reports | yes | 24 section 4.2, 06, 28 | #47, #48 | review, owner yes, merge |
+| 6 | "#69 fixes" too vague | #69, #52 to #54, #58, #59, #62 to #68, #70; tests on two commits | yes | 24 section 4.1, 06 | #47, #48, #69 | the open rows of 4.1 |
+
+### 7.2 Consistency, 18 checks
+
+PASS means the documents agree. It does not mean the thing exists or is approved.
+
+| # | Check | Result | Source |
+|---|---|---|---|
+| 1 | nine active, two planned | PASS | 09 section 3; 28 section 2; pack section 2 |
+| 2 | reporting lines | PASS | 09 section 1; 28 section 2.2; pack section 1 |
+| 3 | Chief of Staff is the only orchestrator | PASS | 09 section 4; 13; 28 section 6 |
+| 4 | Director's assignment is conditional | PASS | 09 section 4.1; 11 header; 13; 28 sections 3, 6, 12; pack D3 |
+| 5 | QA line and rights | PASS | 09 section 6.0; 14; 25 section 2.1 |
+| 6 | no Transformation Agent | PASS | 09; 28; pack section 2 |
+| 7 | stage 8 inactive in Phase 1 | PASS | 11 section 4; 28 sections 4 and 9 |
+| 8 | 8b and 8c mandatory | PASS | same |
+| 9 | owner gates | PASS | 09 section 7; 11 |
+| 10 | D1, D2, D3 open | PASS as documents; **BLOCKED** as decisions | 07 register; pack; #46 |
+| 11 | D9 with K-F1 and K-F2 | PASS as documents; **BLOCKED** as work | 07; 06; 28 section 11; #42 |
+| 12 | `G-10` has one owner | PASS as documents; **FAIL** in code | 23 section 4.2; 24 DEP-12; #69 |
+| 13 | #69 boundary | PASS; DEP-23, 26 and 27 **UNVERIFIED** | 24 section 4.1 |
+| 14 | #35 dependency | PASS as documents; **BLOCKED** as work | 24 section 4.2 |
+| 15 | approval terms | PASS | 17 section 1.1; pack |
+| 16 | rollback and synthetic limits | PASS; the tests **NOT RUN** | 05 section 7.2; 15 section 3.1 |
+| 17 | approval tied to hashes | PASS | 17 section 5 |
+| 18 | issues match the register | PASS | #40 to #49, #69; 24 |
+
+**Contradictions left between authoritative documents:** one, and it needs the owner. The 2026-12-15 authority documents in Drive do not let agents assign tasks; the proposed design does (D3). It is recorded, not settled.
+
+### 7.3 Final QA report
+
+| Item | Content |
+|---|---|
+| Run on the baseline `0bd0561` | 593 tests passed: security, contract and ten more files (24 section 4.1) |
+| Run on this branch `286d356` | 846 passed, 1 skipped (needs the owner's key) |
+| Run on the corrected documents, before commit | whole suite in four parts: 1,324 passed, 1 skipped. Validator: 0 critical, high or medium. Lint clean |
+| Run on #35 `c1ca1c4` | its 27 integration tests passed |
+| Probes | verdict edit by four identities and a new pass over a fail, on both commits |
+| Not run | the eight verdict-lock tests; synthetic migration, rollback and history; live host; live Etsy, browser, Canva, ProfitTree; real-record rollback |
+| Unresolved | DEP-12 and DEP-13 in code; DEP-23, 25 to 29; `P-9`, S-9 and UFLI field refusals not tried |
+| Owner decisions | 07, owner decision register |
+| Human QA | not done. One person for #45, the #69 rows and #35 (D19) |
+
+These are the author's checks on made-up data. **They are not independent QA.**
+
+## 8. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
 
@@ -152,3 +208,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.0 | 2026-12-25 | PRD, package, note and QA report compared by reading, clause by clause. Eight findings the earlier checks had missed: AH-088 to AH-095 |
 | 1.1 | 2026-12-25 | author rerun of links, versions, finding counts and hashes after the #69 merge. The version of 09 named in the pack was one behind; corrected |
 | 1.2 | 2026-12-25 | QA report on the remediation of 2026-12-25; three stale results corrected |
+| 1.3 | 2026-12-25 | six-finding report; 18 consistency checks; final QA report |
