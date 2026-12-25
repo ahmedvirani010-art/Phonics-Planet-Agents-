@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5 |
+| Version | 1.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
@@ -66,7 +66,7 @@ One does not imply the next. This is the only place that defines them.
 |---|---|---|
 | Hierarchy and IDs | complete | approval |
 | Decision rights | complete; Director assignment PROPOSED | D3 |
-| Stages and gates | complete | `G-1` to `G-10`; `G-6` and `G-10` not tried |
+| Stages and gates | complete | `G-1` to `G-10`; `G-6` not tried; `G-10` built and tried on the branch, for the roles of today |
 | QA | complete except UFLI reference | edition and date (Q-15) |
 | Records and schemas | additions listed | approval; text tried on a copy |
 | Permissions | additions listed, with file and function | approval of each |
@@ -136,3 +136,4 @@ Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470
 | 1.3 | 2026-12-25 | three approval levels; hash list renewed |
 | 1.4 | 2026-12-25 | need-to-know reads; hash list renewed |
 | 1.5 | 2026-12-25 | five defects fixed; hash list renewed |
+| 1.6 | 2026-12-25 | G-10 built on the branch; hash list unchanged |

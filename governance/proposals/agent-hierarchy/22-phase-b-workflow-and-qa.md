@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -79,7 +79,7 @@ A **runtime** gate is checked by code from stored records. A **manual** gate is 
 | 8c | a current `deliverable_qa` by the CoS on the package, and a complete contents list (G-4) | rule tried |
 | 9, 10 | as today | unchanged code |
 
-**Verdict lock (G-10).** A gate reads only issued verdicts. An issued one cannot be edited. If a later verdict covers the same unchanged target, it counts only when the CoS commissioned it and it names the earlier one. **Built under #69, not here. Not tried.**
+**Verdict lock (G-10).** A gate reads only issued verdicts. An issued one cannot be edited. If a later verdict covers the same unchanged target, it counts only when the CoS commissioned it and it names the earlier one. **Built under #69, not here.** On the branch, not on the baseline ([23](./23-phase-b-migration-and-tests.md) section 4.2).
 
 "Current" means the verdict names the stored version and hash. A verdict of the old QA skill counts only for `educational_qa` and `gtm_claim_qa`, only if dated before the switch, and only if its hash still matches (G-8). The switch date is written into the profile file in C6. The old actor cannot write after the switch, so it cannot backdate a new verdict. Tried.
 
@@ -195,3 +195,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | 0.7 | 2026-12-25 | verdict lock; #35 trial result |
 | 0.8 | 2026-12-25 | G-10 owner; second verdict probe |
 | 0.9 | 2026-12-25 | G-3 finds the decision by `bound_refs`; `decision_ref` never filled after issue |
+| 1.0 | 2026-12-25 | G-10 state |

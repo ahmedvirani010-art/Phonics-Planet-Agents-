@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -60,7 +60,7 @@
 | UFLI record fields and disposition; the decision found without `decision_ref` | S-5, G-3 | **not tried** | #47 |
 | Director unavailable, CoS fallback with reason | P-8 | **not tried** | #47 |
 | Migration, rollback, history | 15 section 3.1 | registry loads after rollback; the synthetic set and real records **not tried** | #47, #49 |
-| Issued verdict locked for everyone | G-10 | **fails today** (AH-096, AH-103) | **#69** |
+| Issued verdict locked for everyone | G-10 | passes on the branch for the roles of today; fails on the baseline; Product Director case waits for #47 | **#69** |
 | QA writes evidence and reports in its folder only | P-9 | **not tried** | #48 |
 | QA reads its standards without a citation; names from its commission (**PROPOSED, D21**) | P-10, SIM-F41k to p | **not tried** | #48 |
 | Need-to-know reads for the Director and specialists | P-10 | **not tried**; today every specialist reads every layer but others' working memory | #48 |
@@ -126,3 +126,4 @@ L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48
 | 0.5 | 2026-12-25 | G-10 owner; L-3 depends on D3 |
 | 0.6 | 2026-12-25 | need-to-know reads added as a missing test |
 | 0.7 | 2026-12-25 | D21 cases and the corrected G-3 added as missing tests |
+| 0.8 | 2026-12-25 | G-10 tested on the branch |

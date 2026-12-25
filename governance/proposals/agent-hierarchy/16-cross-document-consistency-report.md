@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5 |
+| Version | 1.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -125,7 +125,7 @@ Author's check. **Not independent QA.**
 
 | Item | State |
 |---|---|
-| Issued QA verdict can be rewritten in code | open defect; design fix `G-10`; not built |
+| Issued QA verdict can be rewritten in code | fixed on the branch at `4dc5422`; still open on the baseline |
 | Synthetic migration, rollback and history tests | not run |
 | Rollback with real records | untested |
 | `G-10`, `P-9`, S-9, UFLI field refusals, two Director refusals | designed, not tried |
@@ -164,7 +164,7 @@ PASS means the documents agree. It does not mean the thing exists or is approved
 | 9 | owner gates | PASS | 09 section 7; 11 |
 | 10 | D1, D2, D3 open | PASS as documents; **BLOCKED** as decisions | 07 register; pack; #46 |
 | 11 | D9 with K-F1 and K-F2 | PASS as documents; **BLOCKED** as work | 07; 06; 28 section 11; #42 |
-| 12 | `G-10` has one owner | PASS as documents; **FAIL** in code | 23 section 4.2; 24 DEP-12; #69 |
+| 12 | `G-10` has one owner | PASS as documents; code: **FAIL** then, fixed on the branch at `4dc5422` | 23 section 4.2; 24 DEP-12; #69 |
 | 13 | #69 boundary | PASS; DEP-23, 26 and 27 **UNVERIFIED** | 24 section 4.1 |
 | 14 | #35 dependency | PASS as documents; **BLOCKED** as work | 24 section 4.2 |
 | 15 | approval terms | PASS | 17 section 1.1; pack |
@@ -241,6 +241,17 @@ The owner sent an adversarial pre-review. It is not the human review; #45 stays 
 
 These are the author's checks, not independent QA.
 
+### 7.6 After the review package: `G-10` and DEP-13, 2026-12-25
+
+| Check | Result |
+|---|---|
+| earlier probes: QA and owner edit a fail; QA files an unnamed pass | all refused; before, allowed |
+| each new rule broken on purpose, 23 ways (21 for `G-10`, 2 for DEP-13) | a test failed each time |
+| existing tests | none removed or weakened |
+| files under review | unchanged; combined hash `6ba06f04…70de3` |
+
+The eleven files still say `G-10` is not built. That was true when they were hashed. A change would void the review package, so the state is kept in [24](./24-issue-progress-register.md).
+
 ## 8. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
@@ -262,3 +273,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.3 | 2026-12-25 | six-finding report; 18 consistency checks; final QA report |
 | 1.4 | 2026-12-25 | check of the human review register; access design |
 | 1.5 | 2026-12-25 | five defects of the pre-review; three earlier passes withdrawn |
+| 1.6 | 2026-12-25 | G-10 and DEP-13 checks |

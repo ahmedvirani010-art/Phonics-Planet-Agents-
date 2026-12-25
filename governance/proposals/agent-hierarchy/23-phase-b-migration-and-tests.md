@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
@@ -104,7 +104,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-6 | stop for days, resume, follow a failure route | resume with a changed record; checkpoint used as proof | not tried |
 | G-7 | old and new definitions load together | one workflow ID used twice | tried |
 | G-8 | verdict by the new agent; verdict by the old skill for its two types, dated before the switch | the old skill for each of the four new types; the old skill dated after the switch; Director or CoS as QA; stale hash | tried |
-| G-10 (**#69**) | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | not tried |
+| G-10 (**#69**) | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | tried for today's roles (4.2) |
 | P-9 | QA stores its evidence and report in `Quality Assurance` | the same in `08` or another folder; QA evidence taken for a release deliverable | not tried |
 | P-10 | each stage of 11 opens every input its task names | SIM-F41a to p, section 4.3 | not tried |
 | G-9 | CoS changes an initiative | Director or an assigned specialist changes status, priority, staffing, criteria, title or evidence links | tried |
@@ -120,7 +120,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-3 disposition | `accept_with_mitigation` with a bound `DEC` | `correction_required` with a `DEC` | not tried |
 | S-9 | `blocked` with a reason | `blocked` without a reason; `blocked` opening any gate | not tried |
 
-The last three rows, `G-10`, `P-9` and `P-10` have not been run.
+The last three rows, `P-9` and `P-10` have not been run. `G-10` runs for today's roles only.
 
 ### 4.1 Every "No" in 13 section 3
 
@@ -147,11 +147,14 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | Field | Value |
 |---|---|
 | Built under | **#69 only.** It is a defect in today's code and #69 goes first (D8). #47 links here and builds nothing |
-| Code | `core/write_policy.py`: `_check_record` (line 947) and `verify_deliverable_qa` (line 681) at `286d356`; the write path is `services/memory_service.py`, `update_record` and `create_record` |
-| Schema | `schemas/quality-review.schema.json` has no field for evidence. It needs one: record ID, version, hash |
-| Tests written by | the author of the #69 fix, in `tests/security/test_write_authority.py` |
+| State | **built on the working branch at `4dc5422`, not on the baseline.** Author tests pass on made-up records. No human check |
+| Code | `core/write_policy.py`: `_refuse_locked`, `_check_verdict`, `_check_commission`, `_check_cited_evidence`, `verify_deliverable_qa`. Both write paths, `drive_memory.py` and `memory_service.py`, go through it. `delete_record` asks it too |
+| Schema | `schemas/quality-review.schema.json` 1.3.0: optional `cited_evidence` (record ID, version, hash), `corrects`, `commission_task`. Older records stay valid |
+| Tests written by | the author of the #69 fix, in `tests/security/test_both_clients.py`, so each case runs through both write paths. Each new rule was also broken on purpose, 21 ways, and a test failed each time |
 | Tests checked by | the human reviewer (D19) |
-| Permission change | yes: it ends the owner's own right to edit an issued verdict. The owner approves it under #69 before any code |
+| Permission change | yes: it ends the owner's own right to edit an issued verdict. **Owner approved it on 2026-12-25**, before any code |
+| Limits | an edit made by hand in Google Drive does not pass through this code. The gate then notices changed evidence, not a changed verdict. The date order of a commission rests on dates the records state |
+| Before it goes live | four stored reviews and three evidence records will lock. Their access level (K-F2) must be written first |
 
 **Rules.**
 
@@ -164,16 +167,16 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 7. A gate checks that the verdict is issued, unchanged, and matches the exact evidence version.
 8. Creating a report, issuing a verdict, correcting one and approving a deliverable are four separate rights.
 
-| Test (proposed) | Who tries | Must be | Today |
+| Test | Who tries | Must be | At `4dc5422` |
 |---|---|---|---|
-| SIM-F39a | Independent QA edits its issued verdict | refused | **allowed** (probe) |
-| SIM-F39b | owner edits it | refused | **allowed** (probe) |
+| SIM-F39a | Independent QA edits its issued verdict | refused | refused; was allowed |
+| SIM-F39b | owner edits or deletes it | refused | refused; was allowed |
 | SIM-F39c | Chief of Staff edits it | refused | refused; `test_educational_qa_verdict_cannot_be_overturned` |
 | SIM-F39d | Product Director edits it | refused | cannot run: no such role. #47 runs it in C3 |
 | SIM-F39e | another agent edits it | refused | refused; same test |
-| SIM-F39f | anyone edits cited evidence | refused | no such link exists |
-| SIM-F39g | QA files a new pass over a fail, same target, not named | not counted | **allowed** (probe; AH-103) |
-| SIM-F39h | gate reads a verdict whose evidence version changed | shut | no such check |
+| SIM-F39f | anyone edits or deletes cited evidence | refused | refused |
+| SIM-F39g | QA files a new pass over a fail, same target, not named | not counted | refused at filing, and the gate shuts; was allowed (AH-103) |
+| SIM-F39h | gate reads a verdict whose evidence version changed | shut | shut |
 
 ### 4.3 Need-to-know reads, P-10
 
@@ -289,3 +292,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.7 | 2026-12-25 | G-10 owner, rules and tests (4.2); D3 condition; Level 3 |
 | 0.8 | 2026-12-25 | P-10 and SIM-F41a to j, need-to-know reads |
 | 0.9 | 2026-12-25 | SIM-F41k to p for QA (D21, PROPOSED); the scratch trial of G-3 used `decision_ref`, now said plainly |
+| 1.0 | 2026-12-25 | G-10 built under #69 and tested for the roles of today |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7 DRAFT |
+| Version | 1.8 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -156,7 +156,7 @@ Reports to the Chief of Staff. Reads the exact target and its hash.
 | Verdict | QA only | opens or shuts a gate |
 | Deliverable approval | Chief of Staff at 8c; you at 4 approval and 9 | a QA pass is not an approval |
 
-A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. **Today's code does not enforce this yet:** QA, or you, can rewrite an issued verdict (AH-096). QA can also file a new pass over a fail without naming it (AH-103). The fix is `G-10`. It is built under **#69**, before the hierarchy, and needs your yes because it also binds you.
+A verdict is tied to the QA identity and to one exact version and hash. Once issued, nobody changes it, you included. A dispute means a new review with a new record. You approved this lock (`G-10`) on 2026-12-25. It is built and tested on the working branch under **#69**. **It is not on the baseline yet:** there, QA or you can still rewrite an issued verdict (AH-096, AH-103).
  A failed or stale verdict stops the pipeline. Every verdict names the target version and file hashes and the QA identity. [11](./11-workflow-operating-model.md) section 5.
 
 ## 11. UFLI deviation controls
@@ -219,7 +219,7 @@ Findings AH-088 to AH-114 in [04](./04-consistency-and-conflict-register.md). PR
 |---|---|
 | #45 | human QA deferred; no reviewer named |
 | #46 | #45; then your signature |
-| #47, #48 | all of: Level 2 (#46); each mandatory #69 row on the baseline and checked, `G-10` included; your public key (D7); constitution text and classification list approved and in place (D9); pull request #35 accepted and merged (D18); the baseline re-verified; then Level 3. Exact rows: [24](./24-issue-progress-register.md) section 4 |
+| #47, #48 | all of: Level 2 (#46); each mandatory #69 row on the baseline and checked, `G-10` included; your public key (D7); constitution text approved, and it and the approved classification list in place (D9); pull request #35 accepted and merged (D18); the baseline re-verified; then Level 3. Exact rows: [24](./24-issue-progress-register.md) section 4 |
 | #49 | #47, #48; the synthetic migration, rollback and history tests |
 | Go-live | live-host test passes (D16); no host yet |
 

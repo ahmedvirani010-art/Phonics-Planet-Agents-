@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6 |
+| Version | 1.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -64,7 +64,7 @@ Index: [00](./00-master-index.md).
 | Q-24 | Store `EXP` as a performance review and `LL` as an observation? | map to existing records; new record types | map | OD-03 B (scoped drafts) | B4 | **answered 2026-12-24** for design work, with the v0.5 set (Q-24: as recommended) |
 | Q-25 | Review date for capabilities that are not active? | a date; the Phase 1 release decision | Phase 1 release decision | - | A3 | **answered 2026-12-24** for design work, with the v0.5 set (Q-25: as recommended) |
 | Q-26 | Written exception for adding roles without evidence of a recurring bottleneck? | exception; supply evidence; six or seven active roles, with Independent QA and one search-and-listing role as the first changes | exception, with owner-time measures (12 section 11), reviewed after the first product cycle | - | A1, #46 | **answered 2026-12-24** for design work: nine active roles. The written exception with its reason is not supplied |
-| Q-27 | Memory findings K-F1 to K-F3: when? | fix before Phase C; accept the risk; fix before approval | fix before Phase C, under #69 | - | C | **settled 2026-12-25 (D9):** before the build. The constitution text (K-F1) and the classification list (K-F2) still need approval |
+| Q-27 | Memory findings K-F1 to K-F3: when? | fix before Phase C; accept the risk; fix before approval | fix before Phase C, under #69 | - | C | **settled 2026-12-25 (D9):** before the build. The classification list (K-F2) is approved; the constitution text (K-F1) needs the final yes |
 | Q-28 | Approve the design by a list of file hashes? | hash list; one merged file | hash list | - | A5 | **answered 2026-12-24** for design work: the listed files at `a98433b`. No signature |
 | Q-29 | Redact the Drive folder ID and shared chat link in two older files? | redact; leave | redact, and turn the shared link off | - | - | **open** |
 | Q-30 | Finish one product on today's pipeline before the new roles go live? | yes; no; start with six or seven roles | yes: approve the design, run one baseline product, then compare | - | C | **open** |
@@ -90,20 +90,32 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | D21 | **PROPOSED amendment to D15.** May Independent QA read shared knowledge (`02`) without a citation, and records the Chief of Staff names when ordering the review? | yes: otherwise the author under review decides which standards QA sees. Confirm with D2 | D15 stays; QA reports BLOCKED when a standard is not cited |
 | D6 (Q-15) | UFLI edition and date | from the owner's own copy | curriculum QA cannot pass a product |
 | D7 | public key; then allow the #69 fixes onto the baseline | key first | every approval is refused after the merge |
-| K-F1 | constitution text, and conflicts A to F in the draft | settle, then approve | roles have no operating rules to read |
-| K-F2 | classification list | approve or change | access levels cannot be relied on |
-| Drive | separate yes for each Drive write that follows from K-F1 and K-F2 | after both texts are approved | Drive stays as it is |
+| K-F1 | final yes on the constitution, version 2. Conflicts A to F are settled (below) | approve, or name the rule to change | roles have no operating rules to read |
+| Drive | separate yes for each Drive write that follows from K-F1 and K-F2. The levels go first, before the verdict lock is live | after the constitution is approved | Drive stays as it is |
 | Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
 | Q-30 | run one product on today's pipeline first? | yes | no measure to compare with |
 | Q-29 | redact a Drive folder ID and a shared link in two older files | redact; turn the link off | they stay public |
 | OD-02, OD-08 | confirm two older worksheet answers are replaced | confirm | two answers on record |
 
 | Level 3 | a separate yes to start building, after every row of [06](./06-integration-roadmap.md) Phase C is met | last | no code |
-| G-10 | approve the verdict lock under #69. It also ends the owner's own right to edit an issued verdict | yes | a fail can be turned into a pass |
 | #35 | accept its permission changes: new outside-service rights for five specialists | after the reviewer's report | #35 stays blocked |
 | Branch protection | require the `integrity-gate` check on `feat/cos-baseline` | yes | a failed check does not stop a merge |
 | Series roadmap | who holds the product-series roadmap? Today it is Product Innovation (AH-108) | the Director proposes, the Chief of Staff sets priority; confirm with D2 | one duty has no holder |
 | Cost inputs | may a specialist see your cost figures for the business case? | give one `internal` summary figure; keep the rest restricted | the case marks cost as unknown |
+
+**Settled on 2026-12-25, after version 1.6.**
+
+| Item | Owner's answer |
+|---|---|
+| `G-10` | approved: "Build both". It ends the owner's own right to edit an issued verdict |
+| K-F2 | list approved: 32 internal, 3 restricted. The eight records judged by title were then opened; no level changed. Not written to Drive |
+| K-F1, A and B | one profit target and one total budget. Figures are only in the private draft |
+| K-F1, C | no fixed number of owner hours; agents ask for as little as possible |
+| K-F1, D | no helper in Phase 1. Agents leave helper cost out and never reject an idea because of it |
+| K-F1, E | only the Chief of Staff assigns tasks unless the owner approves another role in writing. **D3 stays open** |
+| K-F1, F | US English and US standards for all buyers, stated in each listing |
+
+Today's product skill still asks for helper hours. It is replaced in the 11-role build; not changed now.
 
 **Evidence for the four main ones.** D1: "The Human QA is pending further development", 2026-12-25. D2: form empty. D3: "keep it proposed", 2026-12-25. D9: "Before the build", 2026-12-25; **never changed since**. So K-F1 and K-F2 must each be reviewed, approved and in place. A general risk acceptance does not count.
 
@@ -181,3 +193,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.4 | 2026-12-25 | D17 to D19; version 0.5 recorded at Level 1; D9 without a risk route; four owner actions added |
 | 1.5 | 2026-12-25 | D20; two small owner items: series roadmap, cost inputs |
 | 1.6 | 2026-12-25 | D21 PROPOSED, amends D15; hierarchy PRD shown as supplied |
+| 1.7 | 2026-12-25 | G-10 and K-F2 approved; constitution conflicts settled |

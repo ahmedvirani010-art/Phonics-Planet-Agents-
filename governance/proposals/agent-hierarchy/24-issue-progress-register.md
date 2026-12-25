@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | issues #40–#49 and #69; the branches in section 1, read on 2026-12-25 |
@@ -30,7 +30,7 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 |---|---|---|---|---|
 | #40 | programme | PARTIALLY COMPLETED | keep this register current | agent |
 | #41 | hierarchy delta | PARTIALLY COMPLETED | human QA | reviewer |
-| #42 | knowledge corpus | PARTIALLY COMPLETED | approve or change the K-F1 and K-F2 drafts | owner |
+| #42 | knowledge corpus | PARTIALLY COMPLETED | final yes on the K-F1 text; then a separate yes to write K-F1 and K-F2 to Drive | owner |
 | #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | provide a host before go-live | owner |
 | #44 | decision pack | PARTIALLY COMPLETED | human QA | reviewer |
 | #45 | independent QA | BLOCKED, deferred by the owner | name a human reviewer | owner |
@@ -49,9 +49,9 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 | K-F3 per-folder read limits, QA limits included | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Approval, task and stale-work checks (#69) | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Owner's public key | no | no | - | - |
-| K-F1 constitution, K-F2 classification | private drafts only | no | no | no; Drive unchanged |
+| K-F1 constitution, K-F2 classification | K-F1: private draft, version 2. K-F2: list approved by the owner, not written | no | no | no; Drive unchanged |
 | Eleven-role hierarchy | **no code** | no | no | no |
-| Lock on issued QA verdicts (`G-10`, built under #69) | design only; the code allows a rewrite | no | no | no |
+| Lock on issued QA verdicts (`G-10`), clearance check on constitution documents (DEP-13), both under #69 | yes, `4dc5422`; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Memory and integrity work of #15–#22 and #25–#32 | yes | yes | see those issues | **UNVERIFIED** |
 
 ## 3. Per issue
@@ -60,7 +60,7 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 |---|---|---|---|---|
 | #40 | scope, this register, [00](./00-master-index.md) | every gate from #45 on | #15–#22, #25–#32, #36–#39 | #45 |
 | #41 | F1 to F21 in the [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1. Six criteria pass on an AI check only | human verification | [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) | no reviewer |
-| #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F1, K-F2 owner approval; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
+| #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F1 owner approval; K-F1 and K-F2 written to Drive; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
 | #43 | tests mapped; evidence list for a live host: [26](./26-hierarchy-test-crosswalk.md) sections 2 to 4 | traces L-1 to L-8 observed | MEM and SYS tests | no host |
 | #44 | [decision pack](./decision-pack.md) 1.7; [PRD 2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
 | #45 | form with 23 criteria in the [QA checklist](./qa-checklist.md), all BLOCKED. Two AI reviews ([18](./18-review-response-r1.md), [19](./19-review-response-r2.md)) do not count | the whole review | the form | no reviewer |
@@ -80,7 +80,7 @@ The "outside review is done" note of 2026-12-24 was replaced by the owner on 202
 | 1 | Level 2: #45 human PASS, D3 answered, #46 signature on the exact hash | not done | owner, reviewer | #45, #46 |
 | 2 | every mandatory row of section 4.1 on the baseline, tested there, checked by the reviewer | part done; see 4.1 | agent builds, reviewer checks, owner allows the merge | #69 |
 | 3 | owner's public key on the baseline. Without it every approval is refused | missing | owner | #69 |
-| 4 | constitution (K-F1) and classification (K-F2) reviewed, approved and in place. **D9: no risk acceptance instead** | drafts with the owner; Drive unchanged | owner | #69, #42 |
+| 4 | constitution (K-F1) and classification (K-F2) reviewed, approved and in place. **D9: no risk acceptance instead** | K-F2 list approved 2026-12-25. K-F1: conflicts settled, final yes on version 2 missing. Drive unchanged | owner | #69, #42 |
 | 5 | pull request #35 accepted and merged after row 2 (D8, D18) | **BLOCKED**; see 4.2 | reviewer, then owner | #35 |
 | 6 | baseline re-verified after 2, 3 and 5 | cannot start | agent, then reviewer | #69 |
 | 7 | Level 3: the owner's separate yes | not given | owner | #46 |
@@ -105,10 +105,10 @@ The "outside review is done" note of 2026-12-24 was replaced by the owner on 202
 | DEP-07, K-F3 | folder limits on direct memory reads | no | yes | fixed on H | **no** | `test_read_folder_limits.py` | **1** |
 | DEP-08, K-F3 | folder limits on search and context packages | no | yes | fixed on H | **no** | same file: `test_ranked_search_gives_qa_no_more_than_a_direct_read`, `test_the_context_package_for_qa_holds_only_readable_records` | **1** |
 | DEP-09, D15 | QA reads only what the owner chose | yes | yes | fixed on H | **no** | same file: `test_qa_opens_only_the_layers_the_owner_chose` | **1.** #47 moves the right to the new QA identity |
-| DEP-10, K-F1 | constitution text exists | yes | yes | private draft | **no**; folder empty | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md) | **1 and 4** (D9) |
-| DEP-11, K-F2, #53 | business records have a classification | yes | yes | private list | **no** | DISC-02 | **1 and 4** (D9) |
-| DEP-12, `G-10` | issued QA verdict locked | yes | yes | **open** | **no** | probes on B and H: QA and owner can edit a fail into a pass; QA can file an unnamed new pass | **1 and 4.** Built here in #69 only: [23](./23-phase-b-migration-and-tests.md) section 4.2 |
-| DEP-13 | constitution documents checked against clearance in a context package | no | yes | **open**: `get_context` in `drive_memory.py` checks the folder, not the clearance | **no** | read in code on B and H; also low item 7 of the #70 review. No test | **1**, once K-F1 fills the folder. Needs a fix and a test |
+| DEP-10, K-F1 | constitution text exists | yes | yes | private draft, version 2; six conflicts settled by the owner 2026-12-25 | **no**; folder empty | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md) | **1 and 4** (D9) |
+| DEP-11, K-F2, #53 | business records have a classification | yes | yes | list approved by the owner 2026-12-25: 32 internal, 3 restricted; not written | **no** | DISC-02 | **1 and 4** (D9). Write the levels **before** DEP-12 goes live: it locks seven of these records |
+| DEP-12, `G-10` | issued QA verdict locked | yes | yes | fixed at `4dc5422` | **no** | SIM-F39 a to c and e to h in `test_both_clients.py`; the earlier probes are now refused | **1.** Owner approved 2026-12-25. Built here in #69 only: [23](./23-phase-b-migration-and-tests.md) section 4.2 |
+| DEP-13 | constitution documents checked against clearance in a context package | no | yes | fixed at `4dc5422` | **no** | `test_the_context_package_withholds_an_uncleared_constitution_document` | **1** |
 | DEP-14, #64 | approval names its target and works once | yes | no | fixed | yes | `test_owner_approval_is_not_checked_without_a_target`, `test_owner_approval_works_once` | **1.** Reviewer check only |
 | DEP-15, #65 | handoff has a real sender and a legal route | yes | no | fixed | yes | `test_handoff_sender_is_real_and_routed_through_cos` | **1.** Reviewer check only |
 | DEP-16, #67 | Chief of Staff keeps to its folders | yes | yes | fixed | yes | `test_no_action_name_opens_a_forbidden_folder` | **1.** Reviewer check only |
@@ -128,7 +128,7 @@ The "outside review is done" note of 2026-12-24 was replaced by the owner on 202
 
 **A class 1 row closes when** the control is on the baseline, its tests pass there, the human reviewer has checked it, and any skipped or missing test has a written answer.
 
-**Count:** 20 mandatory rows. 7 are on the baseline. 9 are fixed on this branch only (DEP-03 is partly on the baseline). 4 are not done: the two owner texts, `G-10` and the clearance check (DEP-13). None of the 20 has a human check.
+**Count:** 20 mandatory rows. 7 are on the baseline. 11 are fixed on this branch only (DEP-03 is partly on the baseline). 2 are not done: the two owner texts, not in Drive yet. None of the 20 has a human check.
 
 ### 4.2 Pull request #35, reconciliation register
 
@@ -161,6 +161,18 @@ Read in full on 2026-12-25: `c1ca1c4`, 5 commits, 40 files, base `feat/cos-basel
 **Effect on #47 and #48 (D18).** They need the code and permission changes accepted and merged. They do **not** need live services, which stay off. The rights name today's agents, so C2 must map each to a new role ([23](./23-phase-b-migration-and-tests.md) section 7). Canva design rights go to no new role until the owner decides.
 
 ## 5. Change register
+
+### 5.000 The last two code fixes and the owner's answers, 2026-12-25
+
+| Item | What | Why |
+|---|---|---|
+| Code, `4dc5422` | write policy, Drive client, `quality-review` schema 1.3.0, QA skill text, tests | DEP-12 (`G-10`), DEP-13. Today's system, under #69. Not hierarchy code |
+| 07 | 1.7 | answers on the constitution, the record list and `G-10` |
+| 00, 16, 17, 21, 22, 23, 26, decision pack, this file | 1.7, 1.6, 1.6, 0.8, 1.0, 1.0, 0.8, 1.8, 0.9 | state of `G-10` and DEP-13 |
+| The eleven files under review | nothing | review package version 3 stays valid |
+| #42, #45, #69 | one comment each | same |
+
+#35 changes `registry_version` in the same schema list, now 1.9.0 here. Whoever merges second picks the next number.
 
 ### 5.00 Five defects from the pre-review of `f8334c1`, 2026-12-25
 
@@ -239,3 +251,4 @@ All in commit `286d356`: PRD 2.1 draft, one stage 8 wording, QA rights, eleven-f
 | 0.6 | 2026-12-25 | #69 finding by finding; #35 register; D17 to D19; one prerequisite list |
 | 0.7 | 2026-12-25 | need-to-know reads; the first review package is void |
 | 0.8 | 2026-12-25 | five defects of the pre-review; second review package void |
+| 0.9 | 2026-12-25 | DEP-12 and DEP-13 fixed on the branch; K-F2 list approved |
