@@ -57,13 +57,19 @@ _TARGET_FOLDERS = {
 
 @dataclass(frozen=True)
 class Stage:
-    """One stage. ``reviews`` are the QA types it issues, ``gate`` the runtime proof it needs."""
+    """One stage. ``reviews`` are the QA types it issues, ``gate`` the runtime proof it needs.
+
+    ``cites``: kinds of record its output must name at their current version and hash.
+    ``shown_by``: the stage has no proof of its own; saved work of that later stage shows it is done.
+    """
 
     owner: str
     after: tuple[str, ...] = ()
     reviews: tuple[str, ...] = ()
     gate: str = ""
     returns_to: str = ""
+    cites: tuple[str, ...] = ()
+    shown_by: str = ""
 
 
 @dataclass(frozen=True)
@@ -82,6 +88,11 @@ class Profile:
     def gates(self) -> dict[str, str]:
         """Stages that must keep their gate and may not be optional."""
         return {name: s.gate for name, s in self.stages.items() if s.gate}
+
+    @property
+    def first_approved(self) -> str:
+        """The first stage that needs an approved initiative. The target needs it from the start."""
+        return self.order[0] if self.target else "4_product_specification"
 
     @property
     def reviews(self) -> dict[str, tuple[str, ...]]:
@@ -124,15 +135,26 @@ _CURRENT_STAGES = {
 def _target_stages(marketing: bool) -> dict[str, Stage]:
     stages = {
         "0_commercial_screening": Stage(_OPPORTUNITY),
-        "0g_screening_decision": Stage(DIRECTOR, ("0_commercial_screening",)),
-        "0s_stop_confirmation": Stage(CHIEF_OF_STAFF, ("0g_screening_decision",)),
+        "0g_screening_decision": Stage(
+            DIRECTOR, ("0_commercial_screening",), shown_by="1_customer_research"
+        ),
+        "0s_stop_confirmation": Stage(
+            CHIEF_OF_STAFF, ("0g_screening_decision",), shown_by="1_customer_research"
+        ),
         "1_customer_research": Stage(_CUSTOMER, ("0g_screening_decision",)),
-        "2_opportunity_assessment": Stage(_OPPORTUNITY, ("1_customer_research",)),
-        "3_commercial_validation": Stage(CHIEF_OF_STAFF, ("2_opportunity_assessment",)),
+        "2_opportunity_assessment": Stage(
+            _OPPORTUNITY, ("1_customer_research",), cites=("customer_research",)
+        ),
+        "3_commercial_validation": Stage(
+            CHIEF_OF_STAFF, ("2_opportunity_assessment",),
+            cites=("opportunity_assessment", "customer_research"),
+        ),
         "3a_instructional_design": Stage(
             "agent-instructional-intelligence", ("3_commercial_validation",)
         ),
-        "4_product_specification": Stage(_ARCHITECT, ("3a_instructional_design",)),
+        "4_product_specification": Stage(
+            _ARCHITECT, ("3a_instructional_design",), cites=("instructional_blueprint",)
+        ),
         "5_independent_educational_qa": Stage(
             INDEPENDENT_QA, ("4_product_specification",), SPEC_REVIEWS,
             "mandatory_pass_verdict_on_three_checks", "4_product_specification",
@@ -140,19 +162,29 @@ def _target_stages(marketing: bool) -> dict[str, Stage]:
         "5g_build_decision": Stage(
             CHIEF_OF_STAFF, ("5_independent_educational_qa",),
             gate="current_verdicts_and_decided_deviations", returns_to="4_product_specification",
+            cites=("product_specification",),
         ),
         "5h_owner_specification_approval": Stage(
             "owner", ("5g_build_decision",), gate="signed_owner_approval_of_exact_specification"
         ),
-        "6_seo_assessment": Stage(_LISTING, ("5h_owner_specification_approval",)),
+        "6_seo_assessment": Stage(
+            _LISTING, ("5h_owner_specification_approval",), cites=("product_specification",)
+        ),
         "7_aeo_assessment": Stage(_LISTING, ("5h_owner_specification_approval",)),
-        "6b_product_build": Stage("owner", ("5h_owner_specification_approval",)),
-        "6c_file_manifest": Stage(_ARCHITECT, ("6b_product_build",)),
+        "6b_product_build": Stage(
+            "owner", ("5h_owner_specification_approval",), shown_by="6c_file_manifest"
+        ),
+        "6c_file_manifest": Stage(
+            _ARCHITECT, ("6b_product_build",), cites=("product_specification",)
+        ),
         "6d_final_file_qa": Stage(
             INDEPENDENT_QA, ("6c_file_manifest",), ("final_file_qa",),
             "mandatory_pass_verdict_on_final_files", "6b_product_build",
         ),
-        "6e_listing_finalisation": Stage(_LISTING, ("6_seo_assessment", "6d_final_file_qa")),
+        "6e_listing_finalisation": Stage(
+            _LISTING, ("6_seo_assessment", "6d_final_file_qa"),
+            cites=("product_file_manifest", "product_specification"),
+        ),
     }
     if marketing:
         stages["8_marketing_preparation"] = Stage(
@@ -194,6 +226,11 @@ PROFILES: dict[str, Profile] = {
     PHASE_1: Profile(PHASE_1, _target_stages(marketing=False), True, INDEPENDENT_QA),
     PHASE_2: Profile(PHASE_2, _target_stages(marketing=True), True, INDEPENDENT_QA),
 }
+
+
+def pipeline_file(workflow_id: str = "") -> str:
+    """Path of a pipeline inside the repository; the active one by default."""
+    return f"workflows/{workflow_id or ACTIVE_PIPELINE}.yaml"
 
 
 def profile_for(workflow_id: str) -> Profile:

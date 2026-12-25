@@ -18,31 +18,23 @@ import yaml
 from core.agent_integrity import is_str_list, read_mapping
 from core.exceptions import RegistryError
 from core.findings import RULES, WAIVABLE
+from core.pipeline_profiles import profile_for
 from core.write_policy import REQUIRED_CONTENT
 
 if TYPE_CHECKING:
     from core.agent_registry import AgentRegistry
 
 LIFECYCLES = ("active", "deprecated")
+# A planned pipeline is written but cannot be loaded or run.
+PIPELINE_LIFECYCLES = (*LIFECYCLES, "planned")
 _EXTERNAL_STAGE = re.compile(r"(?:^|_)(?:publish|post|release|upload|spend|purchase|buy|push|live|implementation)(?:_|$)")
-MANDATORY_GATES = {
-    "5_independent_educational_qa": "mandatory_pass_verdict",
-    "8b_gtm_educational_claim_qa": "mandatory_pass_verdict_on_introduced_educational_claims",
-    "8c_cos_deliverable_qa": (
-        "independent_deliverable_completeness_and_formatting_recheck_before_owner_packet"
-    ),
-    "9_owner_approval": "explicit_level_3_owner_approval_required",
-    "10_authorized_implementation": "verify_apr_scope_version_and_expiry",
-}
-# WorkflowRunner reads the QA or approval record behind each of these. Every other gate is manual.
-RUNTIME_GATES = frozenset(MANDATORY_GATES.values())
 STAGE_KEYS = frozenset({
     "stage", "owner", "inputs", "outputs", "depends_on", "skills", "gate", "on_fail",
     "on_missing_or_stale_approval", "conditional", "reviewed_by", "commissioned_by",
     "coordinated_by", "optional_depends_on", "required_records",
 })
 # Records the runner can look up after a stage. Deliverable types come from the write policy.
-RECORD_KINDS = frozenset({"evidence", "decision", *REQUIRED_CONTENT})
+RECORD_KINDS = frozenset({"evidence", "decision", "handoff", *REQUIRED_CONTENT})
 HALT_ROUTE = "halt_and_mark_owner_action_required"
 # These stages review several upstream stages, so the route names a role, not one stage.
 NAMED_ROUTES = {
@@ -200,6 +192,9 @@ def check_skill_mentions(
 
 def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) -> list[str]:
     """Contracts for one pipeline file. Assumes stages and dependencies are already valid."""
+    # The runner reads the QA or approval record behind each of these. Every other gate is manual.
+    mandatory = profile_for(str(raw.get("id"))).gates
+    runtime = frozenset(mandatory.values())
     skills, _ = load_skills(root)
     schemas = schema_entries(root)
     stages = {s["stage"]: s for s in raw["stages"]}
@@ -241,12 +236,12 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
     for name, stage in stages.items():
         where = f"Stage '{name}'"
         if _EXTERNAL_STAGE.search(name) and not any(
-            stages[s].get("gate") == MANDATORY_GATES["9_owner_approval"] for s in ancestors(name)
+            stages[s].get("gate") == mandatory["9_owner_approval"] for s in ancestors(name)
         ):
             errors.append(f"{where} acts outside the system but does not follow owner approval")
         for key in sorted(set(stage) - STAGE_KEYS):
             errors.append(f"{where} has unknown key '{key}'")
-        required = MANDATORY_GATES.get(name)
+        required = mandatory.get(name)
         if required and stage.get("gate") != required:
             errors.append(f"{where} must keep gate '{required}'")
         if required and stage.get("conditional"):
@@ -318,7 +313,7 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
     for gate, mode in gates.items():
         if gate not in used_gates:
             errors.append(f"Gate '{gate}' is declared but unused")
-        expected = "runtime" if gate in RUNTIME_GATES else "manual"
+        expected = "runtime" if gate in runtime else "manual"
         if mode != expected:
             errors.append(f"Gate '{gate}' must be '{expected}', not '{mode}'")
     return errors

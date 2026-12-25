@@ -9,11 +9,12 @@ from typing import Any
 import yaml
 
 from core.agent_registry import AgentRegistry
-from core.component_integrity import LIFECYCLES, check_pipeline
+from core.component_integrity import PIPELINE_LIFECYCLES, check_pipeline
 from core.config import REPO_ROOT
 from core.exceptions import WorkflowError
+from core.pipeline_profiles import pipeline_file, profile_for
 
-DEFAULT_PIPELINE_PATH = REPO_ROOT / "workflows" / "end-to-end-product-pipeline.yaml"
+DEFAULT_PIPELINE_PATH = REPO_ROOT / pipeline_file()
 
 
 @dataclass(frozen=True)
@@ -72,10 +73,10 @@ class WorkflowEngine:
             raise WorkflowError("Workflow must define 'id', 'orchestrator', and non-empty 'stages'")
 
         status = raw.get("status", "active")
-        if status not in LIFECYCLES:
+        if status not in PIPELINE_LIFECYCLES:
             raise WorkflowError(f"Workflow '{workflow_id}' has invalid status '{status}'")
-        if status == "deprecated":
-            raise WorkflowError(f"Workflow '{workflow_id}' is deprecated")
+        if status != "active":
+            raise WorkflowError(f"Workflow '{workflow_id}' is {status}")
         if not self.registry.is_known_actor(orchestrator):
             raise WorkflowError(f"Unknown workflow orchestrator: '{orchestrator}'")
 
@@ -156,14 +157,15 @@ class WorkflowEngine:
 
     def _validate_mandatory_gates(self, wf: WorkflowDefinition) -> None:
         stage_map = wf.stage_map()
+        profile = profile_for(wf.workflow_id)
 
         # 1. Independent Educational QA gate cannot be bypassed or self-approved
         qa_stage = stage_map.get("5_independent_educational_qa")
         if qa_stage is None:
             raise WorkflowError("Pipeline missing mandatory '5_independent_educational_qa' gate")
-        if qa_stage.owner != "skill-educational-quality-assurance":
+        if qa_stage.owner != profile.qa_actor:
             raise WorkflowError(
-                "Independent Educational QA must be owned by 'skill-educational-quality-assurance', "
+                f"Independent Educational QA must be owned by '{profile.qa_actor}', "
                 f"not '{qa_stage.owner}'"
             )
         if "4_product_specification" not in qa_stage.depends_on:
@@ -191,11 +193,7 @@ class WorkflowEngine:
             raise WorkflowError(
                 "'10_authorized_implementation' cannot bypass '9_owner_approval'"
             )
-        for gate_stage in (
-            "5_independent_educational_qa",
-            "8b_gtm_educational_claim_qa",
-            "8c_cos_deliverable_qa",
-        ):
+        for gate_stage in [s for s in profile.gates if s != "10_authorized_implementation"]:
             if gate_stage not in impl_ancestors:
                 raise WorkflowError(
                     f"'10_authorized_implementation' cannot bypass '{gate_stage}'"
@@ -204,3 +202,16 @@ class WorkflowEngine:
             raise WorkflowError(
                 f"'8b_gtm_educational_claim_qa' must be owned by '{qa_stage.owner}'"
             )
+        if profile.target:
+            # One actor per stage and no shortcut: every stage, owner and order as approved.
+            if missing := [s for s in profile.order if s not in stage_map]:
+                raise WorkflowError(f"Pipeline is missing stages: {missing}")
+            if extra := [s for s in stage_map if s not in profile.stages]:
+                raise WorkflowError(f"Pipeline has unknown stages: {extra}")
+            for name, rule in profile.stages.items():
+                if stage_map[name].owner != rule.owner:
+                    raise WorkflowError(
+                        f"'{name}' must be owned by '{rule.owner}', not '{stage_map[name].owner}'"
+                    )
+                if skipped := set(rule.after) - self._ancestors(stage_map, name):
+                    raise WorkflowError(f"'{name}' cannot bypass {sorted(skipped)}")

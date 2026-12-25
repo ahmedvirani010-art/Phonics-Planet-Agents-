@@ -1040,15 +1040,15 @@ class WritePolicy:
             )
             if d.get("status") == "approved"
             and d.get("approving_authority") == "owner"
-            and _binds(d, spec)
+            and binds(d, spec)
         ]
-        if any(_binds(d, review) for d in decided):
+        if any(binds(d, review) for d in decided):
             return
         earlier = {
             d["id"]: [
                 e
                 for q in self._issued_reviews()
-                if q.get("review_type") == "curriculum_alignment_qa" and _binds(d, q)
+                if q.get("review_type") == "curriculum_alignment_qa" and binds(d, q)
                 for e in q.get("ufli_deviations") or []
             ]
             for d in decided
@@ -1097,7 +1097,7 @@ class WritePolicy:
                 raise PermissionDeniedError(
                     f"{package['id']} names {ref['record_id']}, which is missing or archived"
                 )
-            if not _binds({"bound_refs": [ref]}, record):
+            if not binds({"bound_refs": [ref]}, record):
                 raise PermissionDeniedError(
                     f"{package['id']} names another version of {ref['record_id']}"
                 )
@@ -1256,7 +1256,7 @@ def _answers_handoff(
     )
 
 
-def _binds(holder: Mapping[str, Any], record: dict[str, Any]) -> bool:
+def binds(holder: Mapping[str, Any], record: dict[str, Any]) -> bool:
     """The holder names this record at its stored version and hash, or as it was accepted."""
     states = {(record.get("record_version"), canonical_content_hash(record)), _reviewed_state(record)}
     return any(

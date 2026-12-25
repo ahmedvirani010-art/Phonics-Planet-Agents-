@@ -44,12 +44,13 @@ from core.config import REPO_ROOT
 from core.doc_integrity import check_docs
 from core.exceptions import PluginError, RegistryError, WorkflowError
 from core.findings import SEVERITIES, Finding, finding
+from core.pipeline_profiles import pipeline_file
 from core.workflow_engine import WorkflowEngine
 from integrations.plugins.registry import PluginRegistry
 from scripts.validation.system_inventory import build, list_files
 from services.validation_service import ValidationService
 
-PIPELINE = "workflows/end-to-end-product-pipeline.yaml"
+PIPELINE = pipeline_file()
 EXCEPTIONS = "governance/integrity-exceptions.yaml"
 _LOCATION = re.compile(r"([\w.\-/]+\.(?:py|md|yaml|yml|json|toml))(?::(\d+))?")
 # Inventory class -> rule.

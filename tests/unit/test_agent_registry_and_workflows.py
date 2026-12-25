@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from core.agent_registry import AgentRegistry
 from core.config import REPO_ROOT
@@ -17,6 +18,7 @@ from core.exceptions import (
     WorkflowError,
 )
 from core.identity import ActorPrincipal
+from core.pipeline_profiles import CURRENT
 from core.workflow_engine import WorkflowEngine
 from services.handoff_service import HandoffService
 from tests.fixtures.memory import AUTH, CI, COS, make_stack
@@ -109,7 +111,7 @@ def test_workflow_prevents_educational_qa_and_owner_approval_bypass():
     with pytest.raises(WorkflowError, match="skill-educational-quality-assurance"):
         engine.validate_definition(
             {
-                "id": "self-qa",
+                "id": CURRENT,
                 "name": "Self QA",
                 "orchestrator": "agent-chief-of-staff",
                 "stages": [
@@ -138,7 +140,7 @@ def test_workflow_prevents_educational_qa_and_owner_approval_bypass():
     with pytest.raises(WorkflowError, match="cannot bypass '9_owner_approval'"):
         engine.validate_definition(
             {
-                "id": "bypass-approval",
+                "id": CURRENT,
                 "name": "Bypass Approval",
                 "orchestrator": "agent-chief-of-staff",
                 "stages": [
@@ -229,9 +231,16 @@ def test_implementation_cannot_bypass_educational_qa():
     with pytest.raises(WorkflowError, match="cannot bypass '5_independent_educational_qa'"):
         WorkflowEngine().validate_definition(
             {
-                "id": "skip-qa",
+                "id": CURRENT,
                 "name": "Skip QA",
                 "orchestrator": "agent-chief-of-staff",
                 "stages": stages,
             }
         )
+
+
+def test_an_unknown_pipeline_gets_the_strict_rules():
+    raw = yaml.safe_load((REPO_ROOT / "workflows/end-to-end-product-pipeline.yaml").read_text(encoding="utf-8"))
+    WorkflowEngine().validate_definition(raw)
+    with pytest.raises(WorkflowError, match="agent-independent-qa"):
+        WorkflowEngine().validate_definition({**raw, "id": "my-own-pipeline"})

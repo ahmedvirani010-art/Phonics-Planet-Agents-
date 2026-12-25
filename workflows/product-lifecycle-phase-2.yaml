@@ -1,0 +1,298 @@
+schema_version: "1.0.0"
+id: product-lifecycle-phase-2
+# Not in use. Loads only after the switch, and when Content Distribution is active.
+status: planned
+name: Product Lifecycle, Phase 2
+orchestrator: agent-chief-of-staff
+description: >
+  From idea to performance review with the eleven-role hierarchy. The Product Director
+  coordinates; Independent QA checks the specification, the final files, every listing
+  and the release package; the owner approves the specification and the release.
+  Adds stage 8, marketing. Needs its own owner approval and an active Content Distribution role.
+
+artifacts:
+  opportunity_assessment: {schema: deliverable, reads: [id, deliverable_type, status]}
+  HOF: {schema: agent-handoff, reads: [from_agent, to_agent]}
+  DEC: {schema: decision, reads: [id, status]}
+  EVD: {schema: evidence, reads: [id, status]}
+  customer_research: {schema: deliverable, reads: [id, deliverable_type, status]}
+  instructional_blueprint: {schema: deliverable, reads: [id, deliverable_type, status]}
+  SPEC: {schema: deliverable, reads: [id, deliverable_type, status]}
+  QA: {schema: quality-review, reads: [review_type, target_record_id, reviewer, verdict]}
+  APR: {schema: approval, reads: [status, scope, target_record_id, target_record_version, approved_by, expires_at]}
+  LIST: {schema: deliverable, reads: [id, deliverable_type, status]}
+  AEO: {schema: deliverable, reads: [id, deliverable_type, status]}
+  MKT: {schema: deliverable, reads: [id, deliverable_type, status]}
+  product_files: {schema: null, reason: "Files made by the owner; the manifest records their hashes."}
+  product_file_manifest: {schema: deliverable, reads: [id, deliverable_type, status]}
+  release_package: {schema: deliverable, reads: [id, deliverable_type, status]}
+  performance_review: {schema: deliverable, reads: [id, deliverable_type, status]}
+
+gates:
+  no_stop_on_unknown_evidence: manual
+  advance_hold_or_refer_with_reason: manual
+  hard_disqualifier_with_direct_evidence: manual
+  every_pain_cites_evidence: manual
+  minimum_evidence_and_downside_case: manual
+  decision_cites_both_records_with_reversal_condition: manual
+  every_item_mapped_and_every_deviation_declared: manual
+  specification_complete_and_blueprint_unchanged: manual
+  mandatory_pass_verdict_on_three_checks: runtime
+  current_verdicts_and_decided_deviations: runtime
+  signed_owner_approval_of_exact_specification: runtime
+  every_claim_declared_and_inside_the_specification: manual
+  community_rules_and_no_unapproved_posting: manual
+  files_match_specification_and_hashed_after_last_export: manual
+  every_file_listed_once_with_proof: manual
+  mandatory_pass_verdict_on_final_files: runtime
+  listing_cites_the_passed_manifest: manual
+  faceless_and_no_unapproved_publishing: manual
+  mandatory_pass_verdict_on_every_listing_and_campaign: runtime
+  every_line_current_and_nothing_missing: manual
+  mandatory_pass_verdict_on_package: runtime
+  chief_of_staff_acceptance_of_complete_package: runtime
+  explicit_level_3_owner_approval_required: runtime
+  verify_apr_scope_version_and_expiry: runtime
+  every_figure_traced_and_unknown_kept_unknown: manual
+  figures_traced_and_no_unproven_cause: manual
+
+# required_records: what the runner must find saved for the initiative before the next stage.
+stages:
+  - stage: 0_commercial_screening
+    owner: agent-opportunity-intelligence
+    inputs: []
+    skills: [memory-retrieval, opportunity-screening-and-commercial-model, evidence-validation, memory-handoff]
+    outputs: [opportunity_assessment, HOF]
+    required_records: [opportunity_assessment]
+    gate: no_stop_on_unknown_evidence
+
+  - stage: 0g_screening_decision
+    owner: agent-product-director
+    inputs: [opportunity_assessment]
+    depends_on: [0_commercial_screening]
+    skills: [memory-retrieval, evidence-validation, memory-handoff]
+    outputs: [HOF]
+    required_records: [handoff]
+    gate: advance_hold_or_refer_with_reason
+
+  - stage: 0s_stop_confirmation
+    owner: agent-chief-of-staff
+    inputs: [opportunity_assessment, HOF]
+    conditional: when_the_director_refers_a_stop
+    depends_on: [0g_screening_decision]
+    skills: [memory-retrieval, decision-proposal]
+    outputs: [DEC]
+    required_records: [decision]
+    gate: hard_disqualifier_with_direct_evidence
+
+  - stage: 1_customer_research
+    owner: agent-customer-intelligence
+    inputs: [opportunity_assessment, HOF]
+    depends_on: [0g_screening_decision]
+    optional_depends_on: [0s_stop_confirmation]
+    skills: [memory-retrieval, customer-intelligence-research, evidence-validation, memory-handoff]
+    outputs: [customer_research, EVD, HOF]
+    required_records: [evidence, customer_research]
+    gate: every_pain_cites_evidence
+
+  - stage: 2_opportunity_assessment
+    owner: agent-opportunity-intelligence
+    inputs: [opportunity_assessment, customer_research, EVD]
+    depends_on: [1_customer_research]
+    skills: [memory-retrieval, opportunity-screening-and-commercial-model, evidence-validation, memory-handoff]
+    outputs: [opportunity_assessment, HOF]
+    required_records: [opportunity_assessment]
+    gate: minimum_evidence_and_downside_case
+
+  - stage: 3_commercial_validation
+    owner: agent-chief-of-staff
+    inputs: [opportunity_assessment, customer_research]
+    depends_on: [2_opportunity_assessment]
+    skills: [memory-retrieval, decision-proposal]
+    outputs: [DEC]
+    required_records: [decision]
+    gate: decision_cites_both_records_with_reversal_condition
+
+  - stage: 3a_instructional_design
+    owner: agent-instructional-intelligence
+    inputs: [customer_research, DEC]
+    depends_on: [3_commercial_validation]
+    skills: [memory-retrieval, instructional-blueprint, evidence-validation, memory-handoff]
+    outputs: [instructional_blueprint, HOF]
+    required_records: [instructional_blueprint]
+    gate: every_item_mapped_and_every_deviation_declared
+
+  - stage: 4_product_specification
+    owner: agent-product-architect
+    inputs: [instructional_blueprint, DEC, customer_research]
+    depends_on: [3a_instructional_design]
+    skills: [memory-retrieval, product-specification, evidence-validation, memory-handoff]
+    outputs: [SPEC, HOF]
+    required_records: [product_specification]
+    gate: specification_complete_and_blueprint_unchanged
+
+  - stage: 5_independent_educational_qa
+    owner: agent-independent-qa
+    inputs: [SPEC, instructional_blueprint]
+    commissioned_by: agent-chief-of-staff
+    depends_on: [4_product_specification]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
+    outputs: [QA]
+    gate: mandatory_pass_verdict_on_three_checks
+    on_fail: return_to_4_product_specification_and_block_progression
+
+  - stage: 5g_build_decision
+    owner: agent-chief-of-staff
+    inputs: [SPEC, QA, DEC]
+    depends_on: [5_independent_educational_qa]
+    skills: [memory-retrieval, decision-proposal, approval-verification]
+    outputs: [DEC]
+    required_records: [decision]
+    gate: current_verdicts_and_decided_deviations
+    on_fail: return_to_4_product_specification_and_block_progression
+
+  - stage: 5h_owner_specification_approval
+    owner: owner
+    inputs: [SPEC, QA, DEC]
+    coordinated_by: agent-chief-of-staff
+    depends_on: [5g_build_decision]
+    skills: [decision-proposal, approval-verification]
+    outputs: [APR]
+    gate: signed_owner_approval_of_exact_specification
+
+  - stage: 6_seo_assessment
+    owner: agent-seo-aeo-listing-optimizer
+    inputs: [SPEC, APR, customer_research, QA]
+    depends_on: [5h_owner_specification_approval]
+    skills: [memory-retrieval, marketplace-listing-optimization, evidence-validation, memory-handoff]
+    outputs: [LIST, EVD, HOF]
+    required_records: [listing_draft]
+    gate: every_claim_declared_and_inside_the_specification
+
+  - stage: 7_aeo_assessment
+    owner: agent-seo-aeo-listing-optimizer
+    inputs: [SPEC, APR, QA]
+    conditional: when_educational_questions_are_relevant
+    depends_on: [5h_owner_specification_approval]
+    skills: [memory-retrieval, aeo-community-authority, evidence-validation, memory-handoff]
+    outputs: [AEO, HOF]
+    required_records: [aeo_content]
+    gate: community_rules_and_no_unapproved_posting
+
+  - stage: 6b_product_build
+    owner: owner
+    inputs: [SPEC, APR]
+    depends_on: [5h_owner_specification_approval]
+    outputs: [product_files]
+    gate: files_match_specification_and_hashed_after_last_export
+
+  - stage: 6c_file_manifest
+    owner: agent-product-architect
+    inputs: [product_files, SPEC]
+    depends_on: [6b_product_build]
+    skills: [memory-retrieval, product-specification, evidence-validation, memory-handoff]
+    outputs: [product_file_manifest, HOF]
+    required_records: [product_file_manifest]
+    gate: every_file_listed_once_with_proof
+
+  - stage: 6d_final_file_qa
+    owner: agent-independent-qa
+    inputs: [product_files, product_file_manifest, SPEC]
+    commissioned_by: agent-chief-of-staff
+    depends_on: [6c_file_manifest]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
+    outputs: [QA]
+    gate: mandatory_pass_verdict_on_final_files
+    on_fail: return_to_6b_product_build_and_block_progression
+
+  - stage: 6e_listing_finalisation
+    owner: agent-seo-aeo-listing-optimizer
+    inputs: [LIST, product_file_manifest, QA, SPEC]
+    depends_on: [6_seo_assessment, 6d_final_file_qa]
+    optional_depends_on: [7_aeo_assessment]
+    skills: [memory-retrieval, marketplace-listing-optimization, aeo-community-authority, evidence-validation, memory-handoff]
+    outputs: [LIST, AEO, HOF]
+    required_records: [listing_draft]
+    gate: listing_cites_the_passed_manifest
+
+  - stage: 8_marketing_preparation
+    owner: agent-content-distribution
+    inputs: [LIST, product_file_manifest, SPEC]
+    depends_on: [6e_listing_finalisation]
+    skills: [memory-retrieval, faceless-marketing-campaigns, evidence-validation, memory-handoff]
+    outputs: [MKT, HOF]
+    required_records: [marketing_campaign]
+    gate: faceless_and_no_unapproved_publishing
+
+  - stage: 8b_gtm_educational_claim_qa
+    owner: agent-independent-qa
+    inputs: [LIST, MKT, SPEC, product_file_manifest, QA]
+    commissioned_by: agent-chief-of-staff
+    depends_on: [8_marketing_preparation]
+    skills: [memory-retrieval, educational-quality-assurance, evidence-validation]
+    outputs: [QA]
+    gate: mandatory_pass_verdict_on_every_listing_and_campaign
+    on_fail: return_to_offending_gtm_stage_and_block_owner_approval
+
+  - stage: 8bp_package_assembly
+    owner: agent-product-director
+    inputs: [SPEC, product_file_manifest, LIST, MKT, QA]
+    depends_on: [8b_gtm_educational_claim_qa]
+    skills: [memory-retrieval, evidence-validation, memory-handoff]
+    outputs: [release_package, HOF]
+    required_records: [executive_packet]
+    gate: every_line_current_and_nothing_missing
+
+  - stage: 8br_package_acceptance_qa
+    owner: agent-independent-qa
+    inputs: [release_package]
+    commissioned_by: agent-chief-of-staff
+    depends_on: [8bp_package_assembly]
+    skills: [memory-retrieval, evidence-validation]
+    outputs: [QA]
+    gate: mandatory_pass_verdict_on_package
+    on_fail: return_to_8bp_package_assembly_and_block_progression
+
+  - stage: 8c_cos_deliverable_qa
+    owner: agent-chief-of-staff
+    inputs: [release_package, LIST, QA]
+    depends_on: [8br_package_acceptance_qa]
+    skills: [memory-retrieval, deliverable-quality-assurance]
+    outputs: [QA]
+    gate: chief_of_staff_acceptance_of_complete_package
+    on_fail: return_to_author_and_block_owner_escalation
+
+  - stage: 9_owner_approval
+    owner: owner
+    inputs: [release_package, LIST, MKT, product_file_manifest, QA]
+    coordinated_by: agent-chief-of-staff
+    depends_on: [5_independent_educational_qa, 8b_gtm_educational_claim_qa, 8c_cos_deliverable_qa]
+    skills: [decision-proposal, approval-verification]
+    outputs: [APR]
+    gate: explicit_level_3_owner_approval_required
+
+  - stage: 10_authorized_implementation
+    owner: agent-chief-of-staff
+    inputs: [APR, LIST, product_files]
+    depends_on: [9_owner_approval]
+    skills: [approval-verification]
+    outputs: [HOF]
+    gate: verify_apr_scope_version_and_expiry
+    on_missing_or_stale_approval: halt_and_mark_owner_action_required
+
+  - stage: 11_performance_review
+    owner: agent-performance-analyst
+    inputs: [HOF, opportunity_assessment]
+    depends_on: [10_authorized_implementation]
+    skills: [memory-retrieval, performance-review-method, evidence-validation, memory-handoff]
+    outputs: [performance_review, EVD, HOF]
+    required_records: [performance_review]
+    gate: every_figure_traced_and_unknown_kept_unknown
+
+  - stage: 11g_review_validation
+    owner: agent-chief-of-staff
+    inputs: [performance_review, EVD]
+    depends_on: [11_performance_review]
+    skills: [memory-retrieval, evidence-validation, decision-proposal]
+    outputs: [DEC]
+    gate: figures_traced_and_no_unproven_cause

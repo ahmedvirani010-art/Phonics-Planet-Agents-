@@ -34,6 +34,7 @@ The repository is a library plus agent definitions. It has no server and no sche
 
 - [`check_decodable.py`](../../scripts/quality/check_decodable.py) sorts every word into regular, taught exception or untaught. It checks spelling, not sound.
 - [`check_files.py`](../../scripts/quality/check_files.py) checks pages, paper size, fonts, text and hash of finished PDFs. It needs `pypdf`. It cannot judge pictures or layout.
+- [`hash_files.py`](../../scripts/quality/hash_files.py) lists name, size, pages and SHA-256 of the finished files in one folder, for the file manifest.
 
 **Limits.** These rules protect only work that goes through this code. They cannot stop a manual edit in Drive or Etsy, and `human_reviewer` is a name, not proof of identity.
 
@@ -165,7 +166,7 @@ flowchart TB
 
 `agent-chief-of-staff` orchestrates. It owns intake, prioritisation, delegation, deliverable QA, the master index and the owner approval queue. These are instructions to the agent, not services. Five specialists: customer intelligence, product innovation, SEO marketplace, AEO brand authority, faceless marketing. Educational quality review is a separate on-demand skill; authoring agents do not approve their own work.
 
-The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml). `WorkflowRunner` runs them and stops at a missing, failed or stale QA record or approval. Gates marked `manual` there are checks an agent makes; code does not enforce them.
+The stages are in [`end-to-end-product-pipeline.yaml`](../../workflows/end-to-end-product-pipeline.yaml). `WorkflowRunner` runs them and stops at a missing, failed or stale QA record or approval. Gates marked `manual` there are checks an agent makes; code does not enforce them. [Phase 1](../../workflows/product-lifecycle-phase-1.yaml) and [Phase 2](../../workflows/product-lifecycle-phase-2.yaml) of the target hierarchy are written but `planned`: the engine refuses to load them.
 
 Agents, skills, schemas, workflows, tools and plugins carry a status. The validator and loaders refuse a reference to a deprecated one. The host loads plugins by itself, so also remove a deprecated plugin's folder. A `planned` agent takes no delegation, stage or handoff. Tools and their status are in the [registry policy](../../governance/agent-registry-policy.yaml).
 
