@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from core.exceptions import DriveMemoryError
 from core.identity import ActorAuthenticator
 from integrations.google_drive.transport import InMemoryTestDriveTransport
 from services.memory_cache import MemoryCache
-from services.memory_service import MemoryService
+from services.memory_service import MemoryService, RetrievalRequest
 from services.retrieval_service import HybridRetrievalService, TaskAwareRetrievalRequest
 from services.validation_service import ValidationService
+from tests.fixtures.memory import AUTH, P
 from tests.fixtures.records import make_valid_records
 
 
@@ -125,3 +127,30 @@ def test_owner_only_results_are_never_cached():
 
     r2 = hybrid.retrieve(req, caller=owner)
     assert r2.cache_hit is False
+
+
+def test_search_skips_documents_that_are_not_records() -> None:
+    """Drive folders also hold PDFs and Google Docs, which cannot be read as JSON."""
+
+    class Drive(InMemoryTestDriveTransport):
+        def read_json(self, path):
+            if not path.endswith(".json"):
+                raise DriveMemoryError(f"Invalid JSON in Drive file {path}")
+            return super().read_json(path)
+
+    record = {"id": "CONST-000001", "classification": "internal", "title": "Phonics charter"}
+    transport = Drive(
+        initial_files={
+            "00 - Master Index and Context/Master-Memory-Index.json": {"schema_version": "1.0.0"},
+            "01 - Business Constitution/CONST-000001.json": record,
+            "01 - Business Constitution/01 Owner Charter": {},
+            "04 - Episodic Memory/Daily Logs/Findings.pdf": {},
+        }
+    )
+    memory = MemoryService(transport, authenticator=AUTH)
+    caller = P("agent-seo-marketplace")
+    found = HybridRetrievalService(memory).retrieve(
+        TaskAwareRetrievalRequest(query="phonics charter"), caller=caller
+    )
+    assert [item.record_id for item in found.results] == ["CONST-000001"]
+    memory.retrieve_context(RetrievalRequest(initiative_id="INIT-000001"), caller=caller)

@@ -276,6 +276,26 @@ class MemoryService:
             return True
         return self.authz.can_read(reader, cls)
 
+    def _require_readable_folder(
+        self, reader: Any, path: str, *, operation: str, resource_type: str, resource_id: str
+    ) -> None:
+        """Deny before the record is opened, so its existence is not disclosed."""
+        if self.authz.can_read_path(reader, path):
+            return
+        self._audit(
+            actor_id=reader.agent_id,
+            operation=operation,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            classification="unknown",
+            result="denied",
+            reason_code="folder_not_permitted",
+            source_reference=path,
+        )
+        raise PermissionDeniedError(
+            f"Caller '{reader.agent_id}' may not read this folder (permission-contract.yaml)"
+        )
+
     def get_master_index(self, *, caller: Any = None) -> dict[str, Any]:
         omitted = caller is None
         reader = self.authz.reader(caller)
@@ -317,6 +337,9 @@ class MemoryService:
         omitted = caller is None
         reader = self.authz.reader(caller)
         path = DrivePathBuilder.record_path(layer, record_id)
+        self._require_readable_folder(
+            reader, path, operation="get_record", resource_type=layer, resource_id=record_id
+        )
         rec = self.transport.read_json(path)
         raw_cls = rec.get("classification")
         if raw_cls is None:
@@ -630,6 +653,8 @@ class MemoryService:
         # 2. Episodic memory
         if request.include_episodic and (request.initiative_id or request.task_id):
             for path in self.transport.list_paths(EPISODIC_MEMORY_PREFIX):
+                if not path.endswith(".json"):
+                    continue  # PDFs and Google Docs sit beside the records
                 rec = self.transport.read_json(path)
                 if request.initiative_id and rec.get("initiative_id") != request.initiative_id:
                     continue
@@ -852,6 +877,13 @@ class MemoryService:
         omitted = caller is None
         reader = self.authz.reader(caller)
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
+        self._require_readable_folder(
+            reader,
+            path,
+            operation="load_checkpoint",
+            resource_type="checkpoint",
+            resource_id=checkpoint_id,
+        )
         rec = self.transport.read_json(path)
         raw_cls = rec.get("classification")
         cls = (

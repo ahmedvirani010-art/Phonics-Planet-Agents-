@@ -15,7 +15,7 @@ from core.exceptions import (
     GovernanceViolationError,
     PromptInjectionDetectedError,
 )
-from core.write_policy import within
+from core.write_policy import CHECKPOINTS, WORKING_MEMORY, within
 from services.content_safety import inspect_external_content
 
 DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
@@ -320,6 +320,32 @@ class GovernanceService:
                     return True
         return False
 
+    def may_read(self, agent_id: str, resource: str) -> bool:
+        """Whether the permission contract lets this agent read that folder."""
+        path = resource.strip().strip("/")
+        if "\\" in path or any(part.strip() in {"", ".", ".."} for part in path.split("/")):
+            return False
+        if agent_id == "owner":
+            return True
+        if not self.policy.is_known_agent(agent_id):
+            return False
+        roles = self.policy.contract["drive_layers"].get(path.split("/", 1)[0])
+        if roles is None:
+            return False
+        if agent_id == QA_SKILL_ID:
+            # The contract lists only two layers for QA, but QA must also read the index and
+            # its sources. Until the owner settles that, only working memory is closed to it.
+            return not within(path, WORKING_MEMORY)
+        role = "chief_of_staff" if agent_id == "agent-chief-of-staff" else "specialists"
+        verbs = roles.get(role, ())
+        if "read" in verbs:
+            return True
+        # Checkpoints are shared: agents hold ``load_checkpoint``, and clearance still applies.
+        own_folder = self.policy.working_memory_folders.get(agent_id, "").rstrip("/")
+        return "read_write_own_folder" in verbs and (
+            within(path, CHECKPOINTS) or (bool(own_folder) and within(path, own_folder))
+        )
+
     def authorize(
         self,
         agent_id: str,
@@ -351,6 +377,15 @@ class GovernanceService:
             )
             raise GovernanceViolationError(
                 f"Default-deny: '{agent_id}' is not permitted to perform '{action}'"
+            )
+
+        # Folder limits on reads
+        if action == "read_drive" and resource and not self.may_read(agent_id, resource):
+            self.record_event(
+                agent_id, action, resource, False, "Permission contract forbids this read"
+            )
+            raise GovernanceViolationError(
+                f"'{agent_id}' may not read '{resource}' (permission-contract.yaml)"
             )
 
         # 4. Protected Drive layer restriction for non-owner-approved write actions

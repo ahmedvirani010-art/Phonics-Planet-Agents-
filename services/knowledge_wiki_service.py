@@ -196,6 +196,8 @@ class KnowledgeWikiService(LeasedService, ListenerMixin):
             norm.startswith(prefix + "/") for prefix in self._derived_prefixes
         ):
             raise SourceVerificationError("Source locator points to derived or invalid location")
+        if not self.authz.can_read_path(reader, norm):
+            raise SourceVerificationError("Source not accessible to caller")
         if not self.transport.exists(norm):
             raise SourceVerificationError("Source record not found")
         record = self.transport.read_json(norm)
