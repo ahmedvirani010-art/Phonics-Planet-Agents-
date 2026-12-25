@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
-import os
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from core.exceptions import ApprovalError, SchemaValidationError
 from services.validation_service import ValidationService
@@ -26,30 +28,64 @@ LEVEL_3_OWNER_ONLY_SCOPES: frozenset[str] = frozenset(
     }
 )
 
-OWNER_APPROVAL_KEY_ENV = "PP_OWNER_APPROVAL_KEY"
+# Only the public half is here. The owner signs offline with scripts/approval/owner-signing-page.html,
+# which must build the same bytes as signed_bytes().
+OWNER_APPROVAL_KEY_FILE = (
+    Path(__file__).resolve().parents[1] / "governance" / "owner-approval-key.json"
+)
+SIGNING_LABEL = b"phonics-planet/owner-approval/v1\n"
 
 
-def sign_approval(record: dict[str, Any], key: str) -> str:
-    """HMAC-SHA256 over every approval field except the signature itself."""
-    if len(key) < 32:
-        raise ValueError(f"{OWNER_APPROVAL_KEY_ENV} must be at least 32 characters")
+def _refuse_fractions(value: Any) -> None:
+    """JavaScript and Python write 1.0 differently, so a fraction cannot be signed safely."""
+    if isinstance(value, float):
+        raise ApprovalError(f"An approval may hold only whole numbers, not {value!r}")
+    if isinstance(value, dict | list):
+        for item in value.values() if isinstance(value, dict) else value:
+            _refuse_fractions(item)
+
+
+def signed_bytes(record: dict[str, Any]) -> bytes:
+    """What the owner signs: a fixed label, then every approval field except the signature."""
     body = {k: v for k, v in record.items() if k != "signature"}
-    encoded = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hmac.new(key.encode("utf-8"), encoded, hashlib.sha256).hexdigest()
+    _refuse_fractions(body)
+    return SIGNING_LABEL + json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def key_fingerprint(public_key: bytes) -> str:
+    digest = hashlib.sha256(public_key).hexdigest()[:24]
+    return "-".join(digest[i : i + 4] for i in range(0, 24, 4))
+
+
+def owner_public_key() -> bytes:
+    """The owner's public key. A missing or damaged file means no approval can be accepted."""
+    name = OWNER_APPROVAL_KEY_FILE.name
+    try:
+        data = json.loads(OWNER_APPROVAL_KEY_FILE.read_text(encoding="utf-8"))
+        key = bytes.fromhex(data["public_key"])
+        intact = (
+            data["algorithm"] == "Ed25519"
+            and len(key) == 32
+            and data["fingerprint"] == key_fingerprint(key)
+        )
+    except FileNotFoundError as exc:
+        raise ApprovalError(f"Cannot check the owner signature: {name} is missing") from exc
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ApprovalError(f"Cannot check the owner signature: {name} is damaged") from exc
+    if not intact:
+        raise ApprovalError(f"Cannot check the owner signature: {name} is damaged")
+    return key
 
 
 def require_owner_signature(record: dict[str, Any]) -> None:
     """An owner approval is only as good as its signature: anyone can write the fields."""
-    key = os.environ.get(OWNER_APPROVAL_KEY_ENV, "")
-    if len(key) < 32:
+    key = Ed25519PublicKey.from_public_bytes(owner_public_key())
+    try:
+        key.verify(bytes.fromhex(record["signature"]), signed_bytes(record))
+    except (InvalidSignature, KeyError, TypeError, ValueError) as exc:
         raise ApprovalError(
-            f"Cannot verify approval: {OWNER_APPROVAL_KEY_ENV} is unset or too short"
-        )
-    signature = record.get("signature")
-    if not isinstance(signature, str) or not hmac.compare_digest(
-        signature.encode("utf-8"), sign_approval(record, key).encode("utf-8")
-    ):
-        raise ApprovalError(f"Approval {record.get('id')} has a missing or invalid signature")
+            f"Approval {record.get('id')} has a missing or invalid signature"
+        ) from exc
 
 
 class ApprovalService:

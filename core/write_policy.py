@@ -8,6 +8,7 @@ stricter one is kept.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,7 @@ import yaml
 
 from core.canonical import canonical_content_hash, normalize_drive_path
 from core.config import REPO_ROOT
-from core.exceptions import PermissionDeniedError
+from core.exceptions import ApprovalError, PermissionDeniedError
 
 CHIEF_OF_STAFF = "agent-chief-of-staff"
 QA_AGENT = "skill-educational-quality-assurance"
@@ -99,6 +100,44 @@ SCHEMA_BY_ID_PREFIX: dict[str, str] = {
     "SPEC": "deliverable",
     "TASK": "task",
 }
+# Where each kind of work is stored. A role may only be asked for what it can store.
+DELIVERABLE_FOLDERS: dict[str, str] = {
+    "evidence": "08 - Research and Evidence",
+    "quality_review": "09 - Business Deliverables/Quality Assurance",
+    "opportunity_assessment": "09 - Business Deliverables/Product Specifications",
+    "product_specification": "09 - Business Deliverables/Product Specifications",
+    "listing_audit": "09 - Business Deliverables/Listing Recommendations",
+    "listing_draft": "09 - Business Deliverables/Listing Recommendations",
+    "aeo_content": "09 - Business Deliverables/Marketing Content",
+    "marketing_campaign": "09 - Business Deliverables/Marketing Content",
+    "executive_packet": "09 - Business Deliverables/Executive Packets",
+}
+# The least a deliverable must contain before anyone is asked to review it.
+REQUIRED_CONTENT: dict[str, tuple[str, ...]] = {
+    "customer_research": ("personas", "pains", "limitations"),
+    "opportunity_assessment": ("options", "recommendation", "assumptions"),
+    "product_specification": ("learner", "objective", "phonics_scope", "pages", "qa_criteria"),
+    "listing_audit": ("listing", "findings", "limitations"),
+    "listing_draft": ("title", "description", "tags"),
+    "aeo_content": ("questions",),
+    "marketing_campaign": ("channel", "drafts"),
+    "executive_packet": ("decision_required", "recommendation", "risks"),
+}
+REVIEWABLE = frozenset({"submitted_for_review", "qa_passed", "accepted"})
+_CLOSED_TASK = frozenset({"completed", "cancelled"})
+# An approval in one of these scopes lets owner-level work begin.
+_START_SCOPES = frozenset({"draft_preparation", "product_investment"})
+_TIERS = ("level_1", "level_2", "level_3")
+# What changes while an approved initiative progresses. Everything else is what the owner approved.
+_PROGRESS_FIELDS = frozenset(
+    {"status", "approval_status", "validation_status", "authority_tier", "priority_score",
+     "assigned_agents", "blockers", "related_records", "evidence_refs", "updated_at",
+     "record_version", "schema_version"}
+)
+# What the Chief of Staff asked for. The assignee reports against it and may not change it.
+_TASK_BRIEF = (
+    "initiative_id", "objective", "deliverable_type", "acceptance_criteria", "dependencies",
+)
 SERVICE_OWNED_SCHEMAS = frozenset({"promotion-proposal", "rollout-state"})
 # review_due only follows validation, so claiming it claims the record was validated.
 _SETTLED_STATUSES = frozenset({"validated", "authoritative", "review_due"})
@@ -113,6 +152,10 @@ _DONE_INITIATIVE = frozenset({"completed", "performance_review"})
 _NON_EDUCATIONAL_TYPES = frozenset({"operations", "analytics", "technical_governance"})
 CLASSIFICATION_ORDER = ("public", "internal", "restricted", "owner_only")
 DELIVERABLES = "09 - Business Deliverables"
+_QA_REPORTS = f"{DELIVERABLES}/Quality Assurance"
+_EVIDENCE = "08 - Research and Evidence"
+# A quality review in one of these has been issued. From then on nobody changes it.
+_ISSUED = frozenset({"completed", "remediation_required"})
 # What the Chief of Staff may change while triaging an owner's instruction.
 _TRIAGE_FIELDS = frozenset(
     {"status", "target_initiative_id", "related_records", "updated_at", "record_version"}
@@ -156,6 +199,40 @@ def load_agent_tools(agents_dir: Path = REPO_ROOT / "agents") -> dict[str, dict[
     return found
 
 
+def missing_content(record: Mapping[str, Any]) -> list[str]:
+    """Required content fields that are absent or empty."""
+    content = record.get("content") or {}
+    return [f for f in REQUIRED_CONTENT.get(str(record.get("deliverable_type")), ()) if not content.get(f)]
+
+
+# What accepting a deliverable changes. Everything else is the work that was reviewed.
+_ACCEPTANCE_FIELDS = frozenset(
+    {"status", "approval_status", "reviewed_by", "review_notes", "updated_at", "record_version",
+     "accepted_version"}
+)
+
+
+def _body_hash(record: Mapping[str, Any]) -> str:
+    return canonical_content_hash({k: v for k, v in record.items() if k not in _ACCEPTANCE_FIELDS})
+
+
+def acceptance_mark(record: dict[str, Any]) -> dict[str, Any]:
+    """Names the exact version being accepted, so its QA stays valid and later edits do not."""
+    return {
+        "record_version": record.get("record_version"),
+        "content_hash": canonical_content_hash(record),
+        "body_hash": _body_hash(record),
+    }
+
+
+def _reviewed_state(record: dict[str, Any]) -> tuple[Any, str]:
+    """The version and hash a review must match."""
+    mark = record.get("accepted_version")
+    if record.get("status") == "accepted" and mark and mark["body_hash"] == _body_hash(record):
+        return mark["record_version"], mark["content_hash"]
+    return record.get("record_version"), canonical_content_hash(record)
+
+
 class WritePolicy:
     """Write rules and the Educational QA gate over one Drive store."""
 
@@ -180,6 +257,9 @@ class WritePolicy:
             # Recovery writes name no schema. The record ID still fixes it.
             source = record or existing or {}
             schema_name = SCHEMA_BY_ID_PREFIX.get(str(source.get("id", "")).split("-")[0])
+        # Before every owner exemption: this lock holds for the owner too.
+        if existing is not None and record != existing:
+            self._refuse_locked(path, existing)
         if agent_id != "owner":
             _check_identity(path, record, existing)
             if existing is not None and not cleared_for(agent_id, existing):
@@ -195,6 +275,7 @@ class WritePolicy:
             )
         if record is not None and schema_name is not None:
             _check_record(agent_id, path, schema_name, record, existing)
+            self._check_work(agent_id, path, schema_name, record, existing)
             # Covers creation and recovery writes too, not only a normal update.
             if (
                 schema_name == "initiative"
@@ -372,6 +453,326 @@ class WritePolicy:
                             f"Deliverable ownership violation: '{agent_id}' cannot overwrite deliverable owned by '{owner_id}'"
                         )
 
+    def _check_work(
+        self,
+        agent_id: str,
+        path: str,
+        schema_name: str,
+        record: dict[str, Any],
+        existing: dict[str, Any] | None,
+    ) -> None:
+        """Work is complete, in order, approved and safe before its status may say so."""
+        before = existing or {}
+        if schema_name in {"evidence", "observation"}:
+            from services.content_safety import inspect_new_text  # services imports this module
+
+            inspect_new_text(record, existing, path)
+        elif schema_name == "deliverable":
+            self._check_deliverable(path, record, before)
+        elif schema_name == "task":
+            self._check_task(agent_id, record, before)
+        elif schema_name == "initiative":
+            self._check_start(agent_id, record, existing)
+        elif schema_name == "approval":
+            self._check_start_approval(record, before)
+        elif schema_name == "quality-review" and record != existing and _is_issued(record):
+            self._check_verdict(record)
+
+    # --- issued quality reviews ---
+
+    def check_delete(self, path: str) -> None:
+        """An issued review and the evidence it cites stay in the audit trail."""
+        path = normalize_drive_path(path)
+        if self.transport.exists(path):
+            self._refuse_locked(path, self.transport.read_json(path))
+
+    def _issued_reviews(self) -> list[dict[str, Any]]:
+        """Every issued review, also one stored outside the usual folder."""
+        found = (
+            self.transport.read_json(p)
+            for p in self.transport.list_paths(DELIVERABLES)
+            if p.endswith(".json") and p.rsplit("/", 1)[-1].startswith("QA-")
+        )
+        return [q for q in found if _is_issued(q)]
+
+    def _refuse_locked(self, path: str, stored: dict[str, Any]) -> None:
+        if within(path, WORKING_MEMORY):
+            return
+        record_id = str(stored.get("id", ""))
+        if record_id.startswith("QA-") and _is_issued(stored):
+            raise PermissionDeniedError(
+                f"{record_id} is issued and cannot change. Correct it with a new review that names it."
+            )
+        if record_id.startswith("EVD-"):
+            for review in self._issued_reviews():
+                if record_id in _cited(review):
+                    raise PermissionDeniedError(
+                        f"{record_id} is cited by the issued review {review['id']} and cannot change. "
+                        "Add new evidence instead."
+                    )
+
+    def _check_verdict(self, record: dict[str, Any]) -> None:
+        """What a review must show at the moment it is issued."""
+        record_id = record.get("id")
+        unbound = _cited(record) - {c["record_id"] for c in record.get("cited_evidence") or []}
+        if unbound:
+            raise PermissionDeniedError(
+                f"{record_id} cites {', '.join(sorted(unbound))} without version and hash in cited_evidence."
+            )
+        self._check_cited_evidence(record)
+        others = {q["id"]: q for q in self._issued_reviews() if q.get("id") != record_id}
+        named = record.get("corrects") or []
+        for qa_id in named:
+            earlier = others.get(qa_id)
+            if earlier is None or any(
+                earlier.get(f) != record.get(f) for f in ("target_record_id", "review_type")
+            ):
+                raise PermissionDeniedError(
+                    f"{record_id} cannot correct {qa_id}: it is not an issued review of the same work and type."
+                )
+        if record.get("verdict") != "pass":
+            return
+        failed = _open_fails(others.values(), record)
+        if not failed:
+            return
+        silent = sorted(q["id"] for q in failed if q["id"] not in named)
+        if silent:
+            raise PermissionDeniedError(
+                f"{record_id} passes unchanged work that failed: name {', '.join(silent)} in 'corrects'."
+            )
+        # The Chief of Staff's own check needs no commission from itself.
+        if record.get("review_type") != "deliverable_qa":
+            self._check_commission(record, failed, others.values())
+
+    def _check_commission(
+        self, record: dict[str, Any], failed: list[dict[str, Any]], others: Collection[dict[str, Any]]
+    ) -> None:
+        task_id = record.get("commission_task")
+        if any(q.get("commission_task") == task_id for q in others if task_id):
+            raise PermissionDeniedError(f"{task_id} already commissioned another review.")
+        task = next((t for t in self._tasks() if task_id and t.get("id") == task_id), {})
+        about = {record.get("target_record_id"), *(q["id"] for q in failed)}
+        if (
+            task.get("assigned_to") != QA_AGENT
+            or task.get("created_by") not in _TRUSTED
+            or task.get("status") == "cancelled"
+            or not about & set(task.get("related_records") or [])
+            or any(_when(task) <= _when(q) for q in failed)
+        ):
+            raise PermissionDeniedError(
+                f"{record.get('id')} passes unchanged work that failed. That needs a Chief of Staff task for "
+                "QA, made after the fail and naming the work, in 'commission_task'."
+            )
+
+    def _check_cited_evidence(self, review: dict[str, Any]) -> None:
+        for cited in review.get("cited_evidence") or []:
+            stored = [
+                self.transport.read_json(p)
+                for p in self.transport.list_paths(_EVIDENCE)
+                if p.endswith(f"/{cited['record_id']}.json")
+            ]
+            if len(stored) != 1 or (
+                stored[0].get("record_version"), canonical_content_hash(stored[0])
+            ) != (cited["record_version"], cited["content_hash"]):
+                raise PermissionDeniedError(
+                    f"{review.get('id')} cites {cited['record_id']} v{cited['record_version']}, "
+                    "which is missing or has changed."
+                )
+
+    def _check_deliverable(self, path: str, record: dict[str, Any], before: dict[str, Any]) -> None:
+        status, was = record.get("status"), before.get("status")
+        if status in REVIEWABLE and status != was and (missing := missing_content(record)):
+            raise PermissionDeniedError(f"{record['id']} is missing content: {', '.join(missing)}")
+        if status != "accepted":
+            if "accepted_version" in record:
+                raise PermissionDeniedError("Only an accepted deliverable carries accepted_version.")
+            return
+        if was == "accepted":
+            if _body_hash(record) != _body_hash(before) or (
+                record.get("accepted_version") != before.get("accepted_version")
+            ):
+                raise PermissionDeniedError(
+                    "Changed content loses its review: set it to draft or submitted_for_review "
+                    "without reviewed_by."
+                )
+            return
+        if was not in {"submitted_for_review", "qa_passed"}:
+            raise PermissionDeniedError(
+                f"{record['id']} is '{was}'; only submitted_for_review work can be accepted"
+            )
+        if record.get("accepted_version") != acceptance_mark(before) or (
+            _body_hash(record) != _body_hash(before)
+        ):
+            raise PermissionDeniedError("accepted_version must name the exact version under review.")
+        if record.get("deliverable_type") == "product_specification":
+            self.verify_deliverable_qa(path, review_type="educational_qa")
+
+    def _tasks(self) -> list[dict[str, Any]]:
+        return [
+            self.transport.read_json(p)
+            for p in self.transport.list_paths("03 - Active Initiatives")
+            if "/TASK-" in p and p.endswith(".json")
+        ]
+
+    def _check_task(self, agent_id: str, record: dict[str, Any], before: dict[str, Any]) -> None:
+        task_id, status, was = record.get("id"), record.get("status"), before.get("status")
+        assignee = str(record.get("assigned_to"))
+        if before and agent_id not in _TRUSTED:
+            changed = [f for f in _TASK_BRIEF if record.get(f) != before.get(f)]
+            if changed:
+                raise PermissionDeniedError(
+                    f"{task_id}: only the Chief of Staff may change {', '.join(changed)}"
+                )
+        kind = record.get("deliverable_type")
+        if kind and (kind, assignee) != (before.get("deliverable_type"), before.get("assigned_to")):
+            folder = DELIVERABLE_FOLDERS.get(kind, "")
+            fits = assignee in _TRUSTED or (
+                kind == "quality_review"
+                if assignee == QA_AGENT
+                else any(within(folder, s) for s in self._specialist_allowed_scopes(assignee))
+            )
+            if not fits:
+                raise PermissionDeniedError(f"{task_id}: '{kind}' is outside the role of '{assignee}'")
+        if not before:
+            same = _task_scope(record)
+            for other in self._tasks():
+                if (
+                    other.get("id") != task_id
+                    and other.get("status") not in _CLOSED_TASK
+                    and _task_scope(other) == same
+                ):
+                    raise PermissionDeniedError(f"{task_id} duplicates {other.get('id')}")
+        if status in {"in_progress", "quality_review", "completed"} and status != was:
+            done = {t.get("id") for t in self._tasks() if t.get("status") == "completed"}
+            waiting = [d for d in record.get("dependencies") or [] if d not in done]
+            if waiting:
+                raise PermissionDeniedError(f"{task_id} waits for {', '.join(waiting)}")
+        if status == "completed" and was != "completed" and agent_id != "owner":
+            if agent_id != CHIEF_OF_STAFF:
+                raise PermissionDeniedError(
+                    f"{task_id}: only the Chief of Staff completes a task; set it to quality_review"
+                )
+            named = {
+                str(ref).rsplit("/", 1)[-1].removesuffix(".json")
+                for key in ("deliverables", "evidence_refs", "related_records")
+                for ref in record.get(key) or []
+            }
+            work = (
+                p
+                for folder in _WORK_FOLDERS
+                for p in self.transport.list_paths(folder)
+                if p.endswith(".json") and p.rsplit("/", 1)[-1].removesuffix(".json") in named
+            )
+            if not any(
+                "/TASK-" not in p
+                and "/INIT-" not in p
+                and self._belongs(self.transport.read_json(p), str(record.get("initiative_id")))
+                for p in work
+            ):
+                raise PermissionDeniedError(
+                    f"{task_id} names no saved work for {record.get('initiative_id')}, "
+                    "so it cannot be completed"
+                )
+
+    def _belongs(self, work: dict[str, Any], initiative_id: str) -> bool:
+        """The work names the initiative, or reviews a deliverable that does."""
+        if initiative_id in _initiative_links(work):
+            return True
+        target = work.get("target_record_id")
+        return bool(target) and any(
+            doc.get("id") == target
+            for _p, doc in self.find_initiative_deliverables(DELIVERABLES, initiative_id)
+        )
+
+    def _check_start(
+        self, agent_id: str, record: dict[str, Any], existing: dict[str, Any] | None
+    ) -> None:
+        before = existing or {}
+        tiers = [t for t in (before.get("authority_tier"), record.get("authority_tier")) if t in _TIERS]
+        if agent_id != "owner" and len(tiers) == 2 and _TIERS.index(tiers[1]) < _TIERS.index(tiers[0]):
+            raise PermissionDeniedError("Only the owner may lower the authority tier of an initiative.")
+        starts = record.get("status") in _APPROVED_INITIATIVE and (
+            before.get("status") not in _APPROVED_INITIATIVE or tiers[:1] != ["level_3"]
+        )
+        if record.get("authority_tier") == "level_3" and starts and not self._approved_to_start(existing):
+            raise PermissionDeniedError(
+                f"{record.get('id')} needs a signed owner approval before work starts"
+            )
+        if (
+            agent_id != "owner"
+            and existing is not None
+            and "level_3" in tiers
+            and _scope(record) != _scope(existing)
+            and (existing.get("status") in _APPROVED_INITIATIVE or self._approved_to_start(existing))
+        ):
+            raise PermissionDeniedError(
+                f"{record.get('id')}: this would change what the owner approved. Ask for a new approval"
+            )
+
+    def _check_start_approval(self, record: dict[str, Any], before: dict[str, Any]) -> None:
+        """An initiative that changed after approval was requested needs a new request."""
+        target = str(record.get("target_record_id"))
+        if (
+            record.get("status") != "approved"
+            or before.get("status") == "approved"
+            or record.get("scope") not in _START_SCOPES
+            or not target.startswith("INIT-")
+        ):
+            return
+        for path in self.transport.list_paths("03 - Active Initiatives"):
+            if path.endswith(f"/{target}.json"):
+                held = self.transport.read_json(path)
+                if (
+                    record.get("target_record_version") == held.get("record_version")
+                    and record.get("target_content_hash") == canonical_content_hash(held)
+                ):
+                    return
+        raise PermissionDeniedError(
+            f"{target} is not the version this approval names. Ask for a new approval"
+        )
+
+    def may_start(self, initiative: dict[str, Any]) -> bool:
+        """Owner-level work may proceed: it already passed this check, or an approval is live."""
+        return initiative.get("status") in _APPROVED_INITIATIVE or self._approved_to_start(initiative)
+
+    def _approved_to_start(self, initiative: dict[str, Any] | None) -> bool:
+        """A live, signed owner approval of this initiative, for this or an earlier version.
+
+        An earlier version is enough because ``_check_start`` keeps what was approved unchanged.
+        """
+        if initiative is None:
+            return False
+        from services.approval_service import (
+            require_owner_signature,  # services imports this module
+        )
+
+        for path in self.transport.list_paths("05 - Decisions and Approvals/Owner Approval Queue"):
+            if not path.endswith(".json"):
+                continue
+            apr = self.transport.read_json(path)
+            version = apr.get("target_record_version")
+            if (
+                apr.get("target_record_id") != initiative.get("id")
+                or apr.get("status") != "approved"
+                or apr.get("approved_by") != "owner"
+                or apr.get("scope") not in _START_SCOPES
+                or not isinstance(version, int)
+                or version > initiative.get("record_version", 0)
+                or (
+                    version == initiative.get("record_version")
+                    and apr.get("target_content_hash") != canonical_content_hash(initiative)
+                )
+            ):
+                continue
+            try:
+                require_owner_signature(apr)
+                expires = datetime.fromisoformat(str(apr.get("expires_at")))
+            except (ApprovalError, ValueError):
+                continue
+            if expires.tzinfo and expires > datetime.now(UTC):
+                return True
+        return False
+
     def _specialist_allowed_scopes(self, agent_id: str) -> list[str]:
         tools_cfg = self.agent_tools.get(agent_id, {})
         raw_scope = tools_cfg.get("authorized_tools", {}).get("google_drive", {}).get("scope", [])
@@ -396,19 +797,20 @@ class WritePolicy:
         path = normalize_drive_path(deliverable_path)
         deliv = self.transport.read_json(path)
         deliv_id = deliv.get("id")
-        deliv_version = deliv.get("record_version")
-        deliv_hash = canonical_content_hash(deliv)
+        deliv_version, deliv_hash = _reviewed_state(deliv)
 
-        qa_paths = self.transport.list_paths("09 - Business Deliverables/Quality Assurance")
+        qa_paths = self.transport.list_paths(_QA_REPORTS)
         qa_records = [self.transport.read_json(p) for p in qa_paths if p.endswith(".json")]
         matching = [
             q
             for q in qa_records
-            if q.get("review_type") == review_type and q.get("target_record_id") == deliv_id
+            if _is_issued(q)
+            and q.get("review_type") == review_type
+            and q.get("target_record_id") == deliv_id
         ]
         if not matching:
             raise PermissionDeniedError(
-                f"Educational QA gate failed: no '{review_type}' QA-* record targeting deliverable {deliv_id}"
+                f"Educational QA gate failed: no issued '{review_type}' QA-* record targeting deliverable {deliv_id}"
             )
 
         latest = max(matching, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))
@@ -438,6 +840,18 @@ class WritePolicy:
             raise PermissionDeniedError(
                 f"Stale Educational QA {latest.get('id')}: persisted deliverable {deliv_id} content hash changed since QA"
             )
+        # Dates are written by the author, so an unanswered fail counts whatever its date.
+        issued = self._issued_reviews()
+        answered = {
+            qa_id for q in matching if q.get("verdict") == "pass" for qa_id in q.get("corrects") or []
+        }
+        unanswered = sorted(q["id"] for q in _open_fails(issued, latest) if q["id"] not in answered)
+        if unanswered:
+            raise PermissionDeniedError(
+                f"Educational QA gate blocked for {deliv_id}: {', '.join(unanswered)} failed this version "
+                "and no later review names it"
+            )
+        self._check_cited_evidence(latest)
         return latest
 
     def find_initiative_deliverables(self, folder: str, initiative_id: str) -> list[tuple[str, dict[str, Any]]]:
@@ -463,7 +877,11 @@ class WritePolicy:
             is_spec = (
                 prefix == "SPEC"
                 or doc.get("deliverable_type") == "product_specification"
-                or within(path, f"{DELIVERABLES}/Product Specifications")
+                or (
+                    within(path, f"{DELIVERABLES}/Product Specifications")
+                    # Stored beside specifications, but it holds no teaching content.
+                    and doc.get("deliverable_type") != "opportunity_assessment"
+                )
             )
             (specs if is_spec else others).append((path, doc))
         return specs, others
@@ -512,6 +930,35 @@ def check_handoff_route(sender: str, from_agent: str, to_agent: str) -> None:
         raise PermissionDeniedError(
             f"'{from_agent}' must route handoffs through '{CHIEF_OF_STAFF}', not '{to_agent}'"
         )
+
+
+def _is_issued(review: Mapping[str, Any]) -> bool:
+    return review.get("status") in _ISSUED
+
+
+def _cited(review: Mapping[str, Any]) -> set[str]:
+    """IDs of the evidence records a review rests on."""
+    refs = {str(r).rsplit("/", 1)[-1].removesuffix(".json") for r in review.get("evidence_refs") or []}
+    return {r for r in refs if r.startswith("EVD-")} | {
+        c["record_id"] for c in review.get("cited_evidence") or []
+    }
+
+
+def _open_fails(reviews: Collection[dict[str, Any]], review: dict[str, Any]) -> list[dict[str, Any]]:
+    """Reviews that did not pass the same version of the same work. One without a version counts."""
+    return [
+        q
+        for q in reviews
+        if q.get("verdict") != "pass"
+        and all(q.get(f) == review.get(f) for f in ("target_record_id", "review_type"))
+        and all(
+            q.get(f) in (None, review.get(f)) for f in ("target_record_version", "target_content_hash")
+        )
+    ]
+
+
+def _when(record: Mapping[str, Any]) -> datetime:
+    return datetime.fromisoformat(str(record["created_at"]))
 
 
 def _check_owner_records(
@@ -578,6 +1025,25 @@ def _check_identity(path: str, record: dict[str, Any] | None, existing: dict[str
         raise PermissionDeniedError(f"'{record.get('id')}' cannot replace '{held}'.")
     if named and record.get("id") != named:
         raise PermissionDeniedError(f"'{record.get('id')}' cannot be stored as '{path}'.")
+
+
+# Saved work a completed task can point to.
+_WORK_FOLDERS = (
+    "02 - Shared Business Knowledge",
+    "03 - Active Initiatives",
+    "05 - Decisions and Approvals",
+    "08 - Research and Evidence",
+    "09 - Business Deliverables",
+)
+
+
+def _task_scope(task: dict[str, Any]) -> tuple[Any, Any, str]:
+    objective = " ".join(str(task.get("objective", "")).split()).casefold()
+    return task.get("initiative_id"), task.get("assigned_to"), objective
+
+
+def _scope(initiative: Mapping[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in initiative.items() if k not in _PROGRESS_FIELDS}
 
 
 def _initiative_links(record: dict[str, Any]) -> set[str]:

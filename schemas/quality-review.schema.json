@@ -38,6 +38,53 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "human_reviewer": { "type": "string", "minLength": 2 },
+    "agent_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "where", "issue", "evidence", "correction"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["S1", "S2", "S3", "S4"] },
+          "where": { "type": "string", "minLength": 1 },
+          "issue": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "string", "minLength": 1 },
+          "correction": { "type": "string" }
+        }
+      }
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding", "answer"],
+        "properties": {
+          "finding": { "type": "integer", "minimum": 1 },
+          "answer": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "cited_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["record_id", "record_version", "content_hash"],
+        "properties": {
+          "record_id": { "type": "string", "pattern": "^EVD-[0-9]{6}$" },
+          "record_version": { "type": "integer", "minimum": 1 },
+          "content_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "corrects": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^QA-[0-9]{6}$" }
+    },
+    "commission_task": { "type": "string", "pattern": "^TASK-[0-9]{6}$" },
     "introduced_claims": {
       "type": "array",
       "items": { "type": "string" }

@@ -9,6 +9,7 @@
 | [Rollout, evaluation and writer runbook](./architecture/mem-06-08-design-and-runbook.md) | current |
 | [Schema migration and rollback](./architecture/mem-schema-migration.md) | current |
 | [Wiki page templates](./architecture/wiki-page-templates.md) | current |
+| [DISC-02 knowledge corpus](./architecture/disc-02-knowledge-corpus-inventory.md) | current |
 | [MEM-01 inventory](./architecture/mem-01-current-state-inventory.md) | historical |
 | [MEM-01 to 03 integration plan](./architecture/mem-01-03-integration-plan.md) | historical |
 | [MEM-04 and 05 report](./architecture/mem-04-05-completion-report.md) | historical |
@@ -23,6 +24,13 @@
 | [SYS-08 independent check](./architecture/sys-08-independent-audit.md) | historical |
 | [Memory PRD, issues 15 to 17](./prd/memory-architecture-prd-issues-15-17.md) | historical |
 | [Executive command centre contract](./contracts/executive-command-centre-contract.md) | current |
+| [Prompt: product request](./prompts/product-request.md) | current |
+| [Prompt: customer research](./prompts/customer-research.md) | current |
+| [Prompt: product specification](./prompts/specification.md) | current |
+| [Prompt: QA request](./prompts/qa-request.md) | current |
+| [Prompt: listing audit](./prompts/listing-audit.md) | current |
+| [Prompt: results review](./prompts/results-review.md) | current |
+| [AI visibility check](./prompts/ai-visibility.md) | current |
 | [Controlled business pilot plan](./pilot/controlled-business-pilot-plan.md) | current |
 | [Skill pack 2.1 review](./releases/pp-agents-os-2.1/REVIEW.md) | historical |
 | [Skill pack 2.1 remediation](./releases/pp-agents-os-2.1/TECHNICAL-REMEDIATION.md) | historical |

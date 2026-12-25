@@ -38,7 +38,7 @@
 
 ## 2. Google Drive Source Inventory (Read-Only Structural Snapshot)
 
-Snapshot captured read-only on `2026-12-20` from root folder `Phonics Planet OS` (folder ID: `1ZnxiZHNPxLm0h5yYoW6aIjY3y02U56OV`).
+Snapshot captured read-only on `2026-12-20` from root folder `Phonics Planet OS` (folder ID removed).
 
 | Layer / Folder | Direct Folders | Direct Files | Expected Record Types / IDs | Owner | Access Class | Validation Status | Review Cadence |
 |---|---:|---:|---|---|---|---|---|

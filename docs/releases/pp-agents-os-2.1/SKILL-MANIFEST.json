@@ -168,14 +168,14 @@
       "name": "educational-quality-assurance",
       "title": "Independent Educational Quality Assurance",
       "path": "skills/educational-quality-assurance/SKILL.md",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "action": "Replace after review",
       "priority": "P0",
       "gap": "REM-005, REM-014; OBS-007",
       "agents": [
         "skill-educational-quality-assurance"
       ],
-      "sha256": "18cfdafec92dc91985b1bc9668671fe7b9988c862af41cb4e3a01a0e4eb6ed41",
+      "sha256": "3697531c47785c59aee75425c153eff9d0a3537e85846c5586c115172fe678c6",
       "scope": "independent_on_demand",
       "description": "Review phonics content against the taught inventory."
     },

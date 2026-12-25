@@ -49,7 +49,10 @@ contract_limits:
     "11 - Staging and Review": [read, review, approve_category_b]
     "99 - Archive": [read, archive_controlled]
   qa_skill_verbs:
-    "06 - Performance and Learning": [read, record_observation]
+    "00 - Master Index and Context": [read]
+    "01 - Business Constitution": [read]
+    "06 - Performance and Learning": [record_observation]
+    "08 - Research and Evidence": [read]
     "09 - Business Deliverables": [read, create_qa_report]
   owner_approval_required:
     - financial_expenditure

@@ -48,7 +48,7 @@ def test_a_valid_approval_is_accepted() -> None:
     assert reserve(approval())["state"] == "reserved"
 
 
-@pytest.mark.parametrize("change", [{"signature": None}, {"signature": "0" * 64}, {"title": "changed"}])
+@pytest.mark.parametrize("change", [{"signature": None}, {"signature": "0" * 64}, {"signature": "0" * 128}, {"title": "changed"}])
 def test_approval_service_checks_the_owner_signature(change: dict[str, Any]) -> None:
     record = {**signed({**RECORDS["approval"], "expires_at": FUTURE_ISO}), **change}
     if record["signature"] is None:
@@ -276,12 +276,16 @@ def test_a_deliverable_cannot_leave_its_initiative(agent: str) -> None:
         write_spec(agent, before, {**before, "initiative_id": "INIT-000999"})
 
 
+SPEC_CONTENT = {"learner": "x", "objective": "x", "phonics_scope": ["a"], "pages": [1], "qa_criteria": ["x"]}
+
+
 def test_changed_content_loses_its_review_and_can_be_resubmitted() -> None:
     before = spec_record(status="accepted", reviewed_by="owner")
     with pytest.raises(PermissionDeniedError, match="loses its review"):
         write_spec(PI, before, {**before, "summary": "swapped"})
     again = {k: v for k, v in before.items() if k != "reviewed_by"}
-    write_spec(PI, before, {**again, "summary": "revised", "status": "submitted_for_review"})
+    write_spec(PI, before, {**again, "summary": "revised", "status": "submitted_for_review",
+                                      "content": SPEC_CONTENT})
 
 
 def test_specification_and_claims_are_judged_by_content_not_id() -> None:
@@ -320,6 +324,24 @@ def test_drive_client_reads_do_not_leak_owner_only_records() -> None:
     found = client.get_context(seo, initiative_id="INIT-000001", knowledge_ids=["KB-000001"])
     assert not found["initiative"] and not found["applicable_decisions"]
     assert "KB-000001" not in str(found)
+
+
+def test_the_context_package_withholds_an_uncleared_constitution_document() -> None:
+    rule = {**RECORDS["knowledge"], "id": "KB-000009", "statement": "Owner rule text.", "classification": "restricted"}
+    public = {**RECORDS["knowledge"], "id": "KB-000008", "classification": "internal"}
+    files = {
+        "00 - Master Index and Context/Master-Memory-Index.json": {"schema_version": "1"},
+        **{f"01 - Business Constitution/{r['id']}.json": r for r in (rule, public)},
+    }
+    client = DriveMemoryClient(InMemoryTestDriveTransport(initial_files=files))
+    found = {a: client.get_context(client.enforcer.auth_authority.issue_principal(a)) for a in (SEO, COS)}
+    assert [d["id"] for d in found[SEO]["constitution"]] == ["KB-000008"]
+    assert found[SEO]["constitution_withheld"] == 1 and "KB-000009" not in str(found[SEO])
+    assert len(found[COS]["constitution"]) == 2 and found[COS]["constitution_withheld"] == 0
+    # Rules that exist but are withheld are not reported as missing.
+    client.transport.delete_file("01 - Business Constitution/KB-000008.json")
+    seo = client.get_context(client.enforcer.auth_authority.issue_principal(SEO))
+    assert not seo["constitution"] and not seo["constitution_missing"]
 
 
 def test_uncleared_agent_cannot_overwrite_a_record_it_cannot_read() -> None:

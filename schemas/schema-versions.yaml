@@ -1,7 +1,7 @@
 # Canonical version registry for all Phonics Planet JSON Schemas.
 # Contract test tests/contract/test_schema_registry.py asserts this matches available_schemas().
 
-registry_version: "1.5.0"
+registry_version: "1.9.0"
 schemas:
   _base:
     version: "1.0.0"
@@ -12,21 +12,21 @@ schemas:
     compatibility: backward_compatible
     notes: Structured HOF-* handoff contract between agents.
   approval:
-    version: "1.5.0"
+    version: "1.6.0"
     compatibility: breaking_for_level_3
-    notes: Level 3 records must name the action, stage and target content hash. Earlier ones must be reissued.
+    notes: The signature is Ed25519, 128 hex characters. Level 3 records must name the action, stage and target content hash. Earlier ones must be signed again.
   change-proposal:
     version: "1.0.0"
     compatibility: backward_compatible
     notes: CHG-* staging proposal contract for protected memory changes.
   decision:
-    version: "1.0.0"
+    version: "1.1.0"
     compatibility: backward_compatible
-    notes: DEC-* decision ledger contract.
+    notes: DEC-* decision ledger contract. Optional position and overruled_positions since 1.1.0.
   deliverable:
-    version: "1.0.0"
+    version: "1.2.0"
     compatibility: backward_compatible
-    notes: Business deliverable contract (DELIV, SPEC, LIST, AEO and MKT IDs).
+    notes: Business deliverable contract (DELIV, SPEC, LIST, AEO and MKT IDs). Optional content and accepted_version since 1.1.0, position and based_on since 1.2.0.
   entity:
     version: "1.0.0"
     compatibility: backward_compatible
@@ -76,9 +76,9 @@ schemas:
     compatibility: backward_compatible
     notes: Shared classification, derivation_type, source_locator, and claim_provenance definitions.
   quality-review:
-    version: "1.0.0"
+    version: "1.3.0"
     compatibility: backward_compatible
-    notes: QA-* educational quality review contract.
+    notes: QA-* educational quality review contract. Optional human_reviewer since 1.1.0, agent_findings and answers since 1.2.0, cited_evidence, corrects and commission_task since 1.3.0.
   relationship:
     version: "1.0.0"
     compatibility: backward_compatible
@@ -104,9 +104,9 @@ schemas:
     compatibility: backward_compatible
     notes: MEM-08 ROL-* controlled rollout phase, epoch, approval, and rollback state contract.
   task:
-    version: "1.0.0"
+    version: "1.1.0"
     compatibility: backward_compatible
-    notes: TASK-* work item contract.
+    notes: TASK-* work item contract. Optional deliverable_type since 1.1.0.
   owner-instruction:
     version: "1.0.0"
     compatibility: backward_compatible

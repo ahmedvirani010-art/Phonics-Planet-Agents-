@@ -298,7 +298,8 @@ def test_executive_command_centre_15_operations():
     pi = enforcer.auth_authority.issue_principal("agent-product-innovation", assigned_initiatives={"INIT-000301"}, now=NOW)
 
     init_rec = {
-        **_env("INIT-000301", "in_progress", "agent-chief-of-staff"),
+        # Level 3 work cannot be in progress before the owner approves it below.
+        **_env("INIT-000301", "awaiting_approval", "agent-chief-of-staff"),
         "authority_tier": "level_3",
         "priority_score": 90,
         "acceptance_criteria": ["ECC pilot"],
@@ -315,6 +316,7 @@ def test_executive_command_centre_15_operations():
         "initiative_id": "INIT-000301",
         "assigned_to": "agent-product-innovation",
         "objective": "Draft CVC spec",
+        "deliverable_type": "product_specification",
         "acceptance_criteria": ["VA-ready"],
         "dependencies": [],
         "deliverables": ["SPEC-000301"],
@@ -334,12 +336,41 @@ def test_executive_command_centre_15_operations():
         "initiative_id": "INIT-000301",
         "deliverable_type": "product_specification",
         "summary": "CVC blending cards spec",
+        "content": {
+            "learner": "Knows single sounds",
+            "objective": "Blend CVC words",
+            "phonics_scope": ["a"],
+            "pages": [{"page": 1}],
+            "qa_criteria": ["Every word is taught"],
+        },
     }
     drive.create_record("09 - Business Deliverables/Product Specifications", "deliverable", spec, principal=pi)
     assert len(ecc.retrieve_deliverables(cos, "INIT-000301")) == 1
     ecc.submit_deliverable_for_review(pi, "09 - Business Deliverables/Product Specifications", "SPEC-000301", 1)
     ecc.request_deliverable_revision(cos, "09 - Business Deliverables/Product Specifications", "SPEC-000301", 2, "Add word list")
-    ecc.accept_deliverable(cos, "09 - Business Deliverables/Product Specifications", "SPEC-000301", 3, "Accepted")
+    specs = "09 - Business Deliverables/Product Specifications"
+    ecc.submit_deliverable_for_review(pi, specs, "SPEC-000301", 3)
+    submitted = drive.transport.read_json(f"{specs}/SPEC-000301.json")
+    drive.create_record(
+        "09 - Business Deliverables/Quality Assurance",
+        "quality-review",
+        {
+            **_env("QA-000301", "completed", "skill-educational-quality-assurance"),
+            "review_type": "educational_qa",
+            "target_record_id": "SPEC-000301",
+            "target_record_version": 4,
+            "target_content_hash": canonical_content_hash(submitted),
+            "reviewed_stage": "product_specification",
+            "reviewer": "skill-educational-quality-assurance",
+            "verdict": "pass",
+            "findings": ["Synthetic pass"],
+            "blocking_issues": [],
+        },
+        principal=enforcer.auth_authority.issue_principal(
+            "skill-educational-quality-assurance", assigned_initiatives={"INIT-000301"}, now=NOW
+        ),
+    )
+    ecc.accept_deliverable(cos, specs, "SPEC-000301", 4, "Accepted")
 
     # 11. Commission independent QA
     qa_comm = ecc.commission_independent_qa(

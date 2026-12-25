@@ -22,7 +22,7 @@
 - **Baseline:** [`tests/evaluation/baselines/memory_eval_baseline_v1.json`](../../tests/evaluation/baselines/memory_eval_baseline_v1.json)
 - **Hard Release Gates:** zero unauthorized retrieval, zero excluded leaks, 100% temporal accuracy, 100% provenance completeness, 100% conflict detection accuracy, 100% context budget compliance, 100% abstention accuracy, and zero unapproved regressions against baseline.
 - **Baseline Update Policy:** Only run `--update-baseline` when an intentional change is reviewed and documented.
-- **Approval signature:** every owner approval, baseline or not, needs an HMAC `signature` made with `PP_OWNER_APPROVAL_KEY` (32+ characters) via `python scripts/evaluation/sign_approval.py <approval.json>`. Verification fails closed without the key. Keep the key out of agent environments: anyone holding it can sign.
+- **Approval signature:** every owner approval, baseline or not, needs an Ed25519 `signature` made by the owner. See [section 5](#5-owner-approval-key).
 
 ## 3. MEM-08 — Cross-Agent Consistency, Audit & Controlled Rollout
 - **Services:** `services/canonical_registry.py`, `services/consistency_service.py`, `services/rollout_controller.py`, extended `services/handoff_service.py`, `services/memory_audit.py`, and `services/memory_backup.py`.
@@ -88,3 +88,24 @@ flowchart LR
    6. Start the new writer against the **same** lock backend, so its fencing token is higher, then set `writer_available=True`.
    - `AtomicFileLeaseLock._control_mutex()` reclaims guards owned by a dead PID and never evicts a live delayed process by age alone. A guard left by another host, or an empty one, is never reclaimed: every acquire then fails after 5 seconds. Confirm no writer is running, then delete the `.guard` file by hand.
 
+## 5. Owner approval key
+
+The owner signs with a private key that stays on the owner's device. The repository holds only the public key, in `owner-approval-key.json` in `governance/`. It can check a signature but cannot make one.
+
+**Set up once (owner)**
+1. Open `scripts/approval/owner-signing-page.html` in a current browser. It works offline.
+2. Make the key with a passphrase of 12 characters or more.
+3. Save the locked key file and a backup. Keep both out of this repository, Drive and every agent session.
+4. Send only the public key file. It is committed as `owner-approval-key.json` in `governance/`.
+5. Compare the fingerprint in the committed file with the one the page showed.
+
+**Sign**
+1. Load the approval file. Read every line shown.
+2. Load the locked key file, enter the passphrase and sign.
+3. Return the saved `APR-*-signed.json` file. Any later change to it breaks the signature.
+
+**Lost key, lost passphrase or a key someone else may have seen**
+1. Make a new key and replace the public key file.
+2. Sign unfinished approvals again. The old signatures stop working at once.
+
+**Limit:** a session that can edit the repository could replace the public key or the checking code in its own copy. It still cannot sign with the owner's real key. Before publishing, compare the fingerprint with the owner's, or check the approval in a clean copy of the repository.

@@ -41,7 +41,7 @@ The final column describes expected behavior for manual evaluation. These cases 
 
 ## Scope and evidence
 
-Reviewed the uploaded archive, visible user prompts in the [shared conversation](https://chatgpt.com/share/6b1ecce0-93b0-83ee-98cb-0b1fb1d99d76) and selected default-branch documents in [Phonics Planet Agents](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-). Prior assistant response bodies were unavailable. Repository references include README, root and six role AGENTS files, approval-workflow.yaml, educational QA and the seven schemas listed in the test report. The uploaded baseline commit is historical. This review does not certify the entire repository, current Drive permissions or an operational deployment.
+Reviewed the uploaded archive, visible user prompts in the shared conversation (link removed) and selected default-branch documents in [Phonics Planet Agents](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-). Prior assistant response bodies were unavailable. Repository references include README, root and six role AGENTS files, approval-workflow.yaml, educational QA and the seven schemas listed in the test report. The uploaded baseline commit is historical. This review does not certify the entire repository, current Drive permissions or an operational deployment.
 
 ## Adoption order
 

@@ -5,13 +5,16 @@ description = "Technical definitions, schemas, governance enforcement, and Googl
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "cryptography>=43.0",
     "jsonschema>=4.20.0",
     "PyYAML>=6.0",
     "referencing>=0.30",
 ]
 
 [project.optional-dependencies]
+files = ["pypdf>=5.0"]
 dev = [
+    "pypdf>=5.0",
     "pytest>=8.0.0",
     "ruff>=0.6.0",
 ]

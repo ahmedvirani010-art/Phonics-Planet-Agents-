@@ -195,6 +195,7 @@ class MemoryService:
         self.authz = authorizer or MemoryAuthorizer(
             authenticator=self.authenticator, clearances=agent_clearances
         )
+        self.authz.transport = self.authz.transport or transport
         self.cache = cache
         self.strict_auth = strict_auth
         self.authz.strict = strict_auth
@@ -276,6 +277,26 @@ class MemoryService:
             return True
         return self.authz.can_read(reader, cls)
 
+    def _require_readable_folder(
+        self, reader: Any, path: str, *, operation: str, resource_type: str, resource_id: str
+    ) -> None:
+        """Deny before the record is opened, so its existence is not disclosed."""
+        if self.authz.can_read_path(reader, path):
+            return
+        self._audit(
+            actor_id=reader.agent_id,
+            operation=operation,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            classification="unknown",
+            result="denied",
+            reason_code="folder_not_permitted",
+            source_reference=path,
+        )
+        raise PermissionDeniedError(
+            f"Caller '{reader.agent_id}' may not read this folder (permission-contract.yaml)"
+        )
+
     def get_master_index(self, *, caller: Any = None) -> dict[str, Any]:
         omitted = caller is None
         reader = self.authz.reader(caller)
@@ -317,6 +338,9 @@ class MemoryService:
         omitted = caller is None
         reader = self.authz.reader(caller)
         path = DrivePathBuilder.record_path(layer, record_id)
+        self._require_readable_folder(
+            reader, path, operation="get_record", resource_type=layer, resource_id=record_id
+        )
         rec = self.transport.read_json(path)
         raw_cls = rec.get("classification")
         if raw_cls is None:
@@ -509,7 +533,7 @@ class MemoryService:
         for path in self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX):
             if any(path.startswith(prefix) for prefix in DERIVED_SUBPREFIXES):
                 continue
-            if not path.endswith(target_suffix):
+            if not path.endswith(target_suffix) or not self.authz.can_read_path(reader, path):
                 continue
             rec = self.transport.read_json(path)
             # Fail closed: knowledge records without valid classification are denied.
@@ -594,7 +618,7 @@ class MemoryService:
         # 1. Task / initiative state
         if request.include_tasks and request.initiative_id:
             init_path = DrivePathBuilder.initiative_path(request.initiative_id)
-            if self.transport.exists(init_path):
+            if self.authz.can_read_path(reader, init_path) and self.transport.exists(init_path):
                 rec = self.transport.read_json(init_path)
                 cls = self._effective_classification(rec, "initiative")
                 if cls is not None and self.authz.can_read(reader, cls):
@@ -611,7 +635,7 @@ class MemoryService:
                     )
             if request.task_id:
                 task_path = DrivePathBuilder.record_path(ACTIVE_INITIATIVES_LAYER, request.task_id)
-                if self.transport.exists(task_path):
+                if self.authz.can_read_path(reader, task_path) and self.transport.exists(task_path):
                     rec = self.transport.read_json(task_path)
                     cls = self._effective_classification(rec, "task")
                     if cls is not None and self.authz.can_read(reader, cls):
@@ -630,6 +654,10 @@ class MemoryService:
         # 2. Episodic memory
         if request.include_episodic and (request.initiative_id or request.task_id):
             for path in self.transport.list_paths(EPISODIC_MEMORY_PREFIX):
+                if not path.endswith(".json"):
+                    continue  # PDFs and Google Docs sit beside the records
+                if not self.authz.can_read_path(reader, path):
+                    continue
                 rec = self.transport.read_json(path)
                 if request.initiative_id and rec.get("initiative_id") != request.initiative_id:
                     continue
@@ -781,6 +809,8 @@ class MemoryService:
         paths = self.transport.list_paths(f"{APPROVAL_QUEUE_LAYER}/")
         pending: list[dict[str, Any]] = []
         for path in paths:
+            if not self.authz.can_read_path(reader, path):
+                continue
             rec = self.transport.read_json(path)
             if rec.get("status") != "pending":
                 continue
@@ -852,6 +882,13 @@ class MemoryService:
         omitted = caller is None
         reader = self.authz.reader(caller)
         path = DrivePathBuilder.checkpoint_path(checkpoint_id)
+        self._require_readable_folder(
+            reader,
+            path,
+            operation="load_checkpoint",
+            resource_type="checkpoint",
+            resource_id=checkpoint_id,
+        )
         rec = self.transport.read_json(path)
         raw_cls = rec.get("classification")
         cls = (

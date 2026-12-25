@@ -469,9 +469,9 @@ class DriveMemoryClient:
 
     def _enforce_layer_read_policy(self, principal: ExecutionPrincipal, norm_path: str) -> ExecutionPrincipal:
         verified = self._authorize(principal, "read_drive", resource=norm_path)
-        if within(norm_path, "07 - Agent Working Memory") and not within(
-            norm_path, "07 - Agent Working Memory/Checkpoints"
-        ):
+        if within(norm_path, CHECKPOINTS):
+            self._authorize(verified, "load_checkpoint", resource=norm_path)
+        elif within(norm_path, WORKING_MEMORY):
             self._authorize(verified, "read_own_working_memory", resource=norm_path)
         return verified
 
@@ -526,16 +526,22 @@ class DriveMemoryClient:
             resource="00 - Master Index and Context/Master-Memory-Index.json",
         )
         agent_id = verified.agent_id
+        named = self.enforcer.review_records(agent_id)
+
+        def readable(folder: str) -> list[str]:
+            return [
+                p
+                for p in self.transport.list_paths(folder)
+                if p.endswith(".json") and self.enforcer.may_read(agent_id, p, named)
+            ]
+
         master_index = self.transport.read_json("00 - Master Index and Context/Master-Memory-Index.json")
 
-        constitution_paths = self.transport.list_paths("01 - Business Constitution")
-        constitution_docs = [self.transport.read_json(p) for p in constitution_paths if p.endswith(".json")]
+        stored = [self.transport.read_json(p) for p in readable("01 - Business Constitution")]
+        constitution_docs = [doc for doc in stored if self._is_cleared(agent_id, doc)]
 
-        dec_paths = self.transport.list_paths("05 - Decisions and Approvals/Decision Ledger")
         applicable_decisions = []
-        for p in dec_paths:
-            if not p.endswith(".json"):
-                continue
+        for p in readable("05 - Decisions and Approvals/Decision Ledger"):
             dec = self.transport.read_json(p)
             if self._is_cleared(agent_id, dec) and dec.get("status") == "approved" and (
                 not initiative_id or initiative_id in dec.get("related_records", [])
@@ -547,15 +553,15 @@ class DriveMemoryClient:
         if initiative_id:
             init_paths = [
                 p
-                for p in self.transport.list_paths("03 - Active Initiatives")
+                for p in readable("03 - Active Initiatives")
                 if p.endswith(f"/{initiative_id}.json")
             ]
             if init_paths:
                 initiative = self.transport.read_json(init_paths[0])
                 if not self._is_cleared(agent_id, initiative):
                     initiative = None
-            for p in self.transport.list_paths("03 - Active Initiatives"):
-                if "/TASK-" in p and p.endswith(".json"):
+            for p in readable("03 - Active Initiatives"):
+                if "/TASK-" in p:
                     task = self.transport.read_json(p)
                     if task.get("initiative_id") == initiative_id and self._is_cleared(agent_id, task):
                         tasks.append(task)
@@ -564,7 +570,7 @@ class DriveMemoryClient:
         for kid in knowledge_ids or []:
             matches = [
                 p
-                for p in self.transport.list_paths("02 - Shared Business Knowledge")
+                for p in readable("02 - Shared Business Knowledge")
                 if p.endswith(f"/{kid}.json")
             ]
             for m in matches:
@@ -588,7 +594,9 @@ class DriveMemoryClient:
             "agent_id": agent_id,
             "session_id": verified.session_id,
             "constitution": constitution_docs,
-            "constitution_missing": len(constitution_docs) == 0,
+            "constitution_missing": not stored,
+            # Withheld is not missing: the agent must know that rules exist which it may not read.
+            "constitution_withheld": len(stored) - len(constitution_docs),
             "applicable_decisions": applicable_decisions,
             "initiative": initiative,
             "tasks": tasks,
@@ -806,6 +814,7 @@ class DriveMemoryClient:
         verified = self.enforcer.authenticate_agent(principal, now=now)
         if verified.agent_id != "owner":
             raise PermissionDeniedError("Permanent deletion is restricted exclusively to 'owner'")
+        self.policy.check_delete(norm_path)
         res = self.enforcer.reserve_execution(
             verified,
             action="permanent_delete",

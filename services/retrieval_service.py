@@ -51,6 +51,19 @@ from services.retrieval_ranker import (
 RETRIEVAL_VERSION = "1.0.0"
 DECISIONS_PREFIX = "05 - Decisions and Approvals/"
 CONSTITUTION_PREFIX = "01 - Business Constitution/"
+# Semantic hits carry a layer name, not a path. An unknown layer is refused.
+SEMANTIC_FOLDERS: dict[str, str] = {
+    "constitution": CONSTITUTION_PREFIX.rstrip("/"),
+    "knowledge": SHARED_KNOWLEDGE_PREFIX.rstrip("/"),
+    "wiki": SHARED_KNOWLEDGE_PREFIX.rstrip("/"),
+    "graph_entity": SHARED_KNOWLEDGE_PREFIX.rstrip("/"),
+    "graph_relationship": SHARED_KNOWLEDGE_PREFIX.rstrip("/"),
+    "initiative": ACTIVE_INITIATIVES_LAYER,
+    "task": ACTIVE_INITIATIVES_LAYER,
+    "episodic": EPISODIC_MEMORY_PREFIX.rstrip("/"),
+    "decision": DECISIONS_PREFIX.rstrip("/"),
+    "evidence": RAW_RESEARCH_LAYER,
+}
 DERIVED_SUBPREFIXES: tuple[str, ...] = (
     "02 - Shared Business Knowledge/Compiled Wiki/",
     "02 - Shared Business Knowledge/Compiled Wiki History/",
@@ -410,7 +423,7 @@ class HybridRetrievalService:
         for eid in exact_ids:
             if eid.startswith("INIT-"):
                 p = DrivePathBuilder.initiative_path(eid)
-                if self.memory.transport.exists(p):
+                if self.memory.authz.can_read_path(reader, p) and self.memory.transport.exists(p):
                     rec = self.memory.transport.read_json(p)
                     _consider(
                         record_id=eid,
@@ -422,7 +435,7 @@ class HybridRetrievalService:
                     )
             elif eid.startswith("TASK-"):
                 p = DrivePathBuilder.record_path(ACTIVE_INITIATIVES_LAYER, eid)
-                if self.memory.transport.exists(p):
+                if self.memory.authz.can_read_path(reader, p) and self.memory.transport.exists(p):
                     rec = self.memory.transport.read_json(p)
                     _consider(
                         record_id=eid,
@@ -490,7 +503,7 @@ class HybridRetrievalService:
                     )
             elif eid.startswith("DEC-"):
                 for p in self.memory.transport.list_paths(DECISIONS_PREFIX):
-                    if p.endswith(f"/{eid}.json"):
+                    if p.endswith(f"/{eid}.json") and self.memory.authz.can_read_path(reader, p):
                         rec = self.memory.transport.read_json(p)
                         _consider(
                             record_id=eid,
@@ -502,7 +515,7 @@ class HybridRetrievalService:
                         )
             elif eid.startswith("EVD-"):
                 p = DrivePathBuilder.record_path(RAW_RESEARCH_LAYER, eid)
-                if self.memory.transport.exists(p):
+                if self.memory.authz.can_read_path(reader, p) and self.memory.transport.exists(p):
                     rec = self.memory.transport.read_json(p)
                     _consider(
                         record_id=eid,
@@ -553,6 +566,10 @@ class HybridRetrievalService:
                     if prefix == SHARED_KNOWLEDGE_PREFIX and any(
                         path.startswith(sub) for sub in DERIVED_SUBPREFIXES
                     ):
+                        continue
+                    if not path.endswith(".json"):
+                        continue  # PDFs and Google Docs sit beside the records
+                    if not self.memory.authz.can_read_path(reader, path):
                         continue
                     rec = self.memory.transport.read_json(path)
                     rec_id = str(rec.get("id") or path.rsplit("/", 1)[-1].removesuffix(".json"))
@@ -629,6 +646,9 @@ class HybridRetrievalService:
             for hit in self.semantic.search(request.query, limit=max_results):
                 rec_id = str(hit.get("id") or hit.get("record_id") or "")
                 if not rec_id:
+                    continue
+                folder = SEMANTIC_FOLDERS.get(str(hit.get("source_layer", "knowledge")), "")
+                if not self.memory.authz.can_read_path(reader, f"{folder}/{rec_id}.json"):
                     continue
                 _consider(
                     record_id=rec_id,

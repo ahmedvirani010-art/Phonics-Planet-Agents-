@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from services.approval_service import sign_approval
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from services.approval_service import key_fingerprint, signed_bytes
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -13,8 +15,15 @@ FUTURE_ISO = (NOW + timedelta(days=7)).isoformat().replace("+00:00", "Z")
 PAST_ISO = (NOW - timedelta(days=1)).isoformat().replace("+00:00", "Z")
 
 
-# Synthetic key; tests/conftest.py sets it for every test.
-OWNER_KEY = "test-owner-approval-key-0123456789"
+# Synthetic keys. tests/conftest.py puts the public half of OWNER_KEY in place for every test.
+OWNER_KEY = Ed25519PrivateKey.from_private_bytes(b"synthetic owner key for tests 01")
+OTHER_KEY = Ed25519PrivateKey.from_private_bytes(b"synthetic wrong key for tests 02")
+_PUBLIC = OWNER_KEY.public_key().public_bytes_raw()
+OWNER_KEY_FILE = {
+    "algorithm": "Ed25519",
+    "public_key": _PUBLIC.hex(),
+    "fingerprint": key_fingerprint(_PUBLIC),
+}
 
 
 # What every Level 3 approval must carry besides its scope and target.
@@ -26,9 +35,9 @@ LEVEL_3 = {
 }
 
 
-def signed(record: dict[str, Any]) -> dict[str, Any]:
+def signed(record: dict[str, Any], key: Ed25519PrivateKey = OWNER_KEY) -> dict[str, Any]:
     """The approval with a valid owner signature over its current fields."""
-    return {**record, "signature": sign_approval(record, OWNER_KEY)}
+    return {**record, "signature": key.sign(signed_bytes(record)).hex()}
 
 
 def base_envelope(

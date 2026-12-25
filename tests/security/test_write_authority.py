@@ -7,6 +7,7 @@ and an allowed action name opened every folder.
 from __future__ import annotations
 
 import copy
+import json
 
 import pytest
 
@@ -17,14 +18,22 @@ from core.exceptions import (
     SchemaValidationError,
 )
 from core.write_policy import WritePolicy
-from services.approval_service import OWNER_APPROVAL_KEY_ENV, ApprovalService, sign_approval
+from services import approval_service
+from services.approval_service import ApprovalService
 from services.governance_service import AGENT_ACTION_ALLOWLIST, GovernanceService
 from services.memory_service import DrivePathBuilder
 from services.observation_learning_service import ObservationPromotionError, proposal_payload_hash
 from tests.fixtures.ledger import bound, open_ledger
 from tests.fixtures.ledger import publish as reserve
 from tests.fixtures.memory import COS, P, make_stack
-from tests.fixtures.records import NOW, OWNER_KEY, make_valid_records, signed
+from tests.fixtures.records import (
+    NOW,
+    OTHER_KEY,
+    OWNER_KEY,
+    OWNER_KEY_FILE,
+    make_valid_records,
+    signed,
+)
 
 SPECIALISTS = sorted(set(AGENT_ACTION_ALLOWLIST) - {"agent-chief-of-staff"})
 KNOWLEDGE = "02 - Shared Business Knowledge"
@@ -48,32 +57,66 @@ def unsigned() -> dict:
     return record
 
 
+def _plain(record: dict) -> bytes:
+    """The signed text without its label, as another tool might sign it."""
+    return approval_service.signed_bytes(record).removeprefix(approval_service.SIGNING_LABEL)
+
+
 @pytest.mark.parametrize(
     "approval",
     [
         unsigned(),
-        {**unsigned(), "signature": sign_approval(unsigned(), "x" * 32)},
+        signed(unsigned(), OTHER_KEY),
         {**signed(unsigned()), "title": "changed after signing"},
+        {**unsigned(), "signature": OWNER_KEY.sign(_plain(unsigned())).hex()},
     ],
-    ids=["unsigned", "wrong-key", "edited"],
+    ids=["unsigned", "wrong-key", "edited", "no-label"],
 )
 def test_owner_approval_needs_a_valid_signature(approval: dict) -> None:
     with pytest.raises(GovernanceViolationError, match="signature"):
         publish(approval)
 
 
-@pytest.mark.parametrize("key", [None, "short"])
-def test_no_usable_key_means_no_approval(monkeypatch, key) -> None:
-    if key is None:
-        monkeypatch.delenv(OWNER_APPROVAL_KEY_ENV)
-    else:
-        monkeypatch.setenv(OWNER_APPROVAL_KEY_ENV, key)
-    with pytest.raises(GovernanceViolationError, match=OWNER_APPROVAL_KEY_ENV):
+@pytest.mark.parametrize(
+    "content",
+    [
+        None,
+        "not json",
+        "[]",
+        json.dumps({**OWNER_KEY_FILE, "public_key": "ab"}),
+        json.dumps({**OWNER_KEY_FILE, "public_key": "11" * 32}),
+        json.dumps({**OWNER_KEY_FILE, "algorithm": "HMAC"}),
+    ],
+    ids=["missing", "not-json", "not-object", "short", "other-fingerprint", "other-algorithm"],
+)
+def test_no_usable_key_means_no_approval(monkeypatch, tmp_path, content) -> None:
+    path = tmp_path / "owner-approval-key.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    monkeypatch.setattr(approval_service, "OWNER_APPROVAL_KEY_FILE", path)
+    with pytest.raises(GovernanceViolationError, match="is missing|is damaged"):
         publish(signed(unsigned()))
 
 
+@pytest.mark.parametrize("signature", ["0" * 64, "zz" * 64, "", None, 5])
+def test_malformed_signature_is_refused(signature) -> None:
+    with pytest.raises(ApprovalError, match="signature"):
+        approval_service.require_owner_signature({**unsigned(), "signature": signature})
+
+
+def test_old_environment_key_is_ignored(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(approval_service, "OWNER_APPROVAL_KEY_FILE", tmp_path / "none.json")
+    monkeypatch.setenv("PP_OWNER_APPROVAL_KEY", "k" * 40)
+    with pytest.raises(GovernanceViolationError, match="is missing"):
+        publish(signed(unsigned()))
+
+
+def test_a_fraction_cannot_be_signed() -> None:
+    with pytest.raises(ApprovalError, match="whole numbers"):
+        approval_service.signed_bytes({"id": "APR-000001", "binding_metadata": {"n": [1.0]}})
+
+
 def test_signed_owner_approval_still_authorizes() -> None:
-    assert sign_approval(unsigned(), OWNER_KEY)
     publish(signed(unsigned()))
 
 

@@ -17,10 +17,6 @@ exceptions:
      review_by: 2027-03-31, reason: No handoff entrypoint exists yet (SYS01-e590b114).}
   - {kind: no-runtime-caller, subject: services/retrieval_evaluation.py, owner: owner,
      review_by: 2027-03-31, reason: Retrieval benchmark harness; run from tests only.}
-  - {kind: no-runtime-caller, subject: scripts/workflow/runner.py, owner: owner,
-     review_by: 2027-03-31, reason: Called by the host that runs the pipeline; no entrypoint here.}
-  - {kind: no-runtime-caller, subject: integrations/command_centre/gateway.py, owner: owner,
-     review_by: 2027-03-31, reason: Called by the host that serves the owner; no entrypoint here.}
   - {kind: unused-plugin, subject: learning-commons, owner: owner, review_by: 2027-03-31,
      reason: Host-loaded MCP plugin that no component names (SYS01-M05).}
   - {kind: declarative-workflow-steps, subject: "agents/*/WORKFLOWS.yaml", owner: owner,

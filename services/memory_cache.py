@@ -38,6 +38,7 @@ class MemoryCache:
             {
                 "agent_id": reader.agent_id,
                 "authenticated": reader.authenticated,
+                "review_records": sorted(reader.review_records),
                 "clearance": clearance,
                 "operation": operation,
                 "params": params,

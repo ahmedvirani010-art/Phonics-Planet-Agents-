@@ -95,7 +95,8 @@ class CanonicalRegistry:
                 )
             latest = versions[-1]
             cls = latest.get("classification")
-            if not cls or not memory_service.authz.can_read(reader, cls):
+            visible = memory_service.authz.can_read_path(reader, f"{layer}/{record_id}.json")
+            if not visible or not cls or not memory_service.authz.can_read(reader, cls):
                 return CanonicalRefStatus(
                     record_id=record_id,
                     valid_format=True,
@@ -139,7 +140,11 @@ class CanonicalRegistry:
 
         # Standard file-backed record lookup
         path = f"{layer}/{record_id}.json" if layer else ""
-        if not path or not memory_service.transport.exists(path):
+        if (
+            not path
+            or not memory_service.authz.can_read_path(reader, path)
+            or not memory_service.transport.exists(path)
+        ):
             return CanonicalRefStatus(
                 record_id=record_id,
                 valid_format=True,

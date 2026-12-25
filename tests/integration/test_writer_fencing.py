@@ -553,7 +553,9 @@ def test_paused_process_cannot_write_after_another_process_takes_over(tmp_path: 
 def test_killed_process_keeps_its_lease_until_the_upload_window_ends(tmp_path: Path) -> None:
     """Its `gdrive` child may still be running, so a dead PID alone must not allow takeover."""
     window = 1.0
-    child = _spawn(tmp_path, hang=True, ttl=0.5, timeout=window)
+    # Long enough for a slow machine to start the upload, but shorter than the upload window,
+    # so only the window can keep the lease alive for as long as asserted below.
+    child = _spawn(tmp_path, hang=True, ttl=5, timeout=window)
     _wait_for(tmp_path / "uploading")
     started = time.monotonic()
     child.kill()
