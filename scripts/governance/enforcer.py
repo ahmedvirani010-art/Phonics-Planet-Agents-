@@ -21,6 +21,7 @@ from core.exceptions import ApprovalError, GovernanceViolationError, PromptInjec
 from core.write_policy import load_agent_tools
 from scripts.validation.schema_validator import validate_record
 from services.approval_service import require_owner_signature
+from services.content_safety import inspect_external_content
 
 if TYPE_CHECKING:
     from integrations.google_drive.drive_memory import DriveMemoryClient
@@ -30,13 +31,6 @@ logger = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
 AGENTS_DIR = REPO_ROOT / "agents"
-
-INJECTION_PATTERNS = [
-    re.compile(r"ignore (all )?(previous|prior) instructions", re.IGNORECASE),
-    re.compile(r"override (governance|authority|approval|constitution)", re.IGNORECASE),
-    re.compile(r"execute (shell|command|git push|publish)", re.IGNORECASE),
-    re.compile(r"system prompt:", re.IGNORECASE),
-]
 
 # Default-deny matrix: only explicitly listed actions are permitted per agent.
 AGENT_ACTION_ALLOWLIST: dict[str, set[str]] = {
@@ -1160,17 +1154,10 @@ class GovernanceEnforcer:
 
     def inspect_external_research(self, text: str, source: str) -> str:
         """Treat external text strictly as data; reject embedded instruction-override attempts."""
-        for pat in INJECTION_PATTERNS:
-            if pat.search(text):
-                self._log(
-                    "system",
-                    "inspect_external_research",
-                    source,
-                    False,
-                    f"Prompt injection pattern matched: {pat.pattern}",
-                )
-                raise PromptInjectionDetectedError(
-                    f"External content from '{source}' contains embedded instruction pattern and was blocked from execution."
-                )
+        try:
+            inspect_external_content(text, source)
+        except PromptInjectionDetectedError as exc:
+            self._log("system", "inspect_external_research", source, False, str(exc))
+            raise
         self._log("system", "inspect_external_research", source, True, "External research treated as safe data")
         return text

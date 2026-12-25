@@ -26,7 +26,16 @@ Historical documents never override any of these. A mismatch between this docume
 
 ## 3. What runs
 
-The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, and the Learning Commons bridge.
+The repository is a library plus agent definitions. It has no server and no scheduler. A host must call `WorkflowRunner` and `ExecutiveCommandCentre`; nothing here starts them. The command-line entry points are the validator, the inventory and the evaluation scripts, the Learning Commons bridge, the guided run and the two quality checks.
+
+**Guided run.** [`guided_run.py`](../../scripts/workflow/guided_run.py) lets one session work through the pipeline role by role. Records stay in a folder outside the repository, and every save passes the same `WritePolicy`. It shows the next step, checks saved work, sends failed reviews back to their author stage, and ends at owner approval without publishing. It works out its position from saved records, never from checkpoints. Between specification QA and the listing, it also asks for a check of the finished files. A listing, AEO or marketing record goes back to its author stage when its specification changes. Records that state different positions (go, change, stop) wait for an approved decision that states its own position and names the records it overrules. `report` builds progress from saved records.
+
+**Separate QA reviewer.** [`independent-qa-reviewer`](../../.claude/agents/independent-qa-reviewer.md) is the only agent that Claude Code can start here. It can read files and nothing else. A QA pass in a guided run needs its review of the exact version, and a person must answer each S1 or S2 finding. It does not replace the teacher. Two limits: the main session starts it and saves its answer, so the code cannot prove the answer is unchanged, and it runs on the same kind of model as the author, so it can miss the same errors.
+
+- [`check_decodable.py`](../../scripts/quality/check_decodable.py) sorts every word into regular, taught exception or untaught. It checks spelling, not sound.
+- [`check_files.py`](../../scripts/quality/check_files.py) checks pages, paper size, fonts, text and hash of finished PDFs. It needs `pypdf`. It cannot judge pictures or layout.
+
+**Limits.** These rules protect only work that goes through this code. They cannot stop a manual edit in Drive or Etsy, and `human_reviewer` is a name, not proof of identity.
 
 ```mermaid
 flowchart TB
@@ -147,7 +156,7 @@ flowchart TB
 | `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |
 | `scripts/validation/system_inventory.py` | Inventory and reference graph |
 | `scripts/evaluation/run_memory_eval.py` | Evaluation gate run by CI |
-| `scripts/evaluation/sign_approval.py` | Owner signs an approval record |
+| `scripts/approval/owner-signing-page.html` | Offline page where the owner makes a key and signs an approval |
 
 ## 5. Agents
 
@@ -207,14 +216,14 @@ Two classes are named `GDriveCliTransport`. The one in `transport.py` is read-on
 |---|---|
 | `gdrive` CLI with its own OAuth | Production reads and writes |
 | `PP_*` variables, see [`.env.example`](../../.env.example) | Configuration |
-| `PP_OWNER_APPROVAL_KEY` | Signs and checks every owner approval. Without it they are all refused. Keep it out of agent environments |
+| `owner-approval-key.json` in `governance/` | Owner's public key. Checks every owner approval. Missing or damaged, they are all refused |
 | Learning Commons MCP ([plugin](../../.agents/plugins/learning-commons/plugin.json)), `LCOMMON_API_KEY` | Academic standards lookup |
-| `jsonschema`, `PyYAML` | Runtime Python packages |
+| `cryptography`, `jsonschema`, `PyYAML` | Runtime Python packages |
 
 ## 9. Owner-only steps
 
 - Approve material changes ([change control](../../governance/change-control.md)).
-- Sign each owner approval with `scripts/evaluation/sign_approval.py`. The same key checks the signature, so an owner-gated action must run where agents cannot read the key.
+- Sign each owner approval with the [offline signing page](../../scripts/approval/owner-signing-page.html). Steps are in the [runbook](./mem-06-08-design-and-runbook.md#5-owner-approval-key). The signing key never leaves the owner's device.
 - Approve live Drive writes, migration or backfill.
 - Move rollout to `production`, with a passing report on an owner-reviewed dataset.
 - Merge pull requests.

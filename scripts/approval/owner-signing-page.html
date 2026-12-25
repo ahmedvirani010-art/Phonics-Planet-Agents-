@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Nothing may be loaded or sent. The page works with the network switched off. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner signing page</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c2733; background: #f5f7f9; margin: 0; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  section { background: #fff; border: 1px solid #d5dce3; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 0; }
+  label { display: block; margin: .8rem 0; font-weight: 600; }
+  input { display: block; width: 100%; box-sizing: border-box; margin-top: .3rem; padding: .5rem; font: inherit; }
+  button { font: inherit; font-weight: 600; padding: .55rem 1rem; margin: .4rem .4rem .4rem 0; border: 1px solid #1f4e79; border-radius: 6px; background: #1f4e79; color: #fff; cursor: pointer; }
+  button:disabled { background: #e4e8ec; border-color: #c3cbd3; color: #5c6875; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; } td, th { text-align: left; vertical-align: top; padding: .35rem .5rem; border-bottom: 1px solid #e3e8ed; overflow-wrap: anywhere; }
+  th { width: 11rem; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+  .code { font-family: ui-monospace, monospace; } .message { font-weight: 600; min-height: 1.5rem; }
+  .bad { color: #a11616; } .good { color: #17603a; }
+</style>
+</head>
+<body>
+<main>
+<h1>Owner signing page</h1>
+<p>Everything stays on this device. Keep the locked key file and its passphrase to yourself. Never give them to a Claude session.</p>
+<p id="support" class="message bad" role="alert"></p>
+
+<section>
+<h2>1. Make your key (once)</h2>
+<label>Passphrase, 12 characters or more <input id="new-pass" type="password" autocomplete="new-password"></label>
+<label>Passphrase again <input id="new-pass-again" type="password" autocomplete="new-password"></label>
+<button id="make">Make key</button>
+<p id="make-message" class="message" role="status"></p>
+<div id="made" hidden>
+<p>Fingerprint: <span id="new-fingerprint" class="code"></span></p>
+<button id="save-locked">Save locked key file</button>
+<button id="save-public">Save public key file</button>
+<p>Keep the locked file and a backup. Send only the public file.</p>
+</div>
+</section>
+
+<section>
+<h2>2. Read the approval</h2>
+<label>Approval file <input id="approval" type="file" accept=".json"></label>
+<p id="read-message" class="message" role="status"></p>
+<div id="shown" hidden>
+<table><tbody id="fields"></tbody></table>
+<details><summary>Everything you will sign</summary><pre id="full"></pre></details>
+</div>
+</section>
+
+<section>
+<h2>3. Sign it</h2>
+<label>Locked key file <input id="locked" type="file" accept=".json"></label>
+<label>Passphrase <input id="pass" type="password" autocomplete="off"></label>
+<button id="sign" disabled>Sign and save</button>
+<p id="sign-message" class="message" role="status"></p>
+</section>
+</main>
+<script>
+"use strict";
+// Must match signed_bytes() and key_fingerprint() in services/approval_service.py.
+const LABEL = "phonics-planet/owner-approval/v1\n";
+const LOCKED = "phonics-planet-locked-signing-key-v1";
+const ROUNDS = 600000;
+const SHOWN = [
+  ["Approval", "id"], ["Title", "title"], ["Decision", "status"], ["Action", "authorized_action"],
+  ["Stage", "approval_stage"], ["Scope", "scope"], ["Authority", "authority_tier"],
+  ["Target", "target_record_id"], ["Target version", "target_record_version"],
+  ["Target content hash", "target_content_hash"], ["Conditions", "conditions"],
+  ["Extra hashes", "binding_metadata"], ["Notes", "notes"], ["Expires", "expires_at"],
+];
+const $ = (id) => document.getElementById(id);
+const utf8 = (text) => new TextEncoder().encode(text);
+const hex = (data) => [...new Uint8Array(data)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const unhex = (text) => {
+  if (typeof text !== "string" || !/^([0-9a-f]{2})+$/.test(text)) throw new Error("This is not a locked key file.");
+  return Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
+};
+// Hidden and direction-changing characters are shown as codes, so text cannot disguise itself.
+const visible = (text) => text.replace(/[^\P{C}\n]|[\u2028\u2029]/gu, (c) => "\\u{" + c.codePointAt(0).toString(16) + "}");
+let approval = null;
+let made = null;
+
+function say(id, text, good) {
+  $(id).textContent = text;
+  $(id).className = "message " + (good ? "good" : "bad");
+}
+
+function save(name, text) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value !== null && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map((key) => {
+      if (!/^[\x20-\x7e]*$/.test(key)) throw new Error("A field name has unusual characters.");
+      return canonical(key) + ":" + canonical(value[key]);
+    }).join(",") + "}";
+  }
+  return JSON.stringify(value).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+function parseApproval(text) {
+  const record = JSON.parse(text);
+  if (record === null || typeof record !== "object" || Array.isArray(record)) throw new Error("This is not an approval file.");
+  for (const number of text.replace(/"(?:[^"\\]|\\.)*"/g, '""').match(/-?\d[\d.eE+-]*/g) || []) {
+    if (!/^-?\d+$/.test(number) || !Number.isSafeInteger(Number(number))) throw new Error("Only whole numbers can be signed: " + number);
+  }
+  if (!/^APR-\d+$/.test(record.id)) throw new Error("This is not an approval file.");
+  if (record.status !== "approved" || record.approved_by !== "owner") throw new Error("This file is not an owner approval that is ready to sign.");
+  if (!(Date.parse(record.expires_at) > Date.now())) throw new Error("This approval has expired or has no expiry date.");
+  delete record.signature;
+  return record;
+}
+
+async function fingerprint(publicKey) {
+  return hex(await crypto.subtle.digest("SHA-256", publicKey)).slice(0, 24).match(/.{4}/g).join("-");
+}
+
+async function lockKey(passphrase, salt, rounds) {
+  const base = await crypto.subtle.importKey("raw", utf8(passphrase.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: rounds }, base,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+async function makeKey() {
+  $("made").hidden = true;
+  made = null;
+  const passphrase = $("new-pass").value;
+  if (passphrase.length < 12) return say("make-message", "Use 12 characters or more.");
+  if (passphrase !== $("new-pass-again").value) return say("make-message", "The two passphrases differ.");
+  const pair = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+  const publicKey = await crypto.subtle.exportKey("raw", pair.publicKey);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: publicKey },
+    await lockKey(passphrase, salt, ROUNDS), await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  const print = await fingerprint(publicKey);
+  made = {
+    locked: { format: LOCKED, public_key: hex(publicKey), rounds: ROUNDS, salt: hex(salt), iv: hex(iv), data: hex(data) },
+    public: { algorithm: "Ed25519", public_key: hex(publicKey), fingerprint: print },
+  };
+  $("new-pass").value = $("new-pass-again").value = "";
+  $("new-fingerprint").textContent = print;
+  $("made").hidden = false;
+  say("make-message", "Key made. Save both files now.", true);
+}
+
+async function readApproval() {
+  approval = null;
+  $("sign").disabled = true;
+  $("shown").hidden = true;
+  say("sign-message", "");
+  const file = $("approval").files[0];
+  if (!file) return say("read-message", "");
+  let record;
+  try {
+    record = parseApproval(await file.text());
+    canonical(record);
+  } catch (error) {
+    return say("read-message", error instanceof SyntaxError ? "This file is damaged." : error.message);
+  }
+  if (file !== $("approval").files[0]) return;
+  $("fields").replaceChildren(...SHOWN.filter(([, key]) => key in record).map(([name, key]) => {
+    const row = document.createElement("tr");
+    const head = document.createElement("th");
+    const cell = document.createElement("td");
+    head.textContent = name;
+    cell.textContent = visible(typeof record[key] === "string" ? record[key] : JSON.stringify(record[key], null, 1));
+    row.append(head, cell);
+    return row;
+  }));
+  $("full").textContent = visible(JSON.stringify(record, null, 2));
+  $("shown").hidden = false;
+  approval = record;
+  $("sign").disabled = false;
+  say("read-message", "Read every line. Signing approves exactly this.", true);
+}
+
+async function signApproval() {
+  const record = approval;
+  const file = $("locked").files[0];
+  if (!record) return;
+  if (!file) return say("sign-message", "Choose your locked key file.");
+  let locked;
+  try { locked = JSON.parse(await file.text()); } catch { locked = null; }
+  if (!locked || locked.format !== LOCKED || !Number.isSafeInteger(locked.rounds)) return say("sign-message", "This is not a locked key file.");
+  const publicKey = unhex(locked.public_key);
+  let secret;
+  try {
+    secret = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unhex(locked.iv), additionalData: publicKey },
+      await lockKey($("pass").value, unhex(locked.salt), locked.rounds), unhex(locked.data));
+  } catch {
+    return say("sign-message", "Wrong passphrase, or the key file is damaged.");
+  }
+  $("pass").value = "";
+  const key = await crypto.subtle.importKey("pkcs8", secret, "Ed25519", false, ["sign"]);
+  const body = utf8(LABEL + canonical(record));
+  const signature = await crypto.subtle.sign("Ed25519", key, body);
+  const check = await crypto.subtle.importKey("raw", publicKey, "Ed25519", false, ["verify"]);
+  if (!(await crypto.subtle.verify("Ed25519", check, signature, body))) return say("sign-message", "The key file is damaged.");
+  save(record.id + "-signed.json", JSON.stringify({ ...record, signature: hex(signature) }, null, 2) + "\n");
+  say("sign-message", "Signed " + record.id + " with key " + (await fingerprint(publicKey)) + ". Send back the saved file.", true);
+}
+
+function run(button, message, action) {
+  $(button).addEventListener("click", async () => {
+    $(button).disabled = true;
+    say(message, "Working…", true);
+    try { await action(); } catch (error) { say(message, error.message || "This did not work."); }
+    $(button).disabled = button === "sign" && !approval;
+  });
+}
+
+run("make", "make-message", makeKey);
+run("sign", "sign-message", signApproval);
+$("approval").addEventListener("change", readApproval);
+$("save-locked").addEventListener("click", () => save("owner-signing-key-LOCKED.json", JSON.stringify(made.locked, null, 2) + "\n"));
+$("save-public").addEventListener("click", () => save("owner-approval-key.json", JSON.stringify(made.public, null, 2) + "\n"));
+(async () => {
+  try { await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"]); } catch {
+    $("make").disabled = true;
+    say("support", "This browser cannot make these signatures. Use a current Chrome, Edge, Firefox or Safari.");
+  }
+})();
+</script>
+</body>
+</html>

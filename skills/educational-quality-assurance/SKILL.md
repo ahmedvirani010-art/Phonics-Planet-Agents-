@@ -1,6 +1,6 @@
 ---
 name: educational-quality-assurance
-version: 2.1.0
+version: 2.2.0
 description: "Review phonics content against the taught inventory."
 scope: independent_on_demand
 allowed_agents: [skill-educational-quality-assurance]
@@ -28,6 +28,22 @@ Target learner stage, taught phonics inventory and prerequisites, dialect/Englis
 Record item/page, exact issue, severity, evidence, correction and retest. For small products review all instructional text. For larger ones review all controlled vocabulary and claims, use documented risk-based sample only for lower-risk layout aspects. Report population and sample. No claim of full review if only partial files are available. If target scope/word inventory missing, return needs_revision. Material phonics error, untaught patterns in claimed decodable text, incorrect key, unsupported educational guarantee or unsafe content = fail for a confirmed material error, needs_revision for incomplete evidence and block release. Minor corrections also require recheck before pass. CoS cannot waive a failed gate for commercial reasons.
 ## Output
 QA schema record with `review_type: educational_qa`, `verdict: pass | fail | needs_revision`, findings, blocking_issues, reviewer and target. Attach target file ID/version/hash, author/reviewer identity, test matrix, population/scope, source refs, remediation and retest. Current schema does not mandate target hash/version. Store in controlled companion packet and require actual gate before release. Pass requires independent review of final version, no blocking issues and evidence of corrective retest. Never imply that a spec-only review covers a finished product.
+
+## Severity and tools
+
+| Level | Meaning | Example | Effect |
+|---|---|---|---|
+| S1 critical | Teaches something wrong, or is unsafe | Wrong sound for a letter. Wrong answer key | fail |
+| S2 major | Breaks the promise or the teaching order | Untaught word in text sold as decodable. Missing page | fail or needs_revision |
+| S3 minor | Correct, but harder to use | Unclear adult direction. Uneven spacing | fix and recheck before pass |
+| S4 note | Improvement idea | A better picture | does not block |
+
+Start each finding with its level and page, such as `S2 page 4:`. List every open S1, S2 and S3 in `blocking_issues`.
+
+- `python scripts/quality/check_decodable.py plan.json` sorts every word by spelling. Then read the words aloud: it cannot hear sounds or judge names.
+- `python scripts/quality/check_files.py manifest.json` checks finished PDFs. Then look at every page and a test print.
+
+A clean tool result is evidence, not a verdict. Put the name of the person who reviewed in `human_reviewer`.
 
 ## Operating decisions
 

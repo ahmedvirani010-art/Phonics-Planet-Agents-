@@ -47,12 +47,14 @@ gates:
   verify_apr_scope_version_and_expiry: runtime
   distinguish_correlation_from_causation_before_kb_promotion: manual
 
+# required_records: what the runner must find saved for the initiative before the next stage.
 stages:
   - stage: 1_customer_research
     owner: agent-customer-intelligence
     inputs: []
     skills: [memory-retrieval, customer-intelligence-research, evidence-validation, memory-handoff]
     outputs: [PER, PAIN, EVD, HOF]
+    required_records: [evidence]
     gate: cos_evidence_and_dedup_check
 
   - stage: 2_opportunity_assessment
@@ -61,6 +63,7 @@ stages:
     depends_on: [1_customer_research]
     skills: [memory-retrieval, product-opportunity-and-va-specification, evidence-validation, memory-handoff]
     outputs: [OPP, HOF]
+    required_records: [opportunity_assessment]
     gate: conservative_scoring_check
 
   - stage: 3_commercial_validation
@@ -70,6 +73,7 @@ stages:
     depends_on: [2_opportunity_assessment]
     skills: [decision-proposal]
     outputs: [DEC]
+    required_records: [decision]
     gate: cos_commercial_justification_check
 
   - stage: 4_product_specification
@@ -78,6 +82,7 @@ stages:
     depends_on: [3_commercial_validation]
     skills: [memory-retrieval, product-opportunity-and-va-specification, memory-handoff]
     outputs: [va_ready_spec, HOF]
+    required_records: [product_specification]
     gate: spec_completeness_check
 
   - stage: 5_independent_educational_qa
@@ -96,6 +101,7 @@ stages:
     depends_on: [5_independent_educational_qa]
     skills: [memory-retrieval, marketplace-listing-optimization, evidence-validation, memory-handoff]
     outputs: [listing_audit, optimized_listing_draft, mockup_and_video_brief, HOF]
+    required_records: [listing_draft]
     gate: no_live_edit_before_owner_approval
 
   - stage: 7_aeo_assessment
@@ -105,6 +111,7 @@ stages:
     depends_on: [5_independent_educational_qa]
     skills: [memory-retrieval, aeo-community-authority, evidence-validation, memory-handoff]
     outputs: [AEO, authority_drafts, HOF]
+    required_records: [aeo_content]
     gate: community_rules_and_no_unapproved_posting
 
   - stage: 8_marketing_preparation
@@ -114,6 +121,7 @@ stages:
     optional_depends_on: [7_aeo_assessment]
     skills: [memory-retrieval, faceless-marketing-campaigns, evidence-validation, memory-handoff]
     outputs: [pinterest_plan, faceless_reel_script, content_calendar, HOF]
+    required_records: [marketing_campaign]
     gate: faceless_and_no_unapproved_publishing
 
   - stage: 8b_gtm_educational_claim_qa

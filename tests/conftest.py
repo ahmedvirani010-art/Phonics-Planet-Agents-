@@ -2,21 +2,30 @@
 
 from __future__ import annotations
 
+import json
 import socket
+from pathlib import Path
 
 import pytest
 
-from services.approval_service import OWNER_APPROVAL_KEY_ENV
-from tests.fixtures.records import OWNER_KEY
+from services import approval_service
+from tests.fixtures.records import OWNER_KEY_FILE
 
 
 class NetworkBlockedError(RuntimeError):
     pass
 
 
+@pytest.fixture(scope="session")
+def _owner_key_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("owner") / "owner-approval-key.json"
+    path.write_text(json.dumps(OWNER_KEY_FILE), encoding="utf-8")
+    return path
+
+
 @pytest.fixture(autouse=True)
-def owner_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(OWNER_APPROVAL_KEY_ENV, OWNER_KEY)
+def owner_key(monkeypatch: pytest.MonkeyPatch, _owner_key_file: Path) -> None:
+    monkeypatch.setattr(approval_service, "OWNER_APPROVAL_KEY_FILE", _owner_key_file)
 
 
 @pytest.fixture(autouse=True)

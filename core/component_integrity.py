@@ -18,6 +18,7 @@ import yaml
 from core.agent_integrity import is_str_list, read_mapping
 from core.exceptions import RegistryError
 from core.findings import RULES, WAIVABLE
+from core.write_policy import REQUIRED_CONTENT
 
 if TYPE_CHECKING:
     from core.agent_registry import AgentRegistry
@@ -38,8 +39,10 @@ RUNTIME_GATES = frozenset(MANDATORY_GATES.values())
 STAGE_KEYS = frozenset({
     "stage", "owner", "inputs", "outputs", "depends_on", "skills", "gate", "on_fail",
     "on_missing_or_stale_approval", "conditional", "reviewed_by", "commissioned_by",
-    "coordinated_by", "optional_depends_on",
+    "coordinated_by", "optional_depends_on", "required_records",
 })
+# Records the runner can look up after a stage. Deliverable types come from the write policy.
+RECORD_KINDS = frozenset({"evidence", "decision", *REQUIRED_CONTENT})
 HALT_ROUTE = "halt_and_mark_owner_action_required"
 # These stages review several upstream stages, so the route names a role, not one stage.
 NAMED_ROUTES = {
@@ -248,6 +251,9 @@ def check_pipeline(raw: Mapping[str, Any], root: Path, registry: AgentRegistry) 
             errors.append(f"{where} must keep gate '{required}'")
         if required and stage.get("conditional"):
             errors.append(f"{where} is mandatory and cannot be conditional")
+        for kind in stage.get("required_records") or ():
+            if kind not in RECORD_KINDS:
+                errors.append(f"{where} requires unknown record kind '{kind}'")
         outputs = stage.get("outputs") or []
         for output in outputs:
             if output not in artifacts:

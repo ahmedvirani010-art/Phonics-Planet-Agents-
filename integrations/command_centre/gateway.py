@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.exceptions import ApprovalError
+from core.write_policy import acceptance_mark
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import (
     ExecutionPrincipal,
@@ -26,7 +27,7 @@ class ExecutiveCommandCentre:
         self.drive = drive
 
     @staticmethod
-    def _now_iso() -> str:
+    def now_iso() -> str:
         return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
     def list_agents_and_tasks(self, principal: ExecutionPrincipal) -> dict[str, Any]:
@@ -66,7 +67,7 @@ class ExecutiveCommandCentre:
         verified = self.drive.enforcer.authenticate_agent(principal)
         if verified.agent_id != "owner":
             raise PermissionDeniedError("Only 'owner' may submit owner instructions")
-        now_iso = self._now_iso()
+        now_iso = self.now_iso()
         record: dict[str, Any] = {
             "id": instruction_id,
             "schema_version": "1.0.0",
@@ -101,6 +102,10 @@ class ExecutiveCommandCentre:
     ) -> dict[str, Any]:
         """Create a proposed TASK-* assignment (requires CoS or owner)."""
         verified = self.drive.enforcer.authorize(principal, "delegate_task", resource=folder)
+        if not task_record.get("deliverable_type"):
+            raise GovernanceViolationError(
+                f"{task_record.get('id')} must state its deliverable_type, so its assignee can be checked"
+            )
         res = self.drive.create_record(folder, "task", task_record, principal=verified)
         return {"write_result": res, "record": task_record}
 
@@ -121,7 +126,7 @@ class ExecutiveCommandCentre:
             **current,
             "assigned_to": assigned_to,
             "status": "in_progress" if current.get("status") == "pending" else current.get("status"),
-            "updated_at": self._now_iso(),
+            "updated_at": self.now_iso(),
             "record_version": expected_version + 1,
         }
         res = self.drive.update_record(folder, "task", task_id, updated, expected_version, principal=verified)
@@ -157,7 +162,7 @@ class ExecutiveCommandCentre:
         updated = {
             **current,
             "status": next_status,
-            "updated_at": self._now_iso(),
+            "updated_at": self.now_iso(),
             "record_version": expected_version + 1,
         }
         if review_notes is not None:
@@ -166,6 +171,9 @@ class ExecutiveCommandCentre:
             if verified.agent_id not in {"owner", "agent-chief-of-staff"}:
                 raise PermissionDeniedError(f"Only owner or Chief of Staff may set deliverable status '{next_status}'")
             updated["reviewed_by"] = verified.agent_id
+        updated.pop("accepted_version", None)
+        if next_status == "accepted":
+            updated["accepted_version"] = acceptance_mark(current)
         res = self.drive.update_record(folder, "deliverable", deliverable_id, updated, expected_version, principal=verified)
         return {"write_result": res, "record": updated}
 
@@ -225,7 +233,7 @@ class ExecutiveCommandCentre:
         """Commission independent Educational QA for a target deliverable."""
         verified = self.drive.enforcer.authorize(principal, "commission_educational_qa", resource=target_path)
         target_doc = self.drive.read_path(target_path, principal=verified)
-        now_iso = self._now_iso()
+        now_iso = self.now_iso()
         qa_task = {
             "id": task_id,
             "schema_version": "1.0.0",
@@ -241,6 +249,7 @@ class ExecutiveCommandCentre:
             "record_version": 1,
             "initiative_id": initiative_id,
             "assigned_to": "skill-educational-quality-assurance",
+            "deliverable_type": "quality_review",
             "objective": f"Perform independent {review_type} on {target_path} (v{target_doc.get('record_version')}, hash={canonical_content_hash(target_doc)})",
             "acceptance_criteria": ["Persist QA-* record with exact target_record_version and target_content_hash"],
             "dependencies": [],
@@ -286,7 +295,7 @@ class ExecutiveCommandCentre:
             "status": decision,
             "approval_status": decision,
             "approved_by": "owner",
-            "updated_at": decided_at or self._now_iso(),
+            "updated_at": decided_at or self.now_iso(),
             "record_version": expected_version + 1,
         }
         updated.pop("signature", None)

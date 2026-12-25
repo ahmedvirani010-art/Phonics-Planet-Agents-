@@ -13,11 +13,14 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from jsonschema import ValidationError
 
-from core.canonical import normalize_drive_path
+from core.canonical import canonical_content_hash, normalize_drive_path
 from core.workflow_engine import WorkflowEngine
+from core.write_policy import acceptance_mark, missing_content
 from integrations.google_drive.drive_memory import DriveMemoryClient, PermissionDeniedError
 from scripts.governance.enforcer import GovernanceViolationError
+from scripts.validation.schema_validator import validate_record
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PIPELINE_PATH = REPO_ROOT / "workflows" / "end-to-end-product-pipeline.yaml"
@@ -33,7 +36,35 @@ class PipelineRunResult:
     stage_outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
     blocked_at: str | None = None
     block_reason: str | None = None
+    # A person must act before the run can go on. Not a failure.
+    waiting_at: str | None = None
+    waiting_for: str | None = None
+    # The stage that must redo its work after a failed review.
+    return_to: str | None = None
 
+
+# Research, assessment and commercial validation inform the owner. Work from here on needs approval.
+FIRST_APPROVED_STAGE = "4_product_specification"
+# Resume may trust saved work up to here. Approval and implementation always run again;
+# the approval reservation stops a second execution.
+_RESUMABLE = frozenset(
+    {
+        "1_customer_research", "2_opportunity_assessment", "3_commercial_validation",
+        "4_product_specification", "5_independent_educational_qa", "6_seo_assessment",
+        "7_aeo_assessment", "8_marketing_preparation", "8b_gtm_educational_claim_qa",
+        "8c_cos_deliverable_qa",
+    }
+)
+_REVIEWS = {
+    "5_independent_educational_qa": "educational_qa",
+    "8b_gtm_educational_claim_qa": "gtm_claim_qa",
+    "8c_cos_deliverable_qa": "deliverable_qa",
+}
+# After this many failed reviews of one deliverable, the Chief of Staff or owner decides how to go on.
+MAX_RETURNS = 2
+OPPOSITE = "Opposite positions"
+_RECORD_FOLDERS = {"evidence": "08 - Research and Evidence", "decision": "05 - Decisions and Approvals"}
+_RECORD_PREFIXES = {"evidence": "EVD", "decision": "DEC"}
 
 _NOT_PUBLISHABLE = frozenset(
     {
@@ -41,6 +72,7 @@ _NOT_PUBLISHABLE = frozenset(
         "performance_review", "cancelled", "rejected", "deferred",
     }
 )
+
 
 class WorkflowRunner:
     """Executes workflows/end-to-end-product-pipeline.yaml with trusted principals and independent Drive gates."""
@@ -70,13 +102,194 @@ class WorkflowRunner:
                 self.drive.verify_deliverable_qa(path, review_type="gtm_claim_qa")
 
     def _verify_stage_8c_cos_deliverable_qa(self, initiative_id: str) -> None:
-        for path, _doc in self.drive.policy.split_deliverables(initiative_id)[1]:
-            self.drive.verify_deliverable_qa(path, review_type="deliverable_qa")
+        for path, doc in self.drive.policy.split_deliverables(initiative_id)[1]:
+            # Internal input to the commercial decision, never part of the owner packet.
+            if doc.get("deliverable_type") != "opportunity_assessment":
+                self.drive.verify_deliverable_qa(path, review_type="deliverable_qa")
 
-    def _initiative_status(self, initiative_id: str) -> str | None:
+    def _initiative(self, initiative_id: str) -> dict[str, Any] | None:
         for path in self.drive.transport.list_paths("03 - Active Initiatives"):
             if path.endswith(f"/{initiative_id}.json"):
-                return self.drive.transport.read_json(path).get("status")
+                return self.drive.transport.read_json(path)
+        return None
+
+    def _initiative_status(self, initiative_id: str) -> str | None:
+        return (self._initiative(initiative_id) or {}).get("status")
+
+    def _needs_owner_approval(self, initiative_id: str) -> bool:
+        initiative = self._initiative(initiative_id) or {}
+        return initiative.get("authority_tier") == "level_3" and not self.drive.policy.may_start(
+            initiative
+        )
+
+    def _saved(self, initiative_id: str, kind: str) -> list[dict[str, Any]]:
+        """Every saved record of one kind that belongs to the initiative."""
+        if kind in _RECORD_PREFIXES:
+            transport = self.drive.transport
+            found = [
+                transport.read_json(p)
+                for p in transport.list_paths(_RECORD_FOLDERS[kind])
+                if p.endswith(".json") and f"/{_RECORD_PREFIXES[kind]}-" in p
+            ]
+            return [r for r in found if initiative_id in (r.get("related_records") or [])]
+        deliverables = self.drive.policy.split_deliverables(initiative_id)
+        return [doc for group in deliverables for _p, doc in group if doc.get("deliverable_type") == kind]
+
+    def failed_reviews(
+        self, initiative_id: str, review_type: str | None = None
+    ) -> list[tuple[dict[str, Any], dict[str, Any], int]]:
+        """Deliverables whose latest review did not pass them as they stand: work, review, failures."""
+        transport = self.drive.transport
+        reviews = [
+            transport.read_json(p)
+            for p in transport.list_paths("09 - Business Deliverables/Quality Assurance")
+            if p.endswith(".json")
+        ]
+        found = []
+        specs, others = self.drive.policy.split_deliverables(initiative_id)
+        for _path, doc in [*specs, *others]:
+            for kind in _REVIEWS.values() if review_type is None else (review_type,):
+                mine = [
+                    r
+                    for r in reviews
+                    if r.get("target_record_id") == doc.get("id") and r.get("review_type") == kind
+                ]
+                if not mine:
+                    continue
+                latest = max(mine, key=lambda r: (r.get("updated_at", ""), r.get("id", "")))
+                if latest.get("verdict") != "pass" and (
+                    latest.get("target_content_hash") in {None, canonical_content_hash(doc)}
+                ):
+                    failures = sum(1 for r in mine if r.get("verdict") != "pass")
+                    found.append((doc, latest, failures))
+        return found
+
+    def author_stage(self, doc: dict[str, Any]) -> str | None:
+        """The stage that produces this kind of deliverable."""
+        if str(doc.get("id", "")).startswith("SPEC-"):
+            return FIRST_APPROVED_STAGE
+        kind = doc.get("deliverable_type")
+        kind = "listing_draft" if kind == "listing_audit" else kind
+        for stage in self.pipeline["stages"]:
+            if kind in (stage.get("required_records") or ()):
+                return stage["stage"]
+        return None
+
+    def _return_stage(self, initiative_id: str, review_type: str) -> str | None:
+        """The earliest stage that must redo work after this review failed."""
+        order = [s["stage"] for s in self.pipeline["stages"]]
+        stages = {
+            self.author_stage(doc) for doc, _r, _n in self.failed_reviews(initiative_id, review_type)
+        }
+        return min(stages - {None}, key=order.index, default=None)
+
+    def _undecided_return(self, initiative_id: str, stage_id: str) -> str | None:
+        """Why this stage may not simply try again: too many failed reviews without a decision."""
+        for doc, review, failures in self.failed_reviews(initiative_id):
+            if self.author_stage(doc) != stage_id or failures < MAX_RETURNS:
+                continue
+            if not self._decided(initiative_id, [doc["id"]], review.get("updated_at", "")):
+                return (
+                    f"{doc['id']} failed review {failures} times. The Chief of Staff or owner must "
+                    f"record an approved decision that names {doc['id']} before another attempt"
+                )
+        return None
+
+    def _decided(self, initiative_id: str, record_ids: list[str], since: str) -> bool:
+        """An approved decision, no older than ``since``, names every one of these records."""
+        return any(
+            d.get("status") == "approved"
+            and d.get("updated_at", "") >= since
+            and set(record_ids) <= set(d.get("related_records") or [])
+            for d in self._saved(initiative_id, "decision")
+        )
+
+    def outdated(self, initiative_id: str) -> list[dict[str, Any]]:
+        """Deliverables written from a specification that has changed since."""
+        specs, others = self.drive.policy.split_deliverables(initiative_id)
+        current = {doc["id"]: acceptance_mark(doc)["body_hash"] for _p, doc in specs}
+        return [
+            doc for _p, doc in others
+            if (base := doc.get("based_on")) and current.get(base["record_id"]) != base["body_hash"]
+        ]
+
+    def positions(self, initiative_id: str, stage_id: str = "") -> dict[str, str]:
+        """What each current deliverable advises. Work that this stage will redo is left out."""
+        specs, others = self.drive.policy.split_deliverables(initiative_id)
+        old = {doc["id"] for doc in self.outdated(initiative_id)}
+        return {
+            doc["id"]: doc["position"]
+            for _p, doc in [*specs, *others]
+            if doc.get("position") and doc["id"] not in old and self.author_stage(doc) != stage_id
+        }
+
+    def _open_conflict(self, initiative_id: str, stage_id: str) -> str | None:
+        """Opposite stated positions, until a decision takes one and overrules the others by name.
+
+        Later work that agrees with the decision needs nothing. A new objection opens it again.
+        """
+        stated = self.positions(initiative_id, stage_id)
+        decisions = [
+            d for d in self._saved(initiative_id, "decision")
+            if d.get("status") == "approved" and d.get("position")
+        ]
+        latest = max(decisions, key=lambda d: (d.get("updated_at", ""), d["id"]), default=None)
+        if latest is not None:
+            if latest["position"] == "stop":
+                return f"{latest['id']} decided to stop. Only a newer decision can continue"
+            overruled = latest.get("overruled_positions") or {}
+            open_ids = [
+                i for i, said in stated.items()
+                if said != latest["position"] and overruled.get(i) != said
+            ]
+            if not open_ids:
+                return None
+        elif len(set(stated.values())) < 2:
+            return None
+        said = ", ".join(f"{i} says {position}" for i, position in sorted(stated.items()))
+        return f"{OPPOSITE}: {said}. Record an approved decision with its position"
+
+    def _already_done(self, initiative_id: str, stage_cfg: dict[str, Any]) -> bool:
+        """Saved records, not checkpoints, show that a stage is finished and still valid."""
+        stage_id = stage_cfg["stage"]
+        if stage_id not in _RESUMABLE:
+            return False
+        if stage_id in _REVIEWS:
+            try:
+                self._recheck_passed_gates(initiative_id, [stage_id])
+            except (PermissionDeniedError, GovernanceViolationError):
+                return False
+            return True
+        if self._missing_records(initiative_id, stage_cfg):
+            return False
+        kinds = {*(stage_cfg.get("required_records") or ())}
+        returned = any(
+            r.get("status") in {"revision_requested", "rejected"}
+            for kind in kinds - set(_RECORD_PREFIXES)
+            for r in self._saved(initiative_id, kind)
+        )
+        redo = [doc for doc, _review, _n in self.failed_reviews(initiative_id)]
+        redo += self.outdated(initiative_id)
+        return not returned and not any(self.author_stage(doc) == stage_id for doc in redo)
+
+    def _missing_records(self, initiative_id: str, stage_cfg: dict[str, Any]) -> str | None:
+        """Why the stage has not left behind what its contract requires, if it has not."""
+        stage_id = stage_cfg["stage"]
+        authors = {stage_cfg["owner"], stage_cfg.get("reviewed_by")}
+        for kind in stage_cfg.get("required_records") or ():
+            records = [r for r in self._saved(initiative_id, kind) if r.get("created_by") in authors]
+            if not records:
+                return f"{stage_id} saved no {kind} for {initiative_id}"
+            for record in records:
+                schema = kind if kind in _RECORD_PREFIXES else "deliverable"
+                try:
+                    validate_record(record, schema)
+                except ValidationError as exc:
+                    return f"{stage_id}: {record.get('id')} is not a valid {kind}: {exc.message}"
+                if missing := missing_content(record):
+                    return f"{stage_id}: {record['id']} is missing content: {', '.join(missing)}"
+            if kind == "decision" and not any(r.get("status") == "approved" for r in records):
+                return f"{stage_id}: no approved decision for {initiative_id}"
         return None
 
     def _stopped_status(self, initiative_id: str) -> str | None:
@@ -124,11 +337,28 @@ class WorkflowRunner:
         conditional_stages: set[str] | None = None,
         stop_before_stage: str | None = None,
         now: datetime | None = None,
+        resume: bool = False,
     ) -> PipelineRunResult:
+        """Run the stages in order. ``resume`` skips those that saved records show are finished."""
         enabled_conditionals = conditional_stages or set()
         completed: list[str] = []
         skipped: list[str] = []
         outputs: dict[str, dict[str, Any]] = {}
+
+        def blocked(stage_id: str, reason: str) -> PipelineRunResult:
+            return_to = None
+            if stage_id in _REVIEWS:
+                return_to = self._return_stage(initiative_id, _REVIEWS[stage_id])
+            return PipelineRunResult(
+                initiative_id,
+                completed,
+                skipped,
+                outputs,
+                blocked_at=stage_id,
+                block_reason=reason,
+                return_to=return_to,
+            )
+
         auth = self.drive.enforcer.auth_authority
         cos_principal = auth.issue_principal(
             "agent-chief-of-staff",
@@ -140,14 +370,7 @@ class WorkflowRunner:
             stage_id = stage_cfg["stage"]
             stopped = self._stopped_status(initiative_id)
             if stopped:
-                return PipelineRunResult(
-                    initiative_id=initiative_id,
-                    completed_stages=completed,
-                    skipped_stages=skipped,
-                    stage_outputs=outputs,
-                    blocked_at=stage_id,
-                    block_reason=f"{initiative_id} is '{stopped}'",
-                )
+                return blocked(stage_id, f"{initiative_id} is '{stopped}'")
             if stop_before_stage and stage_id == stop_before_stage:
                 break
 
@@ -158,26 +381,28 @@ class WorkflowRunner:
             deps = stage_cfg.get("depends_on", [])
             missing_deps = [d for d in deps if d not in completed]
             if missing_deps:
-                return PipelineRunResult(
-                    initiative_id=initiative_id,
-                    completed_stages=completed,
-                    skipped_stages=skipped,
-                    stage_outputs=outputs,
-                    blocked_at=stage_id,
-                    block_reason=f"Unmet dependencies: {missing_deps}",
-                )
+                return blocked(stage_id, f"Unmet dependencies: {missing_deps}")
 
             try:
                 self._recheck_passed_gates(initiative_id, completed)
             except (PermissionDeniedError, GovernanceViolationError) as exc:
-                return PipelineRunResult(
-                    initiative_id=initiative_id,
-                    completed_stages=completed,
-                    skipped_stages=skipped,
-                    stage_outputs=outputs,
-                    blocked_at=stage_id,
-                    block_reason=f"QA no longer valid before {stage_id}: {exc}",
+                return blocked(stage_id, f"QA no longer valid before {stage_id}: {exc}")
+
+            if stage_id == FIRST_APPROVED_STAGE and self._needs_owner_approval(initiative_id):
+                return blocked(
+                    stage_id,
+                    f"OWNER ACTION REQUIRED: {initiative_id} needs a signed owner approval before work starts",
                 )
+
+            if resume and self._already_done(initiative_id, stage_cfg):
+                outputs[stage_id] = {"resumed": True}
+                completed.append(stage_id)
+                continue
+            undecided = self._undecided_return(initiative_id, stage_id) or self._open_conflict(
+                initiative_id, stage_id
+            )
+            if undecided:
+                return blocked(stage_id, f"DECISION REQUIRED: {undecided}")
 
             owner_agent = stage_cfg["owner"]
             stage_principal = auth.issue_principal(
@@ -189,14 +414,7 @@ class WorkflowRunner:
 
             handler = handlers.get(stage_id)
             if handler is None:
-                return PipelineRunResult(
-                    initiative_id=initiative_id,
-                    completed_stages=completed,
-                    skipped_stages=skipped,
-                    stage_outputs=outputs,
-                    blocked_at=stage_id,
-                    block_reason=f"No handler registered for stage '{stage_id}'",
-                )
+                return blocked(stage_id, f"No handler registered for stage '{stage_id}'")
 
             ctx = self.drive.get_context(stage_principal, initiative_id=initiative_id)
             ctx["principal"] = stage_principal
@@ -205,6 +423,11 @@ class WorkflowRunner:
                 for dep in [*deps, *stage_cfg.get("optional_depends_on", [])]
                 if dep in outputs
             }
+            ctx["rework"] = [
+                review
+                for doc, review, _n in self.failed_reviews(initiative_id)
+                if self.author_stage(doc) == stage_id
+            ]
 
             if stage_id == "10_authorized_implementation":
                 stage9 = outputs.get("9_owner_approval") or {}
@@ -213,14 +436,7 @@ class WorkflowRunner:
                 target_path = stage9.get("target_path")
                 action_payload = stage9.get("action_payload")
                 if not approval_id or not action or not target_path:
-                    return PipelineRunResult(
-                        initiative_id=initiative_id,
-                        completed_stages=completed,
-                        skipped_stages=skipped,
-                        stage_outputs=outputs,
-                        blocked_at=stage_id,
-                        block_reason="OWNER ACTION REQUIRED: Stage 10 missing verified approval_id, authorized_action, or target_path",
-                    )
+                    return blocked(stage_id, "OWNER ACTION REQUIRED: Stage 10 missing verified approval_id, authorized_action, or target_path")
                 try:
                     self._verify_approved_target(initiative_id, normalize_drive_path(target_path))
                     res = self.drive.enforcer.reserve_execution(
@@ -240,14 +456,7 @@ class WorkflowRunner:
                         now=now,
                     )
                 except (PermissionDeniedError, GovernanceViolationError) as exc:
-                    return PipelineRunResult(
-                        initiative_id=initiative_id,
-                        completed_stages=completed,
-                        skipped_stages=skipped,
-                        stage_outputs=outputs,
-                        blocked_at=stage_id,
-                        block_reason=f"Approval gate failed at {stage_id}: {exc}",
-                    )
+                    return blocked(stage_id, f"Approval gate failed at {stage_id}: {exc}")
                 try:
                     result = handler(ctx, stage_cfg)
                     outcome = result.get("execution_outcome")
@@ -265,14 +474,7 @@ class WorkflowRunner:
                         now=now,
                     )
                     if outcome != "succeeded":
-                        return PipelineRunResult(
-                            initiative_id=initiative_id,
-                            completed_stages=completed,
-                            skipped_stages=skipped,
-                            stage_outputs=outputs,
-                            blocked_at=stage_id,
-                            block_reason=f"Stage 10 execution ended with outcome='{outcome}'",
-                        )
+                        return blocked(stage_id, f"Stage 10 execution ended with outcome='{outcome}'")
                 except Exception as exc:  # noqa: BLE001 - any failure leaves the outcome uncertain
                     self.drive.enforcer.record_execution_outcome(
                         stage_principal,
@@ -282,54 +484,41 @@ class WorkflowRunner:
                         error=str(exc),
                         now=now,
                     )
-                    return PipelineRunResult(
-                        initiative_id=initiative_id,
-                        completed_stages=completed,
-                        skipped_stages=skipped,
-                        stage_outputs=outputs,
-                        blocked_at=stage_id,
-                        block_reason=f"Stage 10 execution error (marked uncertain): {exc}",
-                    )
+                    return blocked(stage_id, f"Stage 10 execution error (marked uncertain): {exc}")
             else:
-                result = handler(ctx, stage_cfg)
+                try:
+                    result = handler(ctx, stage_cfg) or {}
+                except Exception as exc:  # noqa: BLE001 - any failure stops the run with its reason
+                    return blocked(stage_id, f"{stage_id} failed: {type(exc).__name__}: {exc}")
+                if waiting_for := result.get("waiting_for"):
+                    return PipelineRunResult(
+                        initiative_id,
+                        completed,
+                        skipped,
+                        outputs,
+                        waiting_at=stage_id,
+                        waiting_for=str(waiting_for),
+                    )
+                problem = self._missing_records(initiative_id, stage_cfg)
+                if problem:
+                    return blocked(stage_id, problem)
 
                 # Independent Drive-backed QA verification (never trust handler-returned verdict)
                 if stage_id == "5_independent_educational_qa":
                     try:
                         self._verify_stage_5_educational_qa(initiative_id)
                     except (PermissionDeniedError, GovernanceViolationError) as exc:
-                        return PipelineRunResult(
-                            initiative_id=initiative_id,
-                            completed_stages=completed,
-                            skipped_stages=skipped,
-                            stage_outputs=outputs,
-                            blocked_at=stage_id,
-                            block_reason=f"Independent QA gate failed at {stage_id}: {exc}",
-                        )
+                        return blocked(stage_id, f"Independent QA gate failed at {stage_id}: {exc}")
                 elif stage_id == "8b_gtm_educational_claim_qa":
                     try:
                         self._verify_stage_8b_gtm_claim_qa(initiative_id)
                     except (PermissionDeniedError, GovernanceViolationError) as exc:
-                        return PipelineRunResult(
-                            initiative_id=initiative_id,
-                            completed_stages=completed,
-                            skipped_stages=skipped,
-                            stage_outputs=outputs,
-                            blocked_at=stage_id,
-                            block_reason=f"Independent GTM Claim QA gate failed at {stage_id}: {exc}",
-                        )
+                        return blocked(stage_id, f"Independent GTM Claim QA gate failed at {stage_id}: {exc}")
                 elif stage_id == "8c_cos_deliverable_qa":
                     try:
                         self._verify_stage_8c_cos_deliverable_qa(initiative_id)
                     except (PermissionDeniedError, GovernanceViolationError) as exc:
-                        return PipelineRunResult(
-                            initiative_id=initiative_id,
-                            completed_stages=completed,
-                            skipped_stages=skipped,
-                            stage_outputs=outputs,
-                            blocked_at=stage_id,
-                            block_reason=f"Chief of Staff Deliverable QA gate failed at {stage_id}: {exc}",
-                        )
+                        return blocked(stage_id, f"Chief of Staff Deliverable QA gate failed at {stage_id}: {exc}")
                 elif stage_id == "9_owner_approval":
                     approval_id = result.get("approval_id")
                     action = result.get("authorized_action")
@@ -345,14 +534,7 @@ class WorkflowRunner:
                             now=now or datetime.now(UTC),
                         )
                     except GovernanceViolationError as exc:
-                        return PipelineRunResult(
-                            initiative_id=initiative_id,
-                            completed_stages=completed,
-                            skipped_stages=skipped,
-                            stage_outputs=outputs,
-                            blocked_at=stage_id,
-                            block_reason=f"Independent owner approval gate failed at {stage_id}: {exc}",
-                        )
+                        return blocked(stage_id, f"Independent owner approval gate failed at {stage_id}: {exc}")
 
             outputs[stage_id] = result
             completed.append(stage_id)
