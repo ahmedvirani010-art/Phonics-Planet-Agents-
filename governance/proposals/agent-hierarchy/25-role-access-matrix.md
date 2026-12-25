@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.2 |
+| Version | 0.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED. For issue #48 |
 | Sources | [09](./09-target-specification.md) sections 6 and 6.2; [14](./14-cross-agent-knowledge-protocol.md) section 6; [21](./21-phase-b-registry-and-permissions.md) section 5; [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md); `governance/permission-contract.yaml` at `0bd0561` |
@@ -15,7 +15,7 @@ No new Drive inventory and no new memory service or schema. If this file differs
 
 ## 1. Layer rights
 
-`r` read. `p` propose or append provisional. `w` write its own records. `-` none. Planned roles (Development, Content Distribution) have **no access at all**.
+`r` read. `p` propose or append provisional. `w` write its own records. `-` none. `named` QA opens a record there only if a deliverable under review names its ID (D15). Planned roles (Development, Content Distribution) have **no access at all**.
 
 Columns: CoS Chief of Staff, PD Director, OI Opportunity, CI Customer, II Instructional, PA Architect, SL SEO-AEO-Listing, AN Analyst, QA Independent QA.
 
@@ -23,17 +23,17 @@ Columns: CoS Chief of Staff, PD Director, OI Opportunity, CI Customer, II Instru
 |---|---|---|---|---|---|---|---|---|---|
 | `00` index | r w | r | r | r | r | r | r | r | r |
 | `01` constitution | r p | r | r | r | r | r | r | r | r |
-| `02` shared knowledge | r w | r | r p | r p | r p | r p | r p | r p | r |
-| `03` initiatives | r w | r, `TASK`, `HOF` | r, own `TASK` progress, `HOF` | same | same | same | same | same | r |
-| `04` episodic | r w | r | r p | r p | r p | r p | r p | r p | r |
-| `05` decisions | r w (`DEC`, pending `APR`) | r | r p | r p | r p | r p | r p | r p | r |
-| `06` performance | r w | r, own `OBS` | r, own `OBS` | same | same | same | same | same | r, own `OBS` |
+| `02` shared knowledge | r w | r | r p | r p | r p | r p | r p | r p | named |
+| `03` initiatives | r w | r, `TASK`, `HOF` | r, own `TASK` progress, `HOF` | same | same | same | same | same | named |
+| `04` episodic | r w | r | r p | r p | r p | r p | r p | r p | named |
+| `05` decisions | r w (`DEC`, pending `APR`) | r | r p | r p | r p | r p | r p | r p | named |
+| `06` performance | r w | r, own `OBS` | r, own `OBS` | same | same | same | same | same | own `OBS`, no read; named |
 | `07` working memory | r, checkpoints | own | own | own | own | own | own | own | own |
 | `08` evidence | r, validate | r | r p | r p | r p | r p | r p | r p | r |
-| `09` deliverables | r, `deliverable_qa` | release packages | own folder | own folder | own folder | own folder | own folders | own folder | `Quality Assurance` |
-| `10` governance | r w | r | r | r | r | r | r | r | r |
-| `11` staging | r, review | r p | r p | r p | r p | r p | r p | r p | r |
-| `99` archive | archive | r | r | r | r | r | r | r | r |
+| `09` deliverables | r, `deliverable_qa` | release packages | own folder | own folder | own folder | own folder | own folders | own folder | r, `Quality Assurance` |
+| `10` governance | r w | r | r | r | r | r | r | r | named |
+| `11` staging | r, review | r p | r p | r p | r p | r p | r p | r p | named |
+| `99` archive | archive | r | r | r | r | r | r | r | named |
 
 The contract is wider than need in places: it gives every specialist read on every layer. The read limits that enforce it are on this branch, not on the baseline (K-F3).
 
@@ -62,8 +62,8 @@ Each role writes only its own working memory. Anything another role needs become
 |---|---|---|
 | K-F1 constitution layer empty | no operating rules to read in `01` | #69, business owner |
 | K-F2 no business record classified | clearance cannot be relied on; some evidence cannot be cited | #69 (from #53) |
-| K-F3 no per-folder read check at the baseline | fixed on this branch for direct reads. A search does not check other folders | #69 |
-| QA read scope | the contract lists layers `08` and `09` for QA; the code lets it read all except working memory | D15, owner |
+| K-F3 no per-folder read check at the baseline | fixed on this branch for direct reads, search and context packages | #69 |
+| QA read scope | settled (D15) and built on this branch. Links in QA's own reports open nothing. A record opens only if its file name is its ID | #69 |
 
 No role is given wider access to work around these.
 
@@ -84,3 +84,4 @@ Allowed and denied cases are P-1 to P-7 in [23](./23-phase-b-migration-and-tests
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-25 | read limits; QA read scope |
+| 0.3 | 2026-12-25 | QA column follows D15 |

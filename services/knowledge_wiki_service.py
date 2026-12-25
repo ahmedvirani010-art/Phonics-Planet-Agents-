@@ -147,6 +147,7 @@ class KnowledgeWikiService(LeasedService, ListenerMixin):
         self.authz = authorizer or MemoryAuthorizer(
             taxonomy=self.taxonomy, clearances=agent_clearances
         )
+        self.authz.transport = self.authz.transport or transport
         self._consistency = consistency_coordinator
         self.pages_prefix = pages_prefix.strip("/")
         self.history_prefix = history_prefix.strip("/")
@@ -711,7 +712,7 @@ class KnowledgeWikiService(LeasedService, ListenerMixin):
         """
         reader = self.authz.reader(caller)
         path = self._page_path(page_id)
-        if not self.transport.exists(path):
+        if not self.authz.can_read_path(reader, path) or not self.transport.exists(path):
             raise FileNotFoundError(f"Wiki page '{page_id}' not found or not accessible")
         page = self.transport.read_json(path)
         if not self.authz.can_read(reader, self._live_classification(page)):
@@ -736,6 +737,8 @@ class KnowledgeWikiService(LeasedService, ListenerMixin):
         results: list[dict[str, Any]] = []
 
         for path in self.transport.list_paths(f"{self.pages_prefix}/"):
+            if not self.authz.can_read_path(reader, path):
+                continue
             page = self.transport.read_json(path)
             if not self.authz.can_read(reader, self._live_classification(page)):
                 continue

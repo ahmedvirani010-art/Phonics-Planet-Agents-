@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -138,7 +138,13 @@ Given in chat. Not a signed `DEC` or `APR`.
 | D13 Weak ideas | owner chose: hold. Stage 1 stops only for a hard reason |
 | D14 Customization note | the received file is current |
 | Fixes under #69 | owner chose: combine both fix branches here, review, fix, test. No merge to the baseline |
-| New choice | D15, QA read scope, in the [decision pack](./decision-pack.md) |
+| D15 QA read scope | owner chose: two folders plus the records a review names. The folders are research (`08`) and deliverables (`09`). The contract listed performance (`06`) and deliverables (`09`), so it was changed; the index and constitution were added so a task can start |
+| D4 Commercial validation | owner chose: the Director recommends, the Chief of Staff decides. Replaces the worksheet answer |
+| D5 Control steps | owner chose: keep them inside the stages |
+| D8 Build order | owner chose: #69 fixes, pull request #35, then the hierarchy |
+| D9 Memory gaps | owner chose: fix before the build. The agent drafts; Drive writes need a separate approval |
+| D10 `APR-000001` | owner asked what it covers. Summary in the [decision pack](./decision-pack.md). Not changed |
+| D3 Task assignment by the Director | offered, **not chosen. Open** |
 
 These answers settle the design text. They are **not** the #46 approval.
 
@@ -167,3 +173,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 0.9 | 2026-12-24 | second brief recorded; Matrix read; pack decisions D1 to D10 |
 | 1.0 | 2026-12-25 | supplied files; human QA deferred; Q-34 |
 | 1.1 | 2026-12-25 | D11 to D14 and Q-34 answered; D15 added |
+| 1.2 | 2026-12-25 | D4, D5, D8, D9 and D15 answered; D3 stays open |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.2 |
+| Version | 0.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -44,7 +44,7 @@
 | Classification on read | `test_memory_security.py::test_unclassified_legacy_kb_record_fails_closed` | synthetic | each new role |
 | Identity cannot be spoofed | `test_retrieval_authorization.py::test_caller_cannot_spoof_owner_via_request_agent_id` | synthetic | reuse |
 | Provenance | `test_memory_security.py::test_fabricated_source_and_live_classification_upgrade_on_wiki` | synthetic | reuse |
-| Per-folder read denial | `test_read_folder_limits.py`; `test_work_controls_hardening.py::test_read_limits_hold_beside_the_work_controls` | synthetic | reuse; on this branch, not the baseline |
+| Per-folder read denial, QA scope included | `test_read_folder_limits.py`; `test_work_controls_hardening.py::test_read_limits_hold_beside_the_work_controls` | synthetic | reuse; on this branch, not the baseline |
 | Approved scope cannot change | `test_work_controls_hardening.py::test_an_approved_initiative_keeps_its_scope_until_work_starts` | synthetic | reuse; this branch |
 | Assignee cannot rewrite its task | `test_work_controls_hardening.py::test_an_assignee_cannot_rewrite_its_own_task` | synthetic | reuse; this branch |
 
@@ -79,3 +79,4 @@
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-25 | tests added under #69 |
+| 0.3 | 2026-12-25 | QA read scope tests |

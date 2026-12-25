@@ -526,16 +526,21 @@ class DriveMemoryClient:
             resource="00 - Master Index and Context/Master-Memory-Index.json",
         )
         agent_id = verified.agent_id
+        named = self.enforcer.review_records(agent_id)
+
+        def readable(folder: str) -> list[str]:
+            return [
+                p
+                for p in self.transport.list_paths(folder)
+                if p.endswith(".json") and self.enforcer.may_read(agent_id, p, named)
+            ]
+
         master_index = self.transport.read_json("00 - Master Index and Context/Master-Memory-Index.json")
 
-        constitution_paths = self.transport.list_paths("01 - Business Constitution")
-        constitution_docs = [self.transport.read_json(p) for p in constitution_paths if p.endswith(".json")]
+        constitution_docs = [self.transport.read_json(p) for p in readable("01 - Business Constitution")]
 
-        dec_paths = self.transport.list_paths("05 - Decisions and Approvals/Decision Ledger")
         applicable_decisions = []
-        for p in dec_paths:
-            if not p.endswith(".json"):
-                continue
+        for p in readable("05 - Decisions and Approvals/Decision Ledger"):
             dec = self.transport.read_json(p)
             if self._is_cleared(agent_id, dec) and dec.get("status") == "approved" and (
                 not initiative_id or initiative_id in dec.get("related_records", [])
@@ -547,15 +552,15 @@ class DriveMemoryClient:
         if initiative_id:
             init_paths = [
                 p
-                for p in self.transport.list_paths("03 - Active Initiatives")
+                for p in readable("03 - Active Initiatives")
                 if p.endswith(f"/{initiative_id}.json")
             ]
             if init_paths:
                 initiative = self.transport.read_json(init_paths[0])
                 if not self._is_cleared(agent_id, initiative):
                     initiative = None
-            for p in self.transport.list_paths("03 - Active Initiatives"):
-                if "/TASK-" in p and p.endswith(".json"):
+            for p in readable("03 - Active Initiatives"):
+                if "/TASK-" in p:
                     task = self.transport.read_json(p)
                     if task.get("initiative_id") == initiative_id and self._is_cleared(agent_id, task):
                         tasks.append(task)
@@ -564,7 +569,7 @@ class DriveMemoryClient:
         for kid in knowledge_ids or []:
             matches = [
                 p
-                for p in self.transport.list_paths("02 - Shared Business Knowledge")
+                for p in readable("02 - Shared Business Knowledge")
                 if p.endswith(f"/{kid}.json")
             ]
             for m in matches:

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [08](./08-source-and-evidence-index.md) |
@@ -70,7 +70,7 @@
 | 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 1.0 | analysis |
 | 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 0.7 | normative |
 | 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.7 | normative |
-| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.1 | decisions |
+| 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.2 | decisions |
 | 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 1.0 | evidence |
 | 09 | [Target specification](./09-target-specification.md) | 1.0 | normative |
 | 10 | [Package corrections](./10-package-corrections.md) | 0.7 | normative |
@@ -87,11 +87,11 @@
 | 21 | [Phase B: registry and permissions](./21-phase-b-registry-and-permissions.md) | 0.3 | design |
 | 22 | [Phase B: workflow and QA](./22-phase-b-workflow-and-qa.md) | 0.6 | design |
 | 23 | [Phase B: migration and tests](./23-phase-b-migration-and-tests.md) | 0.5 | design |
-| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.3 | report |
-| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.2 | design |
-| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.2 | report |
+| 24 | [Issue progress register](./24-issue-progress-register.md) | 0.4 | report |
+| 25 | [Role access matrix](./25-role-access-matrix.md) | 0.3 | design |
+| 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.3 | report |
 | 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source |
-| - | [Decision pack](./decision-pack.md) | 1.2 draft | owner brief |
+| - | [Decision pack](./decision-pack.md) | 1.3 draft | owner brief |
 | - | [Delta register](./delta-register.md) | - | evidence |
 | - | [Discovery report](./issues-40-42-consolidated-report.md) | - | evidence |
 | - | [QA checklist](./qa-checklist.md) | - | form |
@@ -150,3 +150,4 @@ Labels: **Verified** seen in the source; **Proposed** a recommendation; **Inferr
 | 0.9 | 2026-12-24 | files 24 to 26, pack reissued, discovery files listed |
 | 1.0 | 2026-12-25 | source files compared; PRD added; human QA pending |
 | 1.1 | 2026-12-25 | D11 to D14 settled; #69 fixes on this branch |
+| 1.2 | 2026-12-25 | D4, D5, D8, D9 and D15 settled |

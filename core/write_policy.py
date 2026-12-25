@@ -123,7 +123,7 @@ REQUIRED_CONTENT: dict[str, tuple[str, ...]] = {
     "marketing_campaign": ("channel", "drafts"),
     "executive_packet": ("decision_required", "recommendation", "risks"),
 }
-_REVIEWABLE = frozenset({"submitted_for_review", "qa_passed", "accepted"})
+REVIEWABLE = frozenset({"submitted_for_review", "qa_passed", "accepted"})
 _CLOSED_TASK = frozenset({"completed", "cancelled"})
 # An approval in one of these scopes lets owner-level work begin.
 _START_SCOPES = frozenset({"draft_preparation", "product_investment"})
@@ -471,7 +471,7 @@ class WritePolicy:
 
     def _check_deliverable(self, path: str, record: dict[str, Any], before: dict[str, Any]) -> None:
         status, was = record.get("status"), before.get("status")
-        if status in _REVIEWABLE and status != was and (missing := missing_content(record)):
+        if status in REVIEWABLE and status != was and (missing := missing_content(record)):
             raise PermissionDeniedError(f"{record['id']} is missing content: {', '.join(missing)}")
         if status != "accepted":
             if "accepted_version" in record:

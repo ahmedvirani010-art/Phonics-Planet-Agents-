@@ -15,7 +15,7 @@ from core.exceptions import (
     GovernanceViolationError,
     PromptInjectionDetectedError,
 )
-from core.write_policy import CHECKPOINTS, WORKING_MEMORY, within
+from core.write_policy import CHECKPOINTS, within
 from services.content_safety import inspect_external_content
 
 DEFAULT_PERMISSION_CONTRACT_PATH = REPO_ROOT / "governance" / "permission-contract.yaml"
@@ -321,7 +321,10 @@ class GovernanceService:
         return False
 
     def may_read(self, agent_id: str, resource: str) -> bool:
-        """Whether the permission contract lets this agent read that folder."""
+        """Whether the permission contract lets this agent read that folder.
+
+        Records opened to QA by a deliverable under review are added by the Drive clients.
+        """
         path = resource.strip().strip("/")
         if "\\" in path or any(part.strip() in {"", ".", ".."} for part in path.split("/")):
             return False
@@ -332,11 +335,9 @@ class GovernanceService:
         roles = self.policy.contract["drive_layers"].get(path.split("/", 1)[0])
         if roles is None:
             return False
-        if agent_id == QA_SKILL_ID:
-            # The contract lists only two layers for QA, but QA must also read the index and
-            # its sources. Until the owner settles that, only working memory is closed to it.
-            return not within(path, WORKING_MEMORY)
-        role = "chief_of_staff" if agent_id == "agent-chief-of-staff" else "specialists"
+        role = {"agent-chief-of-staff": "chief_of_staff", QA_SKILL_ID: "qa_skill"}.get(
+            agent_id, "specialists"
+        )
         verbs = roles.get(role, ())
         if "read" in verbs:
             return True

@@ -8,11 +8,13 @@ caller-supplied agent-id string for writes, and never elevate string readers abo
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
 from core.exceptions import GovernanceViolationError, PermissionDeniedError
 from core.identity import ActorAuthenticator, ActorPrincipal, Reader, resolve_reader
+from core.review_scope import opened_by_review, records_named_for_review
 from core.write_policy import CHECKPOINTS, WORKING_MEMORY, within
 from services.governance_service import GovernanceService
 from services.memory_taxonomy import MemoryTaxonomy
@@ -41,11 +43,17 @@ class MemoryAuthorizer:
 
     # ``MemoryService(strict_auth=False)`` turns this off.
     strict = True
+    # Set by the owning service. Without it, no record opens through a review.
+    transport: Any = None
 
     def reader(self, caller: Any, *, now: datetime | None = None) -> Reader:
         if self.strict and isinstance(caller, str):
             caller = None  # an unsigned name proves nothing
-        return resolve_reader(caller, self.authenticator, now=now)
+        reader = resolve_reader(caller, self.authenticator, now=now)
+        if not reader.authenticated:
+            return reader
+        named = records_named_for_review(self.transport, reader.agent_id)
+        return replace(reader, review_records=named) if named else reader
 
     def can_read(self, reader: Reader, classification: Any) -> bool:
         if reader is self.system_reader:
@@ -57,7 +65,9 @@ class MemoryAuthorizer:
         if reader is self.system_reader:
             return True
         if reader.authenticated and reader.agent_id is not None:
-            return self.governance.may_read(reader.agent_id, path)
+            return self.governance.may_read(reader.agent_id, path) or opened_by_review(
+                path, reader.review_records
+            )
         # An unproven name owns no working-memory folder.
         return not within(path, WORKING_MEMORY) or within(path, CHECKPOINTS)
 

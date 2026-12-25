@@ -195,6 +195,7 @@ class MemoryService:
         self.authz = authorizer or MemoryAuthorizer(
             authenticator=self.authenticator, clearances=agent_clearances
         )
+        self.authz.transport = self.authz.transport or transport
         self.cache = cache
         self.strict_auth = strict_auth
         self.authz.strict = strict_auth
@@ -532,7 +533,7 @@ class MemoryService:
         for path in self.transport.list_paths(SHARED_KNOWLEDGE_PREFIX):
             if any(path.startswith(prefix) for prefix in DERIVED_SUBPREFIXES):
                 continue
-            if not path.endswith(target_suffix):
+            if not path.endswith(target_suffix) or not self.authz.can_read_path(reader, path):
                 continue
             rec = self.transport.read_json(path)
             # Fail closed: knowledge records without valid classification are denied.
@@ -617,7 +618,7 @@ class MemoryService:
         # 1. Task / initiative state
         if request.include_tasks and request.initiative_id:
             init_path = DrivePathBuilder.initiative_path(request.initiative_id)
-            if self.transport.exists(init_path):
+            if self.authz.can_read_path(reader, init_path) and self.transport.exists(init_path):
                 rec = self.transport.read_json(init_path)
                 cls = self._effective_classification(rec, "initiative")
                 if cls is not None and self.authz.can_read(reader, cls):
@@ -634,7 +635,7 @@ class MemoryService:
                     )
             if request.task_id:
                 task_path = DrivePathBuilder.record_path(ACTIVE_INITIATIVES_LAYER, request.task_id)
-                if self.transport.exists(task_path):
+                if self.authz.can_read_path(reader, task_path) and self.transport.exists(task_path):
                     rec = self.transport.read_json(task_path)
                     cls = self._effective_classification(rec, "task")
                     if cls is not None and self.authz.can_read(reader, cls):
@@ -655,6 +656,8 @@ class MemoryService:
             for path in self.transport.list_paths(EPISODIC_MEMORY_PREFIX):
                 if not path.endswith(".json"):
                     continue  # PDFs and Google Docs sit beside the records
+                if not self.authz.can_read_path(reader, path):
+                    continue
                 rec = self.transport.read_json(path)
                 if request.initiative_id and rec.get("initiative_id") != request.initiative_id:
                     continue
@@ -806,6 +809,8 @@ class MemoryService:
         paths = self.transport.list_paths(f"{APPROVAL_QUEUE_LAYER}/")
         pending: list[dict[str, Any]] = []
         for path in paths:
+            if not self.authz.can_read_path(reader, path):
+                continue
             rec = self.transport.read_json(path)
             if rec.get("status") != "pending":
                 continue

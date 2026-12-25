@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 |
+| Version | 0.4 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | issues #40–#49 and #69; the branches in section 1 |
 | Depends on | [delta register](./delta-register.md) |
-| Unresolved | human QA; owner decisions D1 to D10 and D15 |
+| Unresolved | human QA; owner decisions D1, D2, D3, D6, D7 |
 
 Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document or a merged change is not operational acceptance. All ten issues are open. None is COMPLETED.
 
@@ -85,7 +85,7 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 | Depends on | #69 |
 | Contradictions | none |
 | Blockers | K-F1 and K-F2 need the owner; K-F3 fix waits for the baseline merge |
-| Next | owner answers D9 in the [decision pack](./decision-pack.md) |
+| Next | owner reviews the constitution draft and the classification list (D9) |
 | Acceptance still open | criterion-level independent QA; live retrieval unproven |
 
 ### #43 Runtime evidence
@@ -145,7 +145,7 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 | Depends on | #45 PASS |
 | Contradictions | the 2026-12-15 authority matrix bars agents from assigning tasks; the Director needs an explicit supersession |
 | Blockers | #45 |
-| Next | owner decisions D1 to D10 |
+| Next | owner decisions D1, D2, D3 |
 | Acceptance still open | all |
 
 ### #47, #48, #49
@@ -158,7 +158,7 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 | Outstanding | all code | all code and tests | all |
 | Reuse | SYS validators and tests | MEM services | #47, #48 and SYS, MEM results |
 | Depends on | #46, #69 items, #35 | #46, K-F1 to K-F3 | #47, #48 |
-| Contradictions | code of #69 against the design: settled in [22](./22-phase-b-workflow-and-qa.md) section 8 | contract lets every specialist read every layer | - |
+| Contradictions | code of #69 against the design: settled in [22](./22-phase-b-workflow-and-qa.md) section 8 | contract lets every specialist read every layer; QA is now limited | - |
 | Blockers | #46 | #46 | #47, #48 |
 | Next | none until approval | none until approval | none |
 | Acceptance still open | all | all | all |
@@ -167,12 +167,12 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 
 | Item | Blocks |
 |---|---|
-| K-F1 constitution empty | #48; rules the Director is bound by |
-| K-F2 business records unclassified | #48 clearance |
+| K-F1 constitution empty | #48; rules the Director is bound by. Draft written for owner review; Drive unchanged |
+| K-F2 business records unclassified | #48 clearance. Proposed list written for owner review; Drive unchanged |
 | K-F3 per-folder read check | #48; fixed on this branch, not the baseline |
 | Approval, task and stale-work controls (`ec4247a` and later fixes) | #47 start; on this branch, not the baseline |
 | Owner public key | every approval, once merged to the baseline |
-| QA read scope (D15) | #48 |
+| QA read scope (D15) | #48; settled and built on this branch, not the baseline |
 
 ## Change history
 
@@ -181,3 +181,4 @@ Trial merge: this branch conflicts with #35 in `schemas/schema-versions.yaml`.
 | 0.1 | 2026-12-24 | first version |
 | 0.2 | 2026-12-25 | source files compared; human QA deferred |
 | 0.3 | 2026-12-25 | #69 fixes on this branch; D11 to D14 settled |
+| 0.4 | 2026-12-25 | D4, D5, D8, D9, D15 settled; QA read limits built |

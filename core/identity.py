@@ -54,6 +54,8 @@ class Reader:
 
     agent_id: str | None
     authenticated: bool
+    # Records a deliverable under review opens to the QA skill, fixed when the read starts.
+    review_records: frozenset[str] = frozenset()
 
 
 class ActorAuthenticator:

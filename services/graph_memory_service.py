@@ -152,6 +152,7 @@ class GraphMemoryService(LeasedService, ListenerMixin):
         self.authz = authorizer or MemoryAuthorizer(
             taxonomy=self.taxonomy, clearances=agent_clearances
         )
+        self.authz.transport = self.authz.transport or transport
         self._approvals = approvals or ApprovalService(self._validator)
         self._consistency = consistency_coordinator
         self.entities_prefix = entities_prefix.strip("/")
@@ -270,12 +271,19 @@ class GraphMemoryService(LeasedService, ListenerMixin):
         self, reader: Reader, rec: dict[str, Any], versions: list[dict[str, Any]]
     ) -> bool:
         """Historical versions inherit the stricter of their own and the latest classification."""
-        return self.authz.can_read(reader, self._max_cls(rec, versions[-1]))
+        return self._entity_open(reader, rec.get("entity_id", "")) and self.authz.can_read(
+            reader, self._max_cls(rec, versions[-1])
+        )
+
+    def _entity_open(self, reader: Reader, entity_id: str) -> bool:
+        return self.authz.can_read_path(reader, f"{self.entities_prefix}/{entity_id}.json")
 
     def _edge_visible(self, reader: Reader, edge: dict[str, Any]) -> bool:
         """Edge classification is the max of the edge and the live classification of endpoints."""
         recs = [edge]
         for eid in (edge.get("source_entity_id", ""), edge.get("target_entity_id", "")):
+            if not self._entity_open(reader, eid):
+                return False
             versions = self._load_entity_versions(eid)
             if not versions:
                 return False
@@ -551,7 +559,7 @@ class GraphMemoryService(LeasedService, ListenerMixin):
         out: list[dict[str, Any]] = []
         for v in versions:
             if record_id.startswith("ENT-"):
-                ok = self.authz.can_read(reader, self._max_cls(v, latest))
+                ok = self._version_visible(reader, v, [latest])
             else:
                 ok = self._edge_visible(reader, latest) and self.authz.can_read(
                     reader, self._max_cls(v, latest)

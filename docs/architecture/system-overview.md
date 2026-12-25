@@ -143,6 +143,7 @@ flowchart TB
 | `services/governance_service.py` | Default-deny action allowlist, write folders from the [permission contract](../../governance/permission-contract.yaml), audit. Refuses owner-gated actions |
 | `services/approval_service.py` | Approval record verification, including the owner signature |
 | `core/write_policy.py` | The one set of write rules both Drive clients call: folders, record types, ownership, approved and validated claims, QA completion gate |
+| `core/review_scope.py` | Records the QA skill may open because a deliverable under review names them. Links in QA's own reports do not count, and working memory never opens |
 | `core/authority_integrity.py` | Checks that no contract, instruction or step grants authority the policy withholds |
 | `core/canonical.py` | Drive path normalization and the content hash approvals and QA bind to |
 | `services/content_safety.py` | Prompt-injection detection |
@@ -177,7 +178,7 @@ flowchart LR
   B -->|otherwise, or no state| C[retrieve_context]
 ```
 
-Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A record read through `MemoryService` or `DriveMemoryClient` without a verified caller is denied, unless `MemoryService` was built with `strict_auth=False`. Both apply classification clearance. Both also keep working memory to its own agent, the Chief of Staff and the owner, except the shared checkpoints, which the QA skill cannot read. `MemoryService.get_record()` checks every folder against the [permission contract](../../governance/permission-contract.yaml). Search and `DriveMemoryClient` do not check the other folders, which the contract opens to every specialist; a test fails if that changes. The contract gives the QA skill two folders, but the code still lets it read all except working memory, pending an owner decision. `DriveMemoryClient` treats a record with no classification as readable.
+Phases: `legacy`, `shadow`, `pilot`, `production`, `rolled_back`. `retrieve_hybrid()` refuses to run outside `pilot` and `production`. `retrieve_context()` and `retrieve_hybrid()` deny records without a valid classification. The direct reads differ: `get_record()` denies knowledge records and treats protected folders as owner-only, while other records, `load_checkpoint()` and `get_master_index()` default to `internal`. A record read through `MemoryService` or `DriveMemoryClient` without a verified caller is denied, unless `MemoryService` was built with `strict_auth=False`. Both apply classification clearance. Both also keep working memory to its own agent, the Chief of Staff and the owner, except the shared checkpoints, which the QA skill cannot read. Direct reads, search and context packages check every folder against the [permission contract](../../governance/permission-contract.yaml). The QA skill reads the index, the constitution, research and deliverables. It opens any other record only if a deliverable under review names it ([`review_scope.py`](../../core/review_scope.py)). `DriveMemoryClient` treats a record with no classification as readable.
 
 ## 7. Write path
 
@@ -237,7 +238,7 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | Gap | Issue |
 |---|---|
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
-| The QA skill may read every folder except working memory. The permission contract lists two layers | [#69](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/69) |
+| The QA skill opens a named record only when the file name is the record ID. Research files kept under another name stay closed to it | [#69](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/69) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
 | Only the owner's private key can sign approvals, but a session that can edit the repository could replace the public key in its own copy | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
 | The rules bind agents that call this code, not code running in the same process. That code can reach `transport` directly, issue any principal, pass its own `now`, or call methods that take no verified caller: the lease methods, `execute_mutation`, `bump_epoch`, `verify_approval`, `verify_write`, `verify_deliverable_qa`, rollout snapshot and reconciliation, wiki and merge-log reads, and `cleanup_expired`. The repository has no process boundary, so these rules bind an agent only if its host gives it a narrow interface and issues its identity | none |

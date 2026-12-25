@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 DRAFT |
+| Version | 1.3 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -26,15 +26,9 @@
 |---|---|---|---|
 | D1 | Human reviewer: role, independence statement, verdict. **Deferred by you, 2026-12-25.** An AI review does not count | name a person who did not write the design, when ready | #45 and all building |
 | D2 | Approve the exact version and hash, with each permission (`P-`), gate (`G-`) and record (`S-`) change | only after D1 passes | #46 |
-| D3 | The 15 December organisation documents do not allow an agent to assign tasks. Supersede them? | yes, by a dated decision | #46 |
-| D4 | Who accepts commercial validation? Your earlier worksheet said the Director | Director recommends, Chief of Staff decides | #46 |
-| D5 | Your stage list is kept. The design adds control steps inside stages. Keep them? | keep; review after one product | #46 |
+| D3 | The 15 December organisation documents do not allow an agent to assign tasks. Supersede them? | yes, by a dated decision. **Still open.** Without a yes the Director cannot lead the specialists and this design does not work | #46 |
 | D6 | UFLI reference edition and date | take them from your own copy | curriculum QA of any product |
 | D7 | The control fixes are now on this branch, tested by the author. Once merged to the baseline, **every approval is refused until you add a public key** | make the key on your own device with the [signing page](../../../scripts/approval/owner-signing-page.html); send only the public file; then allow the merge | #47 |
-| D8 | Order before building | #69 fixes with read limits (ready on this branch), then pull request #35, then hierarchy | #47 |
-| D9 | Memory gaps: empty constitution, unclassified records. The per-folder read check is built on this branch | fix first; or accept in writing with a review date | #48 |
-| D10 | `APR-000001` was last recorded as pending and expires 2026-12-28 | decide or let it expire knowingly | - |
-| D15 | What may Independent QA read? The contract lists research and deliverables; the code allows everything except private working memory | keep the two layers, plus the exact records a review names | #48 |
 
 **Settled by you on 2026-12-25** (design text only, not the #46 approval):
 
@@ -44,6 +38,13 @@
 | D12 | QA is fully independent. The Director may only read verdicts |
 | D13 | A weak idea is held. Stage 1 stops only for a hard reason |
 | D14 | The note you sent is current. Products cite Common Core ELA, 2010 |
+| D4 | The Director recommends on commercial validation. The Chief of Staff decides. Replaces your earlier worksheet answer |
+| D5 | Your stage list stays, with the control steps inside it. Review after one product |
+| D8 | Order: #69 fixes, then pull request #35, then the 11-role build |
+| D9 | Fix the empty constitution and the missing classification **before** the build. Drafts go to you first; nothing is written to Drive without your approval |
+| D15 | Independent QA reads research (`08`), deliverables (`09`), the index and constitution, and the exact records a deliverable under review names. Nothing else |
+
+**`APR-000001`** (D10) asks for paid production of one product. Its own packet advises holding that build, and its conditions are still open. It expires 2026-12-28, 01:08 UTC. Recommendation: let it expire. The product stays on hold, and a new request can be made later.
 
 **Please also confirm two replacements.** Your earlier worksheet gave the Director "complete control" over product development (OD-02); your newer brief gives no control over QA, and this pack follows the newer one. It also said transformation documents stay in Drive only (OD-08); on 2026-12-24 you chose a redacted copy on GitHub.
 
@@ -137,7 +138,7 @@ Every deviation is a record with: reference and edition or date; sequence or ski
 
 ## 12. Memory and context
 
-Least privilege. Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits are built on this branch, not on the baseline (K-F3).
+Least privilege. Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits, QA included, are built on this branch, not on the baseline (K-F3).
 
 ## 13. Decision register
 
@@ -177,6 +178,7 @@ Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PR
 | PRD: stage 8 "optional" in section 4, "bypassed" in section 9 | bypassed |
 | PRD chart leaves out the two planned roles under the Director | kept there, planned |
 | 15 December matrix: agents may not assign tasks | open (D3) |
+| Worksheet: the Director accepts commercial validation | replaced by you: the Chief of Staff decides (D4) |
 | QA report findings F-01 to F-11 | mapped in [01](./01-source-material-digestion.md) |
 | Package text errors | [10](./10-package-corrections.md) |
 
@@ -186,7 +188,7 @@ Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PR
 |---|---|
 | #45 | human QA deferred; no reviewer named |
 | #46 | #45; then your signature |
-| #47, #48 | #46; D7, D8, D9 |
+| #47, #48 | #46; the public key and merge (D7); the constitution text and classification list, once you approve them (D9) |
 | #49 | #47, #48 |
 | Operational claim | no live host |
 

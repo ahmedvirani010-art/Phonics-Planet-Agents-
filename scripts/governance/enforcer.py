@@ -9,7 +9,7 @@ import logging
 import os
 import re
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -18,10 +18,12 @@ import yaml
 
 from core.canonical import canonical_content_hash
 from core.exceptions import ApprovalError, GovernanceViolationError, PromptInjectionDetectedError
+from core.review_scope import opened_by_review, records_named_for_review
 from core.write_policy import load_agent_tools
 from scripts.validation.schema_validator import validate_record
 from services.approval_service import require_owner_signature
 from services.content_safety import inspect_external_content
+from services.governance_service import GovernancePolicy, GovernanceService
 
 if TYPE_CHECKING:
     from integrations.google_drive.drive_memory import DriveMemoryClient
@@ -405,6 +407,7 @@ class GovernanceEnforcer:
     failed_audit_entries: list[dict[str, Any]] = field(default_factory=list)
     audit_degraded: bool = False
     _audit_seq: int = 0
+    _readers: GovernanceService | None = None
 
     def _log(
         self,
@@ -1139,6 +1142,17 @@ class GovernanceEnforcer:
             )
             raise GovernanceViolationError(f"Default-deny: '{agent_id}' is not permitted to perform '{action}'")
 
+        if action == "read_drive" and resource and not self.may_read(agent_id, resource):
+            self._log(
+                agent_id,
+                action,
+                resource,
+                False,
+                "Permission contract forbids this read",
+                session_id=verified.session_id,
+            )
+            raise GovernanceViolationError(f"'{agent_id}' may not read this folder (permission-contract.yaml)")
+
         if action in {"write_own_working_memory", "read_own_working_memory"}:
             self._check_working_memory_scope(verified, resource)
 
@@ -1151,6 +1165,18 @@ class GovernanceEnforcer:
             session_id=verified.session_id,
         )
         return verified
+
+    def may_read(self, agent_id: str, path: str, named: frozenset[str] | None = None) -> bool:
+        """Folder limits from the permission contract, plus records a review opens to QA."""
+        if self._readers is None:
+            self._readers = GovernanceService(replace(GovernancePolicy.from_yaml(), contract=self.contract))
+        if self._readers.may_read(agent_id, path):
+            return True
+        return opened_by_review(path, self.review_records(agent_id) if named is None else named)
+
+    def review_records(self, agent_id: str) -> frozenset[str]:
+        transport = self.drive_client.transport if self.drive_client else None
+        return records_named_for_review(transport, agent_id)
 
     def inspect_external_research(self, text: str, source: str) -> str:
         """Treat external text strictly as data; reject embedded instruction-override attempts."""
