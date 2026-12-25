@@ -237,8 +237,9 @@ The owner holds material decisions. Change classes and approvers are in [change 
 | Gap | Issue |
 |---|---|
 | `retrieve_context()` still serves pre-pilot phases | [#52](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/52) |
+| The QA skill may read every folder except working memory. The permission contract lists two layers | [#69](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/69) |
 | Existing knowledge records need classification | [#53](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/53) |
-| Whoever holds the approval key can sign approvals. The owner accepted this | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
+| Only the owner's private key can sign approvals, but a session that can edit the repository could replace the public key in its own copy | [#63](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/63) |
 | The rules bind agents that call this code, not code running in the same process. That code can reach `transport` directly, issue any principal, pass its own `now`, or call methods that take no verified caller: the lease methods, `execute_mutation`, `bump_epoch`, `verify_approval`, `verify_write`, `verify_deliverable_qa`, rollout snapshot and reconciliation, wiki and merge-log reads, and `cleanup_expired`. The repository has no process boundary, so these rules bind an agent only if its host gives it a narrow interface and issues its identity | none |
 | Gates bind only what goes through this code. An agent with its own Drive or Etsy connector is outside it | none |
 | Checks of written instructions match known phrasings, so unusual wording can pass | [#66](https://github.com/ahmedvirani010-art/Phonics-Planet-Agents-/issues/66) |

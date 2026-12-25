@@ -175,7 +175,7 @@
       "agents": [
         "skill-educational-quality-assurance"
       ],
-      "sha256": "20d634391f8ba14825ae9aa1fda9139bcdac5a49d38a1626830a28721236f3fc",
+      "sha256": "899553a7a6e0396dcecf4559ddab8b21e6a4550b2e5e58ed2e5ac7b71597cdff",
       "scope": "independent_on_demand",
       "description": "Review phonics content against the taught inventory."
     },

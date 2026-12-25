@@ -128,6 +128,16 @@ _CLOSED_TASK = frozenset({"completed", "cancelled"})
 # An approval in one of these scopes lets owner-level work begin.
 _START_SCOPES = frozenset({"draft_preparation", "product_investment"})
 _TIERS = ("level_1", "level_2", "level_3")
+# What changes while an approved initiative progresses. Everything else is what the owner approved.
+_PROGRESS_FIELDS = frozenset(
+    {"status", "approval_status", "validation_status", "authority_tier", "priority_score",
+     "assigned_agents", "blockers", "related_records", "evidence_refs", "updated_at",
+     "record_version", "schema_version"}
+)
+# What the Chief of Staff asked for. The assignee reports against it and may not change it.
+_TASK_BRIEF = (
+    "initiative_id", "objective", "deliverable_type", "acceptance_criteria", "dependencies",
+)
 SERVICE_OWNED_SCHEMAS = frozenset({"promotion-proposal", "rollout-state"})
 # review_due only follows validation, so claiming it claims the record was validated.
 _SETTLED_STATUSES = frozenset({"validated", "authoritative", "review_due"})
@@ -456,6 +466,8 @@ class WritePolicy:
             self._check_task(agent_id, record, before)
         elif schema_name == "initiative":
             self._check_start(agent_id, record, existing)
+        elif schema_name == "approval":
+            self._check_start_approval(record, before)
 
     def _check_deliverable(self, path: str, record: dict[str, Any], before: dict[str, Any]) -> None:
         status, was = record.get("status"), before.get("status")
@@ -495,6 +507,12 @@ class WritePolicy:
     def _check_task(self, agent_id: str, record: dict[str, Any], before: dict[str, Any]) -> None:
         task_id, status, was = record.get("id"), record.get("status"), before.get("status")
         assignee = str(record.get("assigned_to"))
+        if before and agent_id not in _TRUSTED:
+            changed = [f for f in _TASK_BRIEF if record.get(f) != before.get(f)]
+            if changed:
+                raise PermissionDeniedError(
+                    f"{task_id}: only the Chief of Staff may change {', '.join(changed)}"
+                )
         kind = record.get("deliverable_type")
         if kind and (kind, assignee) != (before.get("deliverable_type"), before.get("assigned_to")):
             folder = DELIVERABLE_FOLDERS.get(kind, "")
@@ -533,10 +551,28 @@ class WritePolicy:
                 p
                 for folder in _WORK_FOLDERS
                 for p in self.transport.list_paths(folder)
-                if p.rsplit("/", 1)[-1].removesuffix(".json") in named
+                if p.endswith(".json") and p.rsplit("/", 1)[-1].removesuffix(".json") in named
             )
-            if not any("/TASK-" not in p and "/INIT-" not in p for p in work):
-                raise PermissionDeniedError(f"{task_id} names no saved work, so it cannot be completed")
+            if not any(
+                "/TASK-" not in p
+                and "/INIT-" not in p
+                and self._belongs(self.transport.read_json(p), str(record.get("initiative_id")))
+                for p in work
+            ):
+                raise PermissionDeniedError(
+                    f"{task_id} names no saved work for {record.get('initiative_id')}, "
+                    "so it cannot be completed"
+                )
+
+    def _belongs(self, work: dict[str, Any], initiative_id: str) -> bool:
+        """The work names the initiative, or reviews a deliverable that does."""
+        if initiative_id in _initiative_links(work):
+            return True
+        target = work.get("target_record_id")
+        return bool(target) and any(
+            doc.get("id") == target
+            for _p, doc in self.find_initiative_deliverables(DELIVERABLES, initiative_id)
+        )
 
     def _check_start(
         self, agent_id: str, record: dict[str, Any], existing: dict[str, Any] | None
@@ -552,13 +588,48 @@ class WritePolicy:
             raise PermissionDeniedError(
                 f"{record.get('id')} needs a signed owner approval before work starts"
             )
+        if (
+            agent_id != "owner"
+            and existing is not None
+            and "level_3" in tiers
+            and _scope(record) != _scope(existing)
+            and (existing.get("status") in _APPROVED_INITIATIVE or self._approved_to_start(existing))
+        ):
+            raise PermissionDeniedError(
+                f"{record.get('id')}: this would change what the owner approved. Ask for a new approval"
+            )
+
+    def _check_start_approval(self, record: dict[str, Any], before: dict[str, Any]) -> None:
+        """An initiative that changed after approval was requested needs a new request."""
+        target = str(record.get("target_record_id"))
+        if (
+            record.get("status") != "approved"
+            or before.get("status") == "approved"
+            or record.get("scope") not in _START_SCOPES
+            or not target.startswith("INIT-")
+        ):
+            return
+        for path in self.transport.list_paths("03 - Active Initiatives"):
+            if path.endswith(f"/{target}.json"):
+                held = self.transport.read_json(path)
+                if (
+                    record.get("target_record_version") == held.get("record_version")
+                    and record.get("target_content_hash") == canonical_content_hash(held)
+                ):
+                    return
+        raise PermissionDeniedError(
+            f"{target} is not the version this approval names. Ask for a new approval"
+        )
 
     def may_start(self, initiative: dict[str, Any]) -> bool:
         """Owner-level work may proceed: it already passed this check, or an approval is live."""
         return initiative.get("status") in _APPROVED_INITIATIVE or self._approved_to_start(initiative)
 
     def _approved_to_start(self, initiative: dict[str, Any] | None) -> bool:
-        """A live, signed owner approval of this initiative, for this or an earlier version."""
+        """A live, signed owner approval of this initiative, for this or an earlier version.
+
+        An earlier version is enough because ``_check_start`` keeps what was approved unchanged.
+        """
         if initiative is None:
             return False
         from services.approval_service import (
@@ -816,6 +887,10 @@ _WORK_FOLDERS = (
 def _task_scope(task: dict[str, Any]) -> tuple[Any, Any, str]:
     objective = " ".join(str(task.get("objective", "")).split()).casefold()
     return task.get("initiative_id"), task.get("assigned_to"), objective
+
+
+def _scope(initiative: Mapping[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in initiative.items() if k not in _PROGRESS_FIELDS}
 
 
 def _initiative_links(record: dict[str, Any]) -> set[str]:
