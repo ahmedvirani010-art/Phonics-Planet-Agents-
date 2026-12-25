@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `docs/architecture/system-overview.md`, ADR-0001, `docs/architecture/mem-06-08-design-and-runbook.md`, `services/observation_learning_service.py`, `core/write_policy.py`, `schemas/` at `0bd0561` |
@@ -64,6 +64,7 @@ So the Performance Analyst needs no wider right on layer `06`. This replaces the
 | Relay | the Director passes a specialist's record by reference. It does not rewrite it |
 | Restricted content | a recipient without clearance gets the reference only and tells the CoS. A known gap: earlier finding F13, #69 |
 | Size | what the task needs, not the whole initiative |
+| Reading rights | a reference opens a record for the recipient only by the rules of [25](./25-role-access-matrix.md) section 1.3. A sender cannot open what it may not read itself |
 
 `agent-handoff` stores references without a version or hash field (fact). S-8 in [09](./09-target-specification.md) adds one, so a mismatch can be refused by code. Until then, write them in `outcome_summary`.
 
@@ -86,22 +87,22 @@ Each material statement carries one label.
 
 ## 6. Who may read and write what
 
-`named`: Independent QA opens a record there only if a deliverable under review names its ID (D15).
+`own`, `named` and `linked` are defined in [25](./25-role-access-matrix.md) sections 1.1 and 1.3 (D15 for QA, D20 for the others).
 
 | Layer | CoS | Director | Specialists | Independent QA |
 |---|---|---|---|---|
 | `00`, `01` | read; propose changes; maintain index | read | read | read |
-| `10` | read; propose changes | read | read | named |
+| `10` | read; propose changes | named | named | named |
 | `02` | read, validated writes | read | read; provisional in own area | named |
-| `03` | read, write | read; product `TASK`, own `HOF`, answer to a `HOF` addressed to it | read; own `TASK` progress, own `HOF`, answer to a `HOF` addressed to it | named |
-| `04` | read, write | read | read, append | named |
-| `05` | `DEC`, pending `APR` | read | read; propose through a `HOF` | named |
-| `06` | read, write, validate | read; own `OBS`, by the service | read; own `OBS`, by the service | named; own `OBS`, by the service |
+| `03` | read, write | linked; product `TASK` (**PROPOSED, D3**), own `HOF`, answer to a `HOF` addressed to it | own, and the initiative of its task; own `TASK` progress, own `HOF`, answer to a `HOF` addressed to it | named |
+| `04` | read, write | own, linked | own, named; append | named |
+| `05` | read; `DEC`, pending `APR` | linked | named; propose through a `HOF` | named |
+| `06` | read, write, validate | own, linked; own `OBS`, by the service | own, named; own `OBS`, by the service | named; own `OBS`, by the service |
 | `07` | read; checkpoints | own folder | own folder | own folder |
-| `08` | read, validate, consolidate | read | read, append | read |
-| `09` | review, `deliverable_qa` | release packages | own subfolder | read; own evidence, reports and verdicts in `Quality Assurance` only |
-| `11` | read, review | read; propose | read; propose | named |
-| `99` | archive under control | read | read | named |
+| `08` | read, validate, consolidate | linked | own, named; append | read |
+| `09` | read; review, `deliverable_qa` | own, linked; release packages | own, named; own subfolder | read; own evidence, reports and verdicts in `Quality Assurance` only |
+| `11` | read, review | own, named; propose | own, named; propose | named |
+| `99` | read; archive under control | named | named | named |
 
 QA evidence supports one verdict. It becomes business knowledge only by the normal route in section 1.
 
@@ -165,3 +166,4 @@ The repository is public (checked 2026-12-24).
 | 0.5 | 2026-12-24 | review R2: layer 04 route stated |
 | 0.6 | 2026-12-25 | read limits now on this branch |
 | 0.7 | 2026-12-25 | QA read column corrected to D15 (it still said read on every layer); QA evidence and reports |
+| 0.8 | 2026-12-25 | need-to-know reads in section 6 and for handoffs (D20) |

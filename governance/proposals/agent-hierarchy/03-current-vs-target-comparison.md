@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
-| Revision date | 2026-12-24 |
+| Version | 0.5 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis |
 | Sources | [01](./01-source-material-digestion.md), [02](./02-existing-system-inventory.md) |
 | Depends on | [09](./09-target-specification.md) |
@@ -85,6 +85,8 @@ Is the split sound? (**Inferred**) CoS governs, Director delivers, QA checks: ye
 
 ## 4. Duty mapping: current to target
 
+Summary. For the split and merged roles, [05](./05-agent-and-component-migration-matrix.md) section 1.1 is the full list and holds.
+
 | Current duty | Target holder | Gap |
 |---|---|---|
 | CoS intake, priority, briefings, memory custody, pilot assurance | CoS | - |
@@ -94,8 +96,8 @@ Is the split sound? (**Inferred**) CoS governs, Director delivers, QA checks: ye
 | Opportunity scoring and pricing | Opportunity Intelligence for evidence; Architect for the price corridor in the `SPEC` | settled by the record map in 09 |
 | Curriculum design and word lists | Instructional Intelligence | - |
 | Product specification, bundles | Product Architect | - |
-| Keywords, listing audit, listing copy, visual briefs | SEO-AEO-Listing | Teachers Pay Teachers dropped |
-| AEO questions, citation audit | SEO-AEO-Listing | community drafts and structured data unnamed |
+| Keywords, listing audit, listing copy, visual briefs | SEO-AEO-Listing | Teachers Pay Teachers: inactive (09 section 9) |
+| AEO questions, citation audit | SEO-AEO-Listing | community drafts and structured data: inactive (09 section 9) |
 | Faceless video, Pinterest, launch drafts | Content Distribution (planned) | no active holder |
 | Educational QA | Independent QA using the same skill | - |
 
@@ -103,14 +105,16 @@ Is the split sound? (**Inferred**) CoS governs, Director delivers, QA checks: ye
 
 The two PRDs were not found, and the owner waived them on 2026-12-24. The waiver does not show compatibility. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
 
+**Since then:** the owner supplied the hierarchy PRD on 2026-12-25 ([27](./27-agent-hierarchy-prd-v2.md)). It is compared in [28](./28-agent-hierarchy-prd-v2.1-draft.md). The table below is the older look at the package as received.
+
 | Principle | Proposed structure |
 |---|---|
 | Discovery and baseline approval before implementation | Kept if the Phase A gate is enforced |
 | Director under CoS, specialists under Director | Matches |
 | No Transformation Agent | Matches |
 | Independent QA | Stronger independence than the listing under the Director noted in the trace; a deviation to record |
-| Capability preservation | Not met: see section 4 |
-| Least privilege | Not met as packaged (AH-004, AH-020) |
+| Capability preservation | Not met by the package. The design classes each one: 09 section 9 |
+| Least privilege | Not met as packaged (AH-004, AH-020). Design: [25](./25-role-access-matrix.md) |
 | No business memory in this repository | At risk (AH-038) |
 
 ## 6. Usable without redesign (**Inferred**)
@@ -170,3 +174,4 @@ Later layers (stage gates, runtime, tests) stay hidden until these pass.
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | section 8; two duty gaps settled in design |
 | 0.4 | 2026-12-24 | review R1: claims QA, pipeline order, owner time |
+| 0.5 | 2026-12-25 | pointers to 05 section 1.1, 09 section 9 and the supplied PRD |

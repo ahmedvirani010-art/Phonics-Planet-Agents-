@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 |
+| Version | 1.4 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -88,7 +88,7 @@ Recorded, not resolved.
 | Unresolved dependencies shown as done? | none found |
 | Missing record schemas? | three deliverable types and four QA types, listed as `S-2` and `S-3` |
 | Missing code behaviour? | yes: `G-1` to `G-10`; until `G-6`, people drive the waits and rework |
-| Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-9` until changed |
+| Contradictory permissions? | none in the draft; today's code refuses `P-1` to `P-9` until changed, and reads more widely than `P-10` allows |
 
 ## 6. QA report on the remediation of 2026-12-25
 
@@ -190,6 +190,31 @@ PASS means the documents agree. It does not mean the thing exists or is approved
 
 These are the author's checks on made-up data. **They are not independent QA.**
 
+### 7.4 Check of the human review register
+
+The owner's AI-assisted register was compared with the files at `7e861fd`.
+
+| Entry | Result of the check |
+|---|---|
+| HR-15 FAIL | right. Corrected in design (D20, P-10) |
+| HR-05 version | right: the criterion said 2.1, the file 2.1.1 |
+| HR-10 | right, and wider: 05 pointed to 03, outside the approval set (AH-108) |
+| HR-01, HR-03, HR-04 | right: only a person can close them |
+| HR-14, "UFLI name in titles and tags is unresolved" | not right: settled in 09 section 7.1 and SIM-F32. The edition and date are missing |
+| HR-10, 12, 17, 18, test runs asked for now | not possible before the build. They belong to #47 to #49 |
+| HR-15, K-F1 and K-F2 before design sign-off | stricter than D9, which says before building. D9 stands |
+| HR-06 to 09, 11 to 13, 16, 19 | no contradiction found |
+| HR-20 to HR-23 | not in the text received |
+
+| Check of the new access design | Result |
+|---|---|
+| 25, 14 and 21 give the same rights | PASS, by script |
+| no right wider than in 25 version 0.4 | PASS, by script |
+| each "Context to load" in 11 section 4.1 can still be opened | PASS by reading, if the task names it |
+| the rules in code | **NOT BUILT, NOT RUN** (SIM-F41) |
+
+These are the author's checks, not independent QA.
+
 ## 8. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
@@ -209,3 +234,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.1 | 2026-12-25 | author rerun of links, versions, finding counts and hashes after the #69 merge. The version of 09 named in the pack was one behind; corrected |
 | 1.2 | 2026-12-25 | QA report on the remediation of 2026-12-25; three stale results corrected |
 | 1.3 | 2026-12-25 | six-finding report; 18 consistency checks; final QA report |
+| 1.4 | 2026-12-25 | check of the human review register; access design |

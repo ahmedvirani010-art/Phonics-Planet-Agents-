@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
@@ -195,7 +195,7 @@ All optional or new enum values. Old records stay valid.
 | S-4 | `quality-review` | reviewed stages `final_files`, `release_package` |
 | S-5 | `quality-review` | `ufli_deviations` and `defects` lists of objects; deviation fields in section 6.1.1 |
 | S-6 | `deliverable` | `files` list: name, version, SHA-256, page count, who computed it, proof reference |
-| S-7 | `task` | reviewer, input references, exclusions, due date, reason |
+| S-7 | `task` | reviewer, input references, exclusions, due date, reason. Input references are record IDs. They belong to the brief: the assignee cannot change them (N8 in [25](./25-role-access-matrix.md)) |
 | S-8 | `agent-handoff` | `bound_refs` list: record ID, version, hash. Also on `deliverable`, required for an `executive_packet` made after C6 (AH-081); and on `decision`, required for an owner decision on a UFLI deviation (AH-083) |
 | S-9 | `quality-review` | verdict value `blocked`: the review could not be done; the reason is required. Every gate treats it as not passed (AH-094) |
 
@@ -233,7 +233,7 @@ The standards text and version are cited, never copied from memory. Cite the Com
 
 ### 6.2 Permission additions for Phase C
 
-Each is a permission expansion and needs owner approval at #46.
+Each changes a right and needs owner approval at #46. P-10 takes rights away; the others add them.
 
 | ID | Addition |
 |---|---|
@@ -245,6 +245,7 @@ Each is a permission expansion and needs owner approval at #46.
 | P-6 | Working-memory folder, `internal` clearance and default-deny action list for each new role. The write rules, not only the action list, refuse a role that is not `active` (AH-085) |
 | P-7 | Learning Commons, read-only, for Instructional Intelligence and Independent QA |
 | P-9 | Independent QA creates its own `EVD` (evidence and reports) in `Quality Assurance`. Not in layer `08`, and nowhere else (AH-097) |
+| P-10 | **Narrows, does not add.** Need-to-know reads for the Director and the specialists: `own`, `named` and `linked` of [25](./25-role-access-matrix.md) section 1. Replaces read on every layer (D20) |
 | P-8 | Logged CoS fallback delegation to the Director's reports, by `TASK` only. The CoS target list stays limited to its direct reports |
 
 No role gains publishing, spending, pricing, approval or deletion rights. No role needs layer `06` in its `TOOLS.yaml`: observations go through the memory service, which allows them today (probe, [18](./18-review-response-r1.md)).
@@ -303,6 +304,11 @@ These tighten or complete existing code. None may be left out of the switch. `G-
 | G-9 | `core/write_policy.py` | `_check_layer` | refuse an `INIT` edit by any role but the CoS or owner, once the target pipeline is active |
 | G-10 (**#69**) | `core/write_policy.py`; `schemas/quality-review.schema.json` | `_check_record`, `verify_deliverable_qa` | refuse any change to an issued `QA` and the `EVD` it cites; re-review rule; count issued verdicts only; a new field for evidence ID, version and hash |
 | P-9 | `core/write_policy.py` | `_check_layer`, `DELIVERABLE_FOLDERS`, `split_deliverables` | `EVD` by the QA ID in `Quality Assurance` only; such an `EVD` is not a release deliverable |
+| P-10 | `governance/permission-contract.yaml`, `contract_limits` in the registry policy | specialist and Director rows | read stays on `00`, `01`, `02`; the other layers get the record rule |
+| P-10 | `services/governance_service.py` | `may_read` | record rule beside the folder rule; shared checkpoints shut |
+| P-10 | `core/review_scope.py` | `records_named_for_review` | same idea for tasks and handoffs, with N1 to N8 |
+| P-10 | `core/write_policy.py` | `_TASK_BRIEF` | input references added |
+| P-10 | `drive_memory.py`, search and context builder | every read path | one shared check, as today for QA |
 | G-1, G-3, G-8 | new `pipeline_profiles.py` in `core/` | - | gates, owners and order for each pipeline, read by engine, validator, runner and write policy; an unknown pipeline gets the strict set |
 | all | `scripts/validation/validate_repo.py`, `docs/architecture/system-overview.md` | `PIPELINE`; list of `core/` files | the path of the active pipeline; each new `core/` file must be named (AH-076) |
 
@@ -346,7 +352,7 @@ If those files and this table differ, the files govern. `governance/approval-wor
 |---|---|---|---|
 | Holder | Opportunity Intelligence | Instructional Intelligence | Product Architect |
 | Takes from the old skill | steps 1 to 5 | objectives, prerequisites and inventory of step 6; step 8 | the rest of step 6; steps 7 and 9 |
-| May read | catalogue, `EVD`, customer brief, keyword ledger, owner-approved cost inputs | customer brief, commercial `DEC`, scope and sequence `KB`, Learning Commons | blueprint, commercial `DEC`, customer brief, brand rules |
+| May read | catalogue, own `EVD`, customer brief, keyword ledger, owner-approved cost inputs | customer brief, commercial `DEC`, scope and sequence `KB`, Learning Commons | blueprint, commercial `DEC`, customer brief, brand rules |
 | Writes | `opportunity_assessment` | `instructional_blueprint` | `SPEC`, `product_file_manifest` |
 | May not write | blueprint, `SPEC`, `DEC` | `SPEC`, prices | word lists, targets, UFLI map, `DEC` |
 | Returns an error to | Director | Director | Director, for the blueprint's author |
@@ -448,3 +454,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 1.0 | 2026-12-25 | severity S1 to S4; Common Core ELA 2010; D11 to D13 settled |
 | 1.1 | 2026-12-25 | D3 limits (4.1, PROPOSED); stage 8 wording; QA evidence, verdict and approval kept apart (6.0); P-9, G-10; stale PRD note corrected |
 | 1.2 | 2026-12-25 | D3 is not an operational permission; G-10 built under #69, with its evidence field; four QA rights |
+| 1.3 | 2026-12-25 | P-10: need-to-know reads (D20); input references belong to the brief (S-7) |

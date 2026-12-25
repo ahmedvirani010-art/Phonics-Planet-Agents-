@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 0.10 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. Each phase needs separate owner approval. Nothing is executed |
 | Sources | issues #40 to #49, #69; QA report sections 6 to 9 |
@@ -45,7 +45,7 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 | B1 Registry | Two levels, delegation rules, fallback | AH-002, AH-009 | #47 |
 | B2 Permissions | Allowlists (one source), skill matrix, delegation variant | AH-004, AH-005, AH-006, AH-085, AH-086 | #47 |
 | B3 Records and routes | Task creation, handoff routes, ID compatibility | AH-007, AH-008, AH-003, AH-082, AH-084 | #47 |
-| B4 Access | Matrix in 14 section 6; `P-1` to `P-9`; owner export hand-over | AH-020, AH-021, AH-024, AH-025, AH-045, AH-055, AH-056 | #48 |
+| B4 Access | Matrix in [25](./25-role-access-matrix.md) and 14 section 6; `P-1` to `P-10`; owner export hand-over | AH-020, AH-021, AH-024, AH-025, AH-045, AH-055, AH-056, AH-107 | #48 |
 | B5 Workflow and QA | DAG for Phase 1 and 2 from 11; new gates; six QA types; `S-1` to `S-9`; `G-1` to `G-10`; 8c scope; QA actor; which steps stay manual | AH-010, AH-011, AH-015, AH-023, AH-027, AH-028, AH-041, AH-042, AH-046, AH-050, AH-052, AH-053, AH-054, AH-058, AH-083, AH-087, AH-096, AH-097 | #47 |
 | B6 Migration and rollback | Switch-over list, drain, states M0 to M5, revert steps; skill split; workflow IDs; proof on a scratch registry | AH-032, AH-034, AH-043, AH-048, AH-051, AH-057, AH-063 | #47 |
 | B7 Sequencing with other work | Reconcile PR #35 and `claude/sys-69-read-limits`; classification approval | AH-026 | #69, #53 |
@@ -83,7 +83,7 @@ One commit per step. C1 to C5 add support without switching: old agents keep eve
 | C2 | New definitions as `planned`, with no delegation targets until C6; new workflow IDs; one action table for both services, for `active` agents only; skill matrix | `agents/`, `skills/`, governance services, validator, `docs/architecture/system-overview.md` | registry loads old and new together; planned roles refused by every service | #47 |
 | C3 | Write policy, task creation, handoff routes and answers, new schema values, `G-1` to `G-5` for the new types, `G-8`, `P-9`, and `G-9` prepared but not in force. A role that is not `active` is refused by the write rules. Support for the new QA actor is added beside the current one | `core/write_policy.py`, `schemas/`, `scripts/workflow/runner.py` | allowed and denied tests; old verdicts still accepted; `G-10`, built earlier under #69, still holds for both QA identities | #47 |
 | C4 | Two target pipeline files, Phase 1 without stage 8 and Phase 2 with it (AH-078), both inactive; engine, validator, runner and gateway able to load either; `G-6`; the file-hash script | `workflows/`, `core/`, `scripts/workflow/` | current pipeline output unchanged; each target file tested on a scratch registry in its own phase; the Phase 2 file refused while its role is planned; stop and resume tested | #47 |
-| C5 | Permission contract with its limits and fixed role names (AH-076); folders | permission contract, `core/authority_integrity.py`, registry policy; Drive folders under separate approval | access tests | #48 |
+| C5 | Permission contract with its limits and fixed role names (AH-076); folders | permission contract, `core/authority_integrity.py`, registry policy, `may_read`, `core/review_scope.py` (P-10, in force from C6); Drive folders under separate approval | access tests, SIM-F41 | #48 |
 | C6 | Drain, freeze, switch: activate new roles, make the target pipeline current, move the QA actor, set the switch date for old verdicts, put `G-9` in force, deprecate old roles and the old skill, update documents | all of section 5 in 05 | one atomic commit; full suite; SIM and MIG set | #47 |
 
 **Existing tests (AH-080).** From C2 on, some existing tests fail because they expect the old roster, and at C6 many do. "Full suite" therefore means: every existing test, with the changed expectations listed in [23](./23-phase-b-migration-and-tests.md) section 3. No test is deleted, skipped or loosened. The number of tests may only grow. The reviewer sees each changed expectation and its reason.
@@ -162,3 +162,4 @@ Scenarios, migration simulations and thresholds: [15](./15-simulation-and-accept
 | 0.7 | 2026-12-24 | check of Phase B: G-9, T-22 and T-23 |
 | 0.8 | 2026-12-25 | prerequisite table; live host before go-live; G-10, P-9; rollback test set |
 | 0.9 | 2026-12-25 | approval levels; exact #69 rows; D9 without a risk route; #35 bar (D18); G-10 moved to #69 |
+| 0.10 | 2026-12-25 | P-10 in C5: need-to-know reads |

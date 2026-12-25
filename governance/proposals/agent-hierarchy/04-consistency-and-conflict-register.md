@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -26,18 +26,60 @@ Index: [00](./00-master-index.md).
 
 Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository governance outranks the package and its agent files. A newer file does not win by date. Drive decisions of unconfirmed approval are recorded, not applied.
 
+### AH-107 — Every specialist could read every layer
+
+- **Files:** 25, 14, 21, 09; `governance/permission-contract.yaml`
+- **Existing:** The matrix copied the contract, which gives each specialist read on every layer, and said itself that this was wider than needed.
+- **Proposed:** Need-to-know reads: own work, and records named by a task or handoff.
+- **Nature:** Genuine gap
+- **Risk:** Business records open to roles that do not need them; harder to see misuse.
+- **Resolution:** 25 section 1; P-10
+- **Owner approval:** Direction chosen, D20. The right itself waits for #46
+- **Issue:** #48
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** code and tests SIM-F41 under #48; human QA
+
+### AH-108 — Duties of split roles listed only outside the approval set
+
+- **Files:** 05, 03
+- **Existing:** 05 pointed to 03, which is not on the hash list, for the split of Product Innovation. Nobody holds the product-series roadmap.
+- **Proposed:** Full duty list in 05 section 1.1. The roadmap is proposed for the Director.
+- **Nature:** Genuine gap
+- **Risk:** A duty is lost at the switch.
+- **Resolution:** 05 1.1
+- **Owner approval:** Yes, with D2: holder of the roadmap
+- **Issue:** #44
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA (HR-10); open work under old IDs needs a Drive read
+
+### AH-109 — Shared checkpoints and DEP-13 missing from the access matrix
+
+- **Files:** 25; `services/governance_service.py`, `drive_memory.py`
+- **Existing:** The matrix said working memory is private. The code opens saved checkpoints to every role with a working folder. The matrix did not name DEP-13.
+- **Proposed:** Both stated in 25. Checkpoints shut by P-10; DEP-13 fixed under #69.
+- **Nature:** Genuine gap
+- **Risk:** A role reads another role's working state; a restricted constitution text reaches a role without clearance.
+- **Resolution:** 25 1.3, 1.6 and 3
+- **Owner approval:** With P-10
+- **Issue:** #48, #69
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** code and tests
+
 ## Coverage of the 20 areas
 
 | # | Area | Findings |
 |---|---|---|
 | 1 | Reporting hierarchy | AH-001, AH-002, AH-037 |
 | 2 | Agent IDs and registry references | AH-003, AH-076 |
-| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054, AH-069, AH-074, AH-082, AH-084 |
+| 3 | Responsibilities and authority | AH-002, AH-014, AH-023, AH-030, AH-032, AH-039, AH-045, AH-054, AH-069, AH-074, AH-082, AH-084, AH-108 |
 | 4 | Delegation and escalation | AH-001, AH-006, AH-007, AH-008, AH-009, AH-010, AH-056, AH-067 |
 | 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075, AH-086 |
 | 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071, AH-077, AH-078, AH-081 |
 | 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085, AH-096, AH-103, AH-104 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085, AH-097 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085, AH-097, AH-107, AH-109 |
 | 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
 | 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063, AH-083, AH-099 |
@@ -49,7 +91,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 17 | Human and VA responsibilities | AH-031, AH-037, AH-064 |
 | 18 | Documentation references | AH-003, AH-017, AH-035, AH-038, AH-049, AH-066 |
 | 19 | Test coverage | AH-033, AH-065, AH-070, AH-080, AH-082, AH-084 |
-| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080, AH-085, AH-087, AH-100 |
+| 20 | Migration and deprecation | AH-034, AH-043, AH-048, AH-051, AH-057, AH-063, AH-067, AH-068, AH-075, AH-080, AH-085, AH-087, AH-100, AH-108 |
 
 **Note, area 9:** Package `TOOLS.yaml` Drive scope is narrower than the `MEMORY.md` read list for the Director. Current agents do the same: `TOOLS.yaml` scope governs writes. The QA report's F-06 is right on layer `06`, and partly a terminology difference for read lists.
 
@@ -165,6 +207,9 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-104 | A QA verdict has no field for its evidence | Genuine gap | Verified | - | Corrected in design |
 | AH-105 | Chat approval of version 0.5 read as more than it was | Contradiction in the set | Verified | - | Corrected in design |
 | AH-106 | "#69 fixes" and "#35 reconciled" were not testable | Genuine gap | Verified | - | Corrected in design |
+| AH-107 | Every specialist could read every layer | Genuine gap | Verified | HR-15 | Corrected in design |
+| AH-108 | Duties of split roles listed only in a file outside the approval set; one duty has no holder | Genuine gap | Verified | HR-10 | Corrected in design |
+| AH-109 | Shared checkpoints and DEP-13 missing from the access matrix | Genuine gap | Verified | HR-15 | Corrected in design |
 
 ## Findings
 
@@ -1928,3 +1973,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 1.0 | 2026-12-25 | AH-095 settled; Q-34 answered |
 | 1.1 | 2026-12-25 | AH-096 to AH-100 added from the remediation of 2026-12-25 |
 | 1.2 | 2026-12-25 | AH-101 to AH-106 added from the six-finding remediation |
+| 1.3 | 2026-12-25 | AH-107 to AH-109 added from the check of the HR register |

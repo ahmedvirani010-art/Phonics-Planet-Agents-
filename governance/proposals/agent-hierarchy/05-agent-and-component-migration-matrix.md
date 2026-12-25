@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 1.0 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -31,9 +31,34 @@ Classes: **A** new, **B** modify, **C** migrate, **D** deprecate, **E** retain, 
 | - | `agent-opportunity-intelligence`, `agent-instructional-intelligence`, `agent-product-architect`, `agent-performance-analyst` | A | active | new working folders | Q-03 |
 | - | `agent-development` | A | planned | none until activated | Q-03 |
 
-Deprecation evidence required before D: successor registered; every duty mapped ([03](./03-current-vs-target-comparison.md) §4); no live `TASK` or `HOF` assigned to the old ID. The last item needs a Drive read and is **Unverified**.
+Deprecation evidence required before D: successor registered; every duty mapped (section 1.1); no live `TASK` or `HOF` assigned to the old ID. The last item needs a Drive read and is **Unverified**.
 
 The old ID must remain in the schema enum and read paths. Removing it invalidates history. A deprecated agent may not be referenced by skills or pipeline, so every reference moves in the same change.
+
+### 1.1 Duties of the roles that are split or merged (AH-108)
+
+From the `RESPONSIBILITIES.md` of today's agents. One holder per duty. A duty without an active holder says so.
+
+| Old role | Duty today | New holder | Record |
+|---|---|---|---|
+| Product Innovation | opportunity evaluation with evidence | Opportunity Intelligence; the CoS decides | `opportunity_assessment` |
+| | learning objectives, scope and sequence, word and sentence lists, adult error-correction notes | Instructional Intelligence | `instructional_blueprint` |
+| | differentiation by learner stage | Instructional Intelligence; the Architect lays it out | `instructional_blueprint` |
+| | page architecture, build brief, asset checklist | Product Architect | `SPEC` |
+| | price evidence | Opportunity Intelligence | `opportunity_assessment` |
+| | price corridor | Product Architect, as a draft; the owner decides prices | `SPEC` |
+| | bundles | Product Architect (WF-08) | `HOF`, then `SPEC` |
+| | product-series roadmap | **no holder is named in the design.** Proposed: Product Director, by `HOF` to the CoS; the CoS keeps priority | `HOF` |
+| SEO Marketplace | keyword and tag research | SEO-AEO-Listing | `EVD` |
+| | listing audit, listing drafts, mockup and video briefs | SEO-AEO-Listing | `LIST` |
+| | Teachers Pay Teachers listings | none; retained but inactive ([09](./09-target-specification.md) section 9) | - |
+| AEO Brand Authority | question maps, FAQ, educational Q&A, brand messaging, citation audits | SEO-AEO-Listing | `AEO` |
+| | structured-data specifications, community answer drafts | none; retained but inactive (09 section 9) | - |
+| | alignment with marketing | none; deferred to Phase 2 | - |
+| Faceless Marketing | video scripts, Pinterest, launch calendars, email and lead-magnet drafts | none; deferred to Phase 2, then Content Distribution | - |
+| | check for faces and child images | SEO-AEO-Listing on its briefs; Independent QA at QA-5 | `LIST`, `QA` |
+
+**Records of a split role.** Its old records keep the old ID. Each new role that replaces it may read them as its own. Nobody may change them.
 
 ## 2. Skills
 
@@ -80,7 +105,7 @@ The old ID must remain in the schema enum and read paths. Removing it invalidate
 |---|---|---|
 | Authority levels | A | `product_director`, `independent_qa` |
 | `operational` level | E | unchanged; per-role exceptions only |
-| Permission contract | B | rename or add the QA role; `P-1` to `P-9` in 09. No wider layer `06` right for the analyst |
+| Permission contract | B | rename or add the QA role; `P-1` to `P-10` in 09. No wider layer `06` right for the analyst |
 | Initiative records | B | from C6 only the CoS or owner changes an `INIT` (`G-9`, AH-082). Today an assigned specialist may |
 | Action allowlists | A | seven new active roles and two planned ones; one table replaces the two lists (Q-32); only `active` agents get actions (AH-075) |
 | Customer Intelligence actions | B | may create its own deliverable (AH-079) |
@@ -215,3 +240,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.7 | 2026-12-24 | check of Phase B: two skills stay where they are, initiative edits, old verdicts, archived records |
 | 0.8 | 2026-12-25 | stage 8 wording; rollback limit stated; verdicts kept; item ranges |
 | 0.9 | 2026-12-25 | Director delegation marked as waiting for D3 |
+| 1.0 | 2026-12-25 | duties of split and merged roles listed here (1.1), not by reference; P-10 |

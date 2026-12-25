@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5 DRAFT |
+| Version | 1.6 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -58,6 +58,7 @@ The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.
 | D17 | Your approval of version 0.5 was Level 1 only |
 | D18 | Pull request #35 needs its code and permission changes accepted by the reviewer. Live services stay off until tested separately |
 | D19 | One human reviewer for #45, the #69 fixes and #35 |
+| D20 | Need-to-know reading. A role opens its own work and the records its task or handoff names, not every folder. The first review form would have failed on this (HR-15) |
 | QA folder | QA keeps its evidence, reports and verdicts in the Quality Assurance folder only |
 
 **`APR-000001`** (D10) asks for paid production of one product. Its own packet advises holding that build, and its conditions are still open. It expires 2026-12-28, 01:08 UTC. Recommendation: let it expire. The product stays on hold, and a new request can be made later.
@@ -163,11 +164,11 @@ Every deviation is a record with: reference and edition or date; sequence or ski
 
 ## 12. Memory and context
 
-Least privilege. Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits, QA included, are built on this branch, not on the baseline (K-F3).
+Need-to-know (D20). Clearance `internal` for every new role. Each role has its own working memory. No new memory service. [25](./25-role-access-matrix.md). Read limits, QA included, are built on this branch, not on the baseline (K-F3).
 
 ## 13. Decision register
 
-D1 to D19 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
+D1 to D20 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
 
 ## 14. Migration and rollback
 
@@ -175,9 +176,9 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 ## 15. Target version and SHA-256
 
-Target specification: [09](./09-target-specification.md) **version 1.2**. PRD: **version 2.1.1 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
+Target specification: [09](./09-target-specification.md) **version 1.3**. PRD: **version 2.1.2 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
 
-Combined SHA-256: `182463efb2b3f9999abb81868aa1c3a1c772e40c9e7aa405d59ca60528b49f57`
+Combined SHA-256: `de9dcec1dec05d0f9be91d229dfc33da998cc430d72585bfc8eca9625ad3908b`
 
 **Waiting for human QA. Not for signature yet.** Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 
@@ -193,7 +194,7 @@ Combined SHA-256: `182463efb2b3f9999abb81868aa1c3a1c772e40c9e7aa405d59ca60528b49
 | Context, instructions, escalation and QA per stage | 11 section 4.1 |
 | QA verdict BLOCKED | 09 item `S-9` |
 
-Findings AH-088 to AH-106 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
+Findings AH-088 to AH-109 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
 
 ## Conflicts between sources
 

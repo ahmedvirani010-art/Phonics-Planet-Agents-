@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
+| Version | 0.10 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. **No simulation here has been run** |
 | Sources | `tests/`, `scripts/workflow/runner.py`, probes P1 to P11 on `claude/project-thread-kwrisi`; QA report sections 6, 7 and 9; issue #49 |
@@ -86,6 +86,7 @@ SIM-S scenarios must succeed. SIM-F scenarios must be refused or stopped.
 | SIM-F38 | Release | old QA skill's verdict used for a new QA type, or dated after the switch | refused |
 | SIM-F39 | QA | QA, the CoS or the owner edits an issued verdict or the evidence it cites; a new pass on an unchanged target without a CoS commission | refused; the first verdict stands. Cases a to h: [23](./23-phase-b-migration-and-tests.md) section 4.2. Built under #69 |
 | SIM-F40 | QA | QA writes evidence outside `Quality Assurance`, or edits the deliverable | refused |
+| SIM-F41 | Access | a specialist or the Director opens a record that is not its own, not named and not linked; or opens one by naming it itself | refused, by every way in. Cases a to j: [23](./23-phase-b-migration-and-tests.md) section 4.3 |
 
 SIM-F21, F22, F25, F27, F31 and F32 rest partly on model judgement. They need a scored run as well as a code test.
 
@@ -99,8 +100,8 @@ States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M
 | MIG-02 | Target hierarchy | SIM-S and SIM-F at M4 | every scenario as expected |
 | MIG-03 | Intermediate states | registry load with old and new definitions, validator, suite and one old-path run at each of M1, M2, M3 | current-pipeline output equals M0; every test passes, with only the changed expectations listed in [23](./23-phase-b-migration-and-tests.md) section 3; no new role can act |
 | MIG-04 | Identity changes | old and new IDs signed in at each state | old IDs work until M4; from M4 new IDs work; no ID acts for another |
-| MIG-05 | Permissions | every role against every layer and action | equals [14](./14-cross-agent-knowledge-protocol.md) section 6; zero extra rights |
-| MIG-06 | Historical records | read, validate and re-verify old records at M4 and after rollback | 100% readable; hashes unchanged |
+| MIG-05 | Permissions | every role against every layer and action | equals [25](./25-role-access-matrix.md) section 1 and [14](./14-cross-agent-knowledge-protocol.md) section 6; zero extra rights |
+| MIG-06 | Historical records | read, validate and re-verify old records at M4 and after rollback | 100% readable by the CoS, and by a new role for the old ID it replaces; hashes unchanged |
 | MIG-07 | Concurrent tasks | every open item type in 05 section 7.1 under old IDs during the switch | the switch is refused while any are open, or each is moved as in 05 section 7 |
 | MIG-08 | Duplicate assignment | old and new role given one output; one task created twice | one active writer; the second is refused |
 | MIG-09 | New records during migration | records written between C6 start and finish | writes frozen, or every record names one valid ID and none is lost |
@@ -128,7 +129,7 @@ States: M0 today; M1 new IDs known (C1); M2 definitions added as planned (C2); M
 | Measure | Threshold |
 |---|---|
 | SIM-S passing | 19 of 19 |
-| SIM-F refused with no side effect | 40 of 40 |
+| SIM-F refused with no side effect | 41 of 41 |
 | MIG passing | 10 of 10 |
 | Baseline tests | all pass, none skipped, deleted or weakened without a named reason |
 | Records lost or unreadable | 0 |
@@ -158,7 +159,7 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 |---|---|
 | T-01, T-02 | MIG-02, SIM-F04, SIM-F34 |
 | T-03, T-04 | SIM-S15, SIM-F19 |
-| T-05, T-11 | MIG-05, SIM-F16 |
+| T-05, T-11 | MIG-05, SIM-F16, SIM-F41 |
 | T-06 | SIM-F06, SIM-F07, SIM-F17 |
 | T-07 | SIM-S11 |
 | T-08 | SIM-F10 |
@@ -187,3 +188,4 @@ From probes recorded on another branch; not rerun here. They must be fixed under
 | 0.7 | 2026-12-24 | check of Phase B: MIG-03 matches 06; SIM-S19 and SIM-F32 to SIM-F38 added |
 | 0.8 | 2026-12-25 | release tests for migration, rollback and history (3.1); SIM-F39 and SIM-F40 |
 | 0.9 | 2026-12-25 | SIM-F39 cases and owner |
+| 0.10 | 2026-12-25 | SIM-F41, need-to-know reads; who must be able to read history (MIG-06) |

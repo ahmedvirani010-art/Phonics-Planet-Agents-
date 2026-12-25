@@ -23,19 +23,19 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-02 | Hashes | every hash in 17 section 5 is recomputed and equal | 17 | BLOCKED | |
 | HR-03 | Discovery | a sample of F1 to F21 and K-F1 to K-F3 is right against the source; none was dropped | delta register; DISC-02 | BLOCKED | |
 | HR-04 | Package and QA report | F-01 to F-11 are each mapped and still true | 01, 04 | BLOCKED | |
-| HR-05 | PRD | 2.1 changes only what its list says; it agrees with 09, 11, 13 and 25 | 27, 28 | BLOCKED | |
+| HR-05 | PRD | the 2.1 draft (2.1.2) changes only what its list says; it agrees with 09, 11, 13 and 25 | 27, 28 | BLOCKED | |
 | HR-06 | Roles | nine active, two planned; no Transformation Agent; same in every file | 09 section 3, PRD 2 | BLOCKED | |
 | HR-07 | Reporting | one line per role; no loop; QA reports to the Chief of Staff only | 09 section 1 | BLOCKED | |
 | HR-08 | Director | D3 limits are the same everywhere and marked PROPOSED | 09 section 4.1, 13, PRD 6 | BLOCKED | |
 | HR-09 | RACI | one accountable role per row; none gives a planned role work | 13 section 4 | BLOCKED | |
-| HR-10 | Migration map | every old ID has one end state; history stays readable | 05 | BLOCKED | |
+| HR-10 | Migration map | every old ID has one end state; history stays readable | 05 sections 1 and 1.1 | BLOCKED | |
 | HR-11 | Stages | one order and one set of labels; 8 inactive, 8b and 8c mandatory | 11 section 4 | BLOCKED | |
 | HR-12 | File check | 5c inspects the exported files; a changed file loses its pass | 11 | BLOCKED | |
 | HR-13 | QA rights | evidence, verdict and approval are apart; verdicts locked; QA writes only in its folder | 09 section 6.0, 25 section 2.1 | BLOCKED | |
 | HR-14 | UFLI | every deviation field is there; no endorsement is implied | 09 section 6.1.1 | BLOCKED | |
-| HR-15 | Access | each right is needed; nothing wider was given to get round K-F1 to K-F3 | 25 | BLOCKED | |
+| HR-15 | Access | each right is needed; nothing wider was given to get round K-F1 to K-F3 | 25, 14 section 6 | BLOCKED | |
 | HR-16 | Owner decisions | reserved items stay with the owner; nothing unapproved is shown as approved | 07, 09 section 7 | BLOCKED | |
-| HR-17 | Tests | every refusal has a test; untried ones say so | 23 section 4, 26 | BLOCKED | |
+| HR-17 | Tests | every refusal has a test; untried ones say so | 23 section 4, 15 section 2, 26 | BLOCKED | |
 | HR-18 | Rollback | the limit on real records is stated; the synthetic set is complete | 05 section 7.2, 15 section 3.1 | BLOCKED | |
 | HR-19 | Limits | no claim about live behaviour or the full Drive without evidence | 26 section 4 | BLOCKED | |
 | HR-20 | Scope | no repeat of #15 to #22, #25 to #32, #36 to #39; no hierarchy code on any branch | 24 | BLOCKED | |

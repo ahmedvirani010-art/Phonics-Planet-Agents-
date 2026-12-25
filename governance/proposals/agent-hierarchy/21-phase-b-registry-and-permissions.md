@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.7 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -70,7 +70,7 @@ The action table alone is not enough. `core/write_policy.py` must refuse an inac
 
 | Action | Director | Opportunity | Instructional | Architect | SEO-AEO-Listing | Performance | QA |
 |---|---|---|---|---|---|---|---|
-| `read_drive` | yes | yes | yes | yes | yes | yes | yes |
+| `read_drive`, within section 5 | yes | yes | yes | yes | yes | yes | yes |
 | `write_own_working_memory`, `read_own_working_memory`, `save_checkpoint`, `load_checkpoint` | yes | yes | yes | yes | yes | yes | yes |
 | `record_observation` | yes | yes | yes | yes | yes | yes | yes |
 | `update_assigned_initiative` | yes | yes | yes | yes | yes | yes | no |
@@ -122,6 +122,7 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 | **G-5** | Only the CoS or owner writes `deliverable_qa` |
 | **G-9** initiative | Only the CoS or owner changes an `INIT`. In force from C6. Today an assigned specialist may edit one, and existing tests expect it, so C3 to C5 leave that as it is |
 | **P-9** QA evidence | Independent QA creates `EVD` in `Quality Assurance` only. **Not tried** |
+| **P-10** task inputs | The assignee cannot change the input references of its task. **Not tried** |
 | **G-10** verdict lock | An issued `QA`, and the `EVD` it cites, cannot be changed by anyone. **Built under #69**; C3 only repeats its tests for the new QA identity. Not built, not tried |
 | **P-6** status | An actor that is not `active`, or not known, writes nothing |
 | Who reports to whom | read from the agent files, not written into code |
@@ -134,15 +135,20 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 
 **File:** `governance/permission-contract.yaml`. A `product_director` entry per layer, and layer `07` for `qa_skill`. The role name `qa_skill` stays, so old rows keep working; Independent QA is mapped to it.
 
-| Layer | `product_director` | `qa_skill` |
-|---|---|---|
-| `00`, `01`, `08` | read | read |
-| `02`, `04`, `05`, `10`, `99` | read | only a record named by a deliverable under review (D15) |
-| `03` | read, assign product task. The contract verb `update_assigned_initiative` covers `TASK` only | only a named record (D15) |
-| `06` | read, record observation | record observation |
-| `07` | own folder | **own folder (new)** |
-| `09` | read, create release package | read; `QA` and its own `EVD` in `Quality Assurance` (P-9) |
-| `11` | read, create proposal | only a named record (D15) |
+| Layer | `product_director` | `specialists` | `qa_skill` |
+|---|---|---|---|
+| `00`, `01` | read | read | read |
+| `02` | read | read | only a record named by a deliverable under review (D15) |
+| `03` | linked; assign product task (**PROPOSED, D3**). The contract verb `update_assigned_initiative` covers `TASK` only | own, and the initiative of its task | only a named record |
+| `04`, `06` | own, linked; record observation in `06` | own, named; record observation in `06` | record observation in `06`; reads only a named record |
+| `05` | linked | named | only a named record |
+| `07` | own folder | own folder; no shared checkpoints | **own folder (new)** |
+| `08` | linked | own, named | read |
+| `09` | own, linked; create release package | own, named | read; `QA` and its own `EVD` in `Quality Assurance` (P-9) |
+| `10`, `99` | named | named | only a named record |
+| `11` | own, named; create proposal | own, named; create proposal | only a named record |
+
+The words are those of [25](./25-role-access-matrix.md) section 1. Read rights for the Director and the specialists are item **P-10** (D20). Today's contract gives specialists read on every layer. P-10 goes in with C5 and comes into force with C6, so today's six agents keep their rights until the switch. **Not tried.**
 
 The contract check in `core/authority_integrity.py` knows a fixed set of role names and needs `product_director` too. The policy file also needs an upper limit for the new role under `contract_limits`. Both are in 09 section 6.4 since version 0.6 (AH-076).
 
@@ -165,3 +171,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 | 0.3 | 2026-12-24 | initiative edits, task fields, inactive roles and two skills made explicit |
 | 0.4 | 2026-12-25 | P-9, G-10; QA access follows D15; P-1 marked PROPOSED |
 | 0.5 | 2026-12-25 | D3 condition on targets; G-10 owner |
+| 0.6 | 2026-12-25 | need-to-know reads, P-10; specialist column added |

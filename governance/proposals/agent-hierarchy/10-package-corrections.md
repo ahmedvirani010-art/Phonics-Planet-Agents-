@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
-| Revision date | 2026-12-24 |
+| Version | 0.8 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. A list only: no package file is edited or stored here |
 | Sources | uploaded package, hash in [08](./08-source-and-evidence-index.md) |
 | Depends on | [09](./09-target-specification.md), [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
@@ -43,6 +43,7 @@ Locations are `file:line` inside the package. Locations were found by pattern an
 | PC-22 | Layer `06` in Drive scopes | 2 | AH-020, AH-055 |
 | PC-23 | Drive scopes against output folders | 8 | AH-072 |
 | PC-24 | Approval skills declared for roles that may not use them | 9 | AH-086 |
+| PC-25 | Read lists wider than need-to-know | 10 | AH-107 |
 
 ## PC-01 — Approval inbox folder
 
@@ -570,6 +571,15 @@ Before Development is activated in Phase 2, it must lose `Product Specifications
 
 Line 16 of the Director file is inside a workflow. That step becomes a recommendation in a `HOF` to the CoS.
 
+## PC-25 — Read lists wider than need-to-know
+
+- **Current:** the "Authorized Drive Locations" of each `MEMORY.md` give open reading of whole layers, such as `05` and `06`; the Director also `04`, `10`, `11` and `99`
+- **Corrected:** the read lists follow [25](./25-role-access-matrix.md) section 1.1. Each file says that other records open only by name
+- **Reason:** least privilege (D20). An agent file must not promise what the code refuses
+- **Reference:** AH-107, P-10
+
+Files: `MEMORY.md` of `product-director`, `opportunity-intelligence`, `customer-intelligence`, `instructional-intelligence`, `product-architect`, `seo-aeo-listing-optimizer`, `performance-analyst`, `independent-qa`; and of the planned `development` and `content-distribution`, which get no access until activated. The Chief of Staff's file is not affected.
+
 ## Not a text correction
 
 | Item | Needed | Reference |
@@ -589,3 +599,4 @@ Line 16 of the Director file is inside a workflow. That step becomes a recommend
 | 0.4 | 2026-12-24 | review R1: PC-03 covers all "dotted-line" wording; PC-21 and PC-22 added |
 | 0.5 | 2026-12-24 | review R2: PC-23 added; PC-03 gains one line |
 | 0.7 | 2026-12-24 | check of Phase B: PC-24 added |
+| 0.8 | 2026-12-25 | PC-25 added: read lists (D20) |

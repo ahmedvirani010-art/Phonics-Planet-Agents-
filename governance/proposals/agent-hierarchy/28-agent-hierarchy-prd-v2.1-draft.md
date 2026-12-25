@@ -1,10 +1,10 @@
-# 28 — Agent hierarchy PRD, version 2.1.1 DRAFT
+# 28 — Agent hierarchy PRD, version 2.1.2 DRAFT
 
 **Owner:** business owner.
 
 | Field | Value |
 |---|---|
-| Version | 2.1.1 |
+| Version | 2.1.2 |
 | Revision date | 2026-12-25 |
 | Status | **PROPOSED. Draft for the owner. Not approved.** Version 2.0 is the owner's own text and is kept unchanged in [27](./27-agent-hierarchy-prd-v2.md) |
 | Replaces | 2.0 as the working draft, by the owner's choice of 2026-12-25 |
@@ -29,6 +29,7 @@ Everything not listed is the owner's wording.
 | 11 | prerequisites and the live-host rule were missing |
 | 3, 12 | specialist delegation depends on D3 |
 | 6, 12 | risk acceptance cannot replace the constitution and classification prerequisites (D9) |
+| 7 | what least privilege means for reading (owner, 2026-12-25) |
 | 11 | exact prerequisites; three approval levels; the bar for pull request #35 |
 | 12 | testable wording |
 | 12 | approval is tied to one document set; CI is not acceptance |
@@ -39,7 +40,7 @@ Product Requirements Document (PRD)
 
 Phonics Planet — Agent Hierarchy Revision
 
-Version: 2.1.1 DRAFT  
+Version: 2.1.2 DRAFT  
 Date: 25 December 2026  
 Status: Proposed — Pending Independent QA and Owner Approval  
 Repository: Phonics-Planet-Agents-
@@ -323,6 +324,7 @@ Requirements:
 - Provenance and source references must be preserved.
 - Historical agent identifiers and records must remain traceable.
 - Access permissions must follow least-privilege principles.
+- The Product Director and each specialist read the index, the constitution, shared knowledge and their own work, plus the exact records their task, handoff or assigned initiative names. Independent QA keeps its own read scope.
 
 The hierarchy project must not rebuild the memory services already covered under Issues #15–#22.
 

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
@@ -59,7 +59,7 @@ A copy of the repository was changed outside the repository, one commit per step
 | **C2** | nine folders in `agents/`, five new skills, `allowed_agents` in existing skills but not in `decision-proposal` or `approval-verification`, new `agent-actions.yaml` in `governance/`, new `agent_actions.py` in `core/`, `services/governance_service.py`, `scripts/governance/enforcer.py`, `scripts/validation/validate_repo.py`, `docs/architecture/system-overview.md`, `docs/releases/pp-agents-os-2.1/SKILL-MANIFEST.json` or its successor | P-4, P-6, G-7, all of `PC-` |
 | **C3** | `core/write_policy.py`, new `pipeline_profiles.py` in `core/`, five schemas, `integrations/command_centre/gateway.py` | P-1, P-2, P-3, P-8, the write rule of P-6, G-1 to G-5, G-8, S-2 to S-8; G-9 written but not in force |
 | **C4** | two pipeline files, `core/workflow_engine.py`, `core/component_integrity.py`, `scripts/workflow/runner.py`, hash script | G-3, G-6, G-8 |
-| **C5** | `governance/permission-contract.yaml`, `governance/approval-workflow.yaml`, `core/authority_integrity.py`, `contract_limits` in the registry policy, `_may_write` in `services/governance_service.py`; Drive folders by separate approval | P-5 and the contract part of P-1 |
+| **C5** | `governance/permission-contract.yaml`, `governance/approval-workflow.yaml`, `core/authority_integrity.py`, `contract_limits` in the registry policy, `_may_write` in `services/governance_service.py`; Drive folders by separate approval | P-5, P-10 and the contract part of P-1. P-10 also needs `may_read`, `core/review_scope.py` and the read paths; it is written here and in force from C6 |
 | **C6** | status of 11 agents, targets and direct reports of two, Customer Intelligence manager, scope and action, old QA actor, active pipeline, switch date, G-9 in force, publishing requesters, gateway QA assignee, old pipeline and old skill `deprecated`, documents in 05 section 5 | the switch |
 
 `SKILL-MANIFEST.json` belongs to an earlier release and one test compares it with the skill files. Do not rewrite that history: add a new manifest for the new release and point the test at it.
@@ -106,6 +106,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-8 | verdict by the new agent; verdict by the old skill for its two types, dated before the switch | the old skill for each of the four new types; the old skill dated after the switch; Director or CoS as QA; stale hash | tried |
 | G-10 (**#69**) | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | not tried |
 | P-9 | QA stores its evidence and report in `Quality Assurance` | the same in `08` or another folder; QA evidence taken for a release deliverable | not tried |
+| P-10 | each stage of 11 opens every input its task names | SIM-F41a to j, section 4.3 | not tried |
 | G-9 | CoS changes an initiative | Director or an assigned specialist changes status, priority, staffing, criteria, title or evidence links | tried |
 | S-1 | old and new IDs | unknown ID | tried |
 | S-2 | three new types | unknown type | tried |
@@ -119,7 +120,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-3 disposition | `accept_with_mitigation` with a bound `DEC` | `correction_required` with a `DEC` | not tried |
 | S-9 | `blocked` with a reason | `blocked` without a reason; `blocked` opening any gate | not tried |
 
-The last three rows, `G-10` and `P-9` have not been run.
+The last three rows, `G-10`, `P-9` and `P-10` have not been run.
 
 ### 4.1 Every "No" in 13 section 3
 
@@ -174,6 +175,25 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | SIM-F39g | QA files a new pass over a fail, same target, not named | not counted | **allowed** (probe; AH-103) |
 | SIM-F39h | gate reads a verdict whose evidence version changed | shut | no such check |
 
+### 4.3 Need-to-know reads, P-10
+
+Rules N1 to N8: [25](./25-role-access-matrix.md) section 1.3. Built under #48, by the pattern of `core/review_scope.py`. **None has been run.** Made-up records only.
+
+| Test (proposed) | Who tries | Must be |
+|---|---|---|
+| SIM-F41a | a specialist opens another specialist's evidence or deliverable, not named | refused |
+| SIM-F41b | a specialist names the record in its own handoff or working file, then opens it (N1) | refused |
+| SIM-F41c | a specialist adds an input reference to its own task (N8) | refused |
+| SIM-F41d | the Director names a record it may not read, and the specialist opens it (N2) | refused |
+| SIM-F41e | a specialist opens what a named record cites (N3) | refused |
+| SIM-F41f | a named record is opened after the task is completed or cancelled (N4) | refused |
+| SIM-F41g | a named record is `restricted` or has no classification (N5) | refused |
+| SIM-F41h | a named path in working memory, or another role's checkpoint (N6) | refused |
+| SIM-F41i | cases a, b and g by search, listing and context package (N7) | nothing returned: no title, text or count |
+| SIM-F41j | the Director opens a record of an initiative it is not assigned to | refused |
+
+**Must be allowed:** for each stage in 11 section 4.1, the role opens every item under "Context to load" when its task names it, and its own older records. Also: a new role opens a record of the old ID it replaces; the CoS opens all.
+
 ## 5. Findings assigned to Phase B and their design
 
 | Finding | Design | Refusal test |
@@ -199,6 +219,7 @@ This list was missing before version 0.3. All are tried, as writes by the Direct
 | AH-051 | 05 section 7.4 | G-7 |
 | AH-058 | 22 section 6 | G-6 |
 | AH-096, AH-097 | 09 section 6.0 | G-10, P-9 |
+| AH-107, AH-109 | 25 section 1, 09 section 6.4 | P-10, SIM-F41 |
 | AH-100 | 15 section 3.1 | MIG-02, 03, 06, 07, 09, 10 |
 
 ## 6. Drain, switch, rollback
@@ -255,3 +276,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.5 | 2026-12-25 | untried test for S-9 |
 | 0.6 | 2026-12-25 | P-9, G-10; two Director refusals; rollback limit; prerequisites |
 | 0.7 | 2026-12-25 | G-10 owner, rules and tests (4.2); D3 condition; Level 3 |
+| 0.8 | 2026-12-25 | P-10 and SIM-F41a to j, need-to-know reads |

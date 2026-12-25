@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.4 |
+| Version | 1.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -101,10 +101,12 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | G-10 | approve the verdict lock under #69. It also ends the owner's own right to edit an issued verdict | yes | a fail can be turned into a pass |
 | #35 | accept its permission changes: new outside-service rights for five specialists | after the reviewer's report | #35 stays blocked |
 | Branch protection | require the `integrity-gate` check on `feat/cos-baseline` | yes | a failed check does not stop a merge |
+| Series roadmap | who holds the product-series roadmap? Today it is Product Innovation (AH-108) | the Director proposes, the Chief of Staff sets priority; confirm with D2 | one duty has no holder |
+| Cost inputs | may a specialist see your cost figures for the business case? | give one `internal` summary figure; keep the rest restricted | the case marks cost as unknown |
 
 **Evidence for the four main ones.** D1: "The Human QA is pending further development", 2026-12-25. D2: form empty. D3: "keep it proposed", 2026-12-25. D9: "Before the build", 2026-12-25; **never changed since**. So K-F1 and K-F2 must each be reviewed, approved and in place. A general risk acceptance does not count.
 
-**Settled for design text, to be confirmed by the one signature in D2:** D4, D5, D8, D9, D11 to D19; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
+**Settled for design text, to be confirmed by the one signature in D2:** D4, D5, D8, D9, D11 to D20; Q-04 to Q-14, Q-16, Q-17, Q-19 to Q-25, Q-27, Q-31 to Q-34.
 
 ## Brief of 2026-12-24 (second)
 
@@ -144,6 +146,7 @@ Given in chat. Not a signed `DEC` or `APR`.
 | D17 Version 0.5 | owner confirmed: "Approve v0.5 as is" meant Level 1 only |
 | D18 Bar for #35 | owner chose: code and permission changes reviewed and accepted, then merged after the #69 fixes. Live services stay off and BLOCKED until tested separately. The hierarchy build does not wait for them |
 | D19 Reviewer | owner chose: the same human for #45, the #69 fixes and #35. Not named yet. An AI review does not count |
+| D20 Reading rights | owner chose: need-to-know. The Director and specialists read the index, constitution, shared knowledge and their own work, plus records their task or handoff names. Design only; code later under #48. [25](./25-role-access-matrix.md) section 1 |
 
 These answers settle the design text. They are **not** the #46 approval.
 
@@ -175,3 +178,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.2 | 2026-12-25 | D4, D5, D8, D9 and D15 answered; D3 stays open |
 | 1.3 | 2026-12-25 | decision register rebuilt; stale "open" marks on Q-20, Q-21 and Q-27 corrected; D16; D3 stays proposed |
 | 1.4 | 2026-12-25 | D17 to D19; version 0.5 recorded at Level 1; D9 without a risk route; four owner actions added |
+| 1.5 | 2026-12-25 | D20; two small owner items: series roadmap, cost inputs |

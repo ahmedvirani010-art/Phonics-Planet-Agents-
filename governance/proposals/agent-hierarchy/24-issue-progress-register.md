@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | issues #40–#49 and #69; the branches in section 1, read on 2026-12-25 |
@@ -162,6 +162,23 @@ Read in full on 2026-12-25: `c1ca1c4`, 5 commits, 40 files, base `feat/cos-basel
 
 ## 5. Change register
 
+### 5.0 Check of the human review register, 2026-12-25
+
+The owner supplied an AI-assisted register for HR-01 to HR-20 and asked for a check. It is not a human review. **#45 stays BLOCKED.** The review package for hash `182463ef...` is void.
+
+| File | Version | Why |
+|---|---|---|
+| [25](./25-role-access-matrix.md), [14](./14-cross-agent-knowledge-protocol.md), [21](./21-phase-b-registry-and-permissions.md) | 0.5, 0.8, 0.6 | HR-15 was right: reading was too wide. Need-to-know (D20) |
+| [09](./09-target-specification.md), [10](./10-package-corrections.md) | 1.3, 0.8 | P-10; read lists in the package (PC-25) |
+| [05](./05-agent-and-component-migration-matrix.md), [03](./03-current-vs-target-comparison.md) | 1.0, 0.5 | HR-10: full duty split inside the approval set |
+| [15](./15-simulation-and-acceptance-plan.md), [23](./23-phase-b-migration-and-tests.md), [26](./26-hierarchy-test-crosswalk.md), [06](./06-integration-roadmap.md) | 0.10, 0.8, 0.6, 0.10 | SIM-F41a to j, not run |
+| [28](./28-agent-hierarchy-prd-v2.1-draft.md) | 2.1.2 | one line on reading rights, on its change list |
+| [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [decision pack](./decision-pack.md) | 1.3, 1.5, 1.6 | AH-107 to AH-109; D20 |
+| [QA checklist](./qa-checklist.md) | - | HR-05 names the right PRD version; two "look at" entries. No pass condition loosened |
+| [16](./16-cross-document-consistency-report.md), [17](./17-implementation-readiness-assessment.md), [00](./00-master-index.md), this file | 1.4, 1.4, 1.5, 0.7 | report, new hashes, index |
+
+Issues #45, #46 and #48: body and one comment each. No issue closed.
+
 ### 5.1 Six-finding remediation, 2026-12-25
 
 | File | Version | Why |
@@ -203,3 +220,4 @@ All in commit `286d356`: PRD 2.1 draft, one stage 8 wording, QA rights, eleven-f
 | 0.4 | 2026-12-25 | D4, D5, D8, D9, D15 settled; QA read limits built |
 | 0.5 | 2026-12-25 | four evidence states, dependency and change registers; per-issue tables merged into one |
 | 0.6 | 2026-12-25 | #69 finding by finding; #35 register; D17 to D19; one prerequisite list |
+| 0.7 | 2026-12-25 | need-to-know reads; the first review package is void |

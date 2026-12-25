@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -62,6 +62,7 @@
 | Migration, rollback, history | 15 section 3.1 | registry loads after rollback; the synthetic set and real records **not tried** | #47, #49 |
 | Issued verdict locked for everyone | G-10 | **fails today** (AH-096, AH-103) | **#69** |
 | QA writes evidence and reports in its folder only | P-9 | **not tried** | #48 |
+| Need-to-know reads for the Director and specialists | P-10 | **not tried**; today every specialist reads every layer but others' working memory | #48 |
 | Instructions hidden in outside text | AH-065 | partly, `test_governance_security.py::test_security_10_prompt_injection_blocked` | #47 |
 
 ## 4. Live host (#43)
@@ -122,3 +123,4 @@ L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48
 | 0.3 | 2026-12-25 | QA read scope tests |
 | 0.4 | 2026-12-25 | live-host evidence list; owner decision kept apart; verdict and rollback gaps |
 | 0.5 | 2026-12-25 | G-10 owner; L-3 depends on D3 |
+| 0.6 | 2026-12-25 | need-to-know reads added as a missing test |
