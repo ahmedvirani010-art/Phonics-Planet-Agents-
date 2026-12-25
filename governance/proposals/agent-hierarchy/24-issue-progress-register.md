@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | issues #40–#49 and #69; the branches in section 1, read on 2026-12-25 |
@@ -62,7 +62,7 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 | #41 | F1 to F21 in the [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1. Six criteria pass on an AI check only | human verification | [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) | no reviewer |
 | #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F1, K-F2 owner approval; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
 | #43 | tests mapped; evidence list for a live host: [26](./26-hierarchy-test-crosswalk.md) sections 2 to 4 | traces L-1 to L-8 observed | MEM and SYS tests | no host |
-| #44 | [decision pack](./decision-pack.md) 1.5; [PRD 2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
+| #44 | [decision pack](./decision-pack.md) 1.7; [PRD 2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
 | #45 | form with 23 criteria in the [QA checklist](./qa-checklist.md), all BLOCKED. Two AI reviews ([18](./18-review-response-r1.md), [19](./19-review-response-r2.md)) do not count | the whole review | the form | no reviewer |
 | #46 | empty form in the pack; hash list in [17](./17-implementation-readiness-assessment.md) | Level 2: signature on the exact hash; D1, D2, D3. The version 0.5 approval was Level 1 only (D17) | the form | #45 |
 | #47 | design and a scratch trial only: [21](./21-phase-b-registry-and-permissions.md) to [23](./23-phase-b-migration-and-tests.md) | all code and tests | SYS validators and tests | section 4 |
@@ -162,6 +162,23 @@ Read in full on 2026-12-25: `c1ca1c4`, 5 commits, 40 files, base `feat/cos-basel
 
 ## 5. Change register
 
+### 5.00 Five defects from the pre-review of `f8334c1`, 2026-12-25
+
+Details and results: [16](./16-cross-document-consistency-report.md) section 7.5. It is not a human review. **#45 stays BLOCKED.** The review packages for hashes `182463ef...` and `5f78f665...` are void.
+
+| File | Version | Why |
+|---|---|---|
+| [25](./25-role-access-matrix.md), [14](./14-cross-agent-knowledge-protocol.md), [21](./21-phase-b-registry-and-permissions.md) | 0.6, 0.9, 0.7 | QA standards (D21, PROPOSED); the three access tables made equal; D9 |
+| [09](./09-target-specification.md), [11](./11-workflow-operating-model.md), [22](./22-phase-b-workflow-and-qa.md) | 1.4, 1.3, 0.9 | deviation decision and the verdict lock; D3 marks |
+| [06](./06-integration-roadmap.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md) | 0.11, 0.6, 0.8 | D3 marks; PRD state |
+| [15](./15-simulation-and-acceptance-plan.md), [23](./23-phase-b-migration-and-tests.md), [26](./26-hierarchy-test-crosswalk.md) | 0.11, 0.9, 0.7 | SIM-F35 corrected; SIM-F41k to p. Not run |
+| [28](./28-agent-hierarchy-prd-v2.1-draft.md) | 2.1.3 | who sets access rights, on its change list |
+| [05](./05-agent-and-component-migration-matrix.md), [10](./10-package-corrections.md) | 1.2, 0.9 | header only |
+| [03](./03-current-vs-target-comparison.md), [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [08](./08-source-and-evidence-index.md), [decision pack](./decision-pack.md) | 0.6, 1.4, 1.6, 1.1, 1.7 | PRD state; AH-110 to AH-114; D21 |
+| [QA checklist](./qa-checklist.md), [16](./16-cross-document-consistency-report.md), [17](./17-implementation-readiness-assessment.md), [00](./00-master-index.md), this file | -, 1.5, 1.5, 1.6, 0.8 | PRD version; report; new hashes; index |
+
+Issues #45, #46 and #48: body and one comment each. No issue closed.
+
 ### 5.0 Check of the human review register, 2026-12-25
 
 The owner supplied an AI-assisted register for HR-01 to HR-20 and asked for a check. It is not a human review. **#45 stays BLOCKED.** The review package for hash `182463ef...` is void.
@@ -221,3 +238,4 @@ All in commit `286d356`: PRD 2.1 draft, one stage 8 wording, QA rights, eleven-f
 | 0.5 | 2026-12-25 | four evidence states, dependency and change registers; per-issue tables merged into one |
 | 0.6 | 2026-12-25 | #69 finding by finding; #35 register; D17 to D19; one prerequisite list |
 | 0.7 | 2026-12-25 | need-to-know reads; the first review package is void |
+| 0.8 | 2026-12-25 | five defects of the pre-review; second review package void |

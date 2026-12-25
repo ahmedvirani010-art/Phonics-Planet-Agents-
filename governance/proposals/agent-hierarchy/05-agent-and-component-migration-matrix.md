@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 |
+| Version | 1.2 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md) |
-| Unresolved | Q-03, Q-21, Q-23, Q-25 |
+| Unresolved | Q-03 (signature, D2). Q-21, Q-23 and Q-25 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md).
 
@@ -262,3 +262,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.9 | 2026-12-25 | Director delegation marked as waiting for D3 |
 | 1.0 | 2026-12-25 | duties of split and merged roles listed here (1.1), not by reference; P-10 |
 | 1.1 | 2026-12-25 | end state of all 21 workflow IDs (1.2) |
+| 1.2 | 2026-12-25 | header: settled questions no longer listed as open |

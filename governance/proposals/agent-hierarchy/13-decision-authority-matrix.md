@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.7 |
+| Version | 0.8 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `governance/approval-workflow.yaml`, `governance/permission-contract.yaml`, `core/write_policy.py`, `core/agent_integrity.py` at `0bd0561`; package `RESPONSIBILITIES.md` files; owner choices in [07](./07-owner-decisions-and-open-questions.md) |
 | Depends on | [09](./09-target-specification.md), [11](./11-workflow-operating-model.md) |
-| Unresolved | Q-02, Q-03, Q-22, Q-26 |
+| Unresolved | D3 (Q-02), Q-03 (signature), Q-26. Q-22 is settled for design text; the signature in D2 confirms it ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md). If this file and the governance files differ on an owner-gated action, the governance files win.
 
@@ -66,7 +66,7 @@ Index: [00](./00-master-index.md). If this file and the governance files differ 
 
 | Level | What it covers | Who |
 |---|---|---|
-| Operational discretion | order, assignment, rework, research inside scope | Director |
+| Operational discretion | order, assignment, rework, research inside scope. Assignment, and any rework or research that needs a `TASK`: **PROPOSED (D3, not approved)** | Director |
 | Strategic authority | priority, commercial outcome, scope inside the initiative, QA commissioning | CoS |
 | Owner-reserved | the list in [09](./09-target-specification.md) section 7 | Owner |
 
@@ -144,3 +144,4 @@ For QA rows, A means the CoS answers for the review taking place. The verdict be
 | 0.5 | 2026-12-24 | review R2: Director returns work by the handoff, not by deliverable status |
 | 0.6 | 2026-12-25 | D3 limits marked PROPOSED; two Director refusals written out; QA evidence and reports; verdict lock |
 | 0.7 | 2026-12-25 | D3 note for the RACI table; G-10 owner |
+| 0.8 | 2026-12-25 | D3 marked in the level table |

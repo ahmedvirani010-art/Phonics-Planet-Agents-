@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft |
 | Sources | as listed |
@@ -56,7 +56,7 @@ Read-only.
 
 | Source | Search | Effect |
 |---|---|---|
-| Agent Hierarchy PRD, Agent Transformation PRD | repository branches by file name; Drive by title, then by text, 2026-12-24 | compatibility **Unverified**. Waived by the owner on 2026-12-24, not as a ledger record. A second-hand trace exists in the change specification below |
+| Agent Transformation PRD (the hierarchy PRD was missing too until the owner supplied it on 2026-12-25) | repository branches by file name; Drive by title, then by text, 2026-12-24 | compatibility **Unverified**. Waived by the owner on 2026-12-24, not as a ledger record. A second-hand trace exists in the change specification below |
 | System Integrity PRD | same | issues #25 to #32, #69 and the `sys-` documents used instead |
 | Workflow engineering planning documents | same | pipeline file and issue #47 used instead |
 | Review findings behind the revision brief | not supplied; reviewer not named | the brief's instructions used; the findings themselves **Unverified** |
@@ -315,3 +315,4 @@ Self-review by the author. Not independent QA.
 | 0.8 | 2026-12-24 | evidence rows for AH-082 to AH-087 |
 | 0.9 | 2026-12-25 | two source hashes added |
 | 1.0 | 2026-12-25 | read limits on this branch |
+| 1.1 | 2026-12-25 | the hierarchy PRD is no longer listed as missing |

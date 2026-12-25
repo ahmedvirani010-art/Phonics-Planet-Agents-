@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.4 |
+| Version | 1.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's check. Not independent QA |
 | Sources | documents 00 to 28; `schemas/`, pipeline file at `0bd0561` |
@@ -215,6 +215,32 @@ The owner's AI-assisted register was compared with the files at `7e861fd`.
 
 These are the author's checks, not independent QA.
 
+### 7.5 Pre-review of `f8334c1`, five defects
+
+The owner sent an adversarial pre-review. It is not the human review; #45 stays BLOCKED.
+
+| # | Defect | Real? | Fixed in | Finding |
+|---|---|---|---|---|
+| 1 | QA sees a standard only if the author cites it | yes | 25, 14, 21, 11. **PROPOSED, D21: it amends the owner's D15** | AH-110 |
+| 2 | the gate wanted a field in a locked verdict | yes, also in the stage 4 gate contract of 11 | 09, 11, 15, 22, 23 | AH-111 |
+| 3 | 21 short of rights that 25 and 14 give | yes; 25 and 14 also differed on layer `10` | 21, 25, 14 | AH-112 |
+| 4 | D3 unmarked in 06, 09, 13, 21 | yes, also in 09 sections 6.4 and 10, 12 and 23 | the same files | AH-113 |
+| 5 | stale PRD, Q-27 and access lines | yes, also in 03, 08 and seven file headers | 03, 05, 06, 08, 10 to 15, 25, 28 | AH-114 |
+
+**Earlier passes here that were wrong:** 7.2 rows 4 and 11, and 7.4 "25, 14 and 21 give the same rights". That script compared reading only.
+
+| Check now | Result |
+|---|---|
+| 25, 14 section 6 and 21 section 5: read and write, 13 layers, three role columns | PASS, by script |
+| Director's delegation unmarked in the eleven files, 21, 22 or 23 | none, by search and reading. 11 keeps one notice at its top that covers the whole file; 09 keeps one in 4.1 |
+| hierarchy PRD called missing, or Q-27 open | none |
+| text that fills `decision_ref` after issue | none |
+| each QA input in 11 section 5 can be opened | PASS by reading, **only if D21 is approved**. Under D15 the scope `KB`, brand and print rules need a citation |
+| PRD 2.0 against 2.1.3 | every change is on its list |
+| the corrected rules in code | **NOT BUILT, NOT RUN** |
+
+These are the author's checks, not independent QA.
+
 ## 8. Limits
 
 The author of the set made these checks. A script finds missing or unequal text, not wrong judgement. Review R1 proved the point: it found false statements that this report had passed. Review R2 found more in version 0.4. Version 0.6 of the design also passed here, with six gaps in it: these checks compared names and tables, and did not ask whether a forbidden act was still possible. The script is not stored in the repository, so a reader cannot rerun it. Nothing here tests code or a live host.
@@ -235,3 +261,4 @@ The author of the set made these checks. A script finds missing or unequal text,
 | 1.2 | 2026-12-25 | QA report on the remediation of 2026-12-25; three stale results corrected |
 | 1.3 | 2026-12-25 | six-finding report; 18 consistency checks; final QA report |
 | 1.4 | 2026-12-25 | check of the human review register; access design |
+| 1.5 | 2026-12-25 | five defects of the pre-review; three earlier passes withdrawn |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6 DRAFT |
+| Version | 1.7 DRAFT |
 | Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
 | Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
@@ -38,6 +38,7 @@
 | D3 | **PROPOSED, not approved.** May the Director assign work? Only to its six approved active direct reports. Only inside an initiative you approved. Always under the Chief of Staff and today's approval controls. It may not create agents, change approved scope, assign to anyone else or override the Chief of Staff. The 15 December documents do not allow it | yes, by a dated decision. **Until you say yes, it is a proposal and gives no permission.** If you say no, the design is redone before you sign | #46 |
 | D6 | UFLI reference edition and date | take them from your own copy | curriculum QA of any product |
 | D7 | The control fixes are now on this branch, tested by the author. Once merged to the baseline, **every approval is refused until you add a public key** | make the key on your own device with the [signing page](../../../scripts/approval/owner-signing-page.html); send only the public file; then allow the merge | #47 |
+| D21 | **Proposed change to your choice D15.** Today QA can open a brand rule or a teaching-order record only if the work under review cites it. So the author can hide a rule by not citing it | let QA read shared knowledge (`02`) itself, and records the Chief of Staff names when ordering the review. Confirm with your signature (D2). Until then D15 stays | #46, #48 |
 
 The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.md), owner decision register.
 
@@ -53,7 +54,7 @@ The full list, with smaller items: [07](./07-owner-decisions-and-open-questions.
 | D5 | Your stage list stays, with the control steps inside it. Review after one product |
 | D8 | Order: #69 fixes, then pull request #35, then the 11-role build |
 | D9 | Fix the empty constitution and the missing classification **before** the build. Drafts go to you first; nothing is written to Drive without your approval. **Accepting the risk instead is not an option** |
-| D15 | Independent QA reads research (`08`), deliverables (`09`), the index and constitution, and the exact records a deliverable under review names. Nothing else |
+| D15 | Independent QA reads research (`08`), deliverables (`09`), the index and constitution, and the exact records a deliverable under review names. Nothing else. **A change is proposed: D21, above** |
 | D16 | A live-host test must pass before go-live. Review and building may go on once their own gates pass |
 | D17 | Your approval of version 0.5 was Level 1 only |
 | D18 | Pull request #35 needs its code and permission changes accepted by the reviewer. Live services stay off until tested separately |
@@ -176,9 +177,9 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 ## 15. Target version and SHA-256
 
-Target specification: [09](./09-target-specification.md) **version 1.3**. PRD: **version 2.1.2 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
+Target specification: [09](./09-target-specification.md) **version 1.4**. PRD: **version 2.1.3 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
 
-Combined SHA-256: `5f78f665f0e03eae7a6417ed00ab2b0b2b314d0fdb2a496b6edd7e2184600d66`
+Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`
 
 **Waiting for human QA. Not for signature yet.** Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 
@@ -194,7 +195,7 @@ Combined SHA-256: `5f78f665f0e03eae7a6417ed00ab2b0b2b314d0fdb2a496b6edd7e2184600
 | Context, instructions, escalation and QA per stage | 11 section 4.1 |
 | QA verdict BLOCKED | 09 item `S-9` |
 
-Findings AH-088 to AH-109 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
+Findings AH-088 to AH-114 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
 
 ## Conflicts between sources
 

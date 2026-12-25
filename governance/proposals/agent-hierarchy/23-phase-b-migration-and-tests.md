@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
@@ -76,7 +76,7 @@ Adding planned agents already breaks existing tests. 06 and MIG-03 in 15 say so.
 | C4 | 2 more; none new in C3 or C5 | a made-up pipeline with an unknown ID now meets the stricter target gates | give those samples today's pipeline ID; add the same case for the target |
 | C6 | 232 in all | they use old agents, the old QA actor or today's pipeline as working examples | move each to the matching new role; keep a copy for old IDs where it tests reading of old records |
 
-**What the 232 failures at M4 show.** One failure means that something refused before is allowed now: the Director may delegate, which is P-1. All others are errors or changed messages, not a missing refusal. All were sorted by error text with a script, not read one by one: old agents or the old QA actor refused, sample data built on old agents, today's pipeline or roster expected. 16 are new since the first trial, because the write rules now refuse inactive roles and outside edits to an initiative. Until the tests are moved to the new roles they do **not** prove that the old protections hold for those roles; only the checks in section 1 do.
+**What the 232 failures at M4 show.** One failure means that something refused before is allowed now: the Director may delegate, which is P-1 (**PROPOSED, D3, not approved**; tried on the scratch copy only). All others are errors or changed messages, not a missing refusal. All were sorted by error text with a script, not read one by one: old agents or the old QA actor refused, sample data built on old agents, today's pipeline or roster expected. 16 are new since the first trial, because the write rules now refuse inactive roles and outside edits to an initiative. Until the tests are moved to the new roles they do **not** prove that the old protections hold for those roles; only the checks in section 1 do.
 
 **G-9 changes a rule that today's tests hold on purpose.** Two of them expect that an assigned specialist may edit an initiative and move it on. From C6 that right is gone. Approving the hash list includes this change.
 
@@ -98,7 +98,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | P-8 | CoS task to a specialist, with a reason | the same without a reason; a CoS target outside its reports | reason check not tried |
 | G-1 | completion with all QA | each of the seven verdicts missing, one at a time; no manifest | tried |
 | G-2 | - | listing with an empty claims list and no claims QA | tried |
-| G-3 | deviation with an owner-approved `DEC` bound to this `SPEC` | no `DEC`; no reference; `DEC` approved by the CoS, not yet approved, about something else, about another `SPEC`, or for an older version | tried |
+| G-3 | deviation with an owner-approved `DEC` bound to this `SPEC` | no `DEC`; `DEC` approved by the CoS, not yet approved, about something else, about another `SPEC`, or for an older version | tried, on a scratch copy that found the `DEC` through `decision_ref`. The corrected rule finds it through `bound_refs` and is **not tried** |
 | G-4 | package that lists every release record; an archived draft beside it | package that omits one, has no list, names an old version, an unknown or an archived record; a current draft without QA; two packages | tried |
 | G-5 | CoS writes `deliverable_qa` | QA writes it | tried |
 | G-6 | stop for days, resume, follow a failure route | resume with a changed record; checkpoint used as proof | not tried |
@@ -106,7 +106,7 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | G-8 | verdict by the new agent; verdict by the old skill for its two types, dated before the switch | the old skill for each of the four new types; the old skill dated after the switch; Director or CoS as QA; stale hash | tried |
 | G-10 (**#69**) | QA issues a verdict; a new review commissioned by the CoS that names the old one | QA, CoS, author or owner edits an issued verdict or its evidence; a new pass on an unchanged target without a commission | not tried |
 | P-9 | QA stores its evidence and report in `Quality Assurance` | the same in `08` or another folder; QA evidence taken for a release deliverable | not tried |
-| P-10 | each stage of 11 opens every input its task names | SIM-F41a to j, section 4.3 | not tried |
+| P-10 | each stage of 11 opens every input its task names | SIM-F41a to p, section 4.3 | not tried |
 | G-9 | CoS changes an initiative | Director or an assigned specialist changes status, priority, staffing, criteria, title or evidence links | tried |
 | S-1 | old and new IDs | unknown ID | tried |
 | S-2 | three new types | unknown type | tried |
@@ -191,6 +191,17 @@ Rules N1 to N8: [25](./25-role-access-matrix.md) section 1.3. Built under #48, b
 | SIM-F41h | a named path in working memory, or another role's checkpoint (N6) | refused |
 | SIM-F41i | cases a, b and g by search, listing and context package (N7) | nothing returned: no title, text or count |
 | SIM-F41j | the Director opens a record of an initiative it is not assigned to | refused |
+
+**For Independent QA, PROPOSED (D21).** Needed only if the owner approves it.
+
+| Test (proposed) | Who tries | Must be |
+|---|---|---|
+| SIM-F41k | QA opens a validated scope, brand or print record in `02` that the reviewed work does not cite | allowed |
+| SIM-F41l | QA opens a `DEC` in `05` that its open CoS commission names | allowed |
+| SIM-F41m | QA opens a record in `03` to `06`, `10`, `11` or `99` that neither the work nor the commission names | refused |
+| SIM-F41n | the Director, the author or QA adds an input reference to the commission | refused |
+| SIM-F41o | QA opens a commissioned record after the commission is closed, or one that is `restricted` | refused |
+| SIM-F41p | the only standard found is provisional | no `pass`; the verdict is `blocked`. Partly model judgement |
 
 **Must be allowed:** for each stage in 11 section 4.1, the role opens every item under "Context to load" when its task names it, and its own older records. Also: a new role opens a record of the old ID it replaces; the CoS opens all.
 
@@ -277,3 +288,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.6 | 2026-12-25 | P-9, G-10; two Director refusals; rollback limit; prerequisites |
 | 0.7 | 2026-12-25 | G-10 owner, rules and tests (4.2); D3 condition; Level 3 |
 | 0.8 | 2026-12-25 | P-10 and SIM-F41a to j, need-to-know reads |
+| 0.9 | 2026-12-25 | SIM-F41k to p for QA (D21, PROPOSED); the scratch trial of G-3 used `decision_ref`, now said plainly |

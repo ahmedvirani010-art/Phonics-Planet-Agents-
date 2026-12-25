@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED. For issue #48 |
 | Sources | [09](./09-target-specification.md) sections 6 and 6.2; [14](./14-cross-agent-knowledge-protocol.md) section 6; [21](./21-phase-b-registry-and-permissions.md) section 5; [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md); `governance/permission-contract.yaml` at `0bd0561` |
 | Depends on | #46 approval; #69 findings K-F1 to K-F3 |
-| Unresolved | Q-12, Q-14, Q-24; the limits in section 3 |
+| Unresolved | D21; D3; the limits in section 3. Q-12, Q-14 and Q-24 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
 
 No new Drive inventory and no new memory service or schema. If this file differs from 09 or 14, they hold.
 
@@ -28,11 +28,11 @@ No new Drive inventory and no new memory service or schema. If this file differs
 
 Planned roles (Development, Content Distribution) have **no access at all**.
 
-| Layer | CoS | Director | Six specialists | Independent QA (D15) |
+| Layer | CoS | Director | Six specialists | Independent QA (D15; `02` by D21) |
 |---|---|---|---|---|
 | `00` index | read | read | read | read |
 | `01` constitution | read | read | read | read |
-| `02` shared knowledge | read | read | read | named |
+| `02` shared knowledge | read | read | read | read (**PROPOSED, D21**) |
 | `03` initiatives | read | linked | own, and the initiative of its open task | named |
 | `04` episodic | read | own, linked | own, named | named |
 | `05` decisions | read | linked | named | named |
@@ -55,14 +55,14 @@ The six specialists have the same rule. What differs is what each one owns and w
 | `00` | w | - | - | - |
 | `01` | p | - | - | - |
 | `02` | w | - | p, own area | - |
-| `03` | w | `TASK` (**PROPOSED, D3**), `HOF` | own `TASK` progress, `HOF` | - |
+| `03` | w | `TASK` (**PROPOSED, D3**), own `HOF` | own `TASK` progress, own `HOF` | - |
 | `04` | w | - | p | - |
 | `05` | `DEC`, pending `APR` | - | p, through a `HOF` | - |
 | `06` | w | own `OBS` | own `OBS` | own `OBS` |
 | `07` | checkpoints | own folder | own folder | own folder |
 | `08` | validate | - | p | - |
 | `09` | `deliverable_qa` | release packages | own output folders | own evidence, reports and verdicts in `Quality Assurance` only |
-| `10` | w | - | - | - |
+| `10` | delegated upkeep | - | - | - |
 | `11` | review | p | p | - |
 | `99` | archive | - | - | - |
 
@@ -83,14 +83,26 @@ Write rights are as before. Only the table was split.
 
 **Folder limit and record limit are two checks.** The folder limit is in the permission contract. The record limit needs the record's author, its assignee or a name. Both must pass.
 
-**Independent QA** keeps the owner's choice (D15). For QA, a name comes from a deliverable under review, not from a task.
+**Independent QA.** The owner's choice (D15) is in force: `00`, `01`, `08`, `09`, and the records a deliverable under review names. That leaves a hole: QA can open a brand rule or a scope record only if the author it checks has cited it. An author who forgets one, or cites the wrong one, decides what QA can see.
+
+**PROPOSED amendment, D21. Not approved; the owner confirms or refuses it with D2:**
+
+| # | Rule for QA |
+|---|---|
+| Q1 | QA reads layer `02`, as every specialist does. It needs no citation |
+| Q2 | In every other `named` layer, a record opens if a deliverable under review names it **or** the Chief of Staff's commissioning `TASK` does. So QA can see a `DEC` in `05` on a second review. The commission itself is always open to QA |
+| Q3 | Only the Chief of Staff writes the input references of that `TASK`. The Director, the author and QA cannot add one. QA asks the Chief of Staff for a missing record |
+| Q4 | N2 to N7 hold: exact ID, clearance, open task only, never working memory, one rule for every way in |
+| Q5 | QA judges against `validated` or `authoritative` knowledge. A provisional record is a claim, not a standard: the author may have written it |
+
+If the owner refuses D21, QA stays at D15 and must report BLOCKED when a standard it needs is not cited.
 
 ### 1.4 Why each role needs what is left
 
 | Layer | Director | Specialists | Independent QA |
 |---|---|---|---|
 | `00`, `01` | find records; rules | same | same |
-| `02` | catalogue, brand, scope and sequence | same: every stage input list in [11](./11-workflow-operating-model.md) uses it | only what the reviewed work cites |
+| `02` | catalogue, brand, scope and sequence | same: every stage input list in [11](./11-workflow-operating-model.md) uses it | the scope `KB`, brand and print rules that QA-1 to QA-3 judge by (11 section 5) |
 | `03` | runs the stages | its order and the goal behind it | context of the target |
 | `04`, `06` | past lessons for its initiative | its own, and one it is told to use | same |
 | `05` | the commercial and approval state it must follow | the decision that starts stages 3A and 3B; the approval for 5 | the decision behind a deviation |
@@ -103,7 +115,7 @@ Checked against section 4.1 of 11: every "Context to load" item is open to its s
 
 ### 1.5 Before and after
 
-"Before" is version 0.4 of this file. Not listed means unchanged. Nothing was widened.
+"Before" is version 0.4 of this file. Not listed means unchanged. Nothing was widened for the Director or the specialists.
 
 | Layer | Director before | Now | Specialists before | Now |
 |---|---|---|---|---|
@@ -116,7 +128,7 @@ Checked against section 4.1 of 11: every "Context to load" item is open to its s
 | `10`, `99` | read | named | read | named |
 | `11` | read | own, named | read | own, named |
 
-QA and CoS: unchanged. `06` holds observations only. Sales figures are the Analyst's own records in `08` and `09`, so the Analyst needs no wider right there.
+The CoS is unchanged. QA gains `02` and names from its commission, both PROPOSED (D21). `06` holds observations only. Sales figures are the Analyst's own records in `08` and `09`, so the Analyst needs no wider right there.
 
 ### 1.6 What today's code does
 
@@ -124,7 +136,8 @@ QA and CoS: unchanged. `06` holds observations only. Sales figures are the Analy
 |---|---|
 | `governance/permission-contract.yaml` gives every specialist read on every layer but `07` | wider than this matrix. Changing it is item P-10, under #48 |
 | `may_read` in `services/governance_service.py` opens shared checkpoints to every role with a working folder | against N6. Part of P-10 |
-| Records opened by name exist for the QA skill only (`core/review_scope.py`) | the pattern for P-10; not enough for it |
+| Records opened by name exist for the QA skill only, and only from a deliverable (`core/review_scope.py`) | the pattern for P-10; not enough for it, nor for D21 |
+| The contract gives `qa_skill` no right on `02` | D21 needs a new entry there, under #48 |
 | A task has no input references yet | item S-7 |
 | Folder limits for reads are on this branch, not on the baseline (K-F3) | #69 |
 
@@ -167,20 +180,21 @@ Each role writes only its own working memory. Anything another role needs become
 | DEP-13 constitution documents in a context package | the folder is checked, the clearance is not. **Open** in code. Needs a fix and a refusal test before the constitution folder is filled | #69 |
 | Index `00` | every role reads it, so it shows that records exist. It may hold IDs and neutral titles only | #69, with K-F2 |
 | Owner cost inputs (stage 2b) | if classified `restricted`, no specialist can read them. The owner gives an `internal` figure, or the assessment marks the cost unknown | business owner, with K-F2 |
-| QA read scope | settled (D15) and built on this branch. Links in QA's own reports open nothing. A record opens only if its file name is its ID | #69 |
+| QA read scope | D15 is built on this branch. The amendment D21 is PROPOSED and not built. Links in QA's own reports open nothing. A record opens only if its file name is its ID | #69 |
 
 No role is given wider access to work around these. K-F1 and K-F2 must be settled before building (D9).
 
 ## 4. Owner decisions
 
-| ID | Question | Recommendation |
+| ID | Question | State |
 |---|---|---|
-| Q-24 | Analyst: map `EXP` to a performance review and `LL` to an observation, or give layer `06` drafts (worksheet OD-03 B)? | map; no layer `06` right |
-| Q-14 | Learning Commons read-only for Instructional and QA? | yes |
+| D21 | QA reads `02`, and records its commission names | **open.** Recommendation: yes. Decided with D2 |
+| Q-24 | Analyst: `EXP` as a performance review and `LL` as an observation, no layer `06` right | answered for design text; D2 confirms |
+| Q-14 | Learning Commons read-only for Instructional and QA | answered for design text; D2 confirms |
 
 ## 5. Tests
 
-Allowed and denied cases are P-1 to P-10 and G-10 in [23](./23-phase-b-migration-and-tests.md) section 4. Read denial per folder has no test at the baseline; tests exist on this branch: see [26](./26-hierarchy-test-crosswalk.md). The need-to-know cases are SIM-F41a to j in 23 section 4.3. **None has been run.**
+Allowed and denied cases are P-1 to P-10 and G-10 in [23](./23-phase-b-migration-and-tests.md) section 4. Read denial per folder has no test at the baseline; tests exist on this branch: see [26](./26-hierarchy-test-crosswalk.md). The need-to-know cases are SIM-F41a to j, and k to p for QA, in 23 section 4.3. **None has been run.**
 
 ## Change history
 
@@ -191,3 +205,4 @@ Allowed and denied cases are P-1 to P-10 and G-10 in [23](./23-phase-b-migration
 | 0.3 | 2026-12-25 | QA column follows D15 |
 | 0.4 | 2026-12-25 | QA evidence, reports and verdicts (2.1); Director right marked PROPOSED |
 | 0.5 | 2026-12-25 | need-to-know reads (D20): new read table, naming rules, reasons, before and after; DEP-13 and shared checkpoints added |
+| 0.6 | 2026-12-25 | D21 PROPOSED: QA reads `02` and what its commission names; rows for `03` and `10` worded as in 14 |

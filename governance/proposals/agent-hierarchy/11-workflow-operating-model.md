@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
 | Depends on | [09](./09-target-specification.md) records and permissions; [13](./13-decision-authority-matrix.md) rights |
-| Unresolved | D3, Q-15, Q-16, Q-22, Q-23, Q-24, Q-30, Q-31 |
+| Unresolved | D3, D21, Q-15 (edition and date), Q-30. Q-16, Q-22, Q-23, Q-24 and Q-31 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md). Everything here is a recommendation awaiting approval unless marked as a fact. "New" skills and `S-` or `P-` items do not exist yet.
 
@@ -349,7 +349,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Trigger | three passes on one `SPEC` version |
 | Responsible | `agent-chief-of-staff` |
 | Required inputs | `SPEC`, three `QA`, commercial `DEC`, deviation list |
-| Input validation | hashes current; each entry in `ufli_deviations` names an approved owner `DEC` whose `bound_refs` hold this `SPEC`, version and hash |
+| Input validation | hashes current; for each entry in `ufli_deviations` an approved owner `DEC` exists whose `bound_refs` hold this `SPEC`, version and hash (09 section 6.1.1). The verdict itself is not edited |
 | Permitted skills and tools | `decision-proposal`, `approval-verification` |
 | Required output | `DEC`; pending `APR` for the exact `SPEC` hash |
 | Output schema | `decision`; `approval` (`product_investment`) |
@@ -718,12 +718,13 @@ The PRD asks every workflow for these. The tables above hold the rest. Context i
 | Verdict is not approval | the CoS accepts at 8c; the owner approves at 4 approval and 9 |
 | Locked once issued | nobody changes an issued verdict, or the evidence it cites: not QA, the CoS or the owner (G-10). A correction is a new `QA` record that names the old one. Built under #69. **Fact:** today's code lets QA and the owner rewrite one (AH-096) |
 | Commissioning | CoS only. The Director may ask. A Director `TASK` to QA is always refused |
+| Standards | QA reads the scope `KB`, brand and print rules in `02` itself, cited or not, and what the commissioning `TASK` names (**PROPOSED, D21**; [25](./25-role-access-matrix.md) section 1.3). Under today's D15 it can open only what the reviewed work cites. A missing standard means `blocked`, not `pass` |
 | Independence | The reviewer wrote no part of the target. The CoS may ask for a second reviewer or a person; the Director may not choose one |
 | Verdict | `pass`, `fail`, `needs_revision`; `blocked` once S-9 exists. PRD terms: PASS is `pass`; FAIL is `fail` or `needs_revision`; BLOCKED is `blocked`. Until then a review that cannot be done writes no verdict, so the gate stays shut |
 | Dispute | The author gives evidence to the CoS. The CoS may order a new review, which names the disputed verdict. It may not change a verdict |
 | Binding | record ID, version and content hash. **Fact:** the schema demands both only for `educational_qa` and `gtm_claim_qa`; the gate code compares them for any type. S-3 extends the schema rule to the four new types |
 | Retest | rule W-2; QA-6 repeats after any other retest |
-| UFLI deviation | listed in `ufli_deviations` (S-5) with every field of 09 section 6.1.1. Each entry names its owner `DEC` in `decision_ref`; the 4 gate refuses an entry without an approved one, or with one about another record or version (G-3). A new `SPEC` version needs the decision again |
+| UFLI deviation | listed in `ufli_deviations` (S-5) with every field of 09 section 6.1.1. The 4 gate looks for an approved owner `DEC` whose `bound_refs` names this exact `SPEC`, version and hash, and covers the entry; without one it stays shut (G-3). `decision_ref` in the verdict is optional and is **never** filled in after issue (G-10). A new `SPEC` version needs the decision again |
 | Gate coverage | completion, release and recheck code must test all six types (G-1). Today it knows three |
 | Limit | QA-1 to QA-6 are model reviews. They do not replace the human reviewer of #45 and #49 |
 
@@ -787,3 +788,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 1.0 | 2026-12-25 | severity S1 to S4 in place of a second scale |
 | 1.1 | 2026-12-25 | stage 8 wording; QA evidence, verdict lock and approval kept apart (5.1) |
 | 1.2 | 2026-12-25 | every Director task marked as waiting for D3; G-10 built under #69 |
+| 1.3 | 2026-12-25 | a deviation decision is found by the gate, not written into the locked verdict; QA reads its standards itself (D21, PROPOSED) |

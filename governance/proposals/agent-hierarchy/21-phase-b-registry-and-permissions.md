@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
-| Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 0.7 and 0.5; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
+| Sources | [09](./09-target-specification.md) and [14](./14-cross-agent-knowledge-protocol.md) version 1.4 and 0.9; [25](./25-role-access-matrix.md) version 0.6; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [10](./10-package-corrections.md) |
-| Unresolved | D3, Q-30 |
+| Unresolved | D3, D21, Q-30 |
 
 Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #48.
 
@@ -22,10 +22,10 @@ Index: [00](./00-master-index.md). Covers tasks B1 to B4 of 06. Issues #47 and #
 | | `product_director` | `independent_qa` |
 |---|---|---|
 | Holder | `agent-product-director` | `agent-independent-qa` |
-| May delegate | yes, to its own active reports | no |
-| Drive scopes allowed | `03`, `07`, `09` | `07`, `09` |
-| Tools | Drive; `subagent_orchestration` with `delegate_task`, `review_output` | Drive; `learning_commons` with `read_standards` |
-| Not allowed | web research, Etsy, layer writes on `02`, `05`, `08` | web research, Etsy, delegation, `03` |
+| May delegate | **PROPOSED (D3, not approved)**: to its own active reports | no |
+| Drive scopes allowed (writing only, PC-23) | `03`, `07`, `09` | `07`, `09` |
+| Tools | Drive; `subagent_orchestration` with `review_output`, and `delegate_task` **PROPOSED (D3, not approved)** | Drive; `learning_commons` with `read_standards` |
+| Not allowed | web research, Etsy, layer writes on `02`, `05`, `08` | web research, Etsy, delegation, writes on `03` |
 | Prohibitions, owner approvals | the same lists as `operational` | the same lists as `operational` |
 
 `operational` also gains `learning_commons`. Only Instructional Intelligence declares it in its `TOOLS.yaml` (P-7). The new tool entry has one permission, `read_standards`, and one required restriction, `read_only_data_only`.
@@ -79,8 +79,22 @@ The action table alone is not enough. `core/write_policy.py` must refuse an inac
 | `append_provisional_evidence` | no | yes | yes | yes | yes | yes | no |
 | `read_only_web_research` | no | yes | yes | yes | yes | yes | no |
 | `read_only_marketplace_research` | no | yes | no | yes | yes | no | no |
-| `delegate_task` | yes | no | no | no | no | no | no |
+| `delegate_task` | **PROPOSED (D3, not approved)**: yes | no | no | no | no | no | no |
 | `create_qa_report` | no | no | no | no | no | no | yes |
+
+**Which action opens which write.**
+
+| Write | Action | State |
+|---|---|---|
+| specialist: provisional `KB` in its own area of `02` | `append_provisional_evidence` | today's contract verb `append_provisional` already maps to it (`CONTRACT_WRITE_VERBS` in `services/governance_service.py`). Validated and authoritative records stay shut |
+| specialist: append in `04`; `EVD` in `08` | `append_provisional_evidence` | as today |
+| `TASK` progress and own `HOF` in `03` | `update_assigned_initiative` | as today |
+| proposal about a decision (`05`) | none of its own: it travels in a `HOF` | - |
+| own `OBS` in `06` | `record_observation` | as today, through the memory service |
+| output in `09` | `create_deliverable_draft` | own subfolder (P-4) |
+| proposal in `11` | `propose_diff` | as today |
+| QA: `QA` verdict in `09/Quality Assurance` | `create_qa_report` | as today |
+| QA: its own `EVD` in `09/Quality Assurance` | `create_qa_report`, the same action | **not possible yet.** The write policy accepts no evidence record in layer `09` until P-9 is built |
 
 An action is not enough: the write policy then limits folder, record, field and author. `update_assigned_initiative` is the existing name of the action that covers `TASK` updates. It gives **no** right to edit an `INIT` after the switch (G-9).
 
@@ -96,7 +110,7 @@ Customer Intelligence keeps its row and gains `create_deliverable_draft`, becaus
 | `memory-handoff` | add the new IDs, without QA | all but QA, which sends no `HOF` |
 | `decision-proposal`, `approval-verification` | none (AH-086, PC-24) | CoS, Customer Intelligence, as today |
 | `task-delegation` and the other CoS-only skills | none | CoS |
-| **`product-task-coordination`** | new; the name is proposed here | Director |
+| **`product-task-coordination`** | new; the name is proposed here. Its assigning part is **PROPOSED (D3, not approved)** | Director |
 | `opportunity-screening-and-commercial-model` | new | Opportunity Intelligence |
 | `instructional-blueprint` | new | Instructional Intelligence |
 | `product-specification` | new | Product Architect |
@@ -106,7 +120,7 @@ Customer Intelligence keeps its row and gains `create_deliverable_draft`, becaus
 | `educational-quality-assurance` | add `agent-independent-qa`; commissioned by the CoS only | Independent QA |
 | `product-opportunity-and-va-specification` | `deprecated` in C6 | none |
 
-`product-task-coordination` covers: assign, order, return by handoff, assemble the release package. It must state what it does not cover: commissioning QA, writing a `DEC`, accepting a deliverable, changing scope. Old IDs stay in `allowed_agents` until C6, then go.
+`product-task-coordination` covers: assign and order (**PROPOSED (D3, not approved)**), return by handoff, assemble the release package. It must state what it does not cover: commissioning QA, writing a `DEC`, accepting a deliverable, changing scope. Old IDs stay in `allowed_agents` until C6, then go.
 
 Each new skill needs a link from an agent file. Without one, the validator reports an unused skill. The reverse also holds: a skill that an agent file names but may not use stops the validator. Both tried.
 
@@ -135,20 +149,47 @@ Each new skill needs a link from an agent file. Without one, the validator repor
 
 **File:** `governance/permission-contract.yaml`. A `product_director` entry per layer, and layer `07` for `qa_skill`. The role name `qa_skill` stays, so old rows keep working; Independent QA is mapped to it.
 
+**Read.** Cell for cell as 25 section 1.1.
+
 | Layer | `product_director` | `specialists` | `qa_skill` |
 |---|---|---|---|
-| `00`, `01` | read | read | read |
-| `02` | read | read | only a record named by a deliverable under review (D15) |
-| `03` | linked; assign product task (**PROPOSED, D3**). The contract verb `update_assigned_initiative` covers `TASK` only | own, and the initiative of its task | only a named record |
-| `04`, `06` | own, linked; record observation in `06` | own, named; record observation in `06` | record observation in `06`; reads only a named record |
-| `05` | linked | named | only a named record |
-| `07` | own folder | own folder; no shared checkpoints | **own folder (new)** |
+| `00` | read | read | read |
+| `01` | read | read | read |
+| `02` | read | read | read (**PROPOSED, D21**) |
+| `03` | linked | own, and the initiative of its open task | named |
+| `04` | own, linked | own, named | named |
+| `05` | linked | named | named |
+| `06` | own, linked | own, named | named |
+| `07` | own folder | own folder | own folder |
 | `08` | linked | own, named | read |
-| `09` | own, linked; create release package | own, named | read; `QA` and its own `EVD` in `Quality Assurance` (P-9) |
-| `10`, `99` | named | named | only a named record |
-| `11` | own, named; create proposal | own, named; create proposal | only a named record |
+| `09` | own, linked; verdicts included | own, named | read |
+| `10` | named | named | named |
+| `11` | own, named | own, named | named |
+| `99` | named | named | named |
 
-The words are those of [25](./25-role-access-matrix.md) section 1. Read rights for the Director and the specialists are item **P-10** (D20). Today's contract gives specialists read on every layer. P-10 goes in with C5 and comes into force with C6, so today's six agents keep their rights until the switch. **Not tried.**
+Shared checkpoints in `07` are shut to all three (N6). "Named", "linked" and "own" are defined in 25. For QA a name comes from a deliverable under review (D15), or from the Chief of Staff's commissioning `TASK` (**PROPOSED, D21**).
+
+**Write.** Cell for cell as 25 section 1.2. `p` is propose or append provisional; `-` is none.
+
+| Layer | `product_director` | `specialists` | `qa_skill` |
+|---|---|---|---|
+| `00` | - | - | - |
+| `01` | - | - | - |
+| `02` | - | p, own area | - |
+| `03` | `TASK` (**PROPOSED, D3**), own `HOF` | own `TASK` progress, own `HOF` | - |
+| `04` | - | p | - |
+| `05` | - | p, through a `HOF` | - |
+| `06` | own `OBS` | own `OBS` | own `OBS` |
+| `07` | own folder | own folder | own folder |
+| `08` | - | p | - |
+| `09` | release packages | own output folders | own evidence, reports and verdicts in `Quality Assurance` only |
+| `10` | - | - | - |
+| `11` | p | p | - |
+| `99` | - | - | - |
+
+QA's own folder in `07` is new. Its `EVD` in `Quality Assurance` waits for P-9. The contract verb `update_assigned_initiative` covers `TASK` and `HOF` in `03`, not `INIT`.
+
+The words are those of [25](./25-role-access-matrix.md) section 1. Read rights for the Director and the specialists are item **P-10** (D20). Today's contract gives specialists read on every layer. P-10 goes in with C5 and comes into force with C6, so today's six agents keep their rights until the switch. D21 needs a read entry for `qa_skill` on `02`, and `core/review_scope.py` must read the commissioning `TASK`. It is built only if the owner approves it. **Not tried.**
 
 The contract check in `core/authority_integrity.py` knows a fixed set of role names and needs `product_director` too. The policy file also needs an upper limit for the new role under `contract_limits`. Both are in 09 section 6.4 since version 0.6 (AH-076).
 
@@ -172,3 +213,4 @@ The contract check in `core/authority_integrity.py` knows a fixed set of role na
 | 0.4 | 2026-12-25 | P-9, G-10; QA access follows D15; P-1 marked PROPOSED |
 | 0.5 | 2026-12-25 | D3 condition on targets; G-10 owner |
 | 0.6 | 2026-12-25 | need-to-know reads, P-10; specialist column added |
+| 0.7 | 2026-12-25 | section 5 split into read and write tables, equal to 25; actions mapped to writes; D3 marked at every delegation line; sources renewed; D21 |

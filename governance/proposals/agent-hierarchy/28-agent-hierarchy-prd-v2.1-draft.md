@@ -1,10 +1,10 @@
-# 28 — Agent hierarchy PRD, version 2.1.2 DRAFT
+# 28 — Agent hierarchy PRD, version 2.1.3 DRAFT
 
 **Owner:** business owner.
 
 | Field | Value |
 |---|---|
-| Version | 2.1.2 |
+| Version | 2.1.3 |
 | Revision date | 2026-12-25 |
 | Status | **PROPOSED. Draft for the owner. Not approved.** Version 2.0 is the owner's own text and is kept unchanged in [27](./27-agent-hierarchy-prd-v2.md) |
 | Replaces | 2.0 as the working draft, by the owner's choice of 2026-12-25 |
@@ -30,6 +30,7 @@ Everything not listed is the owner's wording.
 | 3, 12 | specialist delegation depends on D3 |
 | 6, 12 | risk acceptance cannot replace the constitution and classification prerequisites (D9) |
 | 7 | what least privilege means for reading (owner, 2026-12-25) |
+| 7 | last paragraph: role-to-knowledge assignments are in 25 and 14 section 6, for #46; only code enforcement is left to #48. 2.0 left the assignments to the implementation workstream |
 | 11 | exact prerequisites; three approval levels; the bar for pull request #35 |
 | 12 | testable wording |
 | 12 | approval is tied to one document set; CI is not acceptance |
@@ -40,7 +41,7 @@ Product Requirements Document (PRD)
 
 Phonics Planet — Agent Hierarchy Revision
 
-Version: 2.1.2 DRAFT  
+Version: 2.1.3 DRAFT  
 Date: 25 December 2026  
 Status: Proposed — Pending Independent QA and Owner Approval  
 Repository: Phonics-Planet-Agents-
@@ -328,7 +329,7 @@ Requirements:
 
 The hierarchy project must not rebuild the memory services already covered under Issues #15–#22.
 
-Detailed agent-to-knowledge assignments and permissions belong to the dedicated implementation workstream.
+Which role may read and write which knowledge is specified in [25](./25-role-access-matrix.md) and [14](./14-cross-agent-knowledge-protocol.md) section 6. Both are part of the design approved under Issue #46. Enforcing it in code belongs to the implementation workstream, Issue #48.
 
 ## 8. Workflow Engineering Requirements
 

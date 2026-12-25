@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 |
+| Version | 1.4 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
@@ -25,6 +25,76 @@ Index: [00](./00-master-index.md).
 **No finding is closed.** Closing needs approval, implementation and a passing test. "Label" is the strength of the evidence, not progress.
 
 Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository governance outranks the package and its agent files. A newer file does not win by date. Drive decisions of unconfirmed approval are recorded, not applied.
+
+### AH-110 — QA could open its standards only if the author cited them
+
+- **Files:** 25, 14, 21; 11 section 5
+- **Existing:** QA had `named` on `02`, by a deliverable under review only. QA-1 to QA-3 judge by scope, brand and print records there.
+- **Proposed:** QA reads `02`; the CoS commission may name other records.
+- **Nature:** Genuine gap
+- **Risk:** An author hides a standard by not citing it, and the review passes.
+- **Resolution:** 25 section 1.3, Q1 to Q5
+- **Owner approval:** **Yes: D21, an amendment to D15**
+- **Issue:** #48
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** owner answer; code and tests SIM-F41k to p; human QA
+
+### AH-111 — The gate asked for a field in a verdict nobody may edit
+
+- **Files:** 11 stage 4 gate and section 5.1; 09 section 6.1.1
+- **Existing:** 11 wanted the owner `DEC` in `decision_ref`; the verdict is issued before the owner decides and is then locked (G-10).
+- **Proposed:** The gate finds the `DEC` through its `bound_refs`: the `SPEC` and the verdict.
+- **Nature:** Contradiction in the set
+- **Risk:** Every declared deviation blocks for good, or someone breaks the lock.
+- **Resolution:** 09 section 6.1.1; G-3
+- **Owner approval:** No new right; part of G-3
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** code and tests; human QA
+
+### AH-112 — 21 left out rights that 25 and 14 give
+
+- **Files:** 21 sections 1, 2 and 5
+- **Existing:** One mixed table without most write rights; no action named for provisional knowledge or QA evidence; old source versions.
+- **Proposed:** Two tables equal to 25; a table of actions.
+- **Nature:** Contradiction in the set
+- **Risk:** The build follows the short table and roles cannot do their work.
+- **Resolution:** 21 sections 2 and 5
+- **Owner approval:** No
+- **Issue:** #47, #48
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA
+
+### AH-113 — Director delegation stated without its condition
+
+- **Files:** 06, 09, 12, 13, 21
+- **Existing:** About a dozen lines gave the right plainly, outside the section that marks it.
+- **Proposed:** Each line marked PROPOSED (D3, not approved).
+- **Nature:** Contradiction in the set
+- **Risk:** A builder takes one line as permission.
+- **Resolution:** the lines themselves
+- **Owner approval:** D3 stays open
+- **Issue:** #44, #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** D3; human QA
+
+### AH-114 — Settled questions and a supplied PRD still shown as open
+
+- **Files:** 03, 05, 06, 08, 10 to 15, 25, 28
+- **Existing:** 06 called the hierarchy PRD missing; 14 listed Q-27 as open beside D9; the PRD left access rights to the build.
+- **Proposed:** Headers and lines follow 07.
+- **Nature:** Contradiction in the set
+- **Risk:** A reader reopens a settled rule, such as D9.
+- **Resolution:** the lines themselves; PRD 2.1.3
+- **Owner approval:** No
+- **Issue:** #44, #45
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA
 
 ### AH-107 — Every specialist could read every layer
 
@@ -79,7 +149,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 5 | Skill ownership and allowlists | AH-004, AH-005, AH-006, AH-075, AH-086 |
 | 6 | Workflow IDs and stage dependencies | AH-008, AH-011, AH-012, AH-013, AH-014, AH-040, AH-046, AH-048, AH-050, AH-051, AH-054, AH-058, AH-061, AH-071, AH-077, AH-078, AH-081 |
 | 7 | QA accountability and independence | AH-015, AH-016, AH-017, AH-041, AH-052, AH-053, AH-068, AH-083, AH-085, AH-096, AH-103, AH-104 |
-| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085, AH-097, AH-107, AH-109 |
+| 8 | Memory access and write authority | AH-007, AH-018, AH-020, AH-021, AH-026, AH-042, AH-045, AH-055, AH-056, AH-067, AH-069, AH-072, AH-079, AH-082, AH-085, AH-097, AH-107, AH-109, AH-110, AH-112 |
 | 9 | Tool permissions | AH-004, AH-020, AH-024, AH-055, AH-065, AH-072 |
 | 10 | Data-source access | AH-020, AH-024, AH-025, AH-026 |
 | 11 | Owner approval requirements | AH-018, AH-019, AH-036, AH-044, AH-062, AH-063, AH-083, AH-099 |
@@ -210,6 +280,11 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-107 | Every specialist could read every layer | Genuine gap | Verified | HR-15 | Corrected in design |
 | AH-108 | Duties of split roles listed only in a file outside the approval set; one duty has no holder | Genuine gap | Verified | HR-10 | Corrected in design |
 | AH-109 | Shared checkpoints and DEP-13 missing from the access matrix | Genuine gap | Verified | HR-15 | Corrected in design |
+| AH-110 | QA could open its standards only if the author cited them | Genuine gap | Verified | - | Corrected in design |
+| AH-111 | The gate asked for a field in a verdict nobody may edit | Contradiction in the set | Verified | - | Corrected in design |
+| AH-112 | 21 left out rights that 25 and 14 give | Contradiction in the set | Verified | - | Corrected in design |
+| AH-113 | Director delegation stated without its condition | Contradiction in the set | Verified | - | Corrected in design |
+| AH-114 | Settled questions and a supplied PRD still shown as open | Contradiction in the set | Verified | - | Corrected in design |
 
 ## Findings
 
@@ -1087,7 +1162,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Proposed:** Four new types; deviations need an owner decision.
 - **Nature:** Genuine gap
 - **Risk:** A record without a hash validates, then fails late at the gate. An undecided deviation has nothing to stop it.
-- **Resolution:** Extend the schema rule; add `decision_ref`; check it at the 4 gate.
+- **Resolution:** Extend the schema rule. The 4 gate finds the owner `DEC` through its `bound_refs`. `decision_ref` is optional and never filled after issue (AH-111).
 - **Depends on:** AH-027, AH-041
 - **Owner approval:** Yes, with Q-23
 - **Issue:** #47
@@ -1974,3 +2049,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 1.1 | 2026-12-25 | AH-096 to AH-100 added from the remediation of 2026-12-25 |
 | 1.2 | 2026-12-25 | AH-101 to AH-106 added from the six-finding remediation |
 | 1.3 | 2026-12-25 | AH-107 to AH-109 added from the check of the HR register |
+| 1.4 | 2026-12-25 | AH-110 to AH-114 added from the pre-review of `f8334c1` |

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.4 |
+| Version | 1.5 |
 | Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
@@ -96,19 +96,19 @@ One does not imply the next. This is the only place that defines them.
 
 | File | SHA-256 |
 |---|---|
-| `05-agent-and-component-migration-matrix.md` | `f9673fdc00818c1eb00aa8d44df31baabf14f7557296e8d00916a08c04a2dff6` |
-| `06-integration-roadmap.md` | `a9ca9b7180bb30075912805c7c2feb79fc741be37f7e4d6a4107e05bfc7fd705` |
-| `09-target-specification.md` | `c582d7c075e73b706832b9d7d99a34eb0cef319b89378ecdbbfa8b04e1595ab2` |
-| `10-package-corrections.md` | `65935faf0ff6eadef972522b02805e7070ddffcfc189dc87b6632ccded4ab12f` |
-| `11-workflow-operating-model.md` | `60e58836ee630b13d25c66024afe558462145ac15048720eb87c59b7fa81b157` |
-| `12-agent-performance-framework.md` | `39a3f91198b4e7d8872a782290571885e5106b865d31e32a21da9061bb067180` |
-| `13-decision-authority-matrix.md` | `c8310c7a125bd2b28340b8698615a26e1fd9c18a5153b25e43c76a1446470723` |
-| `14-cross-agent-knowledge-protocol.md` | `ba01aeba84586f49ceead4874a98fa64feebced6ec2ad77fdf42c421b731d0b3` |
-| `15-simulation-and-acceptance-plan.md` | `d70bda83033c01bf66249e28c94aa82521f6fdf0ae8d58ca485eba7c9009f278` |
-| `25-role-access-matrix.md` | `153c938b8cb3f47f17ee5a6127cd6171892dc660eb9a0a89c2756fec9484eb07` |
-| `28-agent-hierarchy-prd-v2.1-draft.md` | `396e848bc92f0423d253a5b8f4ba5cabf350c90a463b24f23567bb18fd6d444e` |
+| `05-agent-and-component-migration-matrix.md` | `16bde21cf2bd4f3eb72277e93a30ad1e54930d13d38337355bd2fa2084e09779` |
+| `06-integration-roadmap.md` | `41c7e4460e97cb2e09b068c1071ec6e2be7c4fdf275c60b4900a8f518edce7e5` |
+| `09-target-specification.md` | `bdd005c5efb01aec96f981f6a21f12dab1da01293bf984ee0ac3dc66a121052e` |
+| `10-package-corrections.md` | `57da35452ca331162fac7c2d720d73c1d1565553e6d774f7271626c6efd8f8ae` |
+| `11-workflow-operating-model.md` | `5a48965f33ed12adf31d58208129c9e168c621ebf026538573be6d49b09c9334` |
+| `12-agent-performance-framework.md` | `ffa6e85b7da0f5e9c8140b3b41a8c2e8bd32d58fb9870d36bb16f652bf5a796a` |
+| `13-decision-authority-matrix.md` | `b396ea5c3d3af4c3af5b6be0c6e2b5fa1ad7c1ebe05a67f1d85002a0534c4816` |
+| `14-cross-agent-knowledge-protocol.md` | `2c5837aa7603f6a88658772685539d96c4c8f67d63e16be139822421f5dfc497` |
+| `15-simulation-and-acceptance-plan.md` | `76ff813251b59df7794656422b29c6d8e175e4a3bf56f30fda5d009b08c795fb` |
+| `25-role-access-matrix.md` | `fc4a23333c407f3af0aaefa90ae9d0ecf576df7511f4aa05fac1f5e0131c1170` |
+| `28-agent-hierarchy-prd-v2.1-draft.md` | `ee8453b74df94925000ac28fb944988e978eea78b76c4f57b967392b746e277e` |
 
-Combined SHA-256: `5f78f665f0e03eae7a6417ed00ab2b0b2b314d0fdb2a496b6edd7e2184600d66`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
+Combined SHA-256: `6ba06f0483632f297a7d1b31eb08d0d661a94d8c94783ce5514592b083470de3`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
 
 | Approval field | Value |
 |---|---|
@@ -135,3 +135,4 @@ Combined SHA-256: `5f78f665f0e03eae7a6417ed00ab2b0b2b314d0fdb2a496b6edd7e2184600
 | 1.2 | 2026-12-25 | eleven files; hash list renewed; void-on-change rule; live host |
 | 1.3 | 2026-12-25 | three approval levels; hash list renewed |
 | 1.4 | 2026-12-25 | need-to-know reads; hash list renewed |
+| 1.5 | 2026-12-25 | five defects fixed; hash list renewed |

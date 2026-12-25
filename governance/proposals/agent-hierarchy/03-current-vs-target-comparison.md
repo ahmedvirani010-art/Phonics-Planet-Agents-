@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis |
 | Sources | [01](./01-source-material-digestion.md), [02](./02-existing-system-inventory.md) |
 | Depends on | [09](./09-target-specification.md) |
-| Unresolved | Q-01, Q-19 |
+| Unresolved | the Transformation and System Integrity PRDs, not found. Q-19 is settled for design text |
 
 Index: [00](./00-master-index.md).
 
@@ -103,9 +103,7 @@ Summary. For the split and merged roles, [05](./05-agent-and-component-migration
 
 ## 5. Evaluation against the PRDs
 
-The two PRDs were not found, and the owner waived them on 2026-12-24. The waiver does not show compatibility. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
-
-**Since then:** the owner supplied the hierarchy PRD on 2026-12-25 ([27](./27-agent-hierarchy-prd-v2.md)). It is compared in [28](./28-agent-hierarchy-prd-v2.1-draft.md). The table below is the older look at the package as received.
+The hierarchy PRD is now supplied ([27](./27-agent-hierarchy-prd-v2.md), [28](./28-agent-hierarchy-prd-v2.1-draft.md)). The Transformation PRD was not found. The table below was made on 2026-12-24, before either could be read. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
 
 | Principle | Proposed structure |
 |---|---|
@@ -175,3 +173,4 @@ Later layers (stage gates, runtime, tests) stay hidden until these pass.
 | 0.3 | 2026-12-24 | section 8; two duty gaps settled in design |
 | 0.4 | 2026-12-24 | review R1: claims QA, pipeline order, owner time |
 | 0.5 | 2026-12-25 | pointers to 05 section 1.1, 09 section 9 and the supplied PRD |
+| 0.6 | 2026-12-25 | PRD state corrected |

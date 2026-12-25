@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
@@ -71,7 +71,7 @@ A **runtime** gate is checked by code from stored records. A **manual** gate is 
 | Stage | Runtime proof | Tried |
 |---|---|---|
 | 4 | a current pass for `educational_qa`, `curriculum_alignment_qa` and `specification_qa` on every `SPEC` | rule tried |
-| 4 gate | the same, and, for each `ufli_deviations` entry, an owner-approved `DEC` that names this `SPEC`, version and hash (G-3) | rule tried |
+| 4 gate | the same, and, for each `ufli_deviations` entry, an owner-approved `DEC` that names this `SPEC`, version and hash, and covers the entry (G-3; 09 section 6.1.1) | binding tried; finding the `DEC` without `decision_ref` **not tried** |
 | 4 approval | a signed `APR` for the enforcer action `commit_product_investment`, bound to the `SPEC` hash | action exists; stage not run |
 | 5c | a current pass for `final_file_qa` on the manifest | rule tried |
 | 8b | a current pass for `gtm_claim_qa` on every `LIST`, `AEO` and `MKT`, whatever its author declares (G-2) | rule tried |
@@ -118,7 +118,7 @@ New fields are optional and new values are additions. All sample records of toda
 | S-8 | `schemas/agent-handoff.schema.json`, `schemas/deliverable.schema.json`, `schemas/decision.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash`. Optional in the schemas; code demands it for the package and for a deviation decision |
 | S-9 | `schemas/quality-review.schema.json`; gate code | verdict `blocked` with a reason; every gate treats any verdict but `pass` as closed |
 
-`decision_ref` is optional in the schema, so QA can record a deviation before the owner decides. The 4 gate then stays closed. A new `SPEC` version needs a new decision, because the old one names the old hash.
+`decision_ref` is optional in the schema, so QA can record a deviation before the owner decides. The 4 gate then stays closed until the `DEC` exists. The verdict is locked by then (G-10): the gate finds the `DEC` through its `bound_refs`, and nobody adds `decision_ref` later. A new `SPEC` version needs a new decision, because the old one names the old hash.
 
 ## 5. UFLI naming (Q-15)
 
@@ -194,3 +194,4 @@ The file-hash script in 06 step C4 only lists name, size, page count and SHA-256
 | 0.6 | 2026-12-25 | section 8 settled after the code was merged into this branch |
 | 0.7 | 2026-12-25 | verdict lock; #35 trial result |
 | 0.8 | 2026-12-25 | G-10 owner; second verdict probe |
+| 0.9 | 2026-12-25 | G-3 finds the decision by `bound_refs`; `decision_ref` never filled after issue |

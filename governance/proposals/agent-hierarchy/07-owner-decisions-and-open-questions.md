@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5 |
+| Version | 1.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
@@ -13,7 +13,7 @@
 
 Index: [00](./00-master-index.md).
 
-"Provisional" answers for Q-02 to Q-20 were accepted for drafting. Q-22 to Q-33 are new; where the set needs an answer it uses the recommendation, which you have not accepted item by item. They are not hash-bound approval. Q-01 is a waiver, not proof of compatibility.
+"Provisional" answers for Q-02 to Q-20 were accepted for drafting. Q-22 to Q-33 are new; where the set needs an answer it uses the recommendation, which you have not accepted item by item. They are not hash-bound approval. The Q-01 waiver now covers the Transformation PRD only; it is not proof of compatibility.
 
 **Owner answers of 2026-12-24, on closing Phase A.** Given in chat; not a signed `DEC` or `APR`, and not permission to change code.
 
@@ -38,7 +38,7 @@ Index: [00](./00-master-index.md).
 
 | ID | Question | Options | Recommendation | Prior | Blocks | Provisional (2026-12-24) |
 |---|---|---|---|---|---|---|
-| Q-01 | Where are the Hierarchy and Transformation PRDs? | supply; waive | supply | - | PRD conclusions, A3 | PRDs waived 2026-12-24. The revision brief names them again; a second search found neither them nor a System Integrity PRD |
+| Q-01 | Where are the Hierarchy and Transformation PRDs? | supply; waive | supply | - | PRD conclusions, A3 | PRDs waived 2026-12-24. The revision brief names them again; a second search found neither them nor a System Integrity PRD. **Hierarchy PRD supplied 2026-12-25** ([27](./27-agent-hierarchy-prd-v2.md)); the other two are still missing |
 | Q-02 | Do the new roles supersede the 2026-12-15 organisation documents? | supersede; written exception; reduce roster | read the Delegation and Authority Matrix first, then supersede explicitly | - | A1 | supersede explicitly; **the Matrix has not been read for this set** |
 | Q-03 | Approve 9 active and 2 planned roles, at which hash? | approve; amend; reject | approve after A2–A4 | OD-07 B (Development planned) | all | **answered 2026-12-24** for design work: 9 active, 2 planned, at `a98433b`. Signed approval open |
 | Q-04 | QA as agent or skill? | agent using the skill; skill only | agent using the skill | OD-01 B | B5, C3 | agent using the skill |
@@ -87,6 +87,7 @@ Status on 2026-12-25. A recommendation is not an approval. Chat answers settle d
 | D1 (Q-18, D19) | human reviewer: name, role, independence. One person for #45, the #69 fixes and #35 | a person who wrote none of it and can read code, or brings someone who can | #45 stays blocked, and all after it |
 | D2 (Q-03, Q-28) | signature on the exact hash list, naming each `P-`, `S-` and `G-` item | after D1 passes | nothing may be built |
 | D3 (Q-02) | may the Director assign work, within the limits of [09](./09-target-specification.md) section 4.1? **PROPOSED** | yes, by a dated decision that replaces the 2026-12-15 rule | two rule sets in force; the Director role does not work |
+| D21 | **PROPOSED amendment to D15.** May Independent QA read shared knowledge (`02`) without a citation, and records the Chief of Staff names when ordering the review? | yes: otherwise the author under review decides which standards QA sees. Confirm with D2 | D15 stays; QA reports BLOCKED when a standard is not cited |
 | D6 (Q-15) | UFLI edition and date | from the owner's own copy | curriculum QA cannot pass a product |
 | D7 | public key; then allow the #69 fixes onto the baseline | key first | every approval is refused after the merge |
 | K-F1 | constitution text, and conflicts A to F in the draft | settle, then approve | roles have no operating rules to read |
@@ -133,7 +134,7 @@ Given in chat. Not a signed `DEC` or `APR`.
 | D13 Weak ideas | owner chose: hold. Stage 1 stops only for a hard reason |
 | D14 Customization note | the received file is current |
 | Fixes under #69 | owner chose: combine both fix branches here, review, fix, test. No merge to the baseline |
-| D15 QA read scope | owner chose: two folders plus the records a review names. The folders are research (`08`) and deliverables (`09`). The contract listed performance (`06`) and deliverables (`09`), so it was changed; the index and constitution were added so a task can start |
+| D15 QA read scope | owner chose: two folders plus the records a review names. The folders are research (`08`) and deliverables (`09`). The contract listed performance (`06`) and deliverables (`09`), so it was changed; the index and constitution were added so a task can start. **Still in force.** An amendment is proposed: D21 |
 | D4 Commercial validation | owner chose: the Director recommends, the Chief of Staff decides. Replaces the worksheet answer |
 | D5 Control steps | owner chose: keep them inside the stages |
 | D8 Build order | owner chose: #69 fixes, pull request #35, then the hierarchy |
@@ -179,3 +180,4 @@ These answers settle the design text. They are **not** the #46 approval.
 | 1.3 | 2026-12-25 | decision register rebuilt; stale "open" marks on Q-20, Q-21 and Q-27 corrected; D16; D3 stays proposed |
 | 1.4 | 2026-12-25 | D17 to D19; version 0.5 recorded at Level 1; D9 without a risk route; four owner actions added |
 | 1.5 | 2026-12-25 | D20; two small owner items: series roadmap, cost inputs |
+| 1.6 | 2026-12-25 | D21 PROPOSED, amends D15; hierarchy PRD shown as supplied |

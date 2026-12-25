@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.6 |
+| Version | 0.7 |
 | Revision date | 2026-12-25 |
 | Status | Draft. For issues #43, #47 and #49 |
 | Sources | `tests/` at `0bd0561`; [23](./23-phase-b-migration-and-tests.md) |
@@ -57,11 +57,12 @@
 | QA independent of the Director | G-8, P-3 | tried | #47 |
 | Phase 1 finishes without stage 8 | two pipeline files | file validity tried; full run **not tried** | #47 |
 | Stage 5c mandatory, changed files fail | G-4, S-6 | partly tried | #47 |
-| UFLI record fields and disposition | S-5, G-3 | **not tried** | #47 |
+| UFLI record fields and disposition; the decision found without `decision_ref` | S-5, G-3 | **not tried** | #47 |
 | Director unavailable, CoS fallback with reason | P-8 | **not tried** | #47 |
 | Migration, rollback, history | 15 section 3.1 | registry loads after rollback; the synthetic set and real records **not tried** | #47, #49 |
 | Issued verdict locked for everyone | G-10 | **fails today** (AH-096, AH-103) | **#69** |
 | QA writes evidence and reports in its folder only | P-9 | **not tried** | #48 |
+| QA reads its standards without a citation; names from its commission (**PROPOSED, D21**) | P-10, SIM-F41k to p | **not tried** | #48 |
 | Need-to-know reads for the Director and specialists | P-10 | **not tried**; today every specialist reads every layer but others' working memory | #48 |
 | Instructions hidden in outside text | AH-065 | partly, `test_governance_security.py::test_security_10_prompt_injection_blocked` | #47 |
 
@@ -124,3 +125,4 @@ L-1, L-2, L-5 and L-6 can run on today's six agents. The others need #47 and #48
 | 0.4 | 2026-12-25 | live-host evidence list; owner decision kept apart; verdict and rollback gaps |
 | 0.5 | 2026-12-25 | G-10 owner; L-3 depends on D3 |
 | 0.6 | 2026-12-25 | need-to-know reads added as a missing test |
+| 0.7 | 2026-12-25 | D21 cases and the corrected G-3 added as missing tests |

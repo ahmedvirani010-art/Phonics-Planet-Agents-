@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.5 |
+| Version | 0.6 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package `EVALUATION.md` files; `schemas/evidence.schema.json`, `schemas/observation.schema.json`; Etsy adapter on PR #35; KPI table in the earlier change specification ([08](./08-source-and-evidence-index.md)) |
 | Depends on | [11](./11-workflow-operating-model.md) stage 11; [14](./14-cross-agent-knowledge-protocol.md) |
-| Unresolved | Q-19, Q-21, Q-24 |
+| Unresolved | none of its own; D3 for tasks by the Director. Q-19, Q-21 and Q-24 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md). No target, budget or sales figure is given here. They stay in Drive. No baseline has been measured.
 
@@ -19,7 +19,7 @@ Index: [00](./00-master-index.md). No target, budget or sales figure is given he
 
 **Fact.** No sales source exists in the repository. The adapter on PR #35 reads the shop, listings and inventory. It returns no visits, orders or revenue. Which fields the owner's Etsy account can export is **Unverified**.
 
-So these are **human-supplied**: the owner exports, the Director tasks the analyst, the analyst stores each export as an `EVD` (`shop_analytics`), and the CoS verifies it. The CoS cannot store it: code refuses that write (AH-055).
+So these are **human-supplied**: the owner exports, the Director tasks the analyst (**PROPOSED (D3, not approved)**; until then the CoS does), the analyst stores each export as an `EVD` (`shop_analytics`), and the CoS verifies it. The CoS cannot store it: code refuses that write (AH-055).
 
 | Set | Supplied by | How often |
 |---|---|---|
@@ -228,3 +228,4 @@ The CoS adds these to the weekly briefing, with monthly detail. Each item shows 
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: analyst stores the export; owner-time measures |
 | 0.5 | 2026-12-25 | listing grade and likely reasons (7.1), from the customization note |
+| 0.6 | 2026-12-25 | D3 marked; header: settled questions no longer listed as open |

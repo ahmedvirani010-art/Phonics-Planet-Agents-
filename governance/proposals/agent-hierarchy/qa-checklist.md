@@ -23,7 +23,7 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-02 | Hashes | every hash in 17 section 5 is recomputed and equal | 17 | BLOCKED | |
 | HR-03 | Discovery | a sample of F1 to F21 and K-F1 to K-F3 is right against the source; none was dropped | delta register; DISC-02 | BLOCKED | |
 | HR-04 | Package and QA report | F-01 to F-11 are each mapped and still true | 01, 04 | BLOCKED | |
-| HR-05 | PRD | the 2.1 draft (2.1.2) changes only what its list says; it agrees with 09, 11, 13 and 25 | 27, 28 | BLOCKED | |
+| HR-05 | PRD | the 2.1 draft (2.1.3) changes only what its list says; it agrees with 09, 11, 13 and 25 | 27, 28 | BLOCKED | |
 | HR-06 | Roles | nine active, two planned; no Transformation Agent; same in every file | 09 section 3, PRD 2 | BLOCKED | |
 | HR-07 | Reporting | one line per role; no loop; QA reports to the Chief of Staff only | 09 section 1 | BLOCKED | |
 | HR-08 | Director | D3 limits are the same everywhere and marked PROPOSED | 09 section 4.1, 13, PRD 6 | BLOCKED | |

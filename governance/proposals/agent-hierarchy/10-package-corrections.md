@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
+| Version | 0.9 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. A list only: no package file is edited or stored here |
 | Sources | uploaded package, hash in [08](./08-source-and-evidence-index.md) |
 | Depends on | [09](./09-target-specification.md), [11](./11-workflow-operating-model.md), [13](./13-decision-authority-matrix.md) |
-| Unresolved | Q-11, Q-15, Q-17, Q-24 |
+| Unresolved | Q-15 (edition and date). Q-11, Q-17 and Q-24 are settled for design text; the signature in D2 confirms them ([07](./07-owner-decisions-and-open-questions.md)) |
 
 Index: [00](./00-master-index.md).
 
@@ -600,3 +600,4 @@ Files: `MEMORY.md` of `product-director`, `opportunity-intelligence`, `customer-
 | 0.5 | 2026-12-24 | review R2: PC-23 added; PC-03 gains one line |
 | 0.7 | 2026-12-24 | check of Phase B: PC-24 added |
 | 0.8 | 2026-12-25 | PC-25 added: read lists (D20) |
+| 0.9 | 2026-12-25 | header: settled questions no longer listed as open |
