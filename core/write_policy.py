@@ -552,6 +552,24 @@ class WritePolicy:
                 f"{task_id}: {record.get('initiative_id')} is missing or not approved"
             )
 
+    def _check_validated(self, task_id: Any, initiative_id: str) -> None:
+        """SIM-F03: design work starts after the decision on the current business case."""
+        folder = self.profile.folders["opportunity_assessment"]
+        cases = [r for _, r in self.find_initiative_deliverables(folder, initiative_id)]
+        for path in self.transport.list_paths("05 - Decisions and Approvals/Decision Ledger"):
+            if path.endswith(".json") and "/DEC-" in path:
+                decision = self.transport.read_json(path)
+                if (
+                    decision.get("status") == "approved"
+                    and decision.get("approving_authority") in _TRUSTED
+                    and decision.get("position") != "stop"
+                    and any(binds(decision, case) for case in cases)
+                ):
+                    return
+        raise PermissionDeniedError(
+            f"{task_id}: {initiative_id} has no approved decision on its current business case"
+        )
+
     def _check_names_readable(self, record: dict[str, Any], before: dict[str, Any]) -> None:
         """N2: the Director opens for a report only what it may read itself.
 
@@ -792,6 +810,9 @@ class WritePolicy:
             raise PermissionDeniedError(f"{task_id}: '{assignee}' is not active and takes no work")
         if self.profile.target and agent_id == CHIEF_OF_STAFF:
             self._check_fallback(record, before)
+        design_work = not before and record.get("deliverable_type") == "instructional_blueprint"
+        if self.profile.target and agent_id != "owner" and design_work:
+            self._check_validated(task_id, str(record.get("initiative_id")))
         if before and agent_id not in _TRUSTED and (
             agent_id != DIRECTOR or before.get("assigned_to") == DIRECTOR
         ):

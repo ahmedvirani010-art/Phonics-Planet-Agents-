@@ -70,7 +70,9 @@ def test_director_assigns_to_each_report(agent):
         TEACHING: "instructional_blueprint", ARCHITECT: "product_specification",
         LISTING: "listing_draft", h.ANALYST: "performance_review",
     }[agent]
-    World(h.initiative()).write(DIRECTOR, h.task(assignee=agent, deliverable_type=kind))
+    case = h.deliverable("DELIV-000010", "opportunity_assessment", h.OPPORTUNITY)
+    decided = h.decision(case, created_by=COS, approving_authority=COS)
+    World(h.initiative(), case, decided).write(DIRECTOR, h.task(assignee=agent, deliverable_type=kind))
 
 
 @pytest.mark.parametrize("agent", [QA, OLD_QA, COS, DIRECTOR, "owner", *PLANNED, *OLD, "agent-unknown"])
