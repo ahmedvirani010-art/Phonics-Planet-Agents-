@@ -17,7 +17,7 @@ Issues #40–#49 carry the work. #69 keeps integrity defects. **No new issue is 
 
 ## Phase A — Documentation and design reconciliation
 
-**Prerequisites:** this set; answers in [07](./07-owner-decisions-and-open-questions.md). The Agent Hierarchy PRD is supplied: [27](./27-agent-hierarchy-prd-v2.md) (owner's 2.0) and [28](./28-agent-hierarchy-prd-v2.1-draft.md) (2.1 draft). The Transformation and System Integrity PRDs were not found.
+**Prerequisites:** this set; answers in [07](./07-owner-decisions-and-open-questions.md). The Agent Hierarchy PRD is supplied: [27](../27-agent-hierarchy-prd-v2.md) (owner's 2.0) and [28](./28-agent-hierarchy-prd-v2.1-draft.md) (2.1 draft). The Transformation and System Integrity PRDs were not found.
 
 **State:** A1 to A4 are drafted in 09 to 15 with provisional answers. A5 has not started. The Drive documents and the package are unchanged.
 

@@ -11,8 +11,8 @@
   in the pipeline file. Which line is authoritative stays open (#69, from #62).
 - **Authoritative baseline, confirmed by the owner on 2026-12-23: `feat/cos-baseline` @ `0bd0561`.** It contains `main` @ `2554b4d`,
   `4d144ad`, `6f9246e` and `9b27883`. The three earlier candidates above are history. Section 0.1 gives the status there.
-- Reused: [system design](../../../docs/architecture/system-overview.md), [MEM-01 inventory](../../../docs/architecture/mem-01-current-state-inventory.md),
-  [MEM-01 to 03 plan](../../../docs/architecture/mem-01-03-integration-plan.md), memory work #15-#22.
+- Reused: [system design](../../../../docs/architecture/system-overview.md), [MEM-01 inventory](../../../../docs/architecture/mem-01-current-state-inventory.md),
+  [MEM-01 to 03 plan](../../../../docs/architecture/mem-01-03-integration-plan.md), memory work #15-#22.
 - Date: 2026-12-22.
 - `system-overview.md` blob `529c8f2b8508d5adbde8859b84c6829a5f7ed718` at that commit.
 - `mem-01-current-state-inventory.md` blob `643197412ce9aa6745e8431a9d557cd01fef5051`. Marked historical.
@@ -115,7 +115,7 @@ product innovation 2-4; QA skill 5; SEO 6; AEO 7; faceless marketing 8; owner 9;
 
 ## 2. Live knowledge corpus (#42)
 
-Superseded by the [DISC-02 inventory](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), which read records
+Superseded by the [DISC-02 inventory](../../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), which read records
 as well as metadata. The earlier metadata-only section was removed on 2026-12-23. F10, F11 and F20 came from that section.
 DISC-02 numbers its own findings separately (written `K-F1` to `K-F20` here): F10 matches `K-F5`, F11 matches `K-F4`,
 and F20 (`TOOLS.yaml` against the permission contract) is recorded only here.

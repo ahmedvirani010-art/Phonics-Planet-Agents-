@@ -50,7 +50,7 @@
 
 **What version 0.3 set:** screening apart from validation, listed Director rights, three product skills, six QA checks, stage contracts, one knowledge route, capability classes, migration states.
 
-**What is unresolved at version 0.8.** All 87 findings stay open. The hierarchy PRD was missing then and has since been supplied ([27](./27-agent-hierarchy-prd-v2.md)); the Transformation and System Integrity PRDs were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
+**What is unresolved at version 0.8.** All 87 findings stay open. The hierarchy PRD was missing then and has since been supplied ([27](../27-agent-hierarchy-prd-v2.md)); the Transformation and System Integrity PRDs were not found. Open work under old IDs, live host behaviour and Etsy export fields are unverified.
 
 **What is still needed from the owner.** See the owner decision register in [07](./07-owner-decisions-and-open-questions.md).
 
@@ -90,7 +90,7 @@
 | 24 | [Issue progress register](./24-issue-progress-register.md) | 1.3 | report |
 | 25 | [Role access matrix](./25-role-access-matrix.md) | 0.7 | design |
 | 26 | [Test crosswalk](./26-hierarchy-test-crosswalk.md) | 0.9 | report |
-| 27 | [Hierarchy PRD v2.0](./27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source, unchanged |
+| 27 | [Hierarchy PRD v2.0](../27-agent-hierarchy-prd-v2.md) | 2.0 | owner's source, unchanged |
 | 28 | [Hierarchy PRD v2.1 draft](./28-agent-hierarchy-prd-v2.1-draft.md) | 2.1.4 | normative, PROPOSED |
 | - | [Decision pack](./decision-pack.md) | 1.12 draft | owner brief |
 | - | [Delta register](./delta-register.md) | - | evidence |

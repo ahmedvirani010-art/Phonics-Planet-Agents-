@@ -60,7 +60,7 @@ Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNE
 |---|---|---|---|---|
 | #40 | scope, this register, [00](./00-master-index.md) | every gate from #45 on | #15–#22, #25–#32, #36–#39 | #45 |
 | #41 | F1 to F21 in the [delta register](./delta-register.md); [report](./issues-40-42-consolidated-report.md) section 1. Six criteria pass on an AI check only | human verification | [02](./02-existing-system-inventory.md), [03](./03-current-vs-target-comparison.md) | no reviewer |
-| #42 | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F2 written to Drive; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
+| #42 | [DISC-02](../../../../docs/architecture/disc-02-knowledge-corpus-inventory.md), 277 items; [25](./25-role-access-matrix.md). Not to be repeated | K-F2 written to Drive; K-F3 on the baseline; human QA | DISC-02 | owner; #69 |
 | #43 | tests mapped; evidence list for a live host: [26](./26-hierarchy-test-crosswalk.md) sections 2 to 4 | traces L-1 to L-8 observed | MEM and SYS tests | no host |
 | #44 | [decision pack](./decision-pack.md) 1.12; [PRD 2.1.4 draft](./28-agent-hierarchy-prd-v2.1-draft.md); 09 to 15, 21 to 23 | human QA | - | #45 |
 | #45 | form with 23 criteria in the [QA checklist](./qa-checklist.md), all BLOCKED. Two AI reviews ([18](./18-review-response-r1.md), [19](./19-review-response-r2.md)) do not count | the whole review | the form | no reviewer |
@@ -105,7 +105,7 @@ The "outside review is done" note of 2026-12-24 was replaced by the owner on 202
 | DEP-07, K-F3 | folder limits on direct memory reads | no | yes | fixed on H | **no** | `test_read_folder_limits.py` | **1** |
 | DEP-08, K-F3 | folder limits on search and context packages | no | yes | fixed on H | **no** | same file: `test_ranked_search_gives_qa_no_more_than_a_direct_read`, `test_the_context_package_for_qa_holds_only_readable_records` | **1** |
 | DEP-09, D15 | QA reads only what the owner chose | yes | yes | fixed on H | **no** | same file: `test_qa_opens_only_the_layers_the_owner_chose` | **1.** #47 moves the right to the new QA identity |
-| DEP-10, K-F1 | constitution text exists | yes | yes | version 2 approved and saved in Drive 2026-12-25 (`KB-000001`) | n/a; in Drive | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md) | **1 and 4** (D9) |
+| DEP-10, K-F1 | constitution text exists | yes | yes | version 2 approved and saved in Drive 2026-12-25 (`KB-000001`) | n/a; in Drive | [DISC-02](../../../../docs/architecture/disc-02-knowledge-corpus-inventory.md) | **1 and 4** (D9) |
 | DEP-11, K-F2, #53 | business records have a classification | yes | yes | list approved by the owner 2026-12-25: 32 internal, 3 restricted; write approved, the owner runs it | **no**; not written | DISC-02 | **1 and 4** (D9). Write the levels **before** DEP-12 goes live: it locks seven of these records |
 | DEP-12, `G-10` | issued QA verdict locked | yes | yes | fixed at `4dc5422` | **no** | SIM-F39 a to c and e to h in `test_both_clients.py`; the earlier probes are now refused | **1.** Owner approved 2026-12-25. Built here in #69 only: [23](./23-phase-b-migration-and-tests.md) section 4.2 |
 | DEP-13 | constitution documents checked against clearance in a context package | no | yes | fixed at `4dc5422` | **no** | `test_the_context_package_withholds_an_uncleared_constitution_document` | **1** |

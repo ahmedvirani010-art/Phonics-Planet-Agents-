@@ -39,7 +39,7 @@ Results: PASS, FAIL, PARTIAL, BLOCKED. "Agent retest" is a repeat check, not a s
 
 | Criterion | Result | Evidence | Defect and remediation | Agent retest | Independent retest |
 |---|---|---|---|---|---|
-| Top-level snapshot reused, differences explained | PASS | [DISC-02](../../../docs/architecture/disc-02-knowledge-corpus-inventory.md) section 2 | none | same root counts | NOT DONE |
+| Top-level snapshot reused, differences explained | PASS | [DISC-02](../../../../docs/architecture/disc-02-knowledge-corpus-inventory.md) section 2 | none | same root counts | NOT DONE |
 | Every accessible folder accounted for, or limit recorded | PASS | DISC-02 sections 2 and 9: 277 items, 71 folders, 206 files | none | full re-listing, identical in every layer | NOT DONE |
 | Access distinct from proven retrieval | PASS | DISC-02 section 4 | No specialist retrieval is proven | read | NOT DONE |
 | Source distinct from derived memory | PASS | DISC-02 sections 3 and 6 | none | read | NOT DONE |

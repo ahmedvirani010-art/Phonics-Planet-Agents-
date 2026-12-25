@@ -103,7 +103,7 @@ Summary. For the split and merged roles, [05](./05-agent-and-component-migration
 
 ## 5. Evaluation against the PRDs
 
-The hierarchy PRD is now supplied ([27](./27-agent-hierarchy-prd-v2.md), [28](./28-agent-hierarchy-prd-v2.1-draft.md)). The Transformation PRD was not found. The table below was made on 2026-12-24, before either could be read. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
+The hierarchy PRD is now supplied ([27](../27-agent-hierarchy-prd-v2.md), [28](./28-agent-hierarchy-prd-v2.1-draft.md)). The Transformation PRD was not found. The table below was made on 2026-12-24, before either could be read. Principles below come from the trace in the unmerged change specification (`claude/project-thread-kwrisi` @ `e11ff9b`, §14) and issues #38–#40. All rows are **Unverified** against the original text.
 
 | Principle | Proposed structure |
 |---|---|

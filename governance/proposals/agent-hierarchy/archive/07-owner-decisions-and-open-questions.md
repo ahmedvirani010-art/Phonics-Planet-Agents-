@@ -38,7 +38,7 @@ Index: [00](./00-master-index.md).
 
 | ID | Question | Options | Recommendation | Prior | Blocks | Provisional (2026-12-24) |
 |---|---|---|---|---|---|---|
-| Q-01 | Where are the Hierarchy and Transformation PRDs? | supply; waive | supply | - | PRD conclusions, A3 | PRDs waived 2026-12-24. The revision brief names them again; a second search found neither them nor a System Integrity PRD. **Hierarchy PRD supplied 2026-12-25** ([27](./27-agent-hierarchy-prd-v2.md)); the other two are still missing |
+| Q-01 | Where are the Hierarchy and Transformation PRDs? | supply; waive | supply | - | PRD conclusions, A3 | PRDs waived 2026-12-24. The revision brief names them again; a second search found neither them nor a System Integrity PRD. **Hierarchy PRD supplied 2026-12-25** ([27](../27-agent-hierarchy-prd-v2.md)); the other two are still missing |
 | Q-02 | Do the new roles supersede the 2026-12-15 organisation documents? | supersede; written exception; reduce roster | read the Delegation and Authority Matrix first, then supersede explicitly | - | A1 | supersede explicitly; **the Matrix has not been read for this set** |
 | Q-03 | Approve 9 active and 2 planned roles, at which hash? | approve; amend; reject | approve after A2–A4 | OD-07 B (Development planned) | all | **answered 2026-12-24** for design work: 9 active, 2 planned, at `a98433b`. Signed approval open |
 | Q-04 | QA as agent or skill? | agent using the skill; skill only | agent using the skill | OD-01 B | B5, C3 | agent using the skill |
@@ -147,7 +147,7 @@ Given in chat. Not a signed `DEC` or `APR`.
 | Topic | Answer or effect |
 |---|---|
 | Source files | PRD v2.0, ZIP, QA report and customization note received and compared. ZIP and QA report match the recorded hashes; the note does not (AH-095) |
-| Q-01 PRD | supplied: [27](./27-agent-hierarchy-prd-v2.md). It replaces the waiver for the hierarchy PRD. Status "Proposed"; not an approval |
+| Q-01 PRD | supplied: [27](../27-agent-hierarchy-prd-v2.md). It replaces the waiver for the hierarchy PRD. Status "Proposed"; not an approval |
 | Q-18 Human QA | owner: "The Human QA is pending further development". **Replaces** the 2026-12-24 entry "done". #45 stays blocked; no signature before it |
 | Q-34 | **answered:** Common Core ELA, 2010, Reading: Foundational Skills |
 | D11 Approvals | owner chose the PRD: the owner approves initiatives, specifications and reserved actions, not each research or drafting task |
