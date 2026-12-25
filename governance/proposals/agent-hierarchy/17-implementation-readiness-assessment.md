@@ -96,7 +96,7 @@ One does not imply the next. This is the only place that defines them.
 
 | File | SHA-256 |
 |---|---|
-| `05-agent-and-component-migration-matrix.md` | `140b9917e2ce790220fce148a0acdfec6c0cf93d7b3509e06fe00075442270a3` |
+| `05-agent-and-component-migration-matrix.md` | `f9673fdc00818c1eb00aa8d44df31baabf14f7557296e8d00916a08c04a2dff6` |
 | `06-integration-roadmap.md` | `a9ca9b7180bb30075912805c7c2feb79fc741be37f7e4d6a4107e05bfc7fd705` |
 | `09-target-specification.md` | `c582d7c075e73b706832b9d7d99a34eb0cef319b89378ecdbbfa8b04e1595ab2` |
 | `10-package-corrections.md` | `65935faf0ff6eadef972522b02805e7070ddffcfc189dc87b6632ccded4ab12f` |
@@ -108,7 +108,7 @@ One does not imply the next. This is the only place that defines them.
 | `25-role-access-matrix.md` | `153c938b8cb3f47f17ee5a6127cd6171892dc660eb9a0a89c2756fec9484eb07` |
 | `28-agent-hierarchy-prd-v2.1-draft.md` | `396e848bc92f0423d253a5b8f4ba5cabf350c90a463b24f23567bb18fd6d444e` |
 
-Combined SHA-256: `de9dcec1dec05d0f9be91d229dfc33da998cc430d72585bfc8eca9625ad3908b`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
+Combined SHA-256: `5f78f665f0e03eae7a6417ed00ab2b0b2b314d0fdb2a496b6edd7e2184600d66`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
 
 | Approval field | Value |
 |---|---|

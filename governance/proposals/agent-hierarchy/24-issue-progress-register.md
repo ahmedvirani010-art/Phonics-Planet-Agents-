@@ -170,7 +170,7 @@ The owner supplied an AI-assisted register for HR-01 to HR-20 and asked for a ch
 |---|---|---|
 | [25](./25-role-access-matrix.md), [14](./14-cross-agent-knowledge-protocol.md), [21](./21-phase-b-registry-and-permissions.md) | 0.5, 0.8, 0.6 | HR-15 was right: reading was too wide. Need-to-know (D20) |
 | [09](./09-target-specification.md), [10](./10-package-corrections.md) | 1.3, 0.8 | P-10; read lists in the package (PC-25) |
-| [05](./05-agent-and-component-migration-matrix.md), [03](./03-current-vs-target-comparison.md) | 1.0, 0.5 | HR-10: full duty split inside the approval set |
+| [05](./05-agent-and-component-migration-matrix.md), [03](./03-current-vs-target-comparison.md) | 1.1, 0.5 | HR-10: full duty split and the end of every old workflow ID, inside the approval set |
 | [15](./15-simulation-and-acceptance-plan.md), [23](./23-phase-b-migration-and-tests.md), [26](./26-hierarchy-test-crosswalk.md), [06](./06-integration-roadmap.md) | 0.10, 0.8, 0.6, 0.10 | SIM-F41a to j, not run |
 | [28](./28-agent-hierarchy-prd-v2.1-draft.md) | 2.1.2 | one line on reading rights, on its change list |
 | [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [decision pack](./decision-pack.md) | 1.3, 1.5, 1.6 | AH-107 to AH-109; D20 |

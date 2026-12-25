@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED. No migration has been performed |
 | Sources | repository at `0bd0561`; package; [09](./09-target-specification.md) |
@@ -57,6 +57,26 @@ From the `RESPONSIBILITIES.md` of today's agents. One holder per duty. A duty wi
 | | alignment with marketing | none; deferred to Phase 2 | - |
 | Faceless Marketing | video scripts, Pinterest, launch calendars, email and lead-magnet drafts | none; deferred to Phase 2, then Content Distribution | - |
 | | check for faces and child images | SEO-AEO-Listing on its briefs; Independent QA at QA-5 | `LIST`, `QA` |
+
+### 1.2 End state of every workflow ID (AH-108)
+
+All 21 IDs of today's agents. "Kept by the old agent" means deprecated with it in C6 and still readable.
+
+| Old agent | Old workflow ID | End state |
+|---|---|---|
+| Chief of Staff | `weekly-executive-review`, `midweek-approval-checkpoint`, `monthly-memory-and-strategy-audit`, `controlled-pilot-assurance` | kept, same agent (WF-10, WF-12) |
+| | `daily-triage-and-reconciliation` | replaced by `owner-approval-inbox-triage` (WF-01, WF-10) |
+| | `product-to-listing-orchestration` | replaced by the Director's `product-lifecycle-orchestration-phase-1` (WF-02). Assigning in it waits for D3 |
+| Customer Intelligence | `pain-and-evidence-investigation` | kept, narrower trigger. The package renames it `stage-2-targeted-pain-and-competitor-gap-brief`; the old ID stays, because the same agent holds it (7.4) |
+| | `buyer-motivation-and-product-fit-verification`, `persona-language-and-question-extraction` | kept |
+| Product Innovation | `opportunity-scoring-and-concept-triage` | kept by the old agent; work goes to `stage-1-commercial-and-build-time-triage` and `opportunity-cost-and-commercial-validation` (Opportunity Intelligence) |
+| | `curriculum-aligned-product-specification` | kept by the old agent; work goes to `ufli-aligned-scope-and-decodable-inventory-design` (Instructional Intelligence) and `owner-executable-product-specification-authoring` (Product Architect) |
+| | `bundle-and-series-architecture` | kept by the old agent; new ID in 7.4 |
+| SEO Marketplace | `marketplace-keyword-and-competitor-research` | kept by the old agent; work goes to `marketplace-keyword-and-tag-competition-research` (SEO-AEO-Listing) |
+| | `listing-audit-and-deliverable-verification`, `draft-listing-and-visual-brief-production` | kept by the old agent; new IDs in 7.4 |
+| AEO Brand Authority | `aeo-question-and-entity-architecture`, `citation-readiness-and-authority-audit` | kept by the old agent; new IDs in 7.4 |
+| | `seo-and-marketing-authority-alignment` | kept by the old agent; no successor in Phase 1 (09 section 9) |
+| Faceless Marketing | `faceless-product-showcase-creation`, `pinterest-and-organic-campaign-staging`, `creative-compliance-and-refresh-review` | kept by the old agent; new IDs in 7.4, on a planned role |
 
 **Records of a split role.** Its old records keep the old ID. Each new role that replaces it may read them as its own. Nobody may change them.
 
@@ -226,7 +246,7 @@ Rollback triggers: any gate bypass, a lost or unreadable record, an extra right,
 | `pinterest-and-organic-campaign-staging` | `distribution-pinterest-and-organic-campaign-staging` |
 | `creative-compliance-and-refresh-review` | `distribution-creative-compliance-and-refresh-review` |
 
-The Chief of Staff and Customer Intelligence keep their IDs, because the same agents keep their workflows.
+The Chief of Staff and Customer Intelligence keep their IDs, because the same agents keep their workflows. The two that the Chief of Staff replaces are in 1.2.
 
 ## Change history
 
@@ -241,3 +261,4 @@ The Chief of Staff and Customer Intelligence keep their IDs, because the same ag
 | 0.8 | 2026-12-25 | stage 8 wording; rollback limit stated; verdicts kept; item ranges |
 | 0.9 | 2026-12-25 | Director delegation marked as waiting for D3 |
 | 1.0 | 2026-12-25 | duties of split and merged roles listed here (1.1), not by reference; P-10 |
+| 1.1 | 2026-12-25 | end state of all 21 workflow IDs (1.2) |

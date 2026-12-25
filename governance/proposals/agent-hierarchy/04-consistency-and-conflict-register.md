@@ -43,8 +43,8 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 ### AH-108 — Duties of split roles listed only outside the approval set
 
 - **Files:** 05, 03
-- **Existing:** 05 pointed to 03, which is not on the hash list, for the split of Product Innovation. Nobody holds the product-series roadmap.
-- **Proposed:** Full duty list in 05 section 1.1. The roadmap is proposed for the Director.
+- **Existing:** 05 pointed to 03, which is not on the hash list, for the split of Product Innovation. Nobody holds the product-series roadmap. Four of 21 old workflow IDs had no stated end; five were covered in general words only.
+- **Proposed:** Full duty list in 05 section 1.1; end state of every workflow ID in 1.2. The roadmap is proposed for the Director.
 - **Nature:** Genuine gap
 - **Risk:** A duty is lost at the switch.
 - **Resolution:** 05 1.1

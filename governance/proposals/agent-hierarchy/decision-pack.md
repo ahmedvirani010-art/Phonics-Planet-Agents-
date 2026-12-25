@@ -178,7 +178,7 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 Target specification: [09](./09-target-specification.md) **version 1.3**. PRD: **version 2.1.2 draft**. Both are on one list of eleven files, with this design set, in [17](./17-implementation-readiness-assessment.md) section 5.
 
-Combined SHA-256: `de9dcec1dec05d0f9be91d229dfc33da998cc430d72585bfc8eca9625ad3908b`
+Combined SHA-256: `5f78f665f0e03eae7a6417ed00ab2b0b2b314d0fdb2a496b6edd7e2184600d66`
 
 **Waiting for human QA. Not for signature yet.** Any substantive change to a listed file cancels an approval until a new review and a new signature. This pack explains the set; it is not on the list and approves nothing by itself.
 

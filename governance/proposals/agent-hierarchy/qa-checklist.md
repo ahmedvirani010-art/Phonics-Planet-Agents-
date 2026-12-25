@@ -28,7 +28,7 @@ Each criterion gets PASS, FAIL or BLOCKED, and the evidence seen: file, line or 
 | HR-07 | Reporting | one line per role; no loop; QA reports to the Chief of Staff only | 09 section 1 | BLOCKED | |
 | HR-08 | Director | D3 limits are the same everywhere and marked PROPOSED | 09 section 4.1, 13, PRD 6 | BLOCKED | |
 | HR-09 | RACI | one accountable role per row; none gives a planned role work | 13 section 4 | BLOCKED | |
-| HR-10 | Migration map | every old ID has one end state; history stays readable | 05 sections 1 and 1.1 | BLOCKED | |
+| HR-10 | Migration map | every old ID has one end state; history stays readable | 05 sections 1 to 3 and 7.4 | BLOCKED | |
 | HR-11 | Stages | one order and one set of labels; 8 inactive, 8b and 8c mandatory | 11 section 4 | BLOCKED | |
 | HR-12 | File check | 5c inspects the exported files; a changed file loses its pass | 11 | BLOCKED | |
 | HR-13 | QA rights | evidence, verdict and approval are apart; verdicts locked; QA writes only in its folder | 09 section 6.0, 25 section 2.1 | BLOCKED | |

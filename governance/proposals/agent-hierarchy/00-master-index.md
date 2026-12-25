@@ -68,7 +68,7 @@
 | 02 | [Existing system inventory](./02-existing-system-inventory.md) | 0.4 | evidence |
 | 03 | [Current against target](./03-current-vs-target-comparison.md) | 0.5 | analysis |
 | 04 | [Conflict register](./04-consistency-and-conflict-register.md) | 1.3 | analysis |
-| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 1.0 | normative |
+| 05 | [Migration matrix](./05-agent-and-component-migration-matrix.md) | 1.1 | normative |
 | 06 | [Integration roadmap](./06-integration-roadmap.md) | 0.10 | normative |
 | 07 | [Owner decisions and outstanding decisions report](./07-owner-decisions-and-open-questions.md) | 1.5 | decisions |
 | 08 | [Source and evidence index](./08-source-and-evidence-index.md) | 1.0 | evidence |
