@@ -26,8 +26,8 @@ Verified closed 0. Remediated, waiting for an independent check 4. In progress 1
 | Finding | What is true today | Root cause | Correction | Test and result | Closes when |
 |---|---|---|---|---|---|
 | QA-01 | package 5 held 16 files. The report covered two of them | two PDFs were also handed over on their own, without the build plan, form and PRD | inventory in section 3; package 7 replaces packages 5 and 6 | each file named in the review form is in the package: pass | reviewer 1 confirms |
-| QA-02 | D1 and D22 ask for two people. Design 8.3 let the CoS ask for "a second reviewer or a person", which read like the same thing | routine and independent review stood side by side with no names | four kinds kept apart (build plan 1); design 8.3; ties, pay and helper declared, and where the form is kept (review form); separate Level 3 entry (status 7) | same meaning in all four files, read by the author: pass | both people are named and have reported |
-| QA-03 | **a failed check does not stop a merge.** Protection off, no required check, no ruleset on both main branches | never switched on. One line said "before the first merge", another "not needed for the build" | both lines now agree; settings and four tests written down (status 4.3). Only the owner can switch it on | state read from GitHub. Failed-check and good-check merge: **not run** | the four tests are done and reviewer 2 has seen them |
+| QA-02 | D1 and D22 ask for two people. Design 8.3 let the CoS ask for "a second reviewer or a person", which read like the same thing | routine and independent review stood side by side with no names | four kinds kept apart (build plan 1); design 8.3; ties, pay and helper declared, and where the form is kept (review form); separate Level 3 entry (status 7) | same meaning in all four files, read by the author: pass | closed as a text correction; the two-person rule itself was later dropped (D27) |
+| QA-03 | **a failed check does not stop a merge.** Protection off, no required check, no ruleset on both main branches | never switched on. One line said "before the first merge", another "not needed for the build" | both lines now agree; settings and four tests written down (status 4.3). Only the owner can switch it on | state read from GitHub. Failed-check and good-check merge: **not run** | the four tests are done and the owner has seen them |
 | QA-04 | the name appeared twice because two rule files were printed side by side. Both files, and the code, also name the same action differently. Four approvals that the code knows were missing | the table copied the files instead of joining them | one list, OA-01 to OA-18 (design 12.2); code status (status 3.1); the build plan and form point to it | script: every gate, prohibition, code action and approval scope is in the list, with the scope the code uses: pass | reviewer 1 passes HR-16 |
 | QA-05 | list approved: 32 internal, 3 restricted. **Not run.** 35 = 31 in the script and four product drafts that wait. The constitution, a 36th record, was created with a level | the Drive connection cannot edit these files; the owner must run it | exact numbers in status 2.1. No level was changed | Drive search: in the folder tree only the two constitution files changed since 2026-12-24 | the log is in, and all 35 are read back one by one |
 | QA-06 | both files of 1.0 matched their list at `f3ed172`. No list was ever approved | - | the corrections changed both files, so the list was renewed by its own rule; the old one is marked void (status 6) | recomputed, single and combined: equal | reviewer 1 repeats it |
@@ -102,7 +102,7 @@ New inconsistencies found on the way:
 | N-3 | two different sets of labels for findings | settled: the constitution's set (Q-35, design 11) |
 | N-4 | the owner writes the guides for adults; a stage has an agent write the adult script | settled: agent drafts, owner finishes (Q-36, design 8.6) |
 | N-5 | "25 steps" meant two things: with stage 8 in the design, without it in the pipeline file | explained in both |
-| N-6 | two approval lists in today's code differ by three actions | for the build, item P-6. No code changed |
+| N-6 | two approval lists in today's code differ by three actions | fixed on the working branch (P-6), `test_both_owner_approval_lists_agree_and_only_the_chief_of_staff_may_ask`. Not on the baseline |
 | N-7 | strategy and material-risk approvals have no approval scope | settled: a dated owner `DEC` (Q-37) |
 | N-8 | one rule stood twice in design 14.4 | removed |
 
@@ -117,15 +117,15 @@ New inconsistencies found on the way:
 | level script | private file, SHA-256 `db16e543d7557c0d96d943873578d41c704158f883febd7fe2e191c4c4405e77` |
 | Drive state | read-only search and folder permissions, 2026-12-25 |
 | issue texts | #40, #42, #44 to #48 and #69, updated 2026-12-25; the earlier text is kept in each |
-| validator and document tests | 0 critical, 0 high, 0 medium; 157 passed. They test today's six agents and the files, not the new design |
+| validator and document tests | 0 critical, 0 high, 0 medium; 157 passed. At that commit they tested the six earlier agents and the files. Tests of the new design: [implementation-qa.md](./implementation-qa.md) |
 
-**Not done:** merge tests, the level run, any live-host test, any independent review, the full code test suite on this machine (no code changed; GitHub runs it on each push).
+**Not done:** merge tests, the level run, any live-host test, any independent review, the full code test suite on this machine for these document changes (GitHub runs it on each push).
 
 ## 7. Ready?
 
 | Question | Answer |
 |---|---|
 | For human review | done by the owner, not independent (D27). Where this file says reviewer 1 or 2, it is now the owner |
-| For approval to build | **no.** Rows 1 to 7 of status section 4 are not met |
+| For a merge | **no.** Rows 1 to 7 of status section 4 are not met |
 
-No hierarchy code, permission, rule file, Drive record or live service was touched. No issue was closed.
+**This remediation** (`0772916`) touched no hierarchy code, permission, rule file, Drive record or live service, and closed no issue. The hierarchy was built later the same day, on the working branch only: [decisions-and-status.md](./decisions-and-status.md), section 1.

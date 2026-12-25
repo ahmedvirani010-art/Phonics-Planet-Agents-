@@ -9,6 +9,7 @@
 | this file | decisions, open items, issue status, blockers, hashes, approval form | no |
 | [review-form.md](./review-form.md) | what the human reviewers check and fill in | no |
 | [qa-remediation.md](./qa-remediation.md) | findings QA-01 to QA-10: evidence, corrections, what is left. No rules | no |
+| [implementation-qa.md](./implementation-qa.md) | #49: one result per test scenario, run by the author. No rules | no |
 | [27-agent-hierarchy-prd-v2.md](./27-agent-hierarchy-prd-v2.md) | the owner's PRD 2.0, unchanged | no; kept as received |
 | [archive/](./archive/README.md) | the 34 files these replace. History, not rules | no |
 
@@ -18,13 +19,22 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 
 ## 1. Where it stands
 
-**Nothing of the 11-role hierarchy is built. Nothing is approved for building.** Today's six agents work as before.
+**The 11-role hierarchy is built and switched on, on the working branch only.** The baseline and `main` still hold the six earlier agents. Nothing of it is merged, independently checked or in real use. **No merge is approved.**
+
+Four states are kept apart in every file and issue:
+
+| State | 11-role hierarchy | #69 fixes | Pull request #35 |
+|---|---|---|---|
+| on the working branch | yes, C1 to C6 | yes | yes, fitted to the design (D30) |
+| on the baseline | no | no | no |
+| independently checked | no | no | no |
+| in real use | no | no | no; every service off |
 
 | Approval | State |
 |---|---|
 | Level 1, design progression | given 2026-12-24 for version 0.5, planning and documents only (D17) |
-| Level 2, signature on the hash list | **not given** |
-| Level 3, yes to build | **not given** |
+| Level 2, signature on the hash list | **not signed.** Version 1.3 approved in chat for work on the working branch only (D28, D29) |
+| Level 3, the owner's yes to bring the hierarchy to the baseline | **not given** |
 
 | Issue | Subject | Status | Outstanding | Next, by |
 |---|---|---|---|---|
@@ -34,10 +44,10 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | traces L-1 to L-8 | provide a host before go-live, owner |
 | #44 | decision pack | PARTIALLY COMPLETED | signature | signature, owner |
 | #45 | review of the design | **PASS stated by the owner, not independent** (D27) | evidence per criterion was not given | signature (#46), owner |
-| #46 | approval | version 1.3 approved for building (D28) and for the switch on the working branch only (D29), without a signed sheet | every merge needs its own yes | rows 2 to 7 of section 4, then the merge, owner |
+| #46 | approval | version 1.3 approved for building (D28) and for the switch on the working branch only (D29), without a signed sheet | every merge needs its own yes | rows 1 to 7 of section 4, then each merge, owner |
 | #47 | hierarchy build | BUILT ON THE WORKING BRANCH, C1 to C6: nine agents active, four old ones retired there. Tested by the author on made-up records. Not merged, not live | a check on real records and a real host; the merge | rows 2 to 7 of section 4, owner |
 | #48 | memory and access build | BUILT ON THE WORKING BRANCH and in force there: need-to-know reads and folder rights. Not merged, not live | record levels; new Drive folders; reading speed on the live Drive | run the level script, owner |
-| #49 | implementation QA | NOT STARTED, gated | all | after #47 and #48 |
+| #49 | implementation QA | PARTIALLY COMPLETED: author-run evidence on made-up records ([implementation-qa.md](./implementation-qa.md)). Result today: BLOCKED | the owner's review; scored model runs; real files; real records | read the result page, owner |
 
 **The owner reviewed the older set (package 4) on 2026-12-25** and found it too long, with a risk of inconsistency. That is owner feedback, not the independent review, and it is why this shorter set exists. Package 4 is void.
 
@@ -47,12 +57,12 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 
 | ID | Decision | Recommendation | If missing |
 |---|---|---|---|
-| D2 | signature on the exact hash list. It confirms every decision below and every `P-`, `S-` and `G-` item | after #45 passes | nothing may be built |
+| D2 | signature on the exact hash list. It confirms every decision below and every `P-`, `S-` and `G-` item | before the second merge | no merge of the hierarchy |
 | D6 | UFLI edition and date. **Not established.** The owner has no copy of the manual and plans a website connector; not built. Seen online, not verified: ISBN 978-1-7320468-2-5, Ventris Learning; one library says 2022, sellers say 2023; no edition number | read edition, year and printing from the copyright page of a manual, or ask the publisher | stage 3A cannot start and QA-2 cannot pass a product |
 | D7 | the owner's public key; then allow the #69 fixes onto the baseline. Owner: later | key first | every approval is refused after the merge |
 | K-F2 | run the approved script that writes the access levels to Drive. Of the 35 records it covers 31; the four product drafts wait, because a change would cancel their QA pass. **Not run:** on 2026-12-25 none of the 35 had changed | check first, then run; before the verdict lock is live | seven records can no longer get a level |
-| Level 3 | a separate yes to build | last, after section 4 | no code |
-| #35 | accept its permission changes: outside-service rights for five specialists | after the owner has seen a plain summary of the changes | #35 stays blocked |
+| Level 3 | a separate yes to bring the hierarchy to the baseline (second merge) | last, after section 4 | the hierarchy stays on the working branch |
+| #35 | accept the rights as fitted to the design: section 4.2 | accept; every service stays off | the second merge stays blocked |
 | Branch protection | require the `integrity-gate` check on `feat/cos-baseline` and `main`; steps in section 4.3. The design does not make it a condition for building; the owner may | yes, before the first merge | a failed check does not stop a merge |
 | Live host | a place to run the agents for L-1 to L-8 | before go-live | no go-live |
 | Series roadmap | who holds the product-series roadmap. **Not decided** | the Director proposes it by `HOF`; the CoS sets the priority; the owner approves each initiative in it, and any change of strategy (OA-12) | one duty has no holder |
@@ -60,7 +70,7 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | `APR-000001` | pending; it lapses on 28 December 2026 | let it lapse, if no longer wanted | it lapses |
 | Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
 | Q-29, the rest | points DR-03 to DR-06 in [qa-remediation.md](./qa-remediation.md). The Drive folder ID and the shared chat link are removed from the current files. **The history still shows both: the owner must turn the chat link off** | turn the link off now; private repository | the old chat stays open to anyone who finds the link |
-| Q-30 | run one product on today's pipeline first | yes | no measure to compare with |
+| Q-30 | run one product on today's pipeline first. Asked again on 2026-12-25, **not answered** | no: the new roles are built, and a trial on the old ones delays the merge | row 7 of section 4 stays open |
 | Q-31 | merge some of the 25 steps | after the first product made on the 25 steps, by section 2.3. The product of Q-30 runs on today's pipeline: it gives a comparison, not a measure of the 25 steps | the steps stay |
 | OD-02, OD-08 | confirm that two older worksheet answers are replaced | confirm | two answers on record |
 
@@ -90,6 +100,9 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 | D27 | **the owner is the only human reviewer, for design and code. Replaces D1 and D22.** Nobody independent has checked either. The owner directed the design and does not read code, so the code rests on the author's tests. Risk accepted by the owner on 2026-12-25. Look at it again before go-live, at the latest on 2027-03-25 (proposed date) | now |
 | D28 | **build steps C1 to C5 may start now, on the working branch, with every new role switched off.** Version 1.3 (combined hash in section 6) is approved for this without a signed sheet. For these steps only, rows 2 to 7 of section 4 need not hold first; this changes D8 and D9 for building, not for switching on. **C6, every merge and every Drive change still need the owner's separate yes, and rows 2 to 7 hold before C6.** Given by approving the written build plan on 2026-12-25 | now |
 | D29 | **the switch C6 may be made on the working branch.** No merge and no Drive change. Rows 2 to 7 of section 4 did not hold first; this changes D28 on that one point. **They still hold before any merge into the baseline or `main`.** Given in chat on 2026-12-25 | now |
+| D30 | **pull request #35 is fitted to the design on the working branch** and reaches the baseline together with the hierarchy, after the #69 fixes. Rights only where the design gives them; Canva and ProfitTree for nobody; all services off. Changes D8 and D18: no merge of its own. #35 itself stays open and unchanged until the owner accepts section 4.2. Given on 2026-12-25 | now |
+| D31 | **two merges:** first the #69 fixes and documents, then the hierarchy with #35. Each needs its own yes. Given on 2026-12-25 | now |
+| D32 | #49: the owner alone does the final review (D27 stays). Recorded as not independent; best possible result CONDITIONAL PASS. Given on 2026-12-25 | now |
 | D23 | the owner approves at stage 4 and at stage 9 | with the build |
 | D24 | a mention of UFLI is approved with the final package at stage 9, not before stage 8b | with the build |
 | D25 | web and Etsy pages only where a step needs them. Any other role asks the CoS, who has a role with that source collect it | with the build |
@@ -99,7 +112,7 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 | K-F2 | 32 records internal, 3 restricted; approved | when written |
 | Q-34 | Common Core ELA, 2010 | with the build |
 | Q-29 | the Drive folder ID and the shared chat link are removed from the two older files | now, on the working branch |
-| Q-35 | findings carry the labels of constitution rule 11: verified, observed, inferred, a guess to test, unknown (design 11). `AGENTS.md` and some of today's agent files still use older words; the build aligns them (C2) | with the build |
+| Q-35 | findings carry the labels of constitution rule 11: verified, observed, inferred, a guess to test, unknown (design 11). `AGENTS.md` and the Chief of Staff's `SOUL.md` still use older words; not aligned yet, wording only | with the build |
 | Q-36 | the agent drafts the adult script; the owner writes the final words (design 8.6) | with the build |
 | Q-37 | a dated owner `DEC` is enough for OA-12 and OA-13. It opens no QA gate | with the build |
 | Files | this redacted set may be in the public repository (Q-17). A private repository is still recommended | now |
@@ -124,7 +137,7 @@ Q-04 to Q-14, Q-16, Q-19 to Q-25, Q-27, Q-28, Q-32 and Q-33 were answered as wri
 
 ## 3. Built, tried, never tried
 
-"Tested by the author" is not independent. None of the 11-role design has been checked by a person outside its authorship, and D27 no longer asks for it.
+"Tested by the author" is not independent. None of the 11-role design or code has been checked by a person outside its authorship, and D27 no longer asks for it.
 
 | Item | On the working branch | On the baseline | Independently tested | In real use |
 |---|---|---|---|---|
@@ -133,22 +146,20 @@ Q-04 to Q-14, Q-16, Q-19 to Q-25, Q-27, Q-28, Q-32 and Q-33 were answered as wri
 | Approval, task and stale-work checks (#69) | yes; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Verdict lock (`G-10`), clearance check (DEP-13) | yes, `4dc5422`; author tests pass | **no** | **no** | **UNVERIFIED** |
 | Owner's public key | no | no | - | - |
-| Eleven-role hierarchy | **no code** | no | no | no |
+| Eleven-role hierarchy, C1 to C6 | yes, switched on (`52931bc`); author tests pass | **no** | **no** | **no** |
+| Outside services (#35), fitted | yes (`c4aae41`); tested against stand-ins only | **no** | **no** | **no**; no accounts |
 | Memory and integrity work, #15 to #22 and #25 to #32 | yes | yes | see those issues | **UNVERIFIED** |
 
-**A scratch trial** of C1 to C6 and both rollbacks was run twice on a throwaway copy, with stand-in agent files and made-up records. Definitions loaded at every state; 217 write rules, 73 registry and schema rules and 16 damaged pipelines gave the designed answer. It ran at `0bd0561`; it must be repeated on top of the #69 fixes. Detail: [archive/23](./archive/23-phase-b-migration-and-tests.md).
+**Tried on made-up records:** every scenario that code can answer, the whole Phase 1 path, stop and resume, going back at C3, C5 and C6. Results: [implementation-qa.md](./implementation-qa.md). The scratch trial that came before the build is replaced by it: [archive/23](./archive/23-phase-b-migration-and-tests.md).
 
-**Never tried, not even there:**
+**Never tried:**
 
-- the target pipeline from start to end; stop, resume and failure routes (G-6); the hash script;
-- every SIM and MIG scenario, except SIM-F39 for today's roles;
-- the owner's decision on a deviation found through `bound_refs`, and `correction_required` (G-3); the full deviation record (S-5); verdict `blocked` (S-9);
-- QA evidence in its own folder (P-9); need-to-know reading (P-10, SIM-F41); the reason check on a fallback task (P-8);
-- the command-centre gateway for P-1; two of the Director's refusals as their own cases (create an agent or right, override a CoS decision);
-- the original package texts; new Drive folders;
-- rollback with real operational records; anything on a live host.
+- anything that needs a model's judgement, such as spotting a wrong page count (SIM-S18 and 11 of the 41 refusals);
+- real exported product files; new Drive folders; live Drive; any live host;
+- going back with real operational records; freezing all writing during a switch (MIG-09);
+- any outside service with a real account.
 
-**Known in today's code:** on the baseline QA and the owner can still rewrite an issued verdict. Without the owner's public key the branch refuses every approval. Which statistics the owner's Etsy account exports, and whether open tasks name old agent IDs, is **UNVERIFIED**.
+**Known in the baseline's code:** QA and the owner can still rewrite an issued verdict there. On the working branch nobody can, but without the owner's public key it refuses every approval. Which statistics the owner's Etsy account exports, and whether open tasks name old agent IDs, is **UNVERIFIED**.
 
 ### 3.1 Owner-gated actions: what code does today
 
@@ -166,23 +177,23 @@ Tested by the author only. In real use: **UNVERIFIED**.
 
 ## 4. What blocks the merge
 
-By D28 and D29 the build and the switch were made on the working branch before these rows were met. **No merge happens until rows 1 to 7 are all met.** The conditions themselves are in the build plan, section 1.
+By D28 and D29 the build and the switch were made on the working branch before these rows were met. **First merge (#69 fixes): row 3 must hold and the access levels of row 4 be written, because the verdict lock comes with it; then the owner says yes. Second merge (hierarchy and #35): rows 1 to 7 all hold.** (D31) The conditions themselves are in the build plan, section 1.
 
 | # | Condition | State | Who | Issue |
 |---|---|---|---|---|
 | 1 | Level 2: human PASS, then signature | PASS stated 2026-12-25, not independent (D27); approved for building without a signed sheet (D28) | owner | #45, #46 |
-| 2 | every class 1 row below on the baseline, tested there, accepted by the owner | part done | agent; owner accepts and allows the merge | #69 |
+| 2 | every class 1 row below on the baseline, tested there, accepted by the owner | first merge prepared on `claude/sys-69-baseline` at `c6d51ae`; full suite 1,372 passed, 1 skipped. **Not merged** | agent; owner accepts and allows the merge | #69 |
 | 3 | public key on the baseline | missing | owner | #69 |
 | 4 | K-F1 and K-F2 in place | K-F1 in Drive; K-F2 approved, not written | owner | #69, #42 |
-| 5 | pull request #35 accepted and merged | **BLOCKED** | owner | #35 |
-| 6 | baseline re-verified after 2, 3 and 5 | cannot start | agent | #69 |
+| 5 | rights of #35 accepted; it merges with the hierarchy (D30) | fitted on the working branch; **not accepted** | owner | #35 |
+| 6 | baseline re-verified after 2 and 3 | cannot start | agent | #69 |
 | 7 | answer on Q-30, then Level 3 | open | owner | #46 |
 
 Not needed to build, but later: the migration and rollback tests (release), a live host (go-live), the UFLI edition (first product).
 
 ### 4.1 #69, finding by finding
 
-Class 1: mandatory before the build. 2: needed, but not for this build. 3: not relevant. 4: owner decision. 5: unverified. A class 1 row closes when the control is on the baseline, its tests pass there, the owner has accepted it (D27), and any skipped test has a written answer. Test names per row: [archive/24](./archive/24-issue-progress-register.md) section 4.1.
+Class 1: mandatory before the second merge. 2: needed, but not for this build. 3: not relevant. 4: owner decision. 5: unverified. A class 1 row closes when the control is on the baseline, its tests pass there, the owner has accepted it (D27), and any skipped test has a written answer. Test names per row: [archive/24](./archive/24-issue-progress-register.md) section 4.1.
 
 | Finding | Control | #47 | #48 | On the baseline | Class |
 |---|---|---|---|---|---|
@@ -208,7 +219,7 @@ Class 1: mandatory before the build. 2: needed, but not for this build. 3: not r
 | DEP-20, #54 | a read without a caller is refused | no | yes | yes | 1 |
 | DEP-21 | no write without its lock token | no | no | yes | 2 |
 | DEP-22, #66 | validator finds secrets and wider rights | no | no | yes | 2 |
-| DEP-23, #62 | controls once only on `main` | - | - | contained in its history; not compared one by one | 5 |
+| DEP-23, #62 | controls once only on `main` | - | - | yes: `main` is fully contained; every test on `main` still exists and passes on `c6d51ae` (compared by name, 2026-12-25) | 2 |
 | DEP-24, #52 | old retrieval path | no | no | open | 3 |
 | DEP-25, #70 review, medium 3 | one Drive client does not refresh the other's cache | no | no | open | 2 |
 | DEP-26, #70 review, medium 4 | two Drive clients call the tool differently | no | no | open | 2 and 5 |
@@ -216,22 +227,30 @@ Class 1: mandatory before the build. 2: needed, but not for this build. 3: not r
 | DEP-28, #70 review, low 8 | approval conditions are taken on the caller's word | no | no | open | 2 |
 | DEP-29 | failed checks stop a merge (section 4.3) | no | no | **no** | 4 |
 
-Twenty class 1 rows: 7 on the baseline, 11 built on the branch only (DEP-03 partly on the baseline), 2 are owner texts. None has an independent human check. Write the levels (DEP-11) before the verdict lock (DEP-12) goes live. DEP-23 is settled in row 6 of section 4; DEP-25 to DEP-28 before live Drive use.
+Twenty class 1 rows: 7 on the baseline, 11 built on the branch only (DEP-03 partly on the baseline), 2 are owner texts. None has an independent human check. Write the levels (DEP-11) before the verdict lock (DEP-12) goes live. DEP-23 was compared on 2026-12-25; row 6 repeats it on the baseline; DEP-25 to DEP-28 before live Drive use.
 
 ### 4.2 Pull request #35
 
-Read in full at `c1ca1c4` on 2026-12-25. It adds one governed tool layer for Etsy (read only), browser research, Canva and ProfitTree.
+Read in full at `c1ca1c4`. It adds one governed tool layer for Etsy (read only), browser research, Canva and ProfitTree. On 2026-12-25 it was merged into the working branch and fitted to the design (`c4aae41`, D30). The pull request and its own branch are unchanged and still open.
+
+| Role | May ask for | May not |
+|---|---|---|
+| Opportunity Intelligence | public Etsy shops and listings; public pages on five approved sites | anything private |
+| Customer Intelligence | public pages on the same five sites | Etsy's data service |
+| Listing Optimizer | public Etsy shops and listings | the browser |
+| Performance Analyst | the public listings of the owner's own shop | any other shop |
+| everyone else, the Chief of Staff included | nothing | - |
+| Canva, ProfitTree | **nobody** | - |
 
 | Field | State |
 |---|---|
-| Review | none on GitHub. The owner accepts it and allows the merge (D27) |
-| Conflict | one line, `registry_version` in `schemas/schema-versions.yaml`; settled in a throwaway copy only. The shared permission files merge without a text conflict; their **meaning has not been reviewed** |
-| Tests | CI green at that commit. With this branch, in a throwaway copy: 1,321 passed, 1 skipped; `test_integrity_gate.py` not run. **All against stand-ins** |
-| Security | six self-reported findings, two partial, one partial against a full rewrite of the audit file. No independent review |
-| Permission changes | outside-service rights for five specialists. No owner approval on record |
+| One list of rights | `governance/permission-contract.yaml`, section `external_integrations`; the validator compares it with the action table and each agent's file |
+| Fixed while fitting | a made-up listing number could reach private Etsy pages; a draft listing could be read; a setting could add web domains; four retired agents held rights; the guide called the Etsy secret optional |
+| Tests | author-run, **all against stand-ins** |
+| Known limits | nothing starts the services yet; whoever does must take the agent's identity from a signed session; the web client follows redirects; no safe store for login tokens; the audit file does not survive someone who can rewrite it all |
 | Live accounts, start-up code, durable audit storage | **BLOCKED**: none exist |
-| Open question | its setup guide calls the Etsy shared secret optional; its report says a missing one is refused |
-| Disposition | **BLOCKED** |
+| Review | none independent |
+| Disposition | **waits for the owner's acceptance of the rights above.** That switches nothing on |
 
 ### 4.3 Branch protection (DEP-29)
 
@@ -264,9 +283,10 @@ Record commit, pull request number and a picture of each result. DEP-29 closes o
 | Risk | Control |
 |---|---|
 | a draft taken as approved | the box at the top of `design.md`; section 1 here |
-| AI checks taken as independent | #45 needs people outside the authorship |
+| AI checks taken as independent | D27 says openly that nobody independent has checked |
 | something lost in the shortening | [archive/COVERAGE.md](./archive/COVERAGE.md) maps every rule ID and section; a reviewer samples it (HR-03) |
 | open control gaps readable in a public repository | make it private (recommended), or move the detail to Drive |
+| the author's own tests taken as an outside check | every result page says AUTHOR-RUN; best result CONDITIONAL PASS (D32) |
 | more steps than one owner can carry | baseline product and measured time (Q-30, Q-31) |
 | Transformation and System Integrity PRDs were never found | no conclusion rests on them; the reviewer decides if it matters |
 
@@ -287,7 +307,7 @@ It is the hash of the output of `sha256sum design.md build-and-test-plan.md`, ru
 
 ## 7. Approval form (#46)
 
-Leave empty until #45 passes and the hash is final.
+Empty. Needed before the second merge.
 
 | Field | Entry |
 |---|---|
@@ -304,7 +324,7 @@ Leave empty until #45 passes and the hash is final.
 | Review result (#45), not independent (D27) | |
 | Approved by, date, decision record | |
 
-**Level 3, the yes to build, is a separate entry.** Leave empty until rows 1 to 7 of section 4 are met.
+**Level 3, the yes to bring the hierarchy to the baseline, is a separate entry.** Leave empty until rows 1 to 7 of section 4 are met.
 
 | Field | Entry |
 |---|---|
@@ -317,6 +337,7 @@ Leave empty until #45 passes and the hash is final.
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | statuses corrected: older lines still said that nothing was built. D30 to D32; #35 fitted; #49 evidence page. Signed files unchanged |
 | 2026-12-25 | D29: the switch C6 made on the working branch only, with a rehearsal of going back on made-up records. The switch date in `core/pipeline_profiles.py` must be set again on the day of the real merge |
 | 2026-12-25 | D28: build steps C1 to C5 started, everything switched off |
 | 2026-12-25 | D27: the owner is the only reviewer and stated PASS for the design. Signed files to 1.3: who reviews (build plan 1, 5; design 8.3). Nothing else changed |
