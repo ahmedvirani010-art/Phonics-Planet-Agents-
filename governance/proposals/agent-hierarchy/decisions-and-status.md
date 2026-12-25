@@ -8,6 +8,7 @@
 | [build-and-test-plan.md](./build-and-test-plan.md) | how it is built, tested, switched on and undone | yes |
 | this file | decisions, open items, issue status, blockers, hashes, approval form | no |
 | [review-form.md](./review-form.md) | what the human reviewers check and fill in | no |
+| [qa-remediation.md](./qa-remediation.md) | findings QA-01 to QA-10: evidence, corrections, what is left. No rules | no |
 | [27-agent-hierarchy-prd-v2.md](./27-agent-hierarchy-prd-v2.md) | the owner's PRD 2.0, unchanged | no; kept as received |
 | [archive/](./archive/README.md) | the 34 files these replace. History, not rules | no |
 
@@ -59,7 +60,7 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | Cost inputs | may a specialist see the owner's cost figures | one `internal` summary figure; the rest restricted | the case marks cost as unknown |
 | `APR-000001` | pending; it lapses on 28 December 2026 | let it lapse, if no longer wanted | it lapses |
 | Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
-| Q-29 | redact a Drive folder ID and a shared link in two older files | redact; turn the link off | they stay public |
+| Q-29 | redact a Drive folder ID and a shared chat link in two older files; and the smaller points DR-03 to DR-06 in [qa-remediation.md](./qa-remediation.md) | turn the link off, then redact | they stay public |
 | Q-30 | run one product on today's pipeline first | yes | no measure to compare with |
 | Q-31 | merge some of the 25 steps | after the first product made on the 25 steps, by section 2.3. The product of Q-30 runs on today's pipeline: it gives a comparison, not a measure of the 25 steps | the steps stay |
 | Q-35 | which labels a finding carries. Constitution rule 11: verified, observed, inferred, a guess to test, unknown. Design section 11: verified, estimate, assumption, hypothesis, unknown | one set in both, chosen before the signature | two sets in force |
