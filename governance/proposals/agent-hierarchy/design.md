@@ -1,6 +1,6 @@
 # Phonics Planet agent design
 
-**Owner:** business owner. **Version:** 1.1, 2026-12-25.
+**Owner:** business owner. **Version:** 1.2, 2026-12-25.
 
 > **Nothing here is in force until the signed build is live. Until then only the Chief of Staff assigns tasks.** Today's agents, rights and stages stay as they are. Independent QA keeps today's reading right: `00`, `01`, `08`, `09` and the records a deliverable under review names. When a standard it needs is not cited, it reports BLOCKED and gives no pass.
 
@@ -218,15 +218,15 @@ That is 14 stages with 25 steps. Without stage 8, 24 steps run in Phase 1.
 | **1 gate** Screening decision | Director | screening section; open hard disqualifiers | `HOF`: advance, hold, or refer for a stop, with the reason | a hold has a date and a condition that can be met without stage 2 evidence; a referral cites one hard disqualifier | the Director stops an idea; a hold waits for evidence only stage 2 can give; a referral rests on an unknown | a second hold on the same idea goes to the CoS | 2 on advance; 1 stop on referral; none on hold |
 | **1 stop** Stop confirmation | CoS | screening section; Director's `HOF` | `DEC`: stop confirmed, or referral refused | direct evidence for one hard disqualifier named in `rationale`; `reconsideration_triggers` filled | stop without a named disqualifier, or on an unknown | refused referral: 1 gate, as advance or hold | none on a stop. The owner may reopen any stop |
 | **2** Customer evidence | Customer Intelligence | assessment; existing customer knowledge, checked first; the questions stage 1 left unknown | `customer_research` brief: buyer, learner, pains, free substitutes, contrary evidence, coverage limits | each pain cites an `EVD` with source, date and limits; each stage 1 unknown is answered, or stays unknown with a reason; contrary evidence present | uncited pain; duplicate evidence counted twice; personal data | itself; more research needs a new `TASK` | 2b |
-| **2b** Commercial case | Opportunity Intelligence | stage 1 assessment; accepted customer brief; keyword ledger; owner-approved cost inputs, kept in Drive | new version of `opportunity_assessment` with scenarios and full score | minimum evidence of 6.5 met; unknown weight stated; downside case shown; revenue basis conservative and stated; free substitutes addressed; cost inputs approved or marked hypothetical; reversal condition and review date set | missing customer evidence; invented input | itself; a research gap to 2 | 2 gate, by the Director with a recommendation |
+| **2b** Commercial case | Opportunity Intelligence | stage 1 assessment; accepted customer brief; keyword ledger; owner-approved cost inputs, kept in Drive | new version of `opportunity_assessment` with scenarios and full score | minimum evidence of 6.5 met; unknown weight stated; downside case shown; revenue basis conservative and stated; free substitutes addressed; cost inputs approved or labelled a guess to test; reversal condition and review date set | missing customer evidence; invented input | itself; a research gap to 2 | 2 gate, by the Director with a recommendation |
 | **2 gate** Commercial validation | CoS | 2b assessment; customer brief; Director's recommendation | `DEC`: build, pilot, reposition or do not build | cites both records by version and hash; reasons, reversal condition and review date stated. **CoS decides;** the owner if significant investment, pricing or strategy is involved | the recommendation used as the decision; rejection without a reopening condition | 2 or 2b, for named gaps | 3A on build or pilot |
-| **3A** Instructional design | Instructional Intelligence | customer brief; approved commercial `DEC`; scope-and-sequence `KB`; UFLI reference | `instructional_blueprint`: objective, prerequisites, taught patterns, word and sentence inventory, heart words, adult script, UFLI map with declared deviations | every item mapped to a taught pattern; no untaught pattern outside the heart-word list; every deviation declared; originality statement; reference edition recorded, cited, not copied; section 8.6 met | undeclared deviation; copied curriculum text; picture-guessing prompts | itself | 3B, naming blueprint version and hash |
+| **3A** Instructional design | Instructional Intelligence | customer brief; approved commercial `DEC`; scope-and-sequence `KB`; UFLI reference | `instructional_blueprint`: objective, prerequisites, taught patterns, word and sentence inventory, heart words, **draft** adult script (8.6), UFLI map with declared deviations | every item mapped to a taught pattern; no untaught pattern outside the heart-word list; every deviation declared; originality statement; reference edition recorded, cited, not copied; section 8.6 met | undeclared deviation; copied curriculum text; picture-guessing prompts | itself | 3B, naming blueprint version and hash |
 | **3B** Product architecture | Product Architect | locked blueprint version; `DEC`; customer brief; brand and print rules; reusable assets | `SPEC`: page table, exact content, answer key, asset rights, file list, price corridor as a draft | cites the blueprint version; no blank content; every question has one key or rubric; file list equals page table; rights evidence per asset; reuse stated; US English; standards carried over unchanged | changed word list or UFLI map; missing rights; live price set | itself; a blueprint defect to 3A through the Director | 4, after the Director asks the CoS to commission QA |
 | **4** Accuracy, UFLI and specification QA | QA | `SPEC` and blueprint versions; UFLI reference; scope-and-sequence `KB` | three verdicts: QA-1, QA-2, QA-3 | all three pass on the same `SPEC` version; no open blocking defect; reviewer wrote neither record; location of each defect given | any fail or needs-revision; stale hash; undeclared deviation | 3A or 3B; new version, all three retested | 4 gate |
 | **4 gate** Implementation decision | CoS | `SPEC`; three `QA`; commercial `DEC`; deviation list | `DEC`, and a pending `APR` for the exact `SPEC` hash | hashes current; every deviation decided (8.5); approval packet has the eight governance fields. **CoS decides** | undecided deviation; stale verdict | 3A or 3B with reasons, or a stop `DEC` | 4 approval |
 | **4 approval** Specification approval | **Owner** | packet; `SPEC`; three `QA`; `DEC` | signed `APR` or a rejection | target ID, version, hash and expiry present; signature valid and unexpired. **Owner approves** | missing, stale or unsigned approval | 4 gate with reasons; if expired, a new request | 5 and 5b, in either order |
 | **5** Search, AEO and listing draft | SEO-AEO-Listing | approved `SPEC` and its `APR`; customer brief; claim limits in the `QA`; keyword ledger | `listing_draft`: title, tags, description, visual brief; optional `aeo_content`; audit for existing listings | keywords cite the ledger; each educational claim listed in `introduced_educational_claims` and inside the `SPEC`; section 12.1 followed; AI and digital-delivery disclosures present; no person on camera and no child image, real or synthetic | live edit; claim not in the `SPEC`; claims left undeclared | itself | 5d |
-| **5b** Build of product files | **Owner** | approved `SPEC` and its `APR`; brand assets | product files; hash list from the hash script; render and print proof (8.7) | files match the `SPEC` file list; hashes taken from the final files. Paid help needs its own `APR` | file changed after hashing; undeclared departure from the `SPEC` | a needed `SPEC` change: 3B, then 4, 4 gate and 4 approval again | 5b-M |
+| **5b** Build of product files | **Owner** | approved `SPEC` and its `APR`; brand assets | product files, with the final words of the adult script (8.6); hash list from the hash script; render and print proof (8.7) | files match the `SPEC` file list; hashes taken from the final files. Paid help needs its own `APR` | file changed after hashing; undeclared departure from the `SPEC` | a needed `SPEC` change: 3B, then 4, 4 gate and 4 approval again | 5b-M |
 | **5b-M** File manifest | Product Architect | hash list; proof; approved `SPEC` | `product_file_manifest`: name, version, page count, SHA-256, who computed it, proof reference | every file listed once; count and names equal the `SPEC` file list | missing proof; file not in the `SPEC` | itself; a file change to 5b | 5c, after the Director asks the CoS to commission QA |
 | **5c** Final-file QA | QA | the exported files or page images; owner's hash list and proof; manifest; approved `SPEC` | QA-4 verdict on the manifest | hashes, rerun on the delivered files, equal the manifest; files match the `SPEC`; page-by-page result; opens and prints as specified; print proof seen | hash mismatch; missing file or proof; content differs from the `SPEC`. No proof means `needs_revision` | 5b; new manifest version, full retest | 5d |
 | **5d** Listing finalisation | SEO-AEO-Listing | drafts from 5; manifest that passed QA-4 | final `LIST` and `AEO` versions | cites manifest ID, version and hash; counts, sizes and claims equal the manifest and `SPEC` | cites another version; claim not in the `SPEC` | itself | 8b. In Phase 2, 8 first when a campaign is in scope |
@@ -237,7 +237,7 @@ That is 14 stages with 25 steps. Without stage 8, 24 steps run in Phase 1.
 | **8c** CoS deliverable acceptance | CoS | release package; listing; `QA` records | acceptance as `QA` (`deliverable_qa`), an owner packet and a pending `APR` | the CoS did not author the content; the package names every current release record and no archived one (G-4); packet complete, each UFLI mention in it; risks and alternatives stated. **CoS accepts** | the CoS overrides a failed verdict; missing field | the author through the Director; changed content repeats its QA | 9 |
 | **9** Owner approval | **Owner** | complete owner packet; listing; manifest; verdicts | signed `APR` or a rejection | signed, single-use, unexpired; target ID, version, hash and action named. **Owner approves** | unsigned; hash mismatch; expired | the named stage with reasons | 10 |
 | **10** Authorised implementation | CoS; the owner performs the live action | `APR`; exact listing and files | execution entry, written by the enforcer; launch `HOF`: listing number, date, price, bound hashes | scope, version, hash, expiry and single use rechecked; live result equals the approved content. One `APR` per action | any mismatch or missing approval halts the step | no silent retry; `owner_action_required` | 11 |
-| **11** Performance review | Analyst | owner export; launch `HOF`; forecast from the assessment | `EVD` holding the export; `performance_review`; one `OBS` per finding | export checks of section 14 passed; every figure traced to an export field; sample size and gaps stated; observed, estimated and unknown kept apart; each listing graded with its likely reasons; no causal claim without a valid test | figure without a source; unknown shown as zero; KPI target invented | itself. Missing data: publish as incomplete, with the gap named | 11 gate, through the Director |
+| **11** Performance review | Analyst | owner export; launch `HOF`; forecast from the assessment | `EVD` holding the export; `performance_review`; one `OBS` per finding | export checks of section 14 passed; every figure traced to an export field; sample size and gaps stated; observed, inferred and unknown kept apart; each listing graded with its likely reasons; no causal claim without a valid test | figure without a source; unknown shown as zero; KPI target invented | itself. Missing data: publish as incomplete, with the gap named | 11 gate, through the Director |
 | **11 gate** Review validation | CoS | review; export `EVD` | review accepted or returned; `EVD` verified; next action (`HOF`, or `DEC` if commercial) | the CoS did not collect the export; figures traced to export fields; no causal claim without a valid test. **CoS validates;** owner for `authoritative` knowledge | the CoS alters the figures | 11 | 1 or 2b by a new `TASK`, or close |
 
 Three parts of stage 5 stay separately testable: keyword ledger (`EVD`), AEO content (`AEO`), listing draft (`LIST`). Each has its own record, check and rework.
@@ -277,7 +277,7 @@ Screening asks "is this worth researching?". Validation at the 2 gate asks "is t
 |---|---|---|
 | Strategic fit | matches an approved goal or scope record | CoS clarifies |
 | Market attractiveness | comparable listings observed, coverage stated; no sales inferred from reviews | question for stage 2 |
-| Preliminary economics | build hours range, comparable price range, labelled estimate | goes to the 2 gate |
+| Preliminary economics | build hours range, comparable price range, labelled inferred | goes to the 2 gate |
 | Feasibility | file type, assets and skill needed; reuse candidates | goes to the 2 gate |
 | Customer need | not required; existing records cited if any | question for stage 2 |
 | Difference from free substitutes | first look only | question for stage 2 |
@@ -315,7 +315,7 @@ The CoS reviews holds and stops each month, to catch wrong early rejections.
 
 | ID | Rule |
 |---|---|
-| W-1 Rework | Return with named defects. The author issues a new version. After two rounds on the same defect, escalate to the CoS. Two is an assumption |
+| W-1 Rework | Return with named defects. The author issues a new version. After two rounds on the same defect, escalate to the CoS. Two is a guess to test |
 | W-2 QA rework | The author fixes, never the reviewer. A new version needs every check of that stage again. An old verdict never carries over |
 | W-3 Escalation | Specialist to Director; Director to CoS; CoS to owner. QA goes straight to the CoS. Anyone may go to the CoS about a safety, IP or approval breach, or wrong content in a live product |
 | W-4 Binding | Every handoff names record ID, version and hash. A mismatch stops the stage |
@@ -364,7 +364,7 @@ Each check has its own type, so a later pass cannot hide an earlier fail. Comple
 - **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing; US English throughout; sentences and passages checked token by token; letter-sound and word-part mapping correct; each picture names the intended word and sound. Proposed, for a phonics expert to confirm: words whose vowel changes with regional accent are marked or avoided.
 - **QA-2:** Common Core standard named per objective and correct; reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage, word chain, lesson script or template; no claim of endorsement; heart words appear no earlier than the reference teaches them, or are declared. It cannot pass while the edition and date of the UFLI reference are missing.
 - **QA-3:** blueprint version cited; exact content on every page; one key or rubric per question; rights per asset; page table equals file list; print size and margins stated.
-- **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen. Proposed, for a phonics expert to confirm: single-story a and g where the `SPEC` asks for them; minimum text size and line height as set in the `SPEC`.
+- **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; the final adult script against its draft (8.6); answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen. Proposed, for a phonics expert to confirm: single-story a and g where the `SPEC` asks for them; minimum text size and line height as set in the `SPEC`.
 - **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; naming check: every mention of UFLI is factual, suggests no partnership or endorsement, carries the no-affiliation note and is not in a title or tag; the verdict lists each one for the owner; no outcome promise; no person on camera and no child image, real or synthetic.
 - **QA-6:** every record in the package has a current hash; every required verdict exists and passes; deviations decided; approvals unexpired; open S4 notes listed for the owner.
 
@@ -435,6 +435,7 @@ A new `SPEC` version needs the decision again. After a second review of an uncha
 | US English spelling, pronunciation and letter-sound patterns in every product and listing, for all buyers. Each listing says that it uses US spelling and US standards | blueprint, `SPEC`, files, listing | QA-1, QA-4, QA-5 |
 | Each objective names the matching US Common Core standard, or says "none" | blueprint, `SPEC` | QA-2 |
 | UFLI sets the teaching order. A Common Core gap is reported, not hidden | blueprint | QA-2 |
+| Adult script, and any other guide for adults: the agents draft what must be said; **the owner writes the final words** at 5b. The final words keep the draft's steps, taught patterns, model-before-ask order and error correction. Other wording is not a departure from the `SPEC`; a change in what is taught is, and goes back to 3B. Words and sentences the child reads stay exactly as in the `SPEC` | blueprint and `SPEC` (draft), files (final) | QA-1 the draft, QA-4 the final words |
 
 Cite the Common Core State Standards for English Language Arts, 2010, Reading: Foundational Skills. The text and version are cited, never quoted from memory. No claim of certification by either body.
 
@@ -607,14 +608,14 @@ Learning Commons is read-only, for Instructional Intelligence and QA (P-7). If o
 - Shared knowledge is `KB` in layer `02`, found through the Master Memory Index. No private copies. Each has a review date.
 - QA evidence supports one verdict. It becomes knowledge only by this route.
 
-Each material statement carries one label:
+Each material statement carries one label, as in constitution rule 11:
 
 | Label | Needs |
 |---|---|
 | Verified | a source record and locator that someone else can open |
-| Estimate | method and inputs |
-| Assumption | who made it and when it will be tested |
-| Hypothesis | the test that could disprove it |
+| Observed | what was seen, where and when; not yet confirmed by a second source |
+| Inferred | method and inputs. Every calculated or estimated figure carries this label |
+| A guess to test | who made it, when it will be tested, and the test that could disprove it |
 | Unknown | the question and who may answer it |
 
 - An `OBS` cannot cite evidence that has no classification.
@@ -789,7 +790,7 @@ If the divisor is zero or unknown, the metric is not computed. If any part is un
 | Forecast error | (actual - forecast) / forecast | product |
 | Build-hour error | (actual - estimated) / estimated | product |
 
-| Window (assumptions, reviewed after the first cycle) | Use |
+| Window (a guess to test, reviewed after the first cycle) | Use |
 |---|---|
 | Days 1 to 7 | listing works, files download; no performance conclusion |
 | Day 30 | first review |
@@ -799,13 +800,13 @@ If the divisor is zero or unknown, the metric is not computed. If any part is un
 
 - Compare equal lengths and the same season. State holidays, sales events and stock of other products.
 - Call something a trend only over three or more periods in one direction.
-- Show counts beside every rate. Below about 100 visits or 10 orders, report counts only and say the sample is small. Both limits are assumptions.
+- Show counts beside every rate. Below about 100 visits or 10 orders, report counts only and say the sample is small. Both limits are a guess to test.
 
 | Claim | Allowed when |
 |---|---|
 | "X changed after Y" | dates show it |
 | "X moved with Y" | several periods show it; other changes listed |
-| "Y may have caused X" | written as a hypothesis with a test |
+| "Y may have caused X" | labelled a guess to test, with the test |
 | "Y caused X" | a planned comparison isolated Y. Rare with one shop's data |
 
 ### 14.3 Reports
@@ -836,7 +837,7 @@ Each review grades every listing that has enough data. The grade describes the l
 | D | well below, or no sale in the window |
 | Not graded | under the sample limits, or a needed field is unknown |
 
-The owner sets the limits between C and D after the first baseline. Until then the Analyst states the figures used. For every C or D, each possible reason is rated likely, possible, unlikely or unknown, with evidence. A reason is a hypothesis. The CoS decides whether to look further.
+The owner sets the limits between C and D after the first baseline. Until then the Analyst states the figures used. For every C or D, each possible reason is rated likely, possible, unlikely or unknown, with evidence. A reason is a guess to test. The CoS decides whether to look further.
 
 | Possible reason | Evidence to look at | Next check, by |
 |---|---|---|
@@ -914,6 +915,7 @@ PRD 2.0 stays as the owner wrote it. Everything not listed here follows it.
 | 4, 5 | QA of the exact version | also: a changed file loses its pass (8.7) | a pass must not outlive its file |
 | 5 | one educational QA and one final QA | six checks with separate types (8.1) | a later pass must not hide an earlier fail |
 | 5, 6 | verdict | report, verdict and approval kept apart; an issued verdict is locked for everyone (8.4) | G-10 |
+| 4, stage 3A | the instructional design is an agent's work | the same, but the adult script is a draft; the owner writes the final words (8.6) | constitution, rule 9 |
 | 5 | deviation evidence | the same ten items as record fields, with the owner's `DEC` found by exact version and hash (8.5) | the locked verdict cannot be edited later |
 | 6 | the Director may not create agents, commission QA or approve | also: not alter scope, not assign to QA or a planned role (3.1, 4.1) | D3 |
 | 6 | QA may not modify the deliverable | also: writes only in the `Quality Assurance` folder (10.2) | least privilege |

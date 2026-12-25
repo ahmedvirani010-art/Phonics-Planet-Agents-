@@ -1,6 +1,6 @@
 # Build and test plan
 
-**Owner:** business owner. **Version:** 1.1, 2026-12-25.
+**Owner:** business owner. **Version:** 1.2, 2026-12-25.
 
 How the design in [design.md](./design.md) is built, tested, switched on and undone. This file is no permission to build: section 1 is. What has been built, tried or approved so far stands only in [decisions-and-status.md](./decisions-and-status.md).
 
@@ -64,7 +64,7 @@ One holder per duty.
 | Old role | Duty today | New holder | Record |
 |---|---|---|---|
 | Product Innovation | opportunity evaluation with evidence | Opportunity Intelligence; the CoS decides | `opportunity_assessment` |
-| | learning objectives, scope and sequence, word and sentence lists, adult error-correction notes | Instructional Intelligence | `instructional_blueprint` |
+| | learning objectives, scope and sequence, word and sentence lists, adult error-correction notes; text for adults as a draft (design section 8.6) | Instructional Intelligence | `instructional_blueprint` |
 | | differentiation by learner stage | Instructional Intelligence; the Architect lays it out | `instructional_blueprint` |
 | | page architecture, build brief, asset checklist | Product Architect | `SPEC` |
 | | price evidence | Opportunity Intelligence | `opportunity_assessment` |

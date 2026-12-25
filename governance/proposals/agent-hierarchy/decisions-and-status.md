@@ -60,12 +60,9 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | Cost inputs | may a specialist see the owner's cost figures | one `internal` summary figure; the rest restricted | the case marks cost as unknown |
 | `APR-000001` | pending; it lapses on 28 December 2026 | let it lapse, if no longer wanted | it lapses |
 | Q-26 | one line: why add roles with no proof of a bottleneck | the owner's reason | exception not on record |
-| Q-29 | redact a Drive folder ID and a shared chat link in two older files; and the smaller points DR-03 to DR-06 in [qa-remediation.md](./qa-remediation.md) | turn the link off, then redact | they stay public |
+| Q-29, the rest | points DR-03 to DR-06 in [qa-remediation.md](./qa-remediation.md). The Drive folder ID and the shared chat link are removed from the current files. **The history still shows both: the owner must turn the chat link off** | turn the link off now; private repository | the old chat stays open to anyone who finds the link |
 | Q-30 | run one product on today's pipeline first | yes | no measure to compare with |
 | Q-31 | merge some of the 25 steps | after the first product made on the 25 steps, by section 2.3. The product of Q-30 runs on today's pipeline: it gives a comparison, not a measure of the 25 steps | the steps stay |
-| Q-35 | which labels a finding carries. Constitution rule 11: verified, observed, inferred, a guess to test, unknown. Design section 11: verified, estimate, assumption, hypothesis, unknown | one set in both, chosen before the signature | two sets in force |
-| Q-36 | constitution rule 9 says the owner writes the guides for adults. Design stage 3A has an agent write the adult script of a lesson. Is that script such a guide? | the agent drafts what must be said; the owner writes the final words | the first product breaks one of the two rules |
-| Q-37 | OA-12 and OA-13 (strategy; a known material risk) have no approval scope in the schema | an owner `DEC`, as design section 12.2 now says; confirmed with D2 | two approvals without a form |
 | OD-02, OD-08 | confirm that two older worksheet answers are replaced | confirm | two answers on record |
 
 ### 2.2 Made
@@ -99,6 +96,10 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 | K-F1 | constitution version 2, 37 rules, approved; saved to Drive as `KB-000001` | now |
 | K-F2 | 32 records internal, 3 restricted; approved | when written |
 | Q-34 | Common Core ELA, 2010 | with the build |
+| Q-29 | the Drive folder ID and the shared chat link are removed from the two older files | now, on the working branch |
+| Q-35 | findings carry the labels of constitution rule 11: verified, observed, inferred, a guess to test, unknown (design 11). `AGENTS.md` and some of today's agent files still use older words; the build aligns them (C2) | with the build |
+| Q-36 | the agent drafts the adult script; the owner writes the final words (design 8.6) | with the build |
+| Q-37 | a dated owner `DEC` is enough for OA-12 and OA-13. It opens no QA gate | with the build |
 | Files | this redacted set may be in the public repository (Q-17). A private repository is still recommended | now |
 
 Q-04 to Q-14, Q-16, Q-19 to Q-25, Q-27, Q-28, Q-32 and Q-33 were answered as written into the design. Options and wording of every answer: [archive/07](./archive/07-owner-decisions-and-open-questions.md).
@@ -156,7 +157,7 @@ The list itself is design section 12.2.
 | OA-01 to OA-10 | the enforcer refuses them without a stored owner approval of the right scope, stage, target and hash. On the baseline | the signature is checked on the working branch only (DEP-01). Until the switch the SEO role may also ask for OA-05 and OA-06, and the AEO and Faceless roles for OA-07 |
 | OA-14 to OA-17 | the memory service concerned asks for the approval. On the baseline | the same signature gap |
 | OA-11 | an approval scope exists; no action in code | a rule in text only |
-| OA-12, OA-13 | nothing | a rule in text only (Q-37) |
+| OA-12, OA-13 | nothing | a rule in text only; an owner `DEC` (Q-37) |
 | OA-18 | nothing | not built (G-3) |
 
 Tested by the author only. In real use: **UNVERIFIED**.
@@ -273,14 +274,14 @@ Record commit, pull request number and a picture of each result. DEP-29 closes o
 
 | File | SHA-256 |
 |---|---|
-| `design.md`, version 1.1 | `5d2f06321236fab3502139ee65c5e2548e1bdfb3b57889f758e6402aff0a99b0` |
-| `build-and-test-plan.md`, version 1.1 | `4917b2b83b32816f18701988d44c30acd2bfd8c181bee38e9580c638cb3f3a26` |
+| `design.md`, version 1.2 | `fbb3f9174cfb8b1df26aebe66566aa2dc0df966ce9f3cb1419e96098b9f429ce` |
+| `build-and-test-plan.md`, version 1.2 | `6150ef4dd6e6a90b9cf14d4827e4a5172ba84d1cf3c35f996eabedd9d9a89ec2` |
 
-Combined SHA-256: `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`
+Combined SHA-256: `ef2e83709dbdd3ee8eba82fec7b7fc0ed8dec7fce2682717c7ca1d4beeceb5d6`
 
 It is the hash of the output of `sha256sum design.md build-and-test-plan.md`, run inside this folder.
 
-**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5. It was never reviewed or signed. No list has ever been approved.
+**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5; and version 1.1 at `f1005ac`, combined `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`, review package 6. Neither was ever reviewed or signed. No list has ever been approved.
 
 ## 7. Approval form (#46)
 
@@ -314,5 +315,6 @@ Leave empty until #45 passes and the hash is final.
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | owner answers to Q-29, Q-35, Q-36, Q-37. Signed files to 1.2: one set of finding labels (design 11); the owner writes the final adult text, and how 5c checks it (design 8.6). No other rule changed |
 | 2026-12-25 | findings QA-01 to QA-10. Signed files to 1.1: one list of owner-gated actions (design 12.2); four kinds of review and approval kept apart (build plan 1); a `DEC` on a failed check opens no gate (design 4.2); listings state US spelling and standards (design 8.6); step count explained. Here: sections 2.3, 3.1, 4.3, the Level 3 form, Q-35 to Q-37 |
 | 2026-12-25 | 35 files became four working files and the owner's PRD. The rest moved to the archive. Earlier history: the change tables in the archive files |
