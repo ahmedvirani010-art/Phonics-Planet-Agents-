@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 |
-| Revision date | 2026-12-24 (UTC) |
+| Version | 0.2 |
+| Revision date | 2026-12-25 (UTC) |
 | Status | Draft. Author's assessment, not independent QA |
 | Sources | issues #40–#49 and #69; the branches in section 1 |
 | Depends on | [delta register](./delta-register.md) |
-| Unresolved | PRD, package ZIP and the two DOCX files not yet supplied |
+| Unresolved | human QA; owner decisions D1 to D14 |
 
 Statuses: COMPLETED, PARTIALLY COMPLETED, NOT STARTED, BLOCKED, UNVERIFIED, OWNER DECISION REQUIRED. A closed issue, a document or a merged change is not operational acceptance. All ten issues are open. None is COMPLETED.
 
@@ -34,8 +34,8 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | #41 | hierarchy delta | PARTIALLY COMPLETED | human QA | reviewer |
 | #42 | knowledge corpus | PARTIALLY COMPLETED | K-F1 to K-F3 under #69 | owner, then agent |
 | #43 | runtime evidence | BLOCKED (live host) | provide a host or accept the limit | owner |
-| #44 | decision pack | PARTIALLY COMPLETED | compare the supplied files; fix the hash | owner supplies, agent compares |
-| #45 | independent QA | BLOCKED | name a human reviewer | owner |
+| #44 | decision pack | PARTIALLY COMPLETED | human QA | reviewer |
+| #45 | independent QA | BLOCKED, deferred by the owner | name a human reviewer when ready | owner |
 | #46 | approval | OWNER DECISION REQUIRED | sign after #45 | owner |
 | #47 | implement hierarchy | NOT STARTED | gated by #46 | - |
 | #48 | memory and context | NOT STARTED | gated by #46 | - |
@@ -110,12 +110,12 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Objective | concise delta and owner decision pack |
 | Done | pack reissued for 11 roles; design set 09–15, 21–23 |
 | Evidence | [decision pack](./decision-pack.md); [17](./17-implementation-readiness-assessment.md) section 5 |
-| Outstanding | comparison with the PRD, ZIP and DOCX; final hash |
+| Outstanding | independent QA; owner answers D11 to D14 |
 | Reuse | design set from `45b3889` |
-| Depends on | owner files |
+| Depends on | #45 |
 | Contradictions | pack of 2026-12-23 proposed one new agent: superseded |
-| Blockers | files not supplied; only recorded hashes and a digest exist |
-| Next | verify SHA-256, compare, log from `AH-088` |
+| Blockers | none for writing; #45 for closure |
+| Next | done 2026-12-25: hashes checked, files compared, AH-088 to AH-095 logged. Wait for #45 |
 | Acceptance still open | independent QA |
 
 ### #45 Independent QA of the design
@@ -128,9 +128,9 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Outstanding | the whole criterion-level review |
 | Reuse | [qa-checklist](./qa-checklist.md) |
 | Depends on | #44 |
-| Contradictions | owner reported "Outside review is done"; no reviewer role, independence or verdict on record |
+| Contradictions | "Outside review is done" (2026-12-24) is replaced by "The Human QA is pending further development" (2026-12-25) |
 | Blockers | no qualified reviewer named |
-| Next | owner supplies the reviewer record |
+| Next | owner names a reviewer when ready; use the sheet in the pack |
 | Acceptance still open | all |
 
 ### #46 Approval
@@ -145,7 +145,7 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Depends on | #45 PASS |
 | Contradictions | the 2026-12-15 authority matrix bars agents from assigning tasks; the Director needs an explicit supersession |
 | Blockers | #45 |
-| Next | owner decisions D1 to D10 |
+| Next | owner decisions D1 to D14 |
 | Acceptance still open | all |
 
 ### #47, #48, #49
@@ -177,3 +177,4 @@ Trial merges: `ec4247a` with the read-limits branch is clean; with #35 it confli
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
+| 0.2 | 2026-12-25 | source files compared; human QA deferred |

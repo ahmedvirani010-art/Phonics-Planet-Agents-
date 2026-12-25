@@ -4,10 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 DRAFT |
-| Revision date | 2026-12-24 (UTC) |
+| Version | 1.1 DRAFT |
+| Revision date | 2026-12-25 (UTC) |
 | Status | **DRAFT. Not for signature. Nothing approved or implemented** |
-| Why draft | the PRD, the package ZIP and the two DOCX files have not been compared directly; no independent review |
+| Why draft | human QA (#45) is pending, by your decision of 2026-12-25 |
+| Source files | PRD v2.0, ZIP, QA report and customization note: compared 2026-12-25 |
 | Code baseline | `feat/cos-baseline` @ `0bd0561` |
 | Replaces | the 2026-12-23 pack (one new agent) |
 
@@ -23,7 +24,7 @@
 
 | ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
-| D1 | Name the human reviewer. Give role, independence statement, verdict. You said a review was done; none of the three is on record. An AI review does not count | name a person who did not write the design | #45 |
+| D1 | Human reviewer: role, independence statement, verdict. **Deferred by you, 2026-12-25.** An AI review does not count | name a person who did not write the design, when ready | #45 and all building |
 | D2 | Approve the exact version and hash, with each permission (`P-`), gate (`G-`) and record (`S-`) change | only after D1 passes | #46 |
 | D3 | The 15 December organisation documents do not allow an agent to assign tasks. Supersede them? | yes, by a dated decision | #46 |
 | D4 | Who accepts commercial validation? Your earlier worksheet said the Director | Director recommends, Chief of Staff decides | #46 |
@@ -33,6 +34,10 @@
 | D8 | Order before building | #69 fixes, then read limits, then pull request #35, then hierarchy | #47 |
 | D9 | Memory gaps: empty constitution, unclassified records, no per-folder read check | fix first; or accept in writing with a review date | #48 |
 | D10 | `APR-000001` was last recorded as pending and expires 2026-12-28 | decide or let it expire knowingly | - |
+| D11 | Approvals. Your note: every action needs your approval. Your PRD: none for routine research and drafting | PRD: approve the initiative, the specification and each reserved action | #46 |
+| D12 | QA and Director. Your note: dotted line. Your PRD: independent, asked through the Chief of Staff | PRD: the Director reads verdicts, nothing more | #46 |
+| D13 | Weak ideas at stage 1. Your note: kill at once. The design stops only on a hard reason; a weak score means hold, because customer evidence comes later | design; the Chief of Staff confirms each stop | #46 |
+| D14 | Customization note: the file you sent differs from the one recorded earlier. Which US Common Core version should products cite? | use the file you sent; cite the version your buyers' states use | final hash; curriculum QA |
 
 **Please also confirm two replacements.** Your earlier worksheet gave the Director "complete control" over product development (OD-02); your newer brief gives no control over QA, and this pack follows the newer one. It also said transformation documents stay in Drive only (OD-08); on 2026-12-24 you chose a redacted copy on GitHub.
 
@@ -99,9 +104,9 @@ One product skill splits into three. Eight package workflow IDs are renamed to a
 
 ## 8. Stage map
 
-[11](./11-workflow-operating-model.md) section 4 puts your stages first and the control steps inside them. Stage labels follow the code, so numbers differ from your brief:
+[11](./11-workflow-operating-model.md) section 4 puts your stages first and the control steps inside them. Stage labels are those of your PRD and of the code:
 
-| Your brief | Design |
+| Stage | Label |
 |---|---|
 | Commercial Triage; Customer Pain; 3A; 3B | 1; 2; 3A; 3B |
 | Independent Educational QA | 4 |
@@ -130,7 +135,7 @@ Least privilege. Clearance `internal` for every new role. Each role has its own 
 
 ## 13. Decision register
 
-D1 to D10 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
+D1 to D14 above. Full history with options: [07](./07-owner-decisions-and-open-questions.md).
 
 ## 14. Migration and rollback
 
@@ -138,7 +143,21 @@ Six commits. New roles stay `planned` until one atomic switch. Before the switch
 
 ## 15. Target version and SHA-256
 
-Target specification: [09](./09-target-specification.md) **version 0.8**. The approval set, each file's SHA-256 and one combined SHA-256 are in [17](./17-implementation-readiness-assessment.md) section 5. **They are provisional.** They become final after the supplied files are compared.
+Target specification: [09](./09-target-specification.md) **version 0.8**. The approval set, each file's SHA-256 and one combined SHA-256 are in [17](./17-implementation-readiness-assessment.md) section 5. **Current, waiting for human QA. Not for signature yet.** Any correction from that review changes them.
+
+## What the supplied files changed
+
+| Item | Now in the design |
+|---|---|
+| US English in every product | 09 section 6.1.2 |
+| US Common Core standard per objective | 09 section 6.1.2 |
+| Conservative revenue; star listings left out or discounted | 11 section 3.3 |
+| Keyword and tag competition in the business case | 11 section 3.3 |
+| Each listing graded, with likely reasons | 12 section 7.1 |
+| Context, instructions, escalation and QA per stage | 11 section 4.1 |
+| QA verdict BLOCKED | 09 item `S-9` |
+
+Findings AH-088 to AH-095 in [04](./04-consistency-and-conflict-register.md). PRD text: [27](./27-agent-hierarchy-prd-v2.md).
 
 ## Conflicts between sources
 
@@ -148,18 +167,18 @@ Target specification: [09](./09-target-specification.md) **version 0.8**. The ap
 | Package: eight workflow IDs clash with existing ones | renamed ([05](./05-agent-and-component-migration-matrix.md) 7.4) |
 | Worksheet: VA builds. Brief and QA report: you build | you build in Phase 1 (Q-16) |
 | Worksheet: Director has complete control | replaced, for you to confirm |
+| Note against PRD: approvals, dotted line | PRD followed (D11, D12) |
+| PRD: stage 8 "optional" in section 4, "bypassed" in section 9 | bypassed |
+| PRD chart leaves out the two planned roles under the Director | kept there, planned |
 | 15 December matrix: agents may not assign tasks | open (D3) |
 | QA report findings F-01 to F-11 | mapped in [01](./01-source-material-digestion.md) |
 | Package text errors | [10](./10-package-corrections.md) |
-
-These rest on the recorded digest of the package and documents. A direct comparison is outstanding.
 
 ## Blockers
 
 | Gate | Blocker |
 |---|---|
-| Final hash | the four source files are not supplied |
-| #45 | no human reviewer on record |
+| #45 | human QA deferred; no reviewer named |
 | #46 | #45; then your signature |
 | #47, #48 | #46; D7, D8, D9 |
 | #49 | #47, #48 |

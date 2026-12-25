@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
-| Revision date | 2026-12-24 |
+| Version | 1.0 |
+| Revision date | 2026-12-25 |
 | Status | Draft. Author's assessment, not the independent review |
 | Sources | this set at the revision commit; issues #45, #46 |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [07](./07-owner-decisions-and-open-questions.md), [16](./16-cross-document-consistency-report.md) |
@@ -25,9 +25,9 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 | AI review R1 | fail, on version 0.3 |
 | AI review R2 | fail, on version 0.4 |
 | Owner test | no result table supplied; the owner approved the files |
-| Human review (#45) | reported done by the owner; role, independence and verdict not supplied |
-| Owner approval of the hash list (#46) | version 0.5 given in chat for design work. The current list is **provisional and not approved**. No signature |
-| Source files | PRD, ZIP and two DOCX not compared directly |
+| Human review (#45) | **pending**, deferred by the owner on 2026-12-25 |
+| Owner approval of the hash list (#46) | version 0.5 given in chat for design work. The current list waits for human QA and is **not approved**. No signature |
+| Source files | compared 2026-12-25 |
 | Phase B design | drafted, checked by its author, corrected, tried again on a copy; not reviewed by anyone else |
 | Phase C prerequisites | open: 23 section 8 |
 | Simulations | none run. The copy tests rules, not the SIM and MIG scenarios |
@@ -76,7 +76,7 @@ Review R1 failed version 0.3 and review R2 failed version 0.4. The answers are i
 
 ## 5. Hash list for approval
 
-**Provisional. Not approved. Do not sign yet.** The supplied source files have not been compared; a change from that comparison renews the list. Versions 09 and 11 changed on 2026-12-24.
+**Waiting for human QA. Not approved. Do not sign yet.** 09, 11 and 12 changed on 2026-12-25 after the source files were compared.
 
 One signature covers all lines. If any file changes, its line and the approval are void. This file is not on the list. `G-9` ends a right today's specialists have: to edit an initiative they are assigned to.
 
@@ -84,15 +84,15 @@ One signature covers all lines. If any file changes, its line and the approval a
 |---|---|
 | `05-agent-and-component-migration-matrix.md` | `f1600899edd86676bb01e482e4fd3f4dfc799455065ed827c3aeb77b2c4b83af` |
 | `06-integration-roadmap.md` | `8dfddd84f2bec88ed44451075c76a6f924169f9b915c779f098d462050994e5c` |
-| `09-target-specification.md` | `058a11cab7c73b398a90af888d579c610ae2f44f93444646a00982554004edd1` |
+| `09-target-specification.md` | `b15fd619b42f613a1fca02c1bad3f36e44b6ad1869eb25c5572ed9adcc80162e` |
 | `10-package-corrections.md` | `f873135550ec22966b57687a9dce47f2d68744fb58544c5f9145fbddaa5beeda` |
-| `11-workflow-operating-model.md` | `8fb81bcd52c26cdbaf8098a4f70338e8974e1d98d09b413b04d63bcd2ce030cb` |
-| `12-agent-performance-framework.md` | `695e52268e3f31a7ec8ceccc7bf7fa75074c403bd7815f05fe33d8c68d9ad8cf` |
+| `11-workflow-operating-model.md` | `c20c2a013a03a14c5b96798ec24a54b7d5b59fe57d4d204aa897b68fc1eea66d` |
+| `12-agent-performance-framework.md` | `39a3f91198b4e7d8872a782290571885e5106b865d31e32a21da9061bb067180` |
 | `13-decision-authority-matrix.md` | `606737446fcab082f7e004bbc61ba4557aa0fb81510c682b7e0a978771793d7c` |
 | `14-cross-agent-knowledge-protocol.md` | `e92a3ba3cd6e420adbb5abadb777a67883b734b92177ef497fbdd496999930bd` |
 | `15-simulation-and-acceptance-plan.md` | `ae888a62c71ab716c83d60d37e78c22b0a7fd7f8b9cf66cc082fe8a90925bade` |
 
-Combined SHA-256: `33db40e9d19474df1908c5be5651612bd1e32a7b1393161681fcc38fe24d7944`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
+Combined SHA-256: `db9f68a5921bba6a01ee312752e036b2e3446acf9d928addb6605ffee55c82b8`. It is the hash of the output of `sha256sum` on these files, in this order, run inside this folder.
 
 | Approval field | Value |
 |---|---|
@@ -114,3 +114,4 @@ Combined SHA-256: `33db40e9d19474df1908c5be5651612bd1e32a7b1393161681fcc38fe24d7
 | 0.7 | 2026-12-24 | version 0.6 of four files; hashes renewed; new approval needed |
 | 0.8 | 2026-12-24 | version 0.7 of six files; hashes renewed; new approval needed |
 | 0.9 | 2026-12-24 | 09 and 11 version 0.8; hash list renewed, marked provisional; combined hash added |
+| 1.0 | 2026-12-25 | source files compared; human QA pending; hash list renewed |

@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
-| Revision date | 2026-12-24 |
+| Version | 0.9 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package, customization document, QA report ([01](./01-source-material-digestion.md)); repository at `0bd0561` ([02](./02-existing-system-inventory.md)); owner choices of 2026-12-24 ([07](./07-owner-decisions-and-open-questions.md)) |
 | Depends on | [11](./11-workflow-operating-model.md), [12](./12-agent-performance-framework.md), [13](./13-decision-authority-matrix.md), [14](./14-cross-agent-knowledge-protocol.md) |
@@ -167,6 +167,7 @@ All optional or new enum values. Old records stay valid.
 | S-6 | `deliverable` | `files` list: name, version, SHA-256, page count, who computed it, proof reference |
 | S-7 | `task` | reviewer, input references, exclusions, due date, reason |
 | S-8 | `agent-handoff` | `bound_refs` list: record ID, version, hash. Also on `deliverable`, required for an `executive_packet` made after C6 (AH-081); and on `decision`, required for an owner decision on a UFLI deviation (AH-083) |
+| S-9 | `quality-review` | verdict value `blocked`: the review could not be done; the reason is required. Every gate treats it as not passed (AH-094) |
 
 #### 6.1.1 UFLI deviation record
 
@@ -189,6 +190,16 @@ One entry per deviation. All fields are required in a new entry. Old records hav
 | `decision_ref` | the owner `DEC` | absent until the owner decides |
 
 `correction_required` keeps the 4 gate closed even with a `DEC`.
+
+#### 6.1.2 Language and standards (AH-088, AH-089)
+
+| Rule | Applies to | Checked by |
+|---|---|---|
+| US English spelling, pronunciation and letter-sound patterns in every product and listing | blueprint, `SPEC`, files, listing | QA-1, QA-4, QA-5 |
+| Each objective names the matching US Common Core standard, or says "none" | blueprint, `SPEC` | QA-2 |
+| UFLI sets the teaching order. A Common Core gap is reported, not hidden | blueprint | QA-2 |
+
+The standards text and version are cited, never copied from memory. The version to cite is open (Q-34). No claim of certification by either body.
 
 ### 6.2 Permission additions for Phase C
 
@@ -399,3 +410,4 @@ Rollback: [05](./05-agent-and-component-migration-matrix.md) section 7. Approval
 | 0.6 | 2026-12-24 | Phase B: one action table, wider code map, `bound_refs` on the package, two pipeline files, UFLI naming rule |
 | 0.7 | 2026-12-24 | check of Phase B: G-9; limits on P-1, P-6, G-3, G-4 and G-8; wider S-8; two skills not extended |
 | 0.8 | 2026-12-24 | UFLI deviation record widened to the full field list (6.1.1); G-3 follows |
+| 0.9 | 2026-12-25 | comparison with the PRD and the customization note: S-9; US English and Common Core rules (6.1.2) |

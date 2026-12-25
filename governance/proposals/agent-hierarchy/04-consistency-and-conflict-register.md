@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
-| Revision date | 2026-12-24 |
+| Version | 0.9 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED analysis. Nothing is resolved by being listed |
 | Sources | files named in each finding, at `0bd0561`; package; QA report |
 | Depends on | [01](./01-source-material-digestion.md) to [03](./03-current-vs-target-comparison.md) |
@@ -55,7 +55,7 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 
 ## Summary
 
-87 findings: 31 designed, 22 owner decision, 33 corrected in design, 1 tracked elsewhere.
+95 findings: 31 designed, 23 owner decision, 40 corrected in design, 1 tracked elsewhere.
 
 | ID | Finding | Nature | Label | QA report | Revised status |
 |---|---|---|---|---|---|
@@ -146,6 +146,14 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | AH-085 | Old verdicts and inactive roles were not limited in the write rules | Genuine gap in the design | Verified | - | Corrected in design |
 | AH-086 | Two approval skills: three files, three answers | Contradiction in the set | Verified | - | Corrected in design |
 | AH-087 | An archived draft would block completion for good | Genuine gap | Verified | - | Corrected in design |
+| AH-088 | US English is nowhere in the design | Genuine gap | Verified | - | Corrected in design |
+| AH-089 | US Common Core is nowhere in the design | Genuine gap | Verified | - | Corrected in design |
+| AH-090 | No rule for a conservative revenue estimate | Genuine gap | Verified | - | Corrected in design |
+| AH-091 | Keyword competition was optional in the commercial case | Genuine gap | Verified | - | Corrected in design |
+| AH-092 | No listing grade and no reasons for weak results | Genuine gap | Verified | - | Corrected in design |
+| AH-093 | Four contract fields missing per stage | Genuine gap | Verified | - | Corrected in design |
+| AH-094 | PRD verdict BLOCKED does not exist in the schema | Genuine conflict | Verified | - | Corrected in design |
+| AH-095 | The customization note received is not the one recorded | Source difference | Verified | - | Owner decision |
 
 ## Findings
 
@@ -1628,6 +1636,118 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 - **Related documents:** [22](./22-phase-b-workflow-and-qa.md) §3
 - **Remaining dependencies:** approval of the new hashes; T-23
 
+### AH-088 — US English is nowhere in the design
+
+- **Files:** note, product roles and QA
+- **Existing:** Existing skill asks only that the variety is stated.
+- **Proposed:** US English spelling and patterns in all products.
+- **Nature:** Genuine gap
+- **Risk:** A UK spelling or sound pattern could pass QA.
+- **Resolution:** Rule in 09 section 6.1.2; stage 3A and 3B contracts; QA-1.
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-089 — US Common Core is nowhere in the design
+
+- **Files:** note, product roles and QA
+- **Existing:** Package names it once, in the QA identity file.
+- **Proposed:** Instructions align with UFLI and Common Core.
+- **Nature:** Genuine gap
+- **Risk:** An alignment claim without a check.
+- **Resolution:** One standard per objective, or "none"; QA-2 checks it. Version open (Q-34).
+- **Owner approval:** Yes
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-090 — No rule for a conservative revenue estimate
+
+- **Files:** note, Opportunity Intelligence
+- **Existing:** Three scenarios with sources.
+- **Proposed:** Base on ordinary similar listings; discount star products.
+- **Nature:** Genuine gap
+- **Risk:** Forecasts copied from old, strong listings.
+- **Resolution:** 11 section 3.3 and stage 2b.
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-091 — Keyword competition was optional in the commercial case
+
+- **Files:** note, Opportunity Intelligence
+- **Existing:** Optional feed (AH-010).
+- **Proposed:** Keyword research and tag competition included.
+- **Nature:** Genuine gap
+- **Risk:** A product built for a tag it cannot rank in.
+- **Resolution:** Required at 2b, from the ledger; unknown stays unknown. Still optional at stage 1.
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-092 — No listing grade and no reasons for weak results
+
+- **Files:** note, Performance Analyst
+- **Existing:** Metrics only.
+- **Proposed:** Grade each listing; name the reason; first assessment to the CoS.
+- **Nature:** Genuine gap
+- **Risk:** Reviews that lead to no action.
+- **Resolution:** 12 section 7.1. Reasons are hypotheses. Review goes to Director and CoS together.
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-093 — Four contract fields missing per stage
+
+- **Files:** PRD section 8
+- **Existing:** Fifteen fields per stage.
+- **Proposed:** Context, instructions, escalation and QA for each workflow.
+- **Nature:** Genuine gap
+- **Risk:** Agents fill the gap themselves.
+- **Resolution:** 11 section 4.1.
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-094 — PRD verdict BLOCKED does not exist in the schema
+
+- **Files:** PRD section 5; `schemas/quality-review.schema.json`
+- **Existing:** `pass`, `fail`, `needs_revision`.
+- **Proposed:** PASS, FAIL, BLOCKED.
+- **Nature:** Genuine conflict
+- **Risk:** A review that could not be done is recorded as a fail, or not at all.
+- **Resolution:** S-9, and a mapping in 11 section 5.1.
+- **Owner approval:** No, beyond the hash list
+- **Issue:** #47
+- **Label:** Verified
+- **Revised status:** Corrected in design
+- **Remaining dependencies:** human QA; approval of the hash list; code
+
+### AH-095 — The customization note received is not the one recorded
+
+- **Files:** source register; note received 2026-12-25
+- **Existing:** Recorded hash `b37b2b91…`, 12,415 bytes.
+- **Proposed:** Received hash `d0a35d18…`, 14,363 bytes.
+- **Nature:** Source difference
+- **Risk:** The older text cannot be compared; it was never stored.
+- **Resolution:** The received note is used as current. Owner confirms.
+- **Owner approval:** Yes
+- **Issue:** #44
+- **Label:** Verified
+- **Revised status:** Owner decision
+- **Remaining dependencies:** confirmation
+
 ## Change history
 
 | Version | Date | Change |
@@ -1639,3 +1759,4 @@ Precedence used: the order in [`AGENTS.md`](../../../AGENTS.md) §1. Repository 
 | 0.6 | 2026-12-24 | AH-075 to AH-081 added from Phase B design |
 | 0.7 | 2026-12-24 | AH-075 to AH-081 corrected in the design files |
 | 0.8 | 2026-12-24 | AH-082 to AH-087 added from the check of Phase B |
+| 0.9 | 2026-12-25 | AH-088 to AH-095 added from the direct comparison with the supplied files |

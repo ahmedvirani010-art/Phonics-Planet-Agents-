@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
-| Revision date | 2026-12-24 |
+| Version | 0.5 |
+| Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [09](./09-target-specification.md) and [11](./11-workflow-operating-model.md) version 0.7; repository code at `0bd0561`; scratch run in [23](./23-phase-b-migration-and-tests.md) |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md) |
@@ -114,6 +114,7 @@ New fields are optional and new values are additions. All sample records of toda
 | S-6 | `schemas/deliverable.schema.json` | `files`: `name`, `version`, `sha256`, `page_count`, `computed_by`, `proof_ref`. Required for a manifest |
 | S-7 | `schemas/task.schema.json` | `reviewer`, `input_refs`, `exclusions`, `due_date`, `reason` |
 | S-8 | `schemas/agent-handoff.schema.json`, `schemas/deliverable.schema.json`, `schemas/decision.schema.json` | `bound_refs`: `record_id`, `version`, `content_hash`. Optional in the schemas; code demands it for the package and for a deviation decision |
+| S-9 | `schemas/quality-review.schema.json`; gate code | verdict `blocked` with a reason; every gate treats any verdict but `pass` as closed |
 
 `decision_ref` is optional in the schema, so QA can record a deviation before the owner decides. The 4 gate then stays closed. A new `SPEC` version needs a new decision, because the old one names the old hash.
 
@@ -185,3 +186,4 @@ It also conflicts with PR #35 in `schemas/schema-versions.yaml`.
 | 0.2 | 2026-12-24 | matched to version 0.6; severity names corrected; title and tag rule |
 | 0.3 | 2026-12-24 | deviation decision bound to the specification; old verdicts limited; package contents tried |
 | 0.4 | 2026-12-24 | UFLI field list; code drift recorded |
+| 0.5 | 2026-12-25 | S-9 |

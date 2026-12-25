@@ -57,3 +57,14 @@ The three original binary files were received and inspected as attachments in th
 `governance/proposals/agent-hierarchy/source-materials/`
 
 Then verify the uploaded SHA-256 values against this register. Do not copy the ZIP directly over `agents/`; use it as a target input only after #46 has approved the exact role specification and migration map.
+
+## Addendum, 2026-12-25: files received again
+
+| Input | Size | SHA-256 | Against the table above |
+|---|---:|---|---|
+| Package ZIP | 95,193 bytes | `214259453de9e54eb8510cd42ab549af2b3d7ecaebf39e0b2350a545c4d8f2f5` | same |
+| Final QA Report | 56,026 bytes | `0a32acb465b2c516f22d84362ec7e323ab15ebd1ba4e252dc03d6a672e5eb162` | same |
+| `Agent changes.docx` | 14,363 bytes | `d0a35d186a4453487f596e44e5540dbfe1712468915018311a4b18969d99cb00` | **different** (AH-095) |
+| `Revised PRD.docx` | 58,628 bytes | `fcc634391dbec2dc7f158a03ab015c48cb81f8c568f6df7f8246c1f43d9d4ad3` | new; text in [27](./27-agent-hierarchy-prd-v2.md) |
+
+The upload instruction above is withdrawn: this repository is public and the package and note hold business figures. The originals stay with the owner.

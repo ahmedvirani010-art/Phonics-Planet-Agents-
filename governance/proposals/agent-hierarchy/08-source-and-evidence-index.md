@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
-| Revision date | 2026-12-24 |
+| Version | 0.9 |
+| Revision date | 2026-12-25 |
 | Status | Draft |
 | Sources | as listed |
 | Depends on | none |
@@ -37,6 +37,8 @@ Commit `8f9ee45` holds the package as it stood before this revision. Restore any
 | Agent package ZIP | `214259453de9e54eb8510cd42ab549af2b3d7ecaebf39e0b2350a545c4d8f2f5` |
 | Final QA report DOCX | `0a32acb465b2c516f22d84362ec7e323ab15ebd1ba4e252dc03d6a672e5eb162` |
 | Agent changes DOCX | `b37b2b91282bf626124277146945373110cd4d82bad80d15585743850dbfc963` |
+| Agent changes DOCX, received 2026-12-25 (AH-095) | `d0a35d186a4453487f596e44e5540dbfe1712468915018311a4b18969d99cb00` |
+| Hierarchy PRD v2.0 DOCX, received 2026-12-25 | `fcc634391dbec2dc7f158a03ab015c48cb81f8c568f6df7f8246c1f43d9d4ad3` |
 
 All three match the source register on `claude/elegant-tesla-a0tgu9`.
 
@@ -311,3 +313,4 @@ Self-review by the author. Not independent QA.
 | 0.6 | 2026-12-24 | Phase B checks and evidence rows |
 | 0.7 | 2026-12-24 | review log |
 | 0.8 | 2026-12-24 | evidence rows for AH-082 to AH-087 |
+| 0.9 | 2026-12-25 | two source hashes added |

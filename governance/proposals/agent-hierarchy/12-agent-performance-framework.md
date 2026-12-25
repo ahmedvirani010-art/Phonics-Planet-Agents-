@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
-| Revision date | 2026-12-24 |
+| Version | 0.5 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | package `EVALUATION.md` files; `schemas/evidence.schema.json`, `schemas/observation.schema.json`; Etsy adapter on PR #35; KPI table in the earlier change specification ([08](./08-source-and-evidence-index.md)) |
 | Depends on | [11](./11-workflow-operating-model.md) stage 11; [14](./14-cross-agent-knowledge-protocol.md) |
@@ -134,6 +134,32 @@ A recommendation names the evidence, the expected effect as a range, cost, risk,
 | Wrong content or broken file | CoS at once; Independent QA commissioned |
 | Reusable lesson | `OBS`, then [14](./14-cross-agent-knowledge-protocol.md) section 1 |
 
+### 7.1 Listing grade and likely reasons (AH-092)
+
+Each review grades every listing that has enough data. The grade describes the listing, not the agent.
+
+| Grade | Meaning |
+|---|---|
+| A | at or above forecast and shop median |
+| B | within the forecast range |
+| C | below the forecast range |
+| D | well below, or no sale in the window |
+| Not graded | under the sample limits of section 5, or a needed field is unknown |
+
+The owner sets the limits between C and D after the first baseline. Until then the analyst states the figures used.
+
+For every C or D, each possible reason is rated likely, possible, unlikely or unknown, with evidence:
+
+| Possible reason | Evidence to look at | Next check, by |
+|---|---|---|
+| Product quality | refunds, complaints, reviews | Independent QA, commissioned by the CoS |
+| Listing text | visits against orders; search terms | SEO-AEO-Listing |
+| Mockup images | views against visits, if offered | SEO-AEO-Listing |
+| Price | comparable listings on the review date | Opportunity Intelligence |
+| Market or season | search trend, similar listings, shop total | Opportunity Intelligence |
+
+A reason is a hypothesis under section 6. The review goes to the Director and the CoS together; the CoS decides whether to look further and delegates it.
+
 An experiment (`EXP`) and a review share the `performance_review` record. A lesson (`LL`) is an `OBS`. Neither is knowledge until promoted.
 
 ## Part B — Agent measures
@@ -201,3 +227,4 @@ The CoS adds these to the weekly briefing, with monthly detail. Each item shows 
 |---|---|---|
 | 0.1 | 2026-12-24 | first version |
 | 0.4 | 2026-12-24 | review R1: analyst stores the export; owner-time measures |
+| 0.5 | 2026-12-25 | listing grade and likely reasons (7.1), from the customization note |

@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
-| Revision date | 2026-12-24 |
+| Version | 0.5 |
+| Revision date | 2026-12-25 |
 | Status | Draft. Analysis only |
 | Sources | the three uploaded files; hashes in [08](./08-source-and-evidence-index.md) |
 | Depends on | none |
@@ -234,6 +234,22 @@ None of these is independent of the package under #45.
 | C-9 | Reference version, severity scale, who accepts a deviation | Unresolved | No (Q-15) |
 | C-10 | Treatment of stages 6, 7 and 9–11, and of current agents | Unresolved | Partly (Q-07, [05](./05-agent-and-component-migration-matrix.md)) |
 
+**Version received 2026-12-25** (`d0a35d18…`, not the recorded `b37b2b91…`; AH-095). It holds C-1 to C-8 and these items, some of which were known only through the package:
+
+| # | Content | Where in the design |
+|---|---|---|
+| C-11 | every action needs prior owner approval; an inbox for proposed tasks | **conflicts with PRD section 6**; D11. Inbox: existing folder names kept (Q-11) |
+| C-12 | marketing budget cap; owner opportunity cost in place of VA cost | 11 stage 2b; the figures stay in Drive |
+| C-13 | no hard weekly cap; owner time stays limited | 12 section 11 |
+| C-14 | QA reports to the CoS, dotted line to the Director; CoS decides on implementation | first and last parts yes; dotted line **conflicts with the PRD**; D12 |
+| C-15 | remove one legacy folder name everywhere | no reference in this repository; package has none in its agent text |
+| C-16 | conservative revenue; star listings discounted | AH-090 |
+| C-17 | keyword research, tag competition, build hours, reuse | AH-091; hours and reuse were present |
+| C-18 | US English | AH-088 |
+| C-19 | UFLI and US Common Core | AH-089 |
+| C-20 | grade each listing, give reasons, first assessment to the CoS | AH-092 |
+| C-21 | merge listing, SEO and AEO | done |
+
 The document also names the institute "Learning Institute". The package name, Literacy Institute, is the correct one. No item is worded as a mere suggestion.
 
 **Deliberate changes from the current system:** commercial screen before research; research limited to winners; instructional design split from architecture; SEO, AEO and listing work merged; UFLI alignment with deviation reporting.
@@ -283,3 +299,4 @@ Verdict: **BLOCKED**. Operating model acceptable in principle. Status below is a
 | 0.1 | 2026-12-24 | first version (`acd402d`) |
 | 0.3 | 2026-12-24 | revision brief added as a source |
 | 0.4 | 2026-12-24 | authorship; departure from C-1 recorded |
+| 0.5 | 2026-12-25 | customization note received again in another version; C-11 to C-21 |

@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.9 |
-| Revision date | 2026-12-24 |
+| Version | 1.0 |
+| Revision date | 2026-12-25 |
 | Status | Draft. A recommendation is not an approval |
 | Sources | Owner Decision Worksheet (Drive); QA report section 8; owner answers of 2026-12-24 |
 | Depends on | [04](./04-consistency-and-conflict-register.md), [09](./09-target-specification.md) |
@@ -125,6 +125,16 @@ Given in chat. Not a signed `DEC` or `APR`.
 | Q-02 | the 2026-12-15 Delegation and Authority Matrix has now been read: agents may not assign tasks. Explicit supersession needed |
 | New choices | D5 control steps inside stages; D7 four unmerged code commits; D10 `APR-000001`. See the [decision pack](./decision-pack.md) |
 
+## Files and answers of 2026-12-25
+
+| Topic | Answer or effect |
+|---|---|
+| Source files | PRD v2.0, ZIP, QA report and customization note received and compared. ZIP and QA report match the recorded hashes; the note does not (AH-095) |
+| Q-01 PRD | supplied: [27](./27-agent-hierarchy-prd-v2.md). It replaces the waiver for the hierarchy PRD. Status "Proposed"; not an approval |
+| Q-18 Human QA | owner: "The Human QA is pending further development". **Replaces** the 2026-12-24 entry "done". #45 stays blocked; no signature before it |
+| Q-34 | **open:** which version of the US Common Core standards to cite |
+| New choices | D11 to D14 in the [decision pack](./decision-pack.md) |
+
 ## Open questions that no decision settles
 
 | Question | Status |
@@ -148,3 +158,4 @@ Given in chat. Not a signed `DEC` or `APR`.
 | 0.7 | 2026-12-24 | Q-32 and Q-33 answered |
 | 0.8 | 2026-12-24 | approval of the 0.7 plan recorded; G-9 named |
 | 0.9 | 2026-12-24 | second brief recorded; Matrix read; pack decisions D1 to D10 |
+| 1.0 | 2026-12-25 | supplied files; human QA deferred; Q-34 |

@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8 |
-| Revision date | 2026-12-24 |
+| Version | 0.9 |
+| Revision date | 2026-12-25 |
 | Status | Draft. PROPOSED, NOT APPROVED, NOT IMPLEMENTED |
 | Sources | `workflows/end-to-end-product-pipeline.yaml`, `core/workflow_engine.py`, `scripts/workflow/runner.py`, `core/write_policy.py`, `schemas/` at `0bd0561`; package `WORKFLOWS.yaml` files; QA report section 4 |
 | Depends on | [09](./09-target-specification.md) records and permissions; [13](./13-decision-authority-matrix.md) rights |
@@ -112,6 +112,9 @@ Low search volume, many competitors or a thin margin estimate lead to **hold** o
 
 - A customer brief with cited pains, contrary evidence and stated coverage.
 - At least three comparables, or the shortfall stated.
+- A conservative revenue estimate, based on ordinary similar listings (AH-090). Star or long-established listings are left out. If one is used, the estimate is discounted and the discount and its reason are written down. No sales are inferred from review counts.
+- Keyword demand and competition inside the tags the product would use, from the keyword ledger with date and source; unknown stays unknown (AH-091).
+- Reuse of earlier products in the new one, and of the new one later.
 - Downside, base and upside scenarios with the source of each input.
 - Build hours and the owner's time shown separately from cash.
 - A free-substitute answer: why someone would still pay.
@@ -241,13 +244,13 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 |---|---|
 | Trigger | Director `TASK` after the stage 2 brief is accepted |
 | Responsible | `agent-opportunity-intelligence` |
-| Required inputs | stage 1 assessment; customer brief; owner-approved cost inputs |
+| Required inputs | stage 1 assessment; customer brief; keyword ledger; owner-approved cost inputs, including the owner's opportunity cost, kept in Drive |
 | Input validation | brief version matches the `HOF`; cost inputs approved or marked hypothetical |
 | Permitted skills and tools | `memory-retrieval`, `evidence-validation`, `memory-handoff`; `opportunity-screening-and-commercial-model` (new) |
 | Required output | new version of `opportunity_assessment` with scenarios and full score |
 | Output schema | `deliverable`, `opportunity_assessment` |
 | Evidence requirements | section 3.3 minimum evidence met; unknown weight stated |
-| Acceptance criteria | downside case shown; free substitutes addressed; reversal condition and review date set |
+| Acceptance criteria | downside case shown; revenue basis conservative and stated; free substitutes addressed; reversal condition and review date set |
 | Failure conditions | missing customer evidence; invented input |
 | Retry and rework | Director returns it; W-1. A research gap returns to 2 |
 | Authorised next stage | 2 gate |
@@ -287,7 +290,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Required output | `instructional_blueprint`: objective, prerequisites, taught patterns, word and sentence inventory, heart words, adult script, UFLI map with declared deviations |
 | Output schema | `deliverable`, `instructional_blueprint` (S-2) |
 | Evidence requirements | every item mapped to a taught pattern; originality statement; reference cited, not copied |
-| Acceptance criteria | no untaught pattern outside the heart-word list; every deviation declared |
+| Acceptance criteria | no untaught pattern outside the heart-word list; every deviation declared; US English; Common Core standard named per objective or "none" (09 section 6.1.2) |
 | Failure conditions | undeclared deviation; copied curriculum text; picture-guessing prompts |
 | Retry and rework | W-1. After a stage 4 failure the author issues a new version |
 | Authorised next stage | 3B |
@@ -307,7 +310,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Required output | `SPEC`: page table, exact content, answer key, asset rights, file list, price corridor as a draft |
 | Output schema | `deliverable`, `product_specification` |
 | Evidence requirements | cites blueprint version; rights evidence per asset; reuse stated |
-| Acceptance criteria | no blank content; every question has one key or rubric; file list equals page table |
+| Acceptance criteria | no blank content; every question has one key or rubric; file list equals page table; US English; standards carried over from the blueprint unchanged |
 | Failure conditions | changed word list or UFLI map; missing rights; live price set |
 | Retry and rework | W-1. A blueprint defect returns to 3A through the Director |
 | Authorised next stage | 4 |
@@ -627,7 +630,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Required output | `EVD` holding the export; `performance_review`; `OBS` per finding |
 | Output schema | `evidence`; `deliverable`, `performance_review` (S-2); `observation` |
 | Evidence requirements | every figure traced to an export field; sample size and gaps stated |
-| Acceptance criteria | observed, estimated and unknown kept apart; no causal claim without a valid test |
+| Acceptance criteria | observed, estimated and unknown kept apart; each listing graded with its likely reasons ([12](./12-agent-performance-framework.md) section 7.1); no causal claim without a valid test |
 | Failure conditions | figure without a source; unknown shown as zero; KPI target invented |
 | Retry and rework | W-1. Missing data: publish the review as incomplete with the gap named |
 | Authorised next stage | 11 gate |
@@ -655,6 +658,37 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Approval | **CoS** to `validated`; owner to `authoritative` |
 | Record creation and ownership | CoS owns the `HOF` or `DEC` |
 
+### 4.1 Context, instructions, escalation and QA per stage (AH-093)
+
+The PRD asks every workflow for these. The tables above hold the rest. Context is loaded by record ID and version, within the limits of [25](./25-role-access-matrix.md). Instructions are the shared skill; no stage has a prompt of its own.
+
+| Stage | Context to load | Instructions | Escalate to | QA |
+|---|---|---|---|---|
+| 1 | `INIT`, catalogue, keyword ledger | `opportunity-screening-and-commercial-model` | Director | none |
+| 1 gate | screening section | 3.1, 3.2 | CoS | none |
+| 1 stop | screening section, Director `HOF` | 3.2 | owner | none |
+| 2 | screening section, customer `KB` and `EVD` | `customer-intelligence-research` | Director | none |
+| 2b | assessment, customer brief, keyword ledger, cost inputs | `opportunity-screening-and-commercial-model` | Director | none |
+| 2 gate | assessment, brief | 3.3 | owner | none |
+| 3A | brief, `DEC`, scope `KB`, reference | `instructional-blueprint` | Director | at 4 |
+| 3B | blueprint, `DEC`, brief, brand rules | `product-specification` | Director | at 4 |
+| 4 | `SPEC`, blueprint, reference | `educational-quality-assurance` | CoS | is QA-1 to QA-3 |
+| 4 gate | `SPEC`, three verdicts | W-5 | owner | needs QA-1 to QA-3 |
+| 4 approval | `SPEC`, verdicts, deviations | owner packet | - | needs QA-1 to QA-3 |
+| 5, 5d | `SPEC`, buyer language, manifest (5d) | `marketplace-listing-optimization`; AEO skill | Director | at 8b |
+| 5b | approved `SPEC` | build list in the `SPEC` | CoS | at 5c |
+| 5b-M | files, hash output | `product-specification` | Director | at 5c |
+| 5c | manifest, files, `SPEC` | `educational-quality-assurance` | CoS | is QA-4 |
+| 8 (Phase 2) | listing, `SPEC` | planned | - | at 8b |
+| 8b | listing, `SPEC`, manifest | `educational-quality-assurance` | CoS | is QA-5 |
+| 8b-P | every release record | stage table | CoS | at 8b-R |
+| 8b-R | package, every `QA` | `educational-quality-assurance` | CoS | is QA-6 |
+| 8c | package, QA-6 | stage table | owner | needs QA-6 |
+| 9 | owner packet | owner packet | - | needs QA-1 to QA-6 |
+| 10 | `APR`, package | stage table | owner | hash check |
+| 11 | export, launch `HOF`, forecast | `performance-review-method` | Director; CoS at once for wrong content | none; checked at 11 gate |
+| 11 gate | review, export `EVD` | stage table | owner | none |
+
 ## 5. Independent QA workflows (AH-015 to AH-017, AH-027, AH-028, AH-041)
 
 **Facts.** The schema has three review types: `educational_qa`, `deliverable_qa`, `gtm_claim_qa`. The gate reads only the latest verdict of a type for a record. Two checks sharing one type would let a later pass hide an earlier fail, so each check below has its own type. QA-1 keeps `educational_qa`, so old verdicts stay valid.
@@ -678,7 +712,7 @@ The CoS reviews holds and stops each month in WF-10, to catch wrong early reject
 | Reviewer authority | `agent-independent-qa` alone issues verdicts. It may not edit the work |
 | Commissioning | CoS only. The Director may ask. A Director `TASK` to QA is refused |
 | Independence | The reviewer wrote no part of the target. The CoS may ask for a second reviewer or a person; the Director may not choose one |
-| Verdict | `pass`, `fail`, `needs_revision` |
+| Verdict | `pass`, `fail`, `needs_revision`; `blocked` once S-9 exists. PRD terms: PASS is `pass`; FAIL is `fail` or `needs_revision`; BLOCKED is `blocked`. Until then a review that cannot be done writes no verdict, so the gate stays shut |
 | Dispute | The author gives evidence to the CoS. The CoS may order a new review. It may not change a verdict |
 | Binding | record ID, version and content hash. **Fact:** the schema demands both only for `educational_qa` and `gtm_claim_qa`; the gate code compares them for any type. S-3 extends the schema rule to the four new types |
 | Retest | rule W-2; QA-6 repeats after any other retest |
@@ -700,8 +734,8 @@ Today a `pass` with an entry in `blocking_issues` is invalid (fact). Severity ne
 
 These add to the test program in `skills/educational-quality-assurance/SKILL.md`; they do not replace it. That program already covers stated English variety, letter-sound accuracy, every token of connected text, progression, accessibility and final files.
 
-- **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing; English variety stated; sentences and passages checked token by token; letter-sound and word-part mapping correct; each picture names the intended word and sound. Proposed, for a phonics expert to confirm: words whose vowel changes with regional accent are marked or avoided.
-- **QA-2:** reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage; no claim of endorsement; heart words appear no earlier than the reference teaches them, or are declared; no copied word chain, lesson script or template.
+- **QA-1:** learner stage and prerequisites stated; every target word decodable; heart words listed; each answer solved independently; script models before asking; error correction clear; no picture guessing; US English throughout; sentences and passages checked token by token; letter-sound and word-part mapping correct; each picture names the intended word and sound. Proposed, for a phonics expert to confirm: words whose vowel changes with regional accent are marked or avoided.
+- **QA-2:** Common Core standard named per objective and correct; reference edition and date recorded; skill order compared; terms compared; every difference declared; no copied passage; no claim of endorsement; heart words appear no earlier than the reference teaches them, or are declared; no copied word chain, lesson script or template.
 - **QA-3:** blueprint version cited; exact content on every page; one key or rubric per question; rights per asset; page table equals file list; print size and margins stated.
 - **QA-4:** all files present; hash script output matches; page counts; content against `SPEC`; answer keys in place; fonts and images render; low-ink print; no leftover placeholder; letter shapes suit early readers; pictures match the approved words; print proof seen. Proposed, for a phonics expert to confirm: single-story a and g where the `SPEC` asks for them; minimum text size and line height as set in the `SPEC`.
 - **QA-5:** title, tags, description and visual brief read; each claim sourced; counts and sizes exact; age or grade supported; disclosures present; UFLI naming check: the mention is factual and suggests no partnership or endorsement, the no-affiliation note is present, the owner approved this mention in this version, and the name is not in the title or tags; no outcome promise; no person on camera and no child image, real or synthetic.
@@ -739,3 +773,4 @@ Results: [16](./16-cross-document-consistency-report.md).
 | 0.6 | 2026-12-24 | Phase B: stage ID rule, two pipeline files, UFLI naming check |
 | 0.7 | 2026-12-24 | check of Phase B: deviation decision bound to the specification; package contents at 8c |
 | 0.8 | 2026-12-24 | canonical stage map over the contracts; deviation fields point to 09 6.1.1 |
+| 0.9 | 2026-12-25 | conservative revenue, keyword competition, US English, Common Core, listing grade, per-stage context and escalation (4.1), `blocked` verdict |

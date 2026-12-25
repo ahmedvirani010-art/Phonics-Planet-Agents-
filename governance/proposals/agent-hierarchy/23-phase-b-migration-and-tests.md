@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 |
-| Revision date | 2026-12-24 |
+| Version | 0.5 |
+| Revision date | 2026-12-25 |
 | Status | Draft design. NOT APPROVED, NOT IMPLEMENTED |
 | Sources | [05](./05-agent-and-component-migration-matrix.md), [06](./06-integration-roadmap.md), [15](./15-simulation-and-acceptance-plan.md); repository code at `0bd0561`; scratch run of 2026-12-24 |
 | Depends on | [21](./21-phase-b-registry-and-permissions.md), [22](./22-phase-b-workflow-and-qa.md) |
@@ -115,8 +115,9 @@ Rules for C6: no test is deleted, skipped or loosened. The number of tests may o
 | S-8 | bound reference | reference without hash | tried on the handoff; the deliverable and decision use the same definition |
 | S-5 fields | entry with every field of 09 6.1.1 | each required field missing, one at a time; unknown category or severity; `owner_approval_status` other than `pending` | not tried |
 | G-3 disposition | `accept_with_mitigation` with a bound `DEC` | `correction_required` with a `DEC` | not tried |
+| S-9 | `blocked` with a reason | `blocked` without a reason; `blocked` opening any gate | not tried |
 
-The two rows above are new in version 0.4 and have not been run.
+The last three rows are new since version 0.4 and have not been run.
 
 ### 4.1 Every "No" in 13 section 3
 
@@ -210,3 +211,4 @@ If PR #35 lands first, C2 has more to do: it names old agents per outside servic
 | 0.2 | 2026-12-24 | matched to version 0.6 of the design |
 | 0.3 | 2026-12-24 | second trial: six gaps closed; every "No" in 13 has a refusal test |
 | 0.4 | 2026-12-24 | two untried refusal tests for the wider UFLI record |
+| 0.5 | 2026-12-25 | untried test for S-9 |
