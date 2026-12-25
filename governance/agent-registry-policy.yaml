@@ -16,6 +16,7 @@ tools:
   github: {status: active, provider: host git, use: Technical repository.}
   web_research: {status: active, provider: host search, use: Read-only research.}
   etsy_read_only: {status: active, provider: host connector or browser, use: Public listings and reviews.}
+  learning_commons: {status: active, provider: host connector, use: Read-only learning standards.}
   subagent_orchestration: {status: active, provider: host, use: Delegation to direct reports.}
 
 # The most the permission contract may give each role, and what it must keep owner-only.
@@ -147,6 +148,63 @@ authority_levels:
           - read_public_listings_and_pricing_benchmarks
           - read_public_listings_tags_and_shop_catalog
         required_restrictions: [read_only_no_listing_edits]
+      learning_commons:
+        permissions: [read_standards]
+        required_restrictions: [read_only_data_only]
+    required_prohibitions:
+      spend:
+        - paid_api_or_tool_expenditure
+        - paid_ads_or_expenditure
+        - etsy_ads_or_paid_tool_expenditure
+      live_listing: [live_etsy_or_tpt_publishing, live_etsy_or_tpt_publishing_or_editing]
+      external_posting: [external_community_posting, external_social_or_community_posting]
+      git_push: [git_remote_push]
+      self_approval: [self_approval_of_educational_qa]
+    required_owner_approvals:
+      spend: [expenditure, significant-product-investment]
+      publishing: [external-publishing]
+      protected_memory: [protected-memory-changes]
+
+  # Delegates to its own active reports only. It never commissions QA.
+  product_director:
+    may_delegate: true
+    drive_scopes: ["03 - Active Initiatives", "07 - Agent Working Memory", "09 - Business Deliverables"]
+    tools:
+      google_drive:
+        permissions: [read, update_assigned_area, create_update_assigned_drafts, write_own_working_memory]
+        required_restrictions:
+          - never_overwrite_constitution
+          - never_delete_material_files
+          - never_modify_sharing_permissions
+      subagent_orchestration:
+        permissions: [delegate_task, review_output]
+    required_prohibitions:
+      spend:
+        - paid_api_or_tool_expenditure
+        - paid_ads_or_expenditure
+        - etsy_ads_or_paid_tool_expenditure
+      live_listing: [live_etsy_or_tpt_publishing, live_etsy_or_tpt_publishing_or_editing]
+      external_posting: [external_community_posting, external_social_or_community_posting]
+      git_push: [git_remote_push]
+      self_approval: [self_approval_of_educational_qa]
+    required_owner_approvals:
+      spend: [expenditure, significant-product-investment]
+      publishing: [external-publishing]
+      protected_memory: [protected-memory-changes]
+
+  independent_qa:
+    may_delegate: false
+    drive_scopes: ["07 - Agent Working Memory", "09 - Business Deliverables"]
+    tools:
+      google_drive:
+        permissions: [read, create_qa_report, write_own_working_memory]
+        required_restrictions:
+          - never_overwrite_constitution
+          - never_delete_material_files
+          - never_modify_sharing_permissions
+      learning_commons:
+        permissions: [read_standards]
+        required_restrictions: [read_only_data_only]
     required_prohibitions:
       spend:
         - paid_api_or_tool_expenditure

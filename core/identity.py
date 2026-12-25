@@ -29,6 +29,15 @@ KNOWN_PRINCIPALS: frozenset[str] = frozenset(
         "agent-seo-marketplace",
         "agent-aeo-brand-authority",
         "agent-faceless-marketing",
+        "agent-product-director",
+        "agent-opportunity-intelligence",
+        "agent-instructional-intelligence",
+        "agent-product-architect",
+        "agent-seo-aeo-listing-optimizer",
+        "agent-performance-analyst",
+        "agent-independent-qa",
+        "agent-development",
+        "agent-content-distribution",
         "skill-educational-quality-assurance",
     }
 )

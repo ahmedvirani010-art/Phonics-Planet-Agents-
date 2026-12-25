@@ -88,6 +88,7 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 | D21 | QA reads `02` without a citation, and records the CoS names in the commission | when the signed build is live |
 | D22 | two reviewers, not one. Replaces D19 | **replaced by D27** |
 | D27 | **the owner is the only human reviewer, for design and code. Replaces D1 and D22.** Nobody independent has checked either. The owner directed the design and does not read code, so the code rests on the author's tests. Risk accepted by the owner on 2026-12-25. Look at it again before go-live, at the latest on 2027-03-25 (proposed date) | now |
+| D28 | **build steps C1 to C5 may start now, on the working branch, with every new role switched off.** Version 1.3 (combined hash in section 6) is approved for this without a signed sheet. For these steps only, rows 2 to 7 of section 4 need not hold first; this changes D8 and D9 for building, not for switching on. **C6, every merge and every Drive change still need the owner's separate yes, and rows 2 to 7 hold before C6.** Given by approving the written build plan on 2026-12-25 | now |
 | D23 | the owner approves at stage 4 and at stage 9 | with the build |
 | D24 | a mention of UFLI is approved with the final package at stage 9, not before stage 8b | with the build |
 | D25 | web and Etsy pages only where a step needs them. Any other role asks the CoS, who has a role with that source collect it | with the build |
@@ -270,7 +271,7 @@ Record commit, pull request number and a picture of each result. DEP-29 closes o
 
 ## 6. Hash list
 
-**The owner stated PASS on 2026-12-25, for HR-02 to HR-20. Ready for the owner's signature. Not signed, so not approved.** Changes since that statement: D27 only. One set, one signature. A change to a signed file, even a spelling fix, changes the hash; the list is then renewed. A change in substance also needs a new review and a new signature.
+**The owner stated PASS on 2026-12-25, for HR-02 to HR-20. Approved by the owner for C1 to C5 without a signed sheet (D28). Not approved for the switch.** Changes since that statement: D27 only. One set, one signature. A change to a signed file, even a spelling fix, changes the hash; the list is then renewed. A change in substance also needs a new review and a new signature.
 
 | File | SHA-256 |
 |---|---|
@@ -281,7 +282,7 @@ Combined SHA-256: `2b238c973b95689528d7e379e7700d4e3c4279ab6c6d7fb4be0d4b72277db
 
 It is the hash of the output of `sha256sum design.md build-and-test-plan.md`, run inside this folder.
 
-**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5; and version 1.1 at `f1005ac`, combined `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`, review package 6; and version 1.2 at `7907e5c`, combined `ef2e83709dbdd3ee8eba82fec7b7fc0ed8dec7fce2682717c7ca1d4beeceb5d6`, review package 7. None was ever signed. No list has ever been approved.
+**Void:** version 1.0 at `f3ed172`, combined `59f4e6f2f0765eead679b4a5da8b01189e1304ea007607098c73019bca23a8dc`, review package 5; and version 1.1 at `f1005ac`, combined `88e115fb40d3ce2045535c6acc19bb4007464c769c1ecce147968d6664bbf83d`, review package 6; and version 1.2 at `7907e5c`, combined `ef2e83709dbdd3ee8eba82fec7b7fc0ed8dec7fce2682717c7ca1d4beeceb5d6`, review package 7. None was ever signed. Version 1.3 is the only one approved, within D28.
 
 ## 7. Approval form (#46)
 
@@ -315,6 +316,7 @@ Leave empty until #45 passes and the hash is final.
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | D28: build steps C1 to C5 started, everything switched off |
 | 2026-12-25 | D27: the owner is the only reviewer and stated PASS for the design. Signed files to 1.3: who reviews (build plan 1, 5; design 8.3). Nothing else changed |
 | 2026-12-25 | owner answers to Q-29, Q-35, Q-36, Q-37. Signed files to 1.2: one set of finding labels (design 11); the owner writes the final adult text, and how 5c checks it (design 8.6). No other rule changed |
 | 2026-12-25 | findings QA-01 to QA-10. Signed files to 1.1: one list of owner-gated actions (design 12.2); four kinds of review and approval kept apart (build plan 1); a `DEC` on a failed check opens no gate (design 4.2); listings state US spelling and standards (design 8.6); step count explained. Here: sections 2.3, 3.1, 4.3, the Level 3 form, Q-35 to Q-37 |

@@ -27,6 +27,15 @@ AGENT_MAX_CLASSIFICATION: dict[str, str] = {
     "agent-seo-marketplace": "internal",
     "agent-aeo-brand-authority": "internal",
     "agent-faceless-marketing": "internal",
+    "agent-product-director": "internal",
+    "agent-opportunity-intelligence": "internal",
+    "agent-instructional-intelligence": "internal",
+    "agent-product-architect": "internal",
+    "agent-seo-aeo-listing-optimizer": "internal",
+    "agent-performance-analyst": "internal",
+    "agent-independent-qa": "internal",
+    "agent-development": "internal",
+    "agent-content-distribution": "internal",
     "skill-educational-quality-assurance": "internal",
 }
 
