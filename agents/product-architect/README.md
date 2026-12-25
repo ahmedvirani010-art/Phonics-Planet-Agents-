@@ -1,6 +1,6 @@
 # Product Architect Agent (`agent-product-architect`)
 
-Turns a locked blueprint into a page-by-page specification the owner can build. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Turns a locked blueprint into a page-by-page specification the owner can build.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

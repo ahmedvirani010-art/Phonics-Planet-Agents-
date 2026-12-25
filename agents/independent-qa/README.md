@@ -1,6 +1,6 @@
 # Independent QA Agent (`agent-independent-qa`)
 
-Independent reviewer. Issues verdicts; approves nothing. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Independent reviewer. Issues verdicts; approves nothing.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

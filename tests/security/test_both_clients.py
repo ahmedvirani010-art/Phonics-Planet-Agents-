@@ -20,9 +20,9 @@ from tests.fixtures.memory import P, make_stack
 from tests.fixtures.records import make_valid_records
 
 COS = "agent-chief-of-staff"
-QA = "skill-educational-quality-assurance"
-PI = "agent-product-innovation"
-SEO = "agent-seo-marketplace"
+QA = "agent-independent-qa"
+PI = "agent-product-architect"
+SEO = "agent-seo-aeo-listing-optimizer"
 KNOWLEDGE = "02 - Shared Business Knowledge/Product Intelligence"
 WORK = "03 - Active Initiatives"
 DECISIONS = "05 - Decisions and Approvals"
@@ -95,7 +95,7 @@ CREATE = {
     "governance": (PI, "10 - Governance", "knowledge", rec("knowledge", **FRESH)),
     "archive": (PI, "99 - Archive", "knowledge", rec("knowledge", **FRESH)),
     "other-memory": (
-        PI, "07 - Agent Working Memory/SEO and Marketplace", "knowledge", rec("knowledge", **FRESH),
+        PI, "07 - Agent Working Memory/SEO-AEO-Listing Optimizer", "knowledge", rec("knowledge", **FRESH),
     ),
     "other-area": (
         PI, "02 - Shared Business Knowledge/SEO Intelligence", "knowledge", rec("knowledge", **FRESH),
@@ -115,7 +115,7 @@ CREATE = {
     ),
     "cos-constitution": (COS, "01 - Business Constitution", "knowledge", rec("knowledge")),
     "cos-in-agent-memory": (
-        COS, "07 - Agent Working Memory/Product Innovation", "knowledge", rec("knowledge"),
+        COS, "07 - Agent Working Memory/Product Architect", "knowledge", rec("knowledge"),
     ),
     "cos-authoritative": (
         COS, "02 - Shared Business Knowledge", "knowledge",

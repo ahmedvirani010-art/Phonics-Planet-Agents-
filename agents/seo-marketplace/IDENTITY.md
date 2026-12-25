@@ -2,7 +2,7 @@
 id: agent-seo-marketplace
 name: SEO & Marketplace Agent
 version: 1.0.0
-status: active
+status: deprecated
 reports_to: agent-chief-of-staff
 department: seo-marketplace
 phase: 1

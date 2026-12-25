@@ -1,5 +1,7 @@
 # Product Innovation Agent (`agent-product-innovation`)
 
+**Retired.** Replaced by `agent-opportunity-intelligence`, `agent-instructional-intelligence` and `agent-product-architect`. Every service refuses this role. The files stay so old records and workflow IDs can still be read.
+
 Phase 1 specialist responsible for product opportunity scoring, Science-of-Reading-aligned product specifications, pricing/bundle architecture, and VA-ready build briefs for **Phonics Planet**.
 
 Authoritative product specifications, opportunity registers, and pricing proposals live in **Google Drive (`Phonics Planet OS/`)**, never in GitHub. All educational content must pass independent `educational-quality-assurance` (`QA-*`) commissioned by `agent-chief-of-staff`.

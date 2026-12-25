@@ -55,7 +55,7 @@ contract_limits:
     "06 - Performance and Learning": [record_observation]
     "08 - Research and Evidence": [read]
     "09 - Business Deliverables": [read, create_qa_report]
-  # The same, from the switch to the target hierarchy. One edit in the contract cannot widen a right.
+  # The same, for the eleven-role hierarchy now in force. One edit in the contract cannot widen a right.
   from_switch:
     product_director:
       "00 - Master Index and Context": [read]

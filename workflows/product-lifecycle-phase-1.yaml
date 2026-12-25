@@ -1,7 +1,6 @@
 schema_version: "1.0.0"
 id: product-lifecycle-phase-1
-# Not in use. Loads only after the switch, when its owners are active.
-status: planned
+status: active
 name: Product Lifecycle, Phase 1
 orchestrator: agent-chief-of-staff
 description: >

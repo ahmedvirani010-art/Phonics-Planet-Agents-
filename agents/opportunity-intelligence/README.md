@@ -1,6 +1,6 @@
 # Opportunity Intelligence Agent (`agent-opportunity-intelligence`)
 
-Screens product ideas and builds the commercial case. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Screens product ideas and builds the commercial case.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

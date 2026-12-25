@@ -4,6 +4,7 @@ version: 1.1.0
 description: "Compare printable opportunities and draft a VA production specification."
 scope: specialist
 allowed_agents: [agent-product-innovation]
+status: deprecated
 ---
 # Product Opportunity Assessment and VA-Ready Specification
 

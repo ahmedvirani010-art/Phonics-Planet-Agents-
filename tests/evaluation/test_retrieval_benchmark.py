@@ -7,7 +7,7 @@ from integrations.google_drive.transport import InMemoryTestDriveTransport
 from services.memory_service import MemoryService
 from services.retrieval_evaluation import BenchmarkCase, evaluate_benchmarks
 from services.retrieval_service import HybridRetrievalService, TaskAwareRetrievalRequest
-from tests.fixtures.records import make_valid_records
+from tests.fixtures.records import make_valid_records, open_task
 
 
 def test_mem05_synthetic_benchmark_baseline():
@@ -77,6 +77,7 @@ def test_mem05_synthetic_benchmark_baseline():
                 "classification": "internal",
                 "provenance": [{"source_record_id": "INIT-000001"}],
             },
+            **open_task("agent-customer-intelligence", "DEC-000001"),
         }
     )
     mem = MemoryService(transport, authenticator=auth)

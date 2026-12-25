@@ -3,7 +3,7 @@ name: marketplace-listing-optimization
 version: 1.1.0
 description: "Audit an Etsy listing or draft a controlled change."
 scope: specialist
-allowed_agents: [agent-seo-marketplace, agent-seo-aeo-listing-optimizer]
+allowed_agents: [agent-seo-aeo-listing-optimizer]
 ---
 # Marketplace Listing Audit and Conversion Optimization
 

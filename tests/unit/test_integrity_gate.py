@@ -99,8 +99,8 @@ def test_duplicate_schema_id(repo: Path) -> None:
     [
         ("agents/seo-marketplace/IDENTITY.md", "status:", "state:", "PP201",
          "agents/seo-marketplace"),
-        ("workflows/end-to-end-product-pipeline.yaml", "orchestrator: ", "orchestrator: x-",
-         "PP202", "workflows/end-to-end-product-pipeline.yaml"),
+        ("workflows/product-lifecycle-phase-1.yaml", "orchestrator: ", "orchestrator: x-",
+         "PP202", "workflows/product-lifecycle-phase-1.yaml"),
         ("skills/shared/task-delegation/SKILL.md", "version:", "release:", "PP203", "skills"),
         ("governance/permission-contract.yaml", "  - financial_expenditure\n", "", "PP205",
          "governance/permission-contract.yaml"),
@@ -177,7 +177,7 @@ def test_json_report_is_stable(repo: Path, tmp_path: Path) -> None:
         (EXCEPTIONS, b"- 1\n", "PP105"),
         ("schemas/schema-versions.yaml", b"a: [\n", "PP105"),
         ("pyproject.toml", b"[[[\n", "PP105"),
-        ("workflows/end-to-end-product-pipeline.yaml", b"a: [\n", "PP101"),
+        ("workflows/product-lifecycle-phase-1.yaml", b"a: [\n", "PP101"),
         ("services/bad.py", b"\xff\xfe", "PP306"),
     ],
 )

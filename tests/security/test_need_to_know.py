@@ -1,7 +1,6 @@
-"""SIM-F41 and MIG-05: who opens what after the switch. Runs only inside a switched copy.
+"""SIM-F41 and MIG-05: who opens what in the eleven-role hierarchy.
 
-``tests/integration/test_target_pipeline.py`` starts it. Each case is tried by every way in:
-both Drive clients, search, listing and context package.
+Each case is tried by every way in: both Drive clients, search, listing and context package.
 """
 
 from __future__ import annotations

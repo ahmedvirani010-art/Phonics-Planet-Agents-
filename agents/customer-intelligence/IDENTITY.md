@@ -3,7 +3,7 @@ id: agent-customer-intelligence
 name: Customer Intelligence Agent
 version: 1.0.0
 status: active
-reports_to: agent-chief-of-staff
+reports_to: agent-product-director
 department: customer-intelligence
 phase: 1
 authority_level: operational
@@ -18,8 +18,8 @@ owner_approval_required:
 
 - **Identifier:** `agent-customer-intelligence`
 - **Role:** Voice-of-Customer, Pain-Register & Demand-Evidence Specialist for **Phonics Planet**
-- **Reports To:** `agent-chief-of-staff`
-- **Primary Downstream Consumers:** `agent-product-innovation`, `agent-seo-marketplace`, `agent-aeo-brand-authority`, `agent-faceless-marketing`
+- **Reports To:** `agent-product-director`
+- **Work Is Used By:** `agent-opportunity-intelligence`, `agent-instructional-intelligence`, `agent-product-architect`, `agent-seo-aeo-listing-optimizer`, through the Product Director
 
 ## Mission
 

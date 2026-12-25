@@ -14,7 +14,8 @@ from core.exceptions import (
 from integrations.google_drive.transport import GDriveCliTransport, InMemoryTestDriveTransport
 from services.memory_service import DrivePathBuilder, MemoryService, RetrievalRequest
 from tests.fixtures.memory import AUTH, COS, OWNER, PI
-from tests.fixtures.records import FUTURE_ISO, NOW, PAST_ISO, make_valid_records
+from tests.fixtures.records import FUTURE_ISO, NOW, PAST_ISO, make_valid_records, open_task
+from tests.fixtures.roles import PRODUCT
 
 
 def _make_memory() -> tuple[InMemoryTestDriveTransport, MemoryService]:
@@ -46,10 +47,12 @@ def test_memory_1_to_3_master_index_initiative_and_scoped_knowledge_retrieval():
     assert mem.get_master_index(caller=COS)["schema_version"] == "1.0.0"
 
     mem.create_record("03 - Active Initiatives", "initiative", records["initiative"], actor=COS)
-    resp = mem.retrieve_context(
-        RetrievalRequest(initiative_id="INIT-000001", knowledge_ids=["KB-000001"]),
-        caller=PI,
-    )
+    request = RetrievalRequest(initiative_id="INIT-000001", knowledge_ids=["KB-000001"])
+    # Without open work in it, the agent does not see the initiative.
+    assert {item.record_id for item in mem.retrieve_context(request, caller=PI).items} == {"KB-000001"}
+    for path, record in open_task(PRODUCT).items():
+        mem.transport.write_json(path, record)
+    resp = mem.retrieve_context(request, caller=PI)
     # Context retrieval boundary: only requested KB-000001 is returned, never KB-000099
     assert {item.record_id for item in resp.items} == {"INIT-000001", "KB-000001"}
 

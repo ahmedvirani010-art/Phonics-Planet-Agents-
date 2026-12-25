@@ -1,6 +1,6 @@
 # Product Director Agent (`agent-product-director`)
 
-Runs the product stages inside an initiative the owner approved. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Runs the product stages inside an initiative the owner approved.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

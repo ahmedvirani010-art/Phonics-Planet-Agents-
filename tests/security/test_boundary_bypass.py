@@ -23,6 +23,9 @@ CANARY = "CANARY-pricing-floor"
     "action", ["delegate_task", "commission_educational_qa", "approve_category_b"]
 )
 def test_only_the_orchestrator_delegates_or_approves(agent: str, action: str) -> None:
+    if (agent, action) == ("agent-product-director", "delegate_task"):
+        assert GovernanceService().authorize(agent, action)  # D3: the one other delegator
+        return
     with pytest.raises(GovernanceViolationError):
         GovernanceService().authorize(agent, action)
 

@@ -3,7 +3,7 @@ name: approval-verification
 version: 2.1.0
 description: "Check an approval without executing the proposed action."
 scope: shared
-allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing]
+allowed_agents: [agent-chief-of-staff, agent-customer-intelligence]
 ---
 # Authenticated Approval and Action Verification
 

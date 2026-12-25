@@ -1,4 +1,4 @@
-"""The target hierarchy, switched on in a scratch copy only: Phase 1 runs, Phase 2 loads."""
+"""Phase 1 is on. Phase 2 stays off, and loads only in a scratch copy with its agent active."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import os
 import re
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -16,7 +15,7 @@ from core.config import REPO_ROOT
 from core.exceptions import WorkflowError
 from core.pipeline_profiles import PHASE_1, PHASE_2, PROFILES, pipeline_file
 from core.workflow_engine import WorkflowEngine
-from tests.fixtures.switch import _edit, switched_copy
+from tests.fixtures.switch import copy_repository, edit
 
 
 def _python(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -26,49 +25,21 @@ def _python(root: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
-@pytest.fixture(scope="module")
-def switched(tmp_path_factory) -> Path:
-    return switched_copy(tmp_path_factory.mktemp("target"))
-
-
-@pytest.fixture(scope="module")
-def target_runs(switched) -> dict:
-    """Both target test files, side by side."""
-    flags = ("-m", "pytest", "-q", "-p", "no:cacheprovider")
-    with ThreadPoolExecutor(2) as pool:
-        return {
-            name: pool.submit(_python, switched, *flags, f"tests/target/{name}.py")
-            for name in ("phase_1_pipeline", "need_to_know")
-        }
-
-
-@pytest.mark.parametrize("name", [PHASE_1, PHASE_2])
-def test_the_new_pipelines_are_switched_off_here(name):
+def test_only_phase_1_is_switched_on():
+    WorkflowEngine().load_and_validate(REPO_ROOT / pipeline_file(PHASE_1))
     with pytest.raises(WorkflowError, match="is planned"):
-        WorkflowEngine().load_and_validate(REPO_ROOT / pipeline_file(name))
-
-
-@pytest.mark.parametrize("name", ["phase_1_pipeline", "need_to_know"])
-def test_the_target_in_the_switched_copy(target_runs, name):
-    done = target_runs[name].result()
-    assert done.returncode == 0, done.stdout[-6000:] + done.stderr[-2000:]
-    assert " passed" in done.stdout and "skipped" not in done.stdout
-
-
-def test_the_switched_copy_passes_the_validator(switched):
-    done = _python(switched, "scripts/validation/validate_repo.py")
-    assert done.returncode == 0, done.stdout[-4000:]
+        WorkflowEngine().load_and_validate(REPO_ROOT / pipeline_file(PHASE_2))
 
 
 def test_phase_2_loads_once_content_distribution_is_active(tmp_path):
-    root = switched_copy(tmp_path)
-    _edit(root / "agents/content-distribution/IDENTITY.md", ("status: planned", "status: active"))
-    _edit(root / "workflows/product-lifecycle-phase-2.yaml", ("status: planned", "status: active"))
-    _edit(
+    root = copy_repository(tmp_path / "copy")
+    edit(root / "agents/content-distribution/IDENTITY.md", ("status: planned", "status: active"))
+    edit(root / "workflows/product-lifecycle-phase-2.yaml", ("status: planned", "status: active"))
+    edit(
         root / "agents/product-director/TOOLS.yaml",
         ("    targets:\n", "    targets:\n      - agent-content-distribution\n"),
     )
-    _edit(
+    edit(
         root / "agents/product-director/IDENTITY.md",
         ("- **Direct Reports:**\n", "- **Direct Reports:**\n  - `agent-content-distribution`\n"),
     )

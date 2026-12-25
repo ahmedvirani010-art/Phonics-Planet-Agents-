@@ -1,5 +1,7 @@
 # AEO & Brand Authority Agent (`agent-aeo-brand-authority`)
 
+**Retired.** Replaced by `agent-seo-aeo-listing-optimizer`. Every service refuses this role. The files stay so old records and workflow IDs can still be read.
+
 Phase 1 specialist responsible for Answer Engine Optimization (AEO), entity/schema clarity, citation-readiness audits, and Science-of-Reading-aligned brand authority drafts for **Phonics Planet**.
 
 Authoritative AEO audits, Q&A packs, and brand-authority deliverables live in **Google Drive (`Phonics Planet OS/`)**, never in GitHub.

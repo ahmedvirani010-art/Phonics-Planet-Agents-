@@ -13,11 +13,6 @@
       "agents": [
         "agent-chief-of-staff",
         "agent-customer-intelligence",
-        "agent-product-innovation",
-        "agent-seo-marketplace",
-        "agent-aeo-brand-authority",
-        "agent-faceless-marketing",
-        "skill-educational-quality-assurance",
         "agent-product-director",
         "agent-opportunity-intelligence",
         "agent-instructional-intelligence",
@@ -26,7 +21,7 @@
         "agent-performance-analyst",
         "agent-independent-qa"
       ],
-      "sha256": "f6dbf7dcf4309cbca392510ec9c0a3880fb2f534f02e9d1681fed009225684dd",
+      "sha256": "755ff96fde69ffea5b0984e36bb18c70430ac80e23e302f9d771806c57eff53f",
       "scope": "shared",
       "description": "Retrieve scoped context before work or resumption."
     },
@@ -41,10 +36,6 @@
       "agents": [
         "agent-chief-of-staff",
         "agent-customer-intelligence",
-        "agent-product-innovation",
-        "agent-seo-marketplace",
-        "agent-aeo-brand-authority",
-        "agent-faceless-marketing",
         "agent-product-director",
         "agent-opportunity-intelligence",
         "agent-instructional-intelligence",
@@ -52,7 +43,7 @@
         "agent-seo-aeo-listing-optimizer",
         "agent-performance-analyst"
       ],
-      "sha256": "fac393340ebff4efe6ee755be6afe3e7c64d92b1e28e3ec30b226135aa9b2c26",
+      "sha256": "227770be4183e544f85d962530c571beb253f6ece5eddb8212f206216aba652e",
       "scope": "shared",
       "description": "Verify writes and transfer work to a named receiver."
     },
@@ -66,13 +57,9 @@
       "gap": "REM-002, REM-003, REM-004; OBS-006",
       "agents": [
         "agent-chief-of-staff",
-        "agent-customer-intelligence",
-        "agent-product-innovation",
-        "agent-seo-marketplace",
-        "agent-aeo-brand-authority",
-        "agent-faceless-marketing"
+        "agent-customer-intelligence"
       ],
-      "sha256": "43649ace8c77b2a0b344a3b4e6fe81bef30c2fa8caa06af26931d8b3a9b96644",
+      "sha256": "dac53875af79e66b2b634d02b21584ab13d93cfc17317341cf04cb732cc355a1",
       "scope": "shared",
       "description": "Check an approval without executing the proposed action."
     },
@@ -86,13 +73,9 @@
       "gap": "REM-002; OBS-006, OBS-017",
       "agents": [
         "agent-chief-of-staff",
-        "agent-customer-intelligence",
-        "agent-product-innovation",
-        "agent-seo-marketplace",
-        "agent-aeo-brand-authority",
-        "agent-faceless-marketing"
+        "agent-customer-intelligence"
       ],
-      "sha256": "56c858f9775f310124c92bbab6931833d3d1c56b95512836beebe88581b843f7",
+      "sha256": "546063b9211894936d7ae93fd76dbe3d7952d53df74589692bcf7446f18cd74f",
       "scope": "shared",
       "description": "Prepare a decision or protected change for review."
     },
@@ -107,11 +90,6 @@
       "agents": [
         "agent-chief-of-staff",
         "agent-customer-intelligence",
-        "agent-product-innovation",
-        "agent-seo-marketplace",
-        "agent-aeo-brand-authority",
-        "agent-faceless-marketing",
-        "skill-educational-quality-assurance",
         "agent-product-director",
         "agent-opportunity-intelligence",
         "agent-instructional-intelligence",
@@ -120,7 +98,7 @@
         "agent-performance-analyst",
         "agent-independent-qa"
       ],
-      "sha256": "1f10fbef890690bf077e4d81d024688dc24c9f910df89494ebbd854fd5162e79",
+      "sha256": "cec18163c85e00e4b19e9afddcf84daeb24b642bcbb9e8e948736a08cd5954b5",
       "scope": "shared",
       "description": "Check claims and independent evidence before reuse."
     },
@@ -193,10 +171,9 @@
       "priority": "P0",
       "gap": "REM-005, REM-014; OBS-007",
       "agents": [
-        "skill-educational-quality-assurance",
         "agent-independent-qa"
       ],
-      "sha256": "f384ec7f0046b4d8dd48a0e49878ae8797f7e59b6b89d7ad88c93a2456e245fb",
+      "sha256": "03e3af4b691ce7658af9949a9c00aafb601d8507e2fe1099e7b03ed46bbce01e",
       "scope": "independent_on_demand",
       "description": "Review phonics content against the taught inventory."
     },
@@ -226,7 +203,7 @@
       "agents": [
         "agent-product-innovation"
       ],
-      "sha256": "8d3293d1d8407d80547b9d7245ddc15a3ee5dafbc03ae838822c17e6153154d2",
+      "sha256": "7959a0a152e3aab2f592c79d3e46821102e80980d237c1c34d9072e41c69925c",
       "scope": "specialist",
       "description": "Compare printable opportunities and draft a VA production specification."
     },
@@ -239,10 +216,9 @@
       "priority": "P1",
       "gap": "SEO listing scoring, experiments, benchmarking and promise-vs-file checks",
       "agents": [
-        "agent-seo-marketplace",
         "agent-seo-aeo-listing-optimizer"
       ],
-      "sha256": "75c5c5c13279a961fbed293f365d83891347e94565698c5301873ad1168e61b3",
+      "sha256": "19a381df4488f3ded8d74659b5431db83c320ae0b0e690cd9ae72ada49d19d96",
       "scope": "specialist",
       "description": "Audit an Etsy listing or draft a controlled change."
     },
@@ -255,10 +231,9 @@
       "priority": "P1",
       "gap": "AEO visibility testing, community strategy, trust and distribution",
       "agents": [
-        "agent-aeo-brand-authority",
         "agent-seo-aeo-listing-optimizer"
       ],
-      "sha256": "d85873ca51edbac5c60df0bd5d645c4ec4b1dfe5762c6347ce25e13e46323ffc",
+      "sha256": "a358e02bbf8f3bf56ad0eff53bd6f29f249ec7e92ba38aaeb4ad439cfcfab66d",
       "scope": "specialist",
       "description": "Draft helpful answers and measure observed citations."
     },

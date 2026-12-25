@@ -25,17 +25,17 @@ Synthetic tests only. Live Drive rollout needs owner approval; see the system de
 
 ### Core Workforce Roster
 - **Orchestrator:** [`agents/chief-of-staff/`](./agents/chief-of-staff/)
-- **Specialists (5):**
-  1. [`agents/customer-intelligence/`](./agents/customer-intelligence/)
-  2. [`agents/product-innovation/`](./agents/product-innovation/)
-  3. [`agents/seo-marketplace/`](./agents/seo-marketplace/)
-  4. [`agents/aeo-brand-authority/`](./agents/aeo-brand-authority/)
-  5. [`agents/faceless-marketing/`](./agents/faceless-marketing/)
-- **Target hierarchy (built, switched off):** nine roles with status `planned`. Every service refuses them until the owner approves the switch.
-  - [`agents/product-director/`](./agents/product-director/), [`agents/independent-qa/`](./agents/independent-qa/)
-  - [`agents/opportunity-intelligence/`](./agents/opportunity-intelligence/), [`agents/instructional-intelligence/`](./agents/instructional-intelligence/), [`agents/product-architect/`](./agents/product-architect/), [`agents/seo-aeo-listing-optimizer/`](./agents/seo-aeo-listing-optimizer/), [`agents/performance-analyst/`](./agents/performance-analyst/)
-  - Phase 2 only: [`agents/development/`](./agents/development/), [`agents/content-distribution/`](./agents/content-distribution/)
-- **Independent On-Demand Skill:** [`skills/educational-quality-assurance/`](./skills/educational-quality-assurance/)
+- **Reports to the Chief of Staff:** [`agents/product-director/`](./agents/product-director/), [`agents/independent-qa/`](./agents/independent-qa/)
+- **Specialists (6), report to the Product Director:**
+  1. [`agents/opportunity-intelligence/`](./agents/opportunity-intelligence/)
+  2. [`agents/customer-intelligence/`](./agents/customer-intelligence/)
+  3. [`agents/instructional-intelligence/`](./agents/instructional-intelligence/)
+  4. [`agents/product-architect/`](./agents/product-architect/)
+  5. [`agents/seo-aeo-listing-optimizer/`](./agents/seo-aeo-listing-optimizer/)
+  6. [`agents/performance-analyst/`](./agents/performance-analyst/)
+- **Planned for Phase 2, refused by every service:** [`agents/development/`](./agents/development/), [`agents/content-distribution/`](./agents/content-distribution/)
+- **Retired, kept for old records:** [`agents/product-innovation/`](./agents/product-innovation/), [`agents/seo-marketplace/`](./agents/seo-marketplace/), [`agents/aeo-brand-authority/`](./agents/aeo-brand-authority/), [`agents/faceless-marketing/`](./agents/faceless-marketing/)
+- **Review method of Independent QA:** [`skills/educational-quality-assurance/`](./skills/educational-quality-assurance/)
 
 ## Quick Validation
 

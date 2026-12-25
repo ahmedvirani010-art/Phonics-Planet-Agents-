@@ -1,4 +1,4 @@
-"""C2: today's rights are unchanged, and a planned agent is refused by every way in."""
+"""Rights after the switch. A planned or retired agent is refused by every way in."""
 
 from __future__ import annotations
 
@@ -24,6 +24,9 @@ from tests.fixtures.records import make_valid_records
 BEFORE = json.loads((REPO_ROOT / "tests/fixtures/agent-actions-before.json").read_text(encoding="utf-8"))
 AGENTS = {a.agent_id: a for a in AgentRegistry.from_directory().list_agents()}
 PLANNED = sorted(a for a, d in AGENTS.items() if d.status == "planned")
+RETIRED = sorted(a for a, d in AGENTS.items() if d.status == "deprecated")
+OFF = [*PLANNED, *RETIRED]
+WEB = ["agent-customer-intelligence", "agent-opportunity-intelligence"]
 TABLE = ActionTable.load()
 ALL_ACTIONS = sorted({x for row in TABLE.rows.values() for x in row["actions"]})
 LAYERS = governance.GovernancePolicy.from_yaml().contract["drive_layers"]
@@ -33,27 +36,34 @@ NOTE = {"id": "KB-000001", "classification": "internal", "text": "shared"}
 FILES = {f"{OPEN}/KB-000001.json": NOTE, MASTER_INDEX_PATH: {"schema_version": "1.0.0"}}
 
 
-def test_todays_rights_are_exactly_what_they_were():
-    def plain(rows: dict) -> dict:
-        return {k: sorted(v) for k, v in rows.items()}
-
-    assert plain(governance.AGENT_ACTION_ALLOWLIST) == BEFORE["memory"]
-    assert plain(enforcer.AGENT_ACTION_ALLOWLIST) == BEFORE["drive"]
-    assert governance.AGENT_WORKING_MEMORY_FOLDERS == BEFORE["memory_folders"]
-    assert enforcer.WORKING_MEMORY_FOLDER_BY_AGENT == BEFORE["drive_folders"]
-    assert set(BEFORE["specialists"]) <= enforcer.SPECIALIST_AGENT_IDS
-    assert enforcer.SPECIALIST_AGENT_IDS - set(BEFORE["specialists"]) == set(PLANNED)
+def test_the_two_roles_that_stay_keep_what_they_had():
+    """The Chief of Staff and Customer Intelligence lose nothing. The one addition is in the design."""
+    added = {"agent-chief-of-staff": set(), "agent-customer-intelligence": {"create_deliverable_draft"}}
+    for client, rows in (("memory", governance.AGENT_ACTION_ALLOWLIST), ("drive", enforcer.AGENT_ACTION_ALLOWLIST)):
+        for agent, extra in added.items():
+            assert set(rows[agent]) - set(BEFORE[client][agent]) == extra, (client, agent)
+            assert set(BEFORE[client][agent]) <= set(rows[agent])
 
 
-def test_nine_agents_are_planned_and_nobody_delegates_to_them():
-    assert len(PLANNED) == 9
+def test_only_the_active_roles_have_rights_or_a_folder():
+    active = {a for a, d in AGENTS.items() if d.status == "active"}
+    assert len(active) == 9
+    for rows in (
+        governance.AGENT_ACTION_ALLOWLIST, enforcer.AGENT_ACTION_ALLOWLIST,
+        governance.AGENT_WORKING_MEMORY_FOLDERS, enforcer.WORKING_MEMORY_FOLDER_BY_AGENT,
+    ):
+        assert set(rows) - {"owner"} <= active
+    assert set(governance.AGENT_ACTION_ALLOWLIST) == active
+
+
+def test_two_agents_are_planned_and_nobody_delegates_to_them():
+    assert PLANNED == ["agent-content-distribution", "agent-development"]
     for agent in AGENTS.values():
-        assert not set(agent.orchestration_targets) & set(PLANNED)
-    assert AGENTS["agent-customer-intelligence"].reports_to == "agent-chief-of-staff"
-    assert not enforcer.load_registered_agents() & set(PLANNED)
+        assert not set(agent.orchestration_targets) & set(OFF)
+    assert not enforcer.load_registered_agents() & set(OFF)
 
 
-@pytest.mark.parametrize("agent", PLANNED)
+@pytest.mark.parametrize("agent", OFF)
 def test_a_planned_agent_has_no_action_and_no_folder(agent):
     service = governance.GovernanceService()
     for layer in LAYERS:
@@ -68,7 +78,7 @@ def _drive(agent: str) -> tuple[Any, Any, Any]:
     return client, client.transport, lambda: client.enforcer.auth_authority.issue_principal(agent)
 
 
-@pytest.mark.parametrize("agent", PLANNED)
+@pytest.mark.parametrize("agent", OFF)
 def test_the_drive_client_refuses_a_planned_agent(agent):
     client, transport, principal = _drive(agent)
     before = stored_files(transport)
@@ -83,7 +93,7 @@ def test_the_drive_client_refuses_a_planned_agent(agent):
     assert before == {p: r for p, r in after.items() if p not in audit}
 
 
-@pytest.mark.parametrize("agent", PLANNED)
+@pytest.mark.parametrize("agent", OFF)
 def test_the_memory_service_refuses_a_planned_agent(agent):
     _, memory, _ = make_stack(initial_files=FILES)
     record = make_valid_records()["evidence"] | {"created_by": agent, "owner": agent}
@@ -114,29 +124,22 @@ def _status(repo: Path, name: str, old: str, new: str) -> None:
 
 
 def test_only_active_opens_a_row(repo):
-    _status(repo, "product-director", "planned", "active")
-    _status(repo, "product-innovation", "active", "deprecated")
+    _status(repo, "product-director", "active", "planned")
+    _status(repo, "product-innovation", "deprecated", "active")
     rows = ActionTable.load(repo).actions(MEMORY_SERVICE)
-    assert "delegate_task" in rows["agent-product-director"]
-    assert "agent-product-innovation" not in rows
+    assert "agent-product-director" not in rows
+    assert "agent-product-innovation" in rows
 
 
-def test_target_rows_match_the_design(repo):
-    for name in PLANNED:
-        _status(repo, name.removeprefix("agent-"), "planned", "active")
-    table = ActionTable.load(repo)
+def test_target_rows_match_the_design():
+    new = sorted(a for a, d in AGENTS.items() if d.status == "active" and a != "agent-chief-of-staff")
     for client in (MEMORY_SERVICE, DRIVE_CLIENT):
-        rows = table.actions(client)
-        assert [a for a in PLANNED if "delegate_task" in rows.get(a, ())] == ["agent-product-director"]
-        assert [a for a in PLANNED if "create_qa_report" in rows.get(a, ())] == ["agent-independent-qa"]
-        assert [a for a in PLANNED if "read_only_web_research" in rows.get(a, ())] == [
-            "agent-opportunity-intelligence"
-        ]
-        for agent in ("agent-development", "agent-content-distribution"):
-            assert agent not in rows
-        for agent in PLANNED:
-            allowed = rows.get(agent, frozenset())
-            assert not allowed & {
+        rows = TABLE.actions(client)
+        assert [a for a in new if "delegate_task" in rows[a]] == ["agent-product-director"]
+        assert [a for a in new if "create_qa_report" in rows[a]] == ["agent-independent-qa"]
+        assert [a for a in new if "read_only_web_research" in rows[a]] == WEB
+        for agent in new:
+            assert not rows[agent] & {
                 "commission_educational_qa", "approve_category_b", "write_drive_governed",
                 "prioritize_initiative", "archive_controlled", *governance.OWNER_APPROVAL_ACTIONS,
             }
@@ -145,10 +148,10 @@ def test_target_rows_match_the_design(repo):
 
 
 def test_an_unreadable_definition_gives_no_rights(repo):
-    path = repo / "agents/seo-marketplace/IDENTITY.md"
+    path = repo / "agents/seo-aeo-listing-optimizer/IDENTITY.md"
     path.write_text("no frontmatter", encoding="utf-8")
-    assert "agent-seo-marketplace" not in agent_statuses(repo / "agents")
-    assert "agent-seo-marketplace" not in ActionTable.load(repo).actions(DRIVE_CLIENT)
+    assert "agent-seo-aeo-listing-optimizer" not in agent_statuses(repo / "agents")
+    assert "agent-seo-aeo-listing-optimizer" not in ActionTable.load(repo).actions(DRIVE_CLIENT)
 
 
 @pytest.mark.parametrize("text", ["actors: []", "memory_service_only: []\ndrive_client_only: []\nactors: {a: {}}"])

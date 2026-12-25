@@ -28,6 +28,7 @@ _TABLE = current_table()
 AGENT_ACTION_ALLOWLIST: dict[str, frozenset[str]] = _TABLE.actions(MEMORY_SERVICE)
 
 OWNER_APPROVAL_ACTIONS: dict[str, str] = {
+    "commit_product_investment": "product_investment",
     "spend_money": "expenditure",
     "paid_api_call": "expenditure",
     "change_pricing": "pricing_or_discount",
@@ -259,8 +260,8 @@ class GovernanceService:
         verbs = roles.get(contract_role(agent_id)) or ()
         if "read" in verbs:
             return True
-        # Checkpoints are shared until the switch: agents hold ``load_checkpoint``, and clearance
-        # still applies. After it, one opens only to the agent that saved it.
+        # Checkpoints are shared in the six-agent state: agents hold ``load_checkpoint``, and clearance
+        # still applies. With eleven roles, one opens only to the agent that saved it.
         shared = not active_profile().target and within(path, CHECKPOINTS)
         own_folder = self.policy.working_memory_folders.get(agent_id, "").rstrip("/")
         return "read_write_own_folder" in verbs and (

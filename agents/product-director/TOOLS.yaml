@@ -14,8 +14,13 @@ authorized_tools:
       - never_modify_sharing_permissions
   subagent_orchestration:
     permissions: [delegate_task, review_output]
-    # Filled when its reports move to it at the switch. A planned agent delegates nothing.
-    targets: []
+    targets:
+      - agent-customer-intelligence
+      - agent-opportunity-intelligence
+      - agent-instructional-intelligence
+      - agent-product-architect
+      - agent-seo-aeo-listing-optimizer
+      - agent-performance-analyst
 
 prohibited_tools_or_actions:
   - self_approval_of_educational_qa

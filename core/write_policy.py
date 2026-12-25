@@ -1503,9 +1503,11 @@ def _check_record(
     if schema_name in SERVICE_OWNED_SCHEMAS or path.startswith(SERVICE_OWNED_PREFIXES):
         raise PermissionDeniedError(f"'{path}' is written only by its owning service.")
     if schema_name == "agent-handoff":
-        check_handoff_route(
-            agent_id, str(record.get("from_agent")), str(record.get("to_agent")), profile, table
-        )
+        route = (record.get("from_agent"), record.get("to_agent"))
+        # The owner may close an old handoff even when its recipient is retired.
+        closing = existing is not None and route == (existing.get("from_agent"), existing.get("to_agent"))
+        if not (agent_id == "owner" and closing):
+            check_handoff_route(agent_id, str(route[0]), str(route[1]), profile, table)
     versions = [item for item in (existing, record) if item is not None]
     if schema_name == "quality-review":
         types = {item.get("review_type") for item in versions}

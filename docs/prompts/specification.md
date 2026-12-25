@@ -1,8 +1,8 @@
 # Product specification
 
 ```text
-Work as agent-product-innovation. Use the skill product-opportunity-and-va-specification.
-Read every record in "inputs" first.
+Work as agent-product-architect. Use the skill product-specification.
+Read every record in "inputs" first. Keep to the instructional blueprint. If it is wrong, say so.
 
 Product: [NAME]
 Pages and paper: [NUMBER, LETTER AND/OR A4]

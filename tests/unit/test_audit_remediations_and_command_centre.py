@@ -19,6 +19,7 @@ from scripts.governance.enforcer import (
     GovernanceViolationError,
     canonical_content_hash,
 )
+from tests.fixtures import hierarchy
 from tests.fixtures.records import signed
 
 NOW = datetime.now(UTC)
@@ -69,7 +70,7 @@ def test_aud003_runtime_isolation_specialist_cannot_mint_principal_or_use_raw_co
             "owner",
             caller_agent_id="agent-chief-of-staff",
         )
-    seo_p = enforcer.auth_authority.issue_principal("agent-seo-marketplace", now=NOW)
+    seo_p = enforcer.auth_authority.issue_principal("agent-seo-aeo-listing-optimizer", now=NOW)
     for conn in ("principal_signing_authority", "gdrive_cli_raw", "etsy_write_api", "git_remote"):
         with pytest.raises(GovernanceViolationError, match="Runtime isolation violation"):
             enforcer.check_connector_access(seo_p, conn, now=NOW)
@@ -245,49 +246,34 @@ def test_aud009_non_educational_initiative_skips_product_qa_when_no_edu_delivera
 
 def test_aud002_aeo_claims_require_fresh_educational_qa():
     transport, enforcer, drive = _setup()
-    cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", assigned_initiatives={"INIT-000204"}, now=NOW)
-    qa_p = enforcer.auth_authority.issue_principal("skill-educational-quality-assurance", assigned_initiatives={"INIT-000204"}, now=NOW)
-    init_rec = {
-        **_env("INIT-000204", "quality_review", "agent-chief-of-staff"),
-        "authority_tier": "level_2",
-        "priority_score": 85,
-        "acceptance_criteria": ["AEO claims QA"],
-    }
-    drive.create_record("03 - Active Initiatives/Product Development", "initiative", init_rec, principal=cos)
-    prod = {**_env("PROD-000204", "draft", "agent-product-innovation"), "initiative_id": "INIT-000204"}
-    transport.write_json("09 - Business Deliverables/Product Specifications/PROD-000204.json", prod)
-    qa_prod = {
-        **_env("QA-000204", "completed", "skill-educational-quality-assurance"),
-        "review_type": "educational_qa",
-        "target_record_id": "PROD-000204",
-        "target_record_version": 1,
-        "target_content_hash": canonical_content_hash(prod),
-        "reviewed_stage": "product_specification",
-        "reviewer": "skill-educational-quality-assurance",
-        "verdict": "pass",
-        "findings": ["OK"],
-        "blocking_issues": [],
-    }
-    drive.create_record("09 - Business Deliverables/Quality Assurance", "quality-review", qa_prod, principal=qa_p)
+    cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", assigned_initiatives={"INIT-000001"}, now=NOW)
+    release = hierarchy.complete_release()
+    release["initiative"]["status"] = "quality_review"
+    for record in release.values():
+        transport.write_json(hierarchy.path_of(record), record)
+    init_rec = release["initiative"]
 
     # Add AEO deliverable with an educational claim
     aeo = {
-        **_env("AEO-000204", "draft", "agent-aeo-brand-authority"),
-        "initiative_id": "INIT-000204",
+        **_env("AEO-000204", "draft", "agent-seo-aeo-listing-optimizer"),
+        "initiative_id": "INIT-000001",
+        "deliverable_type": "aeo_content",
         "introduced_educational_claims": ["Explicitly teaches consonant digraphs before long vowels"],
     }
-    transport.write_json("09 - Business Deliverables/AEO Content/AEO-000204.json", aeo)
+    path = "09 - Business Deliverables/Marketing Content/AEO-000204.json"
+    transport.write_json(path, aeo)
+
+    def complete():
+        return drive.update_record(
+            "03 - Active Initiatives", "initiative", "INIT-000001",
+            {**init_rec, "status": "completed", "record_version": 2}, expected_version=1, principal=cos,
+        )
 
     # Completion blocked until gtm_claim_qa passes for AEO-000204
     with pytest.raises(PermissionDeniedError, match="AEO-000204"):
-        drive.update_record(
-            "03 - Active Initiatives/Product Development",
-            "initiative",
-            "INIT-000204",
-            {**init_rec, "status": "completed", "record_version": 2},
-            expected_version=1,
-            principal=cos,
-        )
+        complete()
+    transport.delete_file(path)
+    assert complete().verified
 
 
 def test_executive_command_centre_15_operations():
@@ -295,7 +281,7 @@ def test_executive_command_centre_15_operations():
     ecc = ExecutiveCommandCentre(drive)
     owner = enforcer.auth_authority.issue_principal("owner", now=NOW)
     cos = enforcer.auth_authority.issue_principal("agent-chief-of-staff", assigned_initiatives={"INIT-000301"}, now=NOW)
-    pi = enforcer.auth_authority.issue_principal("agent-product-innovation", assigned_initiatives={"INIT-000301"}, now=NOW)
+    pi = enforcer.auth_authority.issue_principal("agent-product-architect", assigned_initiatives={"INIT-000301"}, now=NOW)
 
     init_rec = {
         # Level 3 work cannot be in progress before the owner approves it below.
@@ -314,25 +300,26 @@ def test_executive_command_centre_15_operations():
     task_rec = {
         **_env("TASK-000301", "pending", "agent-chief-of-staff"),
         "initiative_id": "INIT-000301",
-        "assigned_to": "agent-product-innovation",
+        "assigned_to": "agent-product-architect",
         "objective": "Draft CVC spec",
         "deliverable_type": "product_specification",
         "acceptance_criteria": ["VA-ready"],
         "dependencies": [],
         "deliverables": ["SPEC-000301"],
+        "reason": "The Director is not available",
     }
     ecc.create_proposed_assignment(cos, task_rec)
-    ecc.delegate_authorized_task(cos, "TASK-000301", "agent-product-innovation", expected_version=1)
+    ecc.delegate_authorized_task(cos, "TASK-000301", "agent-product-architect", expected_version=1)
 
     # 1. List agents and tasks & 2. Get initiative status
     agents_tasks = ecc.list_agents_and_tasks(owner)
-    assert "agent-product-innovation" in agents_tasks["agents"]
-    assert len(agents_tasks["tasks_by_agent"]["agent-product-innovation"]) == 1
+    assert "agent-product-architect" in agents_tasks["agents"]
+    assert len(agents_tasks["tasks_by_agent"]["agent-product-architect"]) == 1
     assert ecc.get_initiative_status(owner, "INIT-000301")["id"] == "INIT-000301"
 
     # 6-10. Deliverables: create, retrieve, submit, revision, accept, reject
     spec = {
-        **_env("SPEC-000301", "draft", "agent-product-innovation"),
+        **_env("SPEC-000301", "draft", "agent-product-architect"),
         "initiative_id": "INIT-000301",
         "deliverable_type": "product_specification",
         "summary": "CVC blending cards spec",
@@ -351,32 +338,23 @@ def test_executive_command_centre_15_operations():
     specs = "09 - Business Deliverables/Product Specifications"
     ecc.submit_deliverable_for_review(pi, specs, "SPEC-000301", 3)
     submitted = drive.transport.read_json(f"{specs}/SPEC-000301.json")
-    drive.create_record(
-        "09 - Business Deliverables/Quality Assurance",
-        "quality-review",
-        {
-            **_env("QA-000301", "completed", "skill-educational-quality-assurance"),
-            "review_type": "educational_qa",
-            "target_record_id": "SPEC-000301",
-            "target_record_version": 4,
-            "target_content_hash": canonical_content_hash(submitted),
-            "reviewed_stage": "product_specification",
-            "reviewer": "skill-educational-quality-assurance",
-            "verdict": "pass",
-            "findings": ["Synthetic pass"],
-            "blocking_issues": [],
-        },
-        principal=enforcer.auth_authority.issue_principal(
-            "skill-educational-quality-assurance", assigned_initiatives={"INIT-000301"}, now=NOW
-        ),
-    )
+    assert submitted["record_version"] == 4
+    for number, kind in enumerate(hierarchy.SPEC_CHECKS, 301):
+        drive.create_record(
+            "09 - Business Deliverables/Quality Assurance",
+            "quality-review",
+            hierarchy.review(number, kind, submitted),
+            principal=enforcer.auth_authority.issue_principal(
+                "agent-independent-qa", assigned_initiatives={"INIT-000301"}, now=NOW
+            ),
+        )
     ecc.accept_deliverable(cos, specs, "SPEC-000301", 4, "Accepted")
 
     # 11. Commission independent QA
     qa_comm = ecc.commission_independent_qa(
         cos, "TASK-000302", "INIT-000301", "09 - Business Deliverables/Product Specifications/SPEC-000301.json"
     )
-    assert qa_comm["task"]["assigned_to"] == "skill-educational-quality-assurance"
+    assert qa_comm["task"]["assigned_to"] == "agent-independent-qa"
 
     # 12 & 13. Submit owner approval request & record owner decision
     apr = {

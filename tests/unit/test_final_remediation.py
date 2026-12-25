@@ -206,7 +206,7 @@ def test_session_ephemeral_vs_persistent_working_memory_across_restarts():
     auth = ActorAuthenticator(secret=b"a" * 32)
     authz = MemoryAuthorizer(authenticator=auth)
     ci = auth.issue("agent-customer-intelligence")
-    pi = auth.issue("agent-product-innovation")
+    pi = auth.issue("agent-product-architect")
     now = datetime(2026, 12, 20, 14, 0, 0, tzinfo=UTC)
 
     worker1 = InMemorySessionStore(authorizer=authz, persistent_transport=shared_transport)

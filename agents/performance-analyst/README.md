@@ -1,6 +1,6 @@
 # Performance Analyst Agent (`agent-performance-analyst`)
 
-Reviews how products sell after launch. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Reviews how products sell after launch.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

@@ -11,13 +11,14 @@ from services.graph_memory_service import APPROVALS_PREFIX, merge_payload_hash
 from services.memory_cache import MemoryCache
 from services.memory_service import MASTER_INDEX_PATH, MemoryService
 from tests.fixtures.records import LEVEL_3, signed
+from tests.fixtures.roles import PRODUCT, QA_ACTOR
 
 AUTH = ActorAuthenticator(secret=b"phonics-test-secret-key-0123456789")
 OWNER = AUTH.issue("owner", ttl_seconds=86400 * 365)
 COS = AUTH.issue("agent-chief-of-staff", ttl_seconds=86400 * 365)
 CI = AUTH.issue("agent-customer-intelligence", ttl_seconds=86400 * 365)
-PI = AUTH.issue("agent-product-innovation", ttl_seconds=86400 * 365)
-EQA = AUTH.issue("skill-educational-quality-assurance", ttl_seconds=86400 * 365)
+PI = AUTH.issue(PRODUCT, ttl_seconds=86400 * 365)
+EQA = AUTH.issue(QA_ACTOR, ttl_seconds=86400 * 365)
 
 
 def P(agent_id: str, *, ttl_seconds: int = 86400 * 365, now: datetime | None = None) -> ActorPrincipal:

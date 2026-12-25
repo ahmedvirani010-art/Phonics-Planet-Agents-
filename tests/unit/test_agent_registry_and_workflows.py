@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import shutil
 from pathlib import Path
 
@@ -18,28 +19,32 @@ from core.exceptions import (
     WorkflowError,
 )
 from core.identity import ActorPrincipal
-from core.pipeline_profiles import CURRENT
+from core.pipeline_profiles import PHASE_1, active_profile, pipeline_file
 from core.workflow_engine import WorkflowEngine
 from services.handoff_service import HandoffService
 from tests.fixtures.memory import AUTH, CI, COS, make_stack
 from tests.fixtures.records import make_valid_records
 
 
-def test_all_six_agents_load_and_preserve_responsibilities():
+def test_all_nine_active_agents_load_and_preserve_responsibilities():
     registry = AgentRegistry.from_directory()
     assert len(registry) == 15
     ids = {a.agent_id for a in registry.list_agents() if a.status == "active"}
     assert ids == {
         "agent-chief-of-staff",
+        "agent-product-director",
+        "agent-independent-qa",
+        "agent-instructional-intelligence",
         "agent-customer-intelligence",
-        "agent-product-innovation",
-        "agent-seo-marketplace",
-        "agent-aeo-brand-authority",
-        "agent-faceless-marketing",
+        "agent-product-architect",
+        "agent-seo-aeo-listing-optimizer",
+        "agent-performance-analyst",
+        "agent-opportunity-intelligence",
     }
     cos = registry.get("agent-chief-of-staff")
     assert cos.reports_to == "owner"
-    assert len(cos.orchestration_targets) == 5
+    assert set(cos.orchestration_targets) == {"agent-product-director", "agent-independent-qa"}
+    assert len(registry.get("agent-product-director").orchestration_targets) == 6
     assert cos.instructions_path.is_file()
 
 
@@ -56,7 +61,7 @@ def test_unknown_agent_reference_rejected(tmp_path: Path):
     id_file = target / "IDENTITY.md"
     id_file.write_text(
         id_file.read_text(encoding="utf-8").replace(
-            "reports_to: agent-chief-of-staff", "reports_to: agent-ghost"
+            "reports_to: agent-product-director", "reports_to: agent-ghost"
         ),
         encoding="utf-8",
     )
@@ -67,9 +72,9 @@ def test_unknown_agent_reference_rejected(tmp_path: Path):
 def test_end_to_end_pipeline_validates():
     engine = WorkflowEngine()
     wf = engine.load_and_validate()
-    assert wf.workflow_id == "end-to-end-product-pipeline"
+    assert wf.workflow_id == PHASE_1
     assert wf.orchestrator == "agent-chief-of-staff"
-    assert len(wf.stages) == 13
+    assert len(wf.stages) == len(active_profile().order)
 
 
 def test_workflow_rejects_missing_dependencies_and_cycles():
@@ -98,71 +103,32 @@ def test_workflow_rejects_missing_dependencies_and_cycles():
                 "orchestrator": "agent-chief-of-staff",
                 "stages": [
                     {"stage": "s1", "owner": "agent-customer-intelligence", "depends_on": ["s2"]},
-                    {"stage": "s2", "owner": "agent-product-innovation", "depends_on": ["s1"]},
+                    {"stage": "s2", "owner": "agent-product-architect", "depends_on": ["s1"]},
                 ],
             }
         )
+
+
+def _pipeline(**stages: dict) -> dict:
+    """The live pipeline file with some stages changed."""
+    raw = yaml.safe_load((REPO_ROOT / pipeline_file()).read_text(encoding="utf-8"))
+    WorkflowEngine().validate_definition(copy.deepcopy(raw))
+    for name, change in stages.items():
+        next(s for s in raw["stages"] if s["stage"] == name).update(change)
+    return raw
 
 
 def test_workflow_prevents_educational_qa_and_owner_approval_bypass():
     engine = WorkflowEngine()
-
     # Self-approved QA by product author must fail
-    with pytest.raises(WorkflowError, match="skill-educational-quality-assurance"):
+    with pytest.raises(WorkflowError, match="agent-independent-qa"):
         engine.validate_definition(
-            {
-                "id": CURRENT,
-                "name": "Self QA",
-                "orchestrator": "agent-chief-of-staff",
-                "stages": [
-                    {"stage": "4_product_specification", "owner": "agent-product-innovation"},
-                    {
-                        "stage": "5_independent_educational_qa",
-                        "owner": "agent-product-innovation",
-                        "depends_on": ["4_product_specification"],
-                        "on_fail": "return_to_4",
-                    },
-                    {
-                        "stage": "9_owner_approval",
-                        "owner": "owner",
-                        "depends_on": ["5_independent_educational_qa"],
-                    },
-                    {
-                        "stage": "10_authorized_implementation",
-                        "owner": "agent-chief-of-staff",
-                        "depends_on": ["9_owner_approval"],
-                    },
-                ],
-            }
+            _pipeline(**{"5_independent_educational_qa": {"owner": "agent-product-architect"}})
         )
-
     # Implementation bypassing owner approval must fail
-    with pytest.raises(WorkflowError, match="cannot bypass '9_owner_approval'"):
+    with pytest.raises(WorkflowError, match="9_owner_approval"):
         engine.validate_definition(
-            {
-                "id": CURRENT,
-                "name": "Bypass Approval",
-                "orchestrator": "agent-chief-of-staff",
-                "stages": [
-                    {"stage": "4_product_specification", "owner": "agent-product-innovation"},
-                    {
-                        "stage": "5_independent_educational_qa",
-                        "owner": "skill-educational-quality-assurance",
-                        "depends_on": ["4_product_specification"],
-                        "on_fail": "return_to_4",
-                    },
-                    {
-                        "stage": "9_owner_approval",
-                        "owner": "owner",
-                        "depends_on": ["5_independent_educational_qa"],
-                    },
-                    {
-                        "stage": "10_authorized_implementation",
-                        "owner": "agent-chief-of-staff",
-                        "depends_on": ["5_independent_educational_qa"],
-                    },
-                ],
-            }
+            _pipeline(**{"10_authorized_implementation": {"depends_on": ["8c_cos_deliverable_qa"]}})
         )
 
 
@@ -187,10 +153,10 @@ def test_handoff_service_validates_schema_and_blocks_unauthorized_handoffs():
 @pytest.mark.parametrize(
     ("caller", "sender", "to_agent", "message"),
     [
-        (CI, "agent-chief-of-staff", "agent-seo-marketplace", "forge"),
+        (CI, "agent-chief-of-staff", "agent-seo-aeo-listing-optimizer", "forge"),
         (COS, "agent-customer-intelligence", "agent-chief-of-staff", "forge"),
-        (CI, "agent-customer-intelligence", "agent-product-innovation", "must route"),
-        (CI, "agent-customer-intelligence", "skill-educational-quality-assurance", "must route"),
+        (CI, "agent-customer-intelligence", "agent-product-architect", "may hand over to its manager"),
+        (CI, "agent-customer-intelligence", "agent-independent-qa", "may hand over to its manager"),
         ("agent-customer-intelligence", "agent-customer-intelligence", "agent-chief-of-staff", "Unauthenticated"),
         (None, "agent-customer-intelligence", "agent-chief-of-staff", "Unauthenticated"),
     ],
@@ -213,34 +179,19 @@ def test_handoff_sender_is_real_and_routed_through_cos(caller, sender, to_agent,
 
 
 def test_implementation_cannot_bypass_educational_qa():
-    stages = [
-        {"stage": "4_product_specification", "owner": "agent-product-innovation"},
-        {
-            "stage": "5_independent_educational_qa",
-            "owner": "skill-educational-quality-assurance",
-            "depends_on": ["4_product_specification"],
-            "on_fail": "return_to_4",
-        },
-        {"stage": "9_owner_approval", "owner": "owner", "depends_on": ["4_product_specification"]},
-        {
-            "stage": "10_authorized_implementation",
-            "owner": "agent-chief-of-staff",
-            "depends_on": ["9_owner_approval"],
-        },
-    ]
-    with pytest.raises(WorkflowError, match="cannot bypass '5_independent_educational_qa'"):
-        WorkflowEngine().validate_definition(
-            {
-                "id": CURRENT,
-                "name": "Skip QA",
-                "orchestrator": "agent-chief-of-staff",
-                "stages": stages,
-            }
-        )
+    raw = _pipeline()
+    for stage in raw["stages"]:
+        if "5_independent_educational_qa" in stage.get("depends_on", []):
+            stage["depends_on"] = ["4_product_specification"]
+    with pytest.raises(WorkflowError, match="5_independent_educational_qa"):
+        WorkflowEngine().validate_definition(raw)
 
 
 def test_an_unknown_pipeline_gets_the_strict_rules():
-    raw = yaml.safe_load((REPO_ROOT / "workflows/end-to-end-product-pipeline.yaml").read_text(encoding="utf-8"))
-    WorkflowEngine().validate_definition(raw)
+    own = {"id": "my-own-pipeline"}
+    old = yaml.safe_load((REPO_ROOT / "workflows/end-to-end-product-pipeline.yaml").read_text(encoding="utf-8"))
+    with pytest.raises(WorkflowError):
+        WorkflowEngine().validate_definition({**old, **own})
+    qa_by_author = _pipeline(**{"5_independent_educational_qa": {"owner": "agent-product-architect"}})
     with pytest.raises(WorkflowError, match="agent-independent-qa"):
-        WorkflowEngine().validate_definition({**raw, "id": "my-own-pipeline"})
+        WorkflowEngine().validate_definition({**qa_by_author, **own})

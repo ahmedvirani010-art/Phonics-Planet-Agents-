@@ -100,6 +100,8 @@ def classify(path: str) -> tuple[str, str]:
 
     if "migration" in name:
         lifecycle = "migration"
+    elif path.startswith("governance/proposals/") and "/archive/" in path:
+        lifecycle = "historical"  # older versions, kept as they were
     elif path.startswith("docs/") and any(m in path for m in HISTORICAL_MARKERS):
         lifecycle = "historical"
     elif name.endswith(".example"):

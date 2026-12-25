@@ -105,6 +105,13 @@ class ActionTable:
             if "write_own_working_memory" in allowed and "working_memory" in self.rows[actor]
         }
 
+    def acting(self, actor: str) -> str:
+        """The actor itself, or for a retired one an active role that took over its work."""
+        if actor in self.active:
+            return actor
+        heirs = [a for a in sorted(self.active) if actor in (self.rows[a].get("replaces") or ())]
+        return heirs[0] if heirs else actor
+
     def reports(self, manager: str) -> frozenset[str]:
         """Active agents that report directly to this one."""
         return frozenset(a for a, m in self.reports_to.items() if m == manager and a in self.active)

@@ -1,8 +1,8 @@
 """Stages, owners and QA gates of each pipeline, in order. The one place that says which is active.
 
-The engine, validator, runner and write policy read this file. Turning the target hierarchy
-on is a change of ``ACTIVE_PIPELINE`` and ``SWITCH_DATE`` here, together with the agent files.
-Until then every rule marked ``target`` is written but not in force.
+The engine, validator, runner and write policy read this file. Rules marked ``target`` are in
+force while a target pipeline is active. Going back is a change of ``ACTIVE_PIPELINE`` and
+``SWITCH_DATE`` here, together with the agent files.
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ CURRENT = "end-to-end-product-pipeline"
 PHASE_1 = "product-lifecycle-phase-1"
 PHASE_2 = "product-lifecycle-phase-2"
 
-ACTIVE_PIPELINE = CURRENT
+ACTIVE_PIPELINE = PHASE_1
 # ISO date and time of the switch. A verdict of the old QA skill counts only if it is older.
-SWITCH_DATE: str | None = None
+SWITCH_DATE: str | None = "2026-12-25T14:14:12+00:00"
 
 CHIEF_OF_STAFF = "agent-chief-of-staff"
 DIRECTOR = "agent-product-director"

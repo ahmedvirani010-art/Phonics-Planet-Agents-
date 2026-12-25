@@ -1,12 +1,6 @@
 schema_version: "1.0.0"
 agent_id: agent-seo-marketplace
-skills:
-  - memory-retrieval
-  - memory-handoff
-  - approval-verification
-  - decision-proposal
-  - evidence-validation
-  - marketplace-listing-optimization
+skills: []
 
 assigned_workflows:
   - id: marketplace-keyword-and-competitor-research

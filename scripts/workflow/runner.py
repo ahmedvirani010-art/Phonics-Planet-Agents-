@@ -240,7 +240,7 @@ class WorkflowRunner:
             initiative
         )
 
-    def _saved(self, initiative_id: str, kind: str) -> list[dict[str, Any]]:
+    def saved(self, initiative_id: str, kind: str) -> list[dict[str, Any]]:
         """Every saved record of one kind that belongs to the initiative."""
         if kind in _RECORD_PREFIXES:
             transport = self.drive.transport
@@ -290,7 +290,7 @@ class WorkflowRunner:
     def _review_types(self) -> tuple[str, ...]:
         return tuple(kind for kinds in self.profile.reviews.values() for kind in kinds)
 
-    def _redo_stages(self, doc: dict[str, Any], review_type: str) -> list[str]:
+    def redo_stages(self, doc: dict[str, Any], review_type: str) -> list[str]:
         """The stages that must run again after this review failed this record, first one first."""
         author = self.author_stage(doc)
         if self.profile.target and review_type == "gtm_claim_qa" and author != "8_marketing_preparation":
@@ -320,29 +320,29 @@ class WorkflowRunner:
             stage
             for review_type in self.profile.stages[stage_id].reviews
             for doc, _r, _n in self.failed_reviews(initiative_id, review_type)
-            for stage in self._redo_stages(doc, review_type)
+            for stage in self.redo_stages(doc, review_type)
         }
         return min(stages, key=order.index, default=None)
 
     def _undecided_return(self, initiative_id: str, stage_id: str) -> str | None:
         """Why this stage may not simply try again: too many failed reviews without a decision."""
         for doc, review, failures in self.failed_reviews(initiative_id):
-            if failures < MAX_RETURNS or stage_id not in self._redo_stages(doc, review["review_type"]):
+            if failures < MAX_RETURNS or stage_id not in self.redo_stages(doc, review["review_type"]):
                 continue
-            if not self._decided(initiative_id, [doc["id"]], review.get("updated_at", "")):
+            if not self.decided(initiative_id, [doc["id"]], review.get("updated_at", "")):
                 return (
                     f"{doc['id']} failed review {failures} times. The Chief of Staff or owner must "
                     f"record an approved decision that names {doc['id']} before another attempt"
                 )
         return None
 
-    def _decided(self, initiative_id: str, record_ids: list[str], since: str) -> bool:
+    def decided(self, initiative_id: str, record_ids: list[str], since: str) -> bool:
         """An approved decision, no older than ``since``, names every one of these records."""
         return any(
             d.get("status") == "approved"
             and d.get("updated_at", "") >= since
             and set(record_ids) <= set(d.get("related_records") or [])
-            for d in self._saved(initiative_id, "decision")
+            for d in self.saved(initiative_id, "decision")
         )
 
     def outdated(self, initiative_id: str) -> list[dict[str, Any]]:
@@ -371,7 +371,7 @@ class WorkflowRunner:
         """
         stated = self.positions(initiative_id, stage_id)
         decisions = [
-            d for d in self._saved(initiative_id, "decision")
+            d for d in self.saved(initiative_id, "decision")
             if d.get("status") == "approved" and d.get("position")
         ]
         latest = max(decisions, key=lambda d: (d.get("updated_at", ""), d["id"]), default=None)
@@ -413,12 +413,12 @@ class WorkflowRunner:
         returned = any(
             r.get("status") in {"revision_requested", "rejected"}
             for kind in kinds - set(_RECORD_PREFIXES)
-            for r in self._saved(initiative_id, kind)
+            for r in self.saved(initiative_id, kind)
         )
         redo = {
             stage
             for doc, review, _n in self.failed_reviews(initiative_id)
-            for stage in self._redo_stages(doc, review["review_type"])
+            for stage in self.redo_stages(doc, review["review_type"])
         }
         redo |= {self.author_stage(doc) for doc in self.outdated(initiative_id)}
         return not returned and stage_id not in redo
@@ -429,7 +429,7 @@ class WorkflowRunner:
         authors = {stage_cfg["owner"], stage_cfg.get("reviewed_by")}
         for kind in stage_cfg.get("required_records") or ():
             records = [
-                r for r in self._saved(initiative_id, kind)
+                r for r in self.saved(initiative_id, kind)
                 if r.get("created_by") in authors
                 and not (self.profile.target and r.get("status") == "archived")
             ]
@@ -462,7 +462,7 @@ class WorkflowRunner:
         if not rule.cites or kind == "handoff":
             return None
         current = [
-            r for cited in rule.cites for r in self._saved(initiative_id, cited)
+            r for cited in rule.cites for r in self.saved(initiative_id, cited)
             if r.get("status") != "archived"
         ]
         if kind == "decision":  # several decisions of one author: one of them must fit

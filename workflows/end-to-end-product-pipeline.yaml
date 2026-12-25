@@ -1,6 +1,6 @@
 schema_version: "1.0.0"
 id: end-to-end-product-pipeline
-status: active
+status: deprecated
 name: End-to-End Phonics Planet Product & Go-To-Market Pipeline
 orchestrator: agent-chief-of-staff
 description: >

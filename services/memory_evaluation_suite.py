@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from core.agent_actions import current_table
 from core.identity import ActorAuthenticator
 from core.timeutil import utc_now_iso as _utc_now_iso
 from integrations.google_drive.transport import InMemoryTestDriveTransport
@@ -83,6 +84,22 @@ def build_synthetic_corpus(
     """Seed an isolated in-memory Drive transport purely from the synthetic dataset corpus."""
     corpus = dataset.get("corpus", {})
     files: dict[str, dict[str, Any]] = dict(corpus.get("files", {}))
+    # The dataset is older than need-to-know. An open task names what each role's own questions
+    # expect; a forbidden record is never named. The approved dataset and baseline stay as they are.
+    askers: dict[str, set[str]] = {}
+    for case in dataset["cases"]:
+        named = askers.setdefault(current_table().acting(str(case["role"])), set())
+        named |= set(case.get("expected_record_ids", [])) - set(case.get("forbidden_record_ids", []))
+    askers.pop("agent-chief-of-staff", None)
+    initiatives = [f["id"] for f in corpus.get("files", {}).values() if str(f.get("id")).startswith("INIT-")]
+    for number, (role, initiative) in enumerate(
+        ((r, i) for r in sorted(askers) for i in initiatives), start=1
+    ):
+        files[f"03 - Active Initiatives/TASK-{number:06d}.json"] = {
+            "id": f"TASK-{number:06d}", "initiative_id": initiative, "assigned_to": role,
+            "created_by": "agent-chief-of-staff", "status": "in_progress", "classification": "internal",
+            "input_refs": sorted(askers[role]),
+        }
     transport = InMemoryTestDriveTransport(initial_files=files)
     auth = ActorAuthenticator()
     mem = MemoryService(transport, authenticator=auth)
@@ -421,8 +438,9 @@ def run_evaluation_suite(
 
     for case in dataset["cases"]:
         role = str(case["role"])
+        asker = current_table().acting(role)
         authenticated = bool(case.get("authenticated", True))
-        caller: Any = auth.issue(role) if authenticated else role
+        caller: Any = auth.issue(asker) if authenticated else asker
         req = RetrievalRequest(
             query=str(case["query"]),
             task_type=case.get("task_type"),

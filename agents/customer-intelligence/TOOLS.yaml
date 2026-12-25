@@ -8,6 +8,7 @@ authorized_tools:
       - "02 - Shared Business Knowledge/Customer Intelligence/"
       - "07 - Agent Working Memory/Customer Intelligence/"
       - "08 - Research and Evidence/"
+      - "09 - Business Deliverables/Customer Research/"
       - "03 - Active Initiatives/"
     restrictions:
       - never_overwrite_constitution

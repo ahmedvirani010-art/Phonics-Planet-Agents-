@@ -2,7 +2,7 @@
 id: agent-faceless-marketing
 name: Faceless Marketing Agent
 version: 1.0.0
-status: active
+status: deprecated
 reports_to: agent-chief-of-staff
 department: faceless-marketing
 phase: 1

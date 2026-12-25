@@ -1,7 +1,7 @@
 # Listing audit and draft
 
 ```text
-Work as agent-seo-marketplace. Use the skill marketplace-listing-optimization.
+Work as agent-seo-aeo-listing-optimizer. Use the skill marketplace-listing-optimization.
 
 Listing: [LINK, OR "NEW"]
 Title, description, tags and images: [PASTE OR ATTACH THEM. ETSY PAGES OFTEN CANNOT BE READ]

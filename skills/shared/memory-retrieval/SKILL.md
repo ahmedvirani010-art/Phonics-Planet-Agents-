@@ -3,7 +3,7 @@ name: memory-retrieval
 version: 2.1.0
 description: "Retrieve scoped context before work or resumption."
 scope: shared
-allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing, skill-educational-quality-assurance, agent-product-director, agent-opportunity-intelligence, agent-instructional-intelligence, agent-product-architect, agent-seo-aeo-listing-optimizer, agent-performance-analyst, agent-independent-qa]
+allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-director, agent-opportunity-intelligence, agent-instructional-intelligence, agent-product-architect, agent-seo-aeo-listing-optimizer, agent-performance-analyst, agent-independent-qa]
 ---
 # Memory Retrieval and Task Context
 

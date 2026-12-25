@@ -211,13 +211,18 @@ class LocalDirectoryDriveTransport:
 
     def list_paths(self, prefix: str) -> list[str]:
         norm_prefix = prefix.strip().lstrip("/").replace("\\", "/")
+        folder = norm_prefix.rpartition("/")[0]
+        if any(part.startswith(".") for part in folder.split("/")):
+            return []
+        root = str(self.root_dir)
         results: list[str] = []
-        for file_path in self.root_dir.rglob("*.json"):
-            rel = file_path.relative_to(self.root_dir).as_posix()
-            if rel.startswith(".locks/") or "/." in f"/{rel}":
-                continue
-            if rel.startswith(norm_prefix):
-                results.append(rel)
+        for place, folders, names in self._os.walk(self._os.path.join(root, folder) if folder else root):
+            folders[:] = [f for f in folders if not f.startswith(".")]
+            base = place[len(root):].replace("\\", "/").strip("/")
+            for name in names:
+                rel = f"{base}/{name}" if base else name
+                if name.endswith(".json") and not name.startswith(".") and rel.startswith(norm_prefix):
+                    results.append(rel)
         return sorted(results)
 
     def delete(self, path: str, *, fencing_token: int | None = None) -> None:

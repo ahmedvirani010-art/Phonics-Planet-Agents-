@@ -12,7 +12,7 @@ from services.memory_service import MemoryService, RetrievalRequest
 from services.retrieval_ranker import compute_recency_score, validate_weights
 from services.retrieval_semantic import LocalTfIdfSemanticRetriever
 from services.rollout_controller import RolloutController
-from tests.fixtures.records import make_valid_records
+from tests.fixtures.records import make_valid_records, open_task
 
 
 def test_persistent_signing_secret_config_and_redaction():
@@ -60,6 +60,7 @@ def test_strict_auth_rejects_omitted_caller_even_for_internal_records():
                 **make_valid_records()["initiative"],
                 "classification": "internal",
             },
+            **open_task("agent-customer-intelligence"),
         }
     )
     strict_mem = MemoryService(transport, authenticator=auth, strict_auth=True)

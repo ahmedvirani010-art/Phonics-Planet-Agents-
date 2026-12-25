@@ -34,7 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core.canonical import canonical_content_hash
 from core.exceptions import ApprovalError, PhonicsPlanetError
-from core.write_policy import DELIVERABLE_FOLDERS, REQUIRED_CONTENT, acceptance_mark
+from core.pipeline_profiles import active_profile
+from core.write_policy import REQUIRED_CONTENT, acceptance_mark
 from integrations.command_centre.gateway import ExecutiveCommandCentre
 from integrations.google_drive.drive_memory import DriveMemoryClient
 from integrations.google_drive.transport import LocalDirectoryDriveTransport
@@ -67,9 +68,12 @@ SERIOUS = frozenset({"S1", "S2"})
 POSITIONED = frozenset(
     {"opportunity_assessment", "product_specification", "listing_audit", "listing_draft"}
 )
+# Kinds a buyer or reader sees. They list their claims and name the specification they rest on.
+OUTWARD = frozenset({"listing_audit", "listing_draft", "aeo_content", "marketing_campaign"})
 # What the reviewer sees of the work. The author's summary and notes are left out.
 REVIEWED_FIELDS = (
     "id", "record_version", "deliverable_type", "content", "introduced_educational_claims", "based_on",
+    "bound_refs", "files",
 )
 SETTINGS = "run-settings.json"
 AEO_STAGE = "7_aeo_assessment"
@@ -78,7 +82,6 @@ SIGNING_PAGE = "scripts/approval/owner-signing-page.html"
 # More evidence may still be added while the idea is being judged.
 RESEARCH_STAGES = ("1_customer_research", "2_opportunity_assessment", "3_commercial_validation")
 PREFIX = {
-    "opportunity_assessment": "DELIV",
     "product_specification": "SPEC",
     "listing_audit": "LIST",
     "listing_draft": "LIST",
@@ -92,18 +95,16 @@ PROMPTS = {
     "8b_gtm_educational_claim_qa": "qa-request.md",
     "6_seo_assessment": "listing-audit.md",
 }
-# QA stage -> review type and the pipeline stage it reports on.
-REVIEW = {
-    "5_independent_educational_qa": "educational_qa",
-    "8b_gtm_educational_claim_qa": "gtm_claim_qa",
-    "8c_cos_deliverable_qa": "deliverable_qa",
-}
+OWNER_CHECK_STAGE = "8c_cos_deliverable_qa"
+# The part of the pipeline a review of this kind of work reports on.
 REVIEWED_STAGE = {
     "product_specification": "product_specification",
     "listing_audit": "seo_assessment",
     "listing_draft": "seo_assessment",
     "aeo_content": "aeo_assessment",
     "marketing_campaign": "marketing_preparation",
+    "product_file_manifest": "final_files",
+    "executive_packet": "release_package",
 }
 
 
@@ -118,6 +119,12 @@ class GuidedRunError(PhonicsPlanetError):
 
 
 class GuidedRun:
+    """The earlier pipeline. ``guided_target.py`` changes what the eleven-role pipeline does otherwise."""
+
+    research_stages = RESEARCH_STAGES
+    prompts = PROMPTS
+    files_step = FILES_STEP
+
     def __init__(self, folder: Path) -> None:
         self.folder = folder.resolve()
         if self.folder == REPO_ROOT or REPO_ROOT in self.folder.parents:
@@ -126,6 +133,7 @@ class GuidedRun:
         self.runner = WorkflowRunner(self.drive)
         self.centre = ExecutiveCommandCentre(self.drive)
         self.stages = {s["stage"]: s for s in self.runner.pipeline["stages"]}
+        self.reviews = self.runner.profile.reviews
 
     # --- helpers ---------------------------------------------------------------------------------
 
@@ -178,20 +186,32 @@ class GuidedRun:
         specs, _ = self.drive.policy.split_deliverables(INITIATIVE)
         return specs[0] if specs else None
 
+    def _optional_stages(self) -> set[str]:
+        settings = json.loads((self.folder / SETTINGS).read_text(encoding="utf-8"))
+        return {AEO_STAGE} if settings["aeo"] else set()
+
+    def _handle(self, ctx: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+        """Called for a stage that saved records do not show as finished."""
+        return {"waiting_for": cfg["owner"]}
+
     def _position(self) -> PipelineRunResult:
         """Where the run stands, worked out from the saved records."""
         self._initiative()
-        settings = json.loads((self.folder / SETTINGS).read_text(encoding="utf-8"))
-
-        def wait(ctx: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
-            return {"waiting_for": cfg["owner"]}
-
         return self.runner.run(
             INITIATIVE,
-            handlers=dict.fromkeys(self.stages, wait),
-            conditional_stages={AEO_STAGE} if settings["aeo"] else set(),
+            handlers=dict.fromkeys(self.stages, self._handle),
+            conditional_stages=self._optional_stages(),
             resume=True,
         )
+
+    def _files_step(self, result: PipelineRunResult) -> str | None:
+        """Why a person must build or check the finished files now, if they must."""
+        done = "5_independent_educational_qa" in result.completed_stages
+        return self._files_problem() if done else None
+
+    def _owner_step(self, stage: str) -> dict[str, Any] | None:
+        """What the owner must do at this stage, before the end of the run."""
+        return None
 
     def _files_problem(self) -> str | None:
         """Why the finished files are not cleared, if they are not."""
@@ -229,11 +249,23 @@ class GuidedRun:
             "acceptance_criteria": request["acceptance_criteria"],
         }
         record["related_records"] = []
+        record |= self._new_initiative()
         self.drive.create_record(INITIATIVES, "initiative", record, principal=self._as(COS))
         settings = {"aeo": bool(request.get("aeo"))}
         (self.folder / SETTINGS).write_text(json.dumps(settings), encoding="utf-8")
         self._log("start", title=request["title"])
         return self.next()
+
+    def _new_initiative(self) -> dict[str, Any]:
+        return {}
+
+    def _inputs(self, stage: str) -> list[str]:
+        """Paths of the saved records this stage may need."""
+        return [
+            p for p in self.drive.transport.list_paths("")
+            if re.search(r"/(EVD|DEC|DELIV|SPEC|LIST|AEO|MKT|QA)-[0-9]{6}\.json$", p)
+            and "/Checkpoints/" not in p
+        ]
 
     def next(self) -> dict[str, Any]:
         """The one thing to do now."""
@@ -241,10 +273,10 @@ class GuidedRun:
         done = result.completed_stages
         stage = result.waiting_at or result.blocked_at or ""
         base = {"done": done, "step": stage}
-        if "5_independent_educational_qa" in done and (problem := self._files_problem()):
+        if problem := self._files_step(result):
             return {
                 "done": done,
-                "step": FILES_STEP,
+                "step": self.files_step,
                 "role": "person",
                 "do": "Build the files, look at every page and a test print, then run 'files'",
                 "why": problem,
@@ -271,25 +303,23 @@ class GuidedRun:
                     for _p, d in self._deliverables()
                 ],
             }
+        if owner_step := self._owner_step(stage):
+            return {**base, **owner_step}
         cfg = self.stages[stage]
         answer = {
             **base,
             "role": cfg["owner"],
             "skills": [s for s in cfg["skills"] if s not in {"memory-retrieval", "memory-handoff"}],
-            "inputs": [
-                p for p in self.drive.transport.list_paths("")
-                if re.search(r"/(EVD|DEC|DELIV|SPEC|LIST|AEO|MKT|QA)-[0-9]{6}\.json$", p)
-                and "/Checkpoints/" not in p
-            ],
+            "inputs": self._inputs(stage),
             "save": self._wanted(stage),
         }
-        if stage in PROMPTS:
-            answer["prompt"] = f"docs/prompts/{PROMPTS[stage]}"
+        if stage in self.prompts:
+            answer["prompt"] = f"docs/prompts/{self.prompts[stage]}"
         rework = [
             {"record": doc["id"], "review": review["id"], "findings": review["findings"],
              "blocking_issues": review.get("blocking_issues", [])}
             for doc, review, _n in self.runner.failed_reviews(INITIATIVE)
-            if self.runner.author_stage(doc) == stage
+            if stage in self.runner.redo_stages(doc, review["review_type"])
         ]
         rework += [
             {"record": doc["id"], "findings": ["The specification changed after this was written"]}
@@ -298,22 +328,28 @@ class GuidedRun:
         ]
         if rework:
             answer["rework"] = rework
-        if stage in REVIEW and (unread := self._without_agent_review(stage)):
-            answer["first"] = f"Run 'review' for {', '.join(unread)}. Start {QA_AGENT_FILE}. Then 'findings'"
+        if stage in self.reviews and (unread := self._unread(stage)[1]):
+            names = ", ".join(d["id"] for d in unread)
+            answer["first"] = f"Run 'review' for {names}. Start {QA_AGENT_FILE}. Then 'findings'"
         return answer
 
     def _wanted(self, stage: str) -> dict[str, Any]:
-        if stage in REVIEW:
+        if stage in self.reviews:
             fields = ["verdict", "findings", "blocking_issues"]
-            if stage != "8c_cos_deliverable_qa":
+            if stage != OWNER_CHECK_STAGE:
                 fields.append("human_reviewer")
             fields.append("answers")
-            return {
+            waiting = self._to_review(stage)
+            answer = {
                 "kind": "quality_review",
                 "fields": fields,
-                "targets": [d["id"] for _p, d in self._to_review(stage)],
+                "targets": list(dict.fromkeys(d["id"] for _t, d in waiting)),
             }
-        kind = self.stages[stage]["required_records"][0]
+            if len(self.reviews[stage]) > 1:
+                answer["review_types"] = list(dict.fromkeys(t for t, _d in waiting))
+                fields.append("review_type")
+            return answer
+        kind = self._wanted_kind(stage)
         if kind == "evidence":
             return {"kind": kind, "fields": ["source_type", "origin", "locator", "finding", "limitations"]}
         if kind == "decision":
@@ -324,23 +360,29 @@ class GuidedRun:
         fields = ["summary", "content", *(["position"] if kind in POSITIONED else [])]
         return {"kind": kind, "fields": fields, "content": list(REQUIRED_CONTENT[kind])}
 
-    def _to_review(self, stage: str) -> list[tuple[str, dict[str, Any]]]:
-        """Deliverables that still need a passing review at this stage."""
+    def _wanted_kind(self, stage: str) -> str:
+        return self.stages[stage]["required_records"][0]
+
+    def _targets(self, stage: str) -> list[tuple[str, dict[str, Any]]]:
+        """Deliverables this QA stage is about."""
         specs, others = self.drive.policy.split_deliverables(INITIATIVE)
         if stage == "5_independent_educational_qa":
-            targets = specs
-        else:
-            targets = [
-                (p, d) for p, d in others
-                if d.get("deliverable_type") != "opportunity_assessment"
-                and (stage != "8b_gtm_educational_claim_qa" or d.get("introduced_educational_claims"))
-            ]
+            return specs
+        return [
+            (p, d) for p, d in others
+            if d.get("deliverable_type") != "opportunity_assessment"
+            and (stage != "8b_gtm_educational_claim_qa" or d.get("introduced_educational_claims"))
+        ]
+
+    def _to_review(self, stage: str) -> list[tuple[str, dict[str, Any]]]:
+        """Each review type and deliverable that still needs a pass at this stage."""
         waiting = []
-        for path, doc in targets:
-            try:
-                self.drive.verify_deliverable_qa(path, review_type=REVIEW[stage])
-            except PhonicsPlanetError:
-                waiting.append((path, doc))
+        for path, doc in self._targets(stage):
+            for review_type in self.reviews[stage]:
+                try:
+                    self.drive.verify_deliverable_qa(path, review_type=review_type)
+                except PhonicsPlanetError:
+                    waiting.append((review_type, doc))
         return waiting
 
     def save(self, given: dict[str, Any]) -> dict[str, Any]:
@@ -350,22 +392,24 @@ class GuidedRun:
         ruling = "decision_required" in given and (
             "position" in given or "DECISION REQUIRED" in step.get("blocked", "")
         )
-        if ruling and stage != RESEARCH_STAGES[0]:
-            saved = self._save_decision(given)
-        elif "finding" in given and "source_type" in given and stage in RESEARCH_STAGES:
-            saved = self._save_evidence(given)
+        if ruling and stage != self.research_stages[0]:
+            saved = self._save_decision(stage, given)
+        elif "finding" in given and "source_type" in given and self._takes_evidence(stage):
+            saved = self._save_evidence(stage, given)
         elif ("blocked" not in step or OPPOSITE in step["blocked"]) and (
             author := self._revises(stage, given)
         ):
             saved = self._save_deliverable(author, given["deliverable_type"], given)
-        elif stage in {FILES_STEP, APPROVAL_STAGE} or "blocked" in step:
+        elif stage == APPROVAL_STAGE or step.get("role") in {"person", "owner"} or "blocked" in step:
             raise GuidedRunError(f"Nothing can be saved at '{stage}': {step.get('do') or step['blocked']}")
-        elif stage in REVIEW:
+        elif stage in self.reviews:
             saved = self._save_review(stage, given)
         elif step["save"]["kind"] == "evidence":
-            saved = self._save_evidence(given)
+            saved = self._save_evidence(stage, given)
         elif step["save"]["kind"] == "decision":
-            saved = self._save_decision(given)
+            saved = self._save_decision(stage, given)
+        elif step["save"]["kind"] == "handoff":
+            saved = self._save_handoff(stage, given)
         else:
             saved = self._save_deliverable(stage, step["save"]["kind"], given)
         self._log("save", stage=stage, record=saved, verdict=given.get("verdict"))
@@ -381,16 +425,30 @@ class GuidedRun:
         author = self.runner.author_stage(held) if held else None
         return author if author != stage else None
 
-    def _save_evidence(self, given: dict[str, Any]) -> str:
-        agent = self.stages[RESEARCH_STAGES[0]]["owner"]
+    def _takes_evidence(self, stage: str) -> bool:
+        return stage in self.research_stages
+
+    def _researcher(self, stage: str) -> str:
+        return self.stages[RESEARCH_STAGES[0]]["owner"]
+
+    def _cited(self, kind: str, stage: str) -> dict[str, Any]:
+        """What a new record of this kind must name. The earlier pipeline asks for nothing."""
+        return {}
+
+    def _save_handoff(self, stage: str, given: dict[str, Any]) -> str:
+        raise GuidedRunError("This pipeline saves no handoff here")
+
+    def _save_evidence(self, stage: str, given: dict[str, Any]) -> str:
+        agent = self._researcher(stage)
         record = self._envelope(given, self._next_id("EVD"), agent, "captured")
         self.drive.append_evidence(record, principal=self._as(agent))
         return record["id"]
 
-    def _save_decision(self, given: dict[str, Any]) -> str:
+    def _save_decision(self, stage: str, given: dict[str, Any]) -> str:
         record = {
             "approving_authority": COS,
             **self._envelope(given, self._next_id("DEC"), COS, given.get("status", "proposed")),
+            **self._cited("decision", stage),
         }
         if decided := given.get("position"):
             # Written here, so the decision cannot misstate what it overrules.
@@ -406,15 +464,15 @@ class GuidedRun:
         agent = self.stages[stage]["owner"]
         if kind == "product_specification":
             self._refuse_false_decodable_claim(given.get("content") or {})
-        elif kind != "opportunity_assessment" and "introduced_educational_claims" not in given:
+        elif kind in OUTWARD and "introduced_educational_claims" not in given:
             raise GuidedRunError("List introduced_educational_claims, or [] if there are none")
         if kind in POSITIONED and "position" not in given:
             raise GuidedRunError("State your position: go, change or stop")
-        folder = DELIVERABLE_FOLDERS[kind]
+        folder = self.runner.profile.folders[kind]
         held = next((d for _p, d in self._deliverables() if d.get("deliverable_type") == kind), None)
-        body = {**given, "initiative_id": INITIATIVE, "deliverable_type": kind}
+        body = {**given, "initiative_id": INITIATIVE, "deliverable_type": kind, **self._cited(kind, stage)}
         body.pop("based_on", None)
-        if kind not in {"product_specification", "opportunity_assessment"} and (spec := self._spec()):
+        if kind in OUTWARD and (spec := self._spec()):
             mark = acceptance_mark(spec[1])
             body["based_on"] = {
                 "record_id": spec[1]["id"],
@@ -423,7 +481,7 @@ class GuidedRun:
             }
         # Saved as submitted, so the write rules check that the content is complete.
         record = self._envelope(
-            body, held["id"] if held else self._next_id(PREFIX[kind]), agent, "submitted_for_review"
+            body, held["id"] if held else self._next_id(PREFIX.get(kind, "DELIV")), agent, "submitted_for_review"
         )
         if held is None:
             self.drive.create_record(folder, "deliverable", record, principal=self._as(agent))
@@ -452,12 +510,16 @@ class GuidedRun:
     def _save_review(self, stage: str, given: dict[str, Any]) -> str:
         agent = self.stages[stage]["owner"]
         person = str(given.get("human_reviewer") or "").strip()
-        if stage != "8c_cos_deliverable_qa" and not person:
+        if stage != OWNER_CHECK_STAGE and not person:
             raise GuidedRunError(
                 "human_reviewer must name the person who did this review. The session that wrote the "
                 "work cannot pass it"
             )
-        waiting = {d["id"]: d for _p, d in self._to_review(stage)}
+        open_reviews = self._to_review(stage)
+        review_type = given.get("review_type") or next((t for t, _d in open_reviews), None)
+        if review_type not in {t for t, _d in open_reviews}:
+            raise GuidedRunError(f"review_type must be one of {sorted({t for t, _d in open_reviews})}")
+        waiting = {d["id"]: d for t, d in open_reviews if t == review_type}
         target_id = given.get("target_record_id") or next(iter(waiting), None)
         if target_id not in waiting:
             raise GuidedRunError(f"target_record_id must be one of {sorted(waiting)}")
@@ -466,7 +528,7 @@ class GuidedRun:
         if given.get("target_content_hash", canonical_content_hash(target)) != canonical_content_hash(target):
             raise GuidedRunError(f"{target_id} changed since this review was written")
         verdict = given.get("verdict")
-        checked = self._agent_reviews().get(self._review_key(stage, target))
+        checked = self._agent_reviews().get(self._review_key(review_type, target))
         given = {k: v for k, v in given.items() if k != "agent_findings"}
         if verdict == "pass":
             self._refuse_unchecked_pass(target_id, checked, given)
@@ -480,7 +542,7 @@ class GuidedRun:
                 agent,
                 "completed" if verdict == "pass" else "remediation_required",
             ),
-            "review_type": REVIEW[stage],
+            "review_type": review_type,
             "reviewer": agent,
             "target_record_id": target_id,
             "target_record_version": target["record_version"],
@@ -493,16 +555,30 @@ class GuidedRun:
     # --- the separate QA reviewer ----------------------------------------------------------------
 
     @staticmethod
-    def _review_key(stage: str, target: dict[str, Any]) -> str:
-        return f"{REVIEW[stage]} {target['id']} {canonical_content_hash(target)}"
+    def _review_key(review_type: str, target: dict[str, Any]) -> str:
+        return f"{review_type} {target['id']} {canonical_content_hash(target)}"
 
     def _agent_reviews(self) -> dict[str, Any]:
         path = self.folder / AGENT_REVIEWS
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
-    def _without_agent_review(self, stage: str) -> list[str]:
+    def _unread(self, stage: str) -> tuple[str, list[dict[str, Any]]]:
+        """The next review type, and its records the separate reviewer has not seen."""
         held = self._agent_reviews()
-        return [d["id"] for _p, d in self._to_review(stage) if self._review_key(stage, d) not in held]
+        waiting = self._to_review(stage)
+        unread = [(t, d) for t, d in waiting if self._review_key(t, d) not in held]
+        first = (unread or waiting or [("", {})])[0][0]
+        return first, [d for t, d in unread if t == first]
+
+    def _sources(self, stage: str, targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Records the reviewer needs beside the work and its evidence."""
+        spec = self._spec()
+        if spec is None or stage == "5_independent_educational_qa":
+            return []
+        return [{k: spec[1][k] for k in REVIEWED_FIELDS if k in spec[1]}]
+
+    def _shows_files(self, stage: str) -> bool:
+        return stage != "5_independent_educational_qa"
 
     @staticmethod
     def _refuse_unchecked_pass(
@@ -526,7 +602,7 @@ class GuidedRun:
 
     def _qa_stage(self) -> str:
         stage = self.next()["step"]
-        if stage not in REVIEW:
+        if stage not in self.reviews:
             raise GuidedRunError(f"Nothing is waiting for QA at '{stage}'")
         return stage
 
@@ -541,8 +617,7 @@ class GuidedRun:
         def put(name: str, data: Any) -> None:
             (place / name).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
-        waiting = [d for _p, d in self._to_review(stage)]
-        targets = [d for d in waiting if self._review_key(stage, d) not in self._agent_reviews()]
+        review_type, targets = self._unread(stage)
         if not targets:
             raise GuidedRunError("The separate reviewer has already checked every waiting version")
         for doc in targets:
@@ -553,8 +628,9 @@ class GuidedRun:
                 keep = ("id", "source_type", "origin", "locator", "finding", "limitations")
                 put(f"source-{source['id']}.json", {k: source[k] for k in keep if k in source})
         copied = []
-        if stage != "5_independent_educational_qa" and (spec := self._spec()):
-            put(f"source-{spec[1]['id']}.json", {k: spec[1][k] for k in REVIEWED_FIELDS if k in spec[1]})
+        for source in self._sources(stage, targets):
+            put(f"source-{source['id']}.json", source)
+        if self._shows_files(stage):
             report = json.loads((self.folder / FILES_REPORT).read_text(encoding="utf-8"))
             for number, item in enumerate(report["files"], 1):
                 name = f"file-{number}-{Path(item['path']).name}"
@@ -563,7 +639,7 @@ class GuidedRun:
         put(
             "TASK.json",
             {
-                "review_type": REVIEW[stage],
+                "review_type": review_type,
                 "checklist": str(REPO_ROOT / "skills/educational-quality-assurance/SKILL.md"),
                 "targets": [
                     {"target_record_id": d["id"], "target_content_hash": canonical_content_hash(d)}
@@ -579,7 +655,8 @@ class GuidedRun:
         """Keep the reviewer's answer as given. One answer per version: it cannot be asked again."""
         stage = self._qa_stage()
         held = self._agent_reviews()
-        waiting = {d["id"]: d for _p, d in self._to_review(stage)}
+        review_type = self._unread(stage)[0]
+        waiting = {d["id"]: d for t, d in self._to_review(stage) if t == review_type}
         reviews = reply.get("reviews")
         if not isinstance(reviews, list) or not reviews:
             raise GuidedRunError("The reply needs a list 'reviews'")
@@ -587,7 +664,7 @@ class GuidedRun:
             target = waiting.get(str(item.get("target_record_id")))
             if target is None or item.get("target_content_hash") != canonical_content_hash(target):
                 raise GuidedRunError("The reply is about a record or version that is not waiting for QA")
-            key = self._review_key(stage, target)
+            key = self._review_key(review_type, target)
             if key in held:
                 raise GuidedRunError(f"{target['id']} already has a review of this version")
             for name in ("findings", "not_checked"):
@@ -612,9 +689,12 @@ class GuidedRun:
             "next": self.next(),
         }
 
+    def _save_manifest(self, manifest: dict[str, Any], report: dict[str, Any]) -> None:
+        """The earlier pipeline keeps the file check beside the records, not among them."""
+
     def files(self, manifest: dict[str, Any], base: Path) -> dict[str, Any]:
         """Check the finished files against the specification that passed QA."""
-        if self.next()["step"] != FILES_STEP:
+        if self.next()["step"] != self.files_step:
             raise GuidedRunError("Files are checked after educational QA has passed")
         if not str(manifest.get("viewed_by") or "").strip() or manifest.get("test_print") is not True:
             raise GuidedRunError(
@@ -634,51 +714,68 @@ class GuidedRun:
             "checked_at": ExecutiveCommandCentre.now_iso(),
         }
         (self.folder / FILES_REPORT).write_text(json.dumps(report, indent=2), encoding="utf-8")
-        self._log("files", stage=FILES_STEP, passed=report["passed"])
+        if report["passed"]:
+            self._save_manifest(manifest, report)
+        self._log("files", stage=self.files_step, passed=report["passed"])
         return {"passed": report["passed"], "files": report["files"], "next": self.next()}
 
-    def approval(self) -> dict[str, Any]:
-        """The exact record the owner signs to let product work begin."""
-        step = self.next()
+    def _approval_asked(self, step: dict[str, Any]) -> dict[str, Any] | None:
+        """What the owner is asked to sign at this step, if anything."""
         if step["step"] != FIRST_APPROVED_STAGE or "signed owner approval" not in step.get("blocked", ""):
-            raise GuidedRunError("No start approval is needed now")
-        path = f"{QUEUE}/{APPROVAL}.json"
+            return None
+        return {
+            "title": f"Start work on {INITIATIVE}",
+            "scope": "product_investment",
+            "authorized_action": "start_initiative",
+            "approval_stage": "production_investment_approval",
+            "target": self._initiative(),
+            "days": 30,
+        }
+
+    def _approval_id(self, target: dict[str, Any]) -> str:
+        return APPROVAL
+
+    def approval(self) -> dict[str, Any]:
+        """The exact record the owner signs."""
+        step = self.next()
+        asked = self._approval_asked(step)
+        if asked is None:
+            raise GuidedRunError("No owner approval is needed now")
+        target, days = asked.pop("target"), asked.pop("days")
+        approval_id = self._approval_id(target)
+        path = f"{QUEUE}/{approval_id}.json"
         if not self.drive.transport.exists(path):
-            initiative = self._initiative()
-            expires = (datetime.now(UTC) + timedelta(days=30)).isoformat().replace("+00:00", "Z")
+            expires = (datetime.now(UTC) + timedelta(days=days)).isoformat().replace("+00:00", "Z")
             request = {
-                **self._envelope({"title": f"Start work on {INITIATIVE}"}, APPROVAL, COS, "pending"),
+                **self._envelope(asked, approval_id, COS, "pending"),
                 "approval_status": "pending",
-                "scope": "product_investment",
                 "authority_tier": "level_3",
-                "authorized_action": "start_initiative",
-                "approval_stage": "production_investment_approval",
-                "target_record_id": INITIATIVE,
-                "target_record_version": initiative["record_version"],
-                "target_content_hash": canonical_content_hash(initiative),
+                "target_record_id": target["id"],
+                "target_record_version": target["record_version"],
+                "target_content_hash": canonical_content_hash(target),
                 "approved_by": COS,
                 "expires_at": expires,
             }
             self.centre.submit_owner_approval_request(self._as(COS), request)
-            self._log("approval", stage=FIRST_APPROVED_STAGE, record=APPROVAL)
+            self._log("approval", stage=step["step"], record=approval_id)
         held = self.drive.transport.read_json(path)
         if held["status"] != "pending":
-            raise GuidedRunError(f"{APPROVAL} is '{held['status']}' and cannot be asked again")
+            raise GuidedRunError(f"{approval_id} is '{held['status']}' and cannot be asked again")
         return self.centre.prepare_owner_decision(
-            self._as("owner"), APPROVAL, "approved", held["record_version"]
+            self._as("owner"), approval_id, "approved", held["record_version"]
         )
 
     def approve(self, signed: dict[str, Any]) -> dict[str, Any]:
         """Store the owner's signed approval. An unsigned or changed one is refused."""
         self.centre.record_owner_decision(
             self._as("owner"),
-            APPROVAL,
+            signed["id"],
             "approved",
             expected_version=signed["record_version"] - 1,
             decided_at=signed["updated_at"],
             signature=signed.get("signature"),
         )
-        self._log("approve", stage="owner approval", record=APPROVAL)
+        self._log("approve", stage="owner approval", record=signed["id"])
         return self.next()
 
     def status(self) -> dict[str, Any]:
@@ -743,6 +840,15 @@ class GuidedRun:
         }
 
 
+def open_run(folder: Path) -> GuidedRun:
+    """The guided run of the active pipeline."""
+    if not active_profile().target:
+        return GuidedRun(folder)
+    from scripts.workflow.guided_target import TargetGuidedRun  # that module builds on this one
+
+    return TargetGuidedRun(folder)
+
+
 def _owner_key() -> str:
     """The key fingerprint, for the owner to compare with their own."""
     try:
@@ -781,7 +887,7 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument(extra, required=True, dest="file")
     args = parser.parse_args(argv)
     try:
-        run = GuidedRun(args.folder)
+        run = open_run(args.folder)
         if args.command == "files":
             answer = run.files(_read(args.file), Path(args.file).resolve().parent)
         elif args.command == "approval":

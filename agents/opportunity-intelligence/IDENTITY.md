@@ -2,7 +2,7 @@
 id: agent-opportunity-intelligence
 name: Opportunity Intelligence Agent
 version: 1.0.0
-status: planned
+status: active
 reports_to: agent-product-director
 department: product-management
 phase: 1
@@ -21,8 +21,6 @@ owner_approval_required:
 - **Role:** Screens product ideas and builds the commercial case
 - **Reports To:** `agent-product-director`
 - **Inputs:** the idea, the catalogue, public comparables, the keyword ledger, the customer brief, cost inputs the owner approved
-
-**Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
 
 ## Mission
 

@@ -673,7 +673,7 @@ def test_memory_services_work_through_the_production_transport(tmp_path: Path, s
             "01 - Business Constitution",
             "knowledge",
             _make_kb("KB-005002", "not allowed"),
-            actor=auth.issue("agent-seo-marketplace"),
+            actor=auth.issue("agent-seo-aeo-listing-optimizer"),
         )
     assert [e.result for e in audit.list_events(resource_id="KB-005002")] == ["denied"]
     assert memory.save_checkpoint("TASK-000001", {"step": 1}, actor=cos) in drive.files

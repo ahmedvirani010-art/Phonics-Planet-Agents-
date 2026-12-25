@@ -8,6 +8,7 @@ from core.canonical import canonical_content_hash
 from integrations.google_drive.drive_memory import DriveMemoryClient, InMemoryTestDriveTransport
 from scripts.governance.enforcer import GovernanceEnforcer
 from tests.fixtures.records import NOW, make_valid_records, signed
+from tests.fixtures.roles import PUBLISHER
 
 QUEUE = "05 - Decisions and Approvals/Owner Approval Queue"
 TARGET_PATH = "03 - Active Initiatives/INIT-000001.json"
@@ -35,7 +36,7 @@ def publish(
     ledger: GovernanceEnforcer,
     approval_id: str | None = "APR-000001",
     *,
-    agent: str = "agent-seo-marketplace",
+    agent: str = PUBLISHER,
     path: str = TARGET_PATH,
 ) -> dict[str, Any]:
     """Reserve the right to publish. Nothing is published."""

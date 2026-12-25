@@ -10,7 +10,7 @@ from services.memory_service import MemoryService, RetrievalRequest
 from services.retrieval_service import HybridRetrievalService, TaskAwareRetrievalRequest
 from services.validation_service import ValidationService
 from tests.fixtures.memory import AUTH, P
-from tests.fixtures.records import make_valid_records
+from tests.fixtures.records import make_valid_records, open_task
 
 
 def _make_hybrid_stack() -> tuple[
@@ -75,6 +75,7 @@ def _make_hybrid_stack() -> tuple[
                 "classification": "internal",
                 "provenance": [{"source_record_id": "INIT-000001"}],
             },
+            **open_task("agent-customer-intelligence", "DEC-000001"),
         }
     )
     mem = MemoryService(transport, authenticator=auth, cache=cache)
@@ -148,7 +149,7 @@ def test_search_skips_documents_that_are_not_records() -> None:
         }
     )
     memory = MemoryService(transport, authenticator=AUTH)
-    caller = P("agent-seo-marketplace")
+    caller = P("agent-seo-aeo-listing-optimizer")
     found = HybridRetrievalService(memory).retrieve(
         TaskAwareRetrievalRequest(query="phonics charter"), caller=caller
     )

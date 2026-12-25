@@ -1,5 +1,7 @@
 # Faceless Marketing Agent (`agent-faceless-marketing`)
 
+**Retired.** Replaced by `agent-content-distribution`, which is planned for Phase 2. Every service refuses this role. The files stay so old records and workflow IDs can still be read.
+
 Phase 1 specialist responsible for faceless, product-first marketing briefs, scripts, storyboards, Pinterest pin concepts, and organic launch campaigns for **Phonics Planet**.
 
 Strictly prohibits on-camera/live-action appearances and children's images (real or synthetic). Authoritative creative briefs, scripts, and campaign packages live in **Google Drive (`Phonics Planet OS/`)**, never in GitHub.

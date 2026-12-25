@@ -23,11 +23,8 @@ authorized_tools:
   subagent_orchestration:
     permissions: [delegate_task, review_output, commission_educational_qa]
     targets:
-      - agent-customer-intelligence
-      - agent-product-innovation
-      - agent-seo-marketplace
-      - agent-aeo-brand-authority
-      - agent-faceless-marketing
+      - agent-product-director
+      - agent-independent-qa
 
 prohibited_tools_or_actions:
   - live_etsy_or_tpt_publishing

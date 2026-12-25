@@ -17,7 +17,7 @@ authority_tiers:
       - update_assigned_category_a_memory
       - prepare_assigned_drafts_and_va_specs
       - append_provisional_evidence
-  # In force from the switch to the target hierarchy. Owner gates stay as they are.
+  # In force with the eleven-role hierarchy. Owner gates stay as they are.
   level_1_product_director:
     actor: product_director
     actions:

@@ -22,6 +22,7 @@ from scripts.governance.enforcer import (
     PromptInjectionDetectedError,
     canonical_json_digest,
 )
+from tests.fixtures import hierarchy
 from tests.fixtures.records import signed
 
 NOW = datetime.now(UTC)
@@ -179,7 +180,7 @@ def test_rem002_cross_request_replay_and_concurrent_consumption():
 def test_rem004_nested_protected_layers_cross_agent_and_path_traversal():
     _, enforcer, drive = _make_env()
     ci = _p(enforcer, "agent-customer-intelligence")
-    seo = _p(enforcer, "agent-seo-marketplace")
+    seo = _p(enforcer, "agent-seo-aeo-listing-optimizer")
     owner = _p(enforcer, "owner")
 
     # Path traversal rejected
@@ -195,7 +196,7 @@ def test_rem004_nested_protected_layers_cross_agent_and_path_traversal():
 
     # Cross-agent working memory write denied
     with pytest.raises(PermissionDeniedError):
-        drive.read_path("07 - Agent Working Memory/SEO and Marketplace/notes.json", principal=ci)
+        drive.read_path("07 - Agent Working Memory/SEO-AEO-Listing Optimizer/notes.json", principal=ci)
 
     # Specialist cannot overwrite validated/authoritative KB
     kb_val = {
@@ -220,11 +221,11 @@ def test_rem004_nested_protected_layers_cross_agent_and_path_traversal():
 
 def test_rem005_and_rem011_lifecycle_and_independent_qa_gate():
     transport, enforcer, drive = _make_env()
-    cos = _p(enforcer, "agent-chief-of-staff", inits={"INIT-000103"})
-    qa_p = _p(enforcer, "skill-educational-quality-assurance", inits={"INIT-000103"})
+    cos = _p(enforcer, "agent-chief-of-staff", inits={"INIT-000001"})
+    qa_p = _p(enforcer, "agent-independent-qa", inits={"INIT-000001"})
 
     init_rec = {
-        **_env("INIT-000103", "identified", "agent-chief-of-staff"),
+        **_env("INIT-000001", "identified", "agent-chief-of-staff"),
         "authority_tier": "level_2",
         "priority_score": 88,
         "acceptance_criteria": ["SoR QA pass"],
@@ -236,7 +237,7 @@ def test_rem005_and_rem011_lifecycle_and_independent_qa_gate():
         drive.update_record(
             "03 - Active Initiatives/Product Development",
             "initiative",
-            "INIT-000103",
+            "INIT-000001",
             {**init_rec, "status": "in_progress", "record_version": 2},
             expected_version=1,
             principal=cos,
@@ -248,45 +249,42 @@ def test_rem005_and_rem011_lifecycle_and_independent_qa_gate():
         drive.update_record(
             "03 - Active Initiatives/Product Development",
             "initiative",
-            "INIT-000103",
+            "INIT-000001",
             init_rec,
             expected_version=idx - 1,
             principal=cos,
         )
 
-    # Completing without PROD-* / QA-* is blocked
-    with pytest.raises(PermissionDeniedError, match="Educational QA gate"):
+    # Completing without a specification is blocked
+    with pytest.raises(PermissionDeniedError, match="has no current product specification"):
         drive.update_record(
             "03 - Active Initiatives/Product Development",
             "initiative",
-            "INIT-000103",
+            "INIT-000001",
             {**init_rec, "status": "completed", "record_version": 7},
             expected_version=6,
             principal=cos,
         )
 
-    # Persist PROD-* and pass QA-*
-    prod = {**_env("PROD-000103", "draft", "agent-product-innovation"), "initiative_id": "INIT-000103"}
-    transport.write_json("09 - Business Deliverables/Product Specifications/PROD-000103.json", prod)
-    qa_pass = {
-        **_env("QA-000103", "completed", "skill-educational-quality-assurance"),
-        "review_type": "educational_qa",
-        "target_record_id": "PROD-000103",
-        "target_record_version": 1,
-        "target_content_hash": canonical_json_digest(prod),
-        "reviewed_stage": "product_specification",
-        "reviewer": "skill-educational-quality-assurance",
-        "verdict": "pass",
-        "findings": ["Verified"],
-        "blocking_issues": [],
-    }
-    drive.create_record("09 - Business Deliverables/Quality Assurance", "quality-review", qa_pass, principal=qa_p)
+    # Store a complete release, but for its curriculum check
+    release = hierarchy.complete_release()
+    del release["initiative"]
+    last = release.pop("curriculum_alignment_qa")
+    for record in release.values():
+        transport.write_json(hierarchy.path_of(record), record)
+    done = {**init_rec, "status": "completed", "record_version": 7}
+    with pytest.raises(PermissionDeniedError, match="curriculum_alignment_qa"):
+        drive.update_record(
+            "03 - Active Initiatives/Product Development", "initiative", "INIT-000001", done,
+            expected_version=6, principal=cos,
+        )
+    drive.create_record("09 - Business Deliverables/Quality Assurance", "quality-review", last, principal=qa_p)
 
     # Now completion succeeds
     res = drive.update_record(
         "03 - Active Initiatives/Product Development",
         "initiative",
-        "INIT-000103",
+        "INIT-000001",
         {**init_rec, "status": "completed", "record_version": 7},
         expected_version=6,
         principal=cos,

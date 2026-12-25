@@ -20,15 +20,18 @@ from services.retrieval_service import HybridRetrievalService, TaskAwareRetrieva
 from tests.fixtures.memory import P, make_stack
 
 COS = "agent-chief-of-staff"
-QA = "skill-educational-quality-assurance"
-PI = "agent-product-innovation"
-SEO = "agent-seo-marketplace"
+QA = "agent-independent-qa"
+PI = "agent-product-architect"
+SEO = "agent-seo-aeo-listing-optimizer"
 WORKING = "07 - Agent Working Memory"
-SEO_FOLDER = f"{WORKING}/SEO and Marketplace"
+SEO_FOLDER = f"{WORKING}/SEO-AEO-Listing Optimizer"
 CHECKPOINT = f"{WORKING}/Checkpoints"
-LAYERS = GovernancePolicy.from_yaml().contract["drive_layers"]
+CONTRACT = GovernancePolicy.from_yaml().contract
+LAYERS = CONTRACT["drive_layers"]
+ROLES = {COS: "chief_of_staff", QA: "qa_skill", "agent-product-director": "product_director"}
 NOTE = {"id": "NOTE-1", "classification": "internal", "text": "private notes"}
-FILES = {f"{SEO_FOLDER}/NOTE-1.json": NOTE, f"{CHECKPOINT}/NOTE-1.json": NOTE}
+SAVED = {**NOTE, "saved_by": PI}
+FILES = {f"{SEO_FOLDER}/NOTE-1.json": NOTE, f"{CHECKPOINT}/NOTE-1.json": SAVED}
 
 
 def memory_read(agent_id: str, folder: str) -> dict[str, Any]:
@@ -58,13 +61,14 @@ def test_no_other_agent_reads_that_working_memory(read, agent_id) -> None:
 
 
 @both_clients
-def test_checkpoints_stay_readable_for_agents_but_not_for_the_qa_skill(read) -> None:
-    assert read(PI, CHECKPOINT) == NOTE
+@pytest.mark.parametrize("agent_id", [SEO, QA])
+def test_a_checkpoint_opens_only_for_the_agent_that_saved_it(read, agent_id) -> None:
+    assert read(PI, CHECKPOINT) == SAVED
     with pytest.raises(PermissionDeniedError):
-        read(QA, CHECKPOINT)
+        read(agent_id, CHECKPOINT)
 
 
-@pytest.mark.parametrize("folder", [WORKING, f"{WORKING}/SEO and Marketplace Old", f"{WORKING}/Locks"])
+@pytest.mark.parametrize("folder", [WORKING, f"{WORKING}/SEO-AEO-Listing Optimizer Old", f"{WORKING}/Locks"])
 def test_folders_that_only_look_like_the_agents_own_are_denied(folder) -> None:
     with pytest.raises(PermissionDeniedError):
         memory_read(SEO, folder)
@@ -102,8 +106,8 @@ def test_a_wiki_source_cannot_point_into_another_agents_working_memory() -> None
 @pytest.mark.parametrize("agent_id", sorted(AGENT_ACTION_ALLOWLIST))
 @pytest.mark.parametrize("layer", sorted(LAYERS))
 def test_governance_reads_match_the_contract(agent_id, layer) -> None:
-    role = {COS: "chief_of_staff", QA: "qa_skill"}.get(agent_id, "specialists")
-    expected = "read" in LAYERS[layer].get(role, ())
+    rights = LAYERS if agent_id == COS else CONTRACT["from_switch"]
+    expected = "read" in rights[layer].get(ROLES.get(agent_id, "specialists"), ())
     governance = GovernanceService()
     if expected:
         assert governance.authorize(agent_id, "read_drive", f"{layer}/X-1.json").allowed
@@ -122,8 +126,10 @@ def test_unlisted_layers_and_traversal_are_denied(path) -> None:
 
 def test_a_layer_the_contract_closes_is_closed() -> None:
     policy = GovernancePolicy.from_yaml()
-    policy.contract["drive_layers"]["08 - Research and Evidence"]["specialists"] = ["append_evidence"]
-    assert not GovernanceService(policy).may_read(SEO, "08 - Research and Evidence/EVD-000001.json")
+    path = "02 - Shared Business Knowledge/KB-000001.json"
+    assert GovernanceService(policy).may_read(SEO, path)
+    policy.contract["from_switch"]["02 - Shared Business Knowledge"]["specialists"] = ["append_provisional"]
+    assert not GovernanceService(policy).may_read(SEO, path)
 
 
 # --- What the QA skill may read ---
@@ -133,7 +139,7 @@ INITIATIVES = "03 - Active Initiatives"
 SPECS = "09 - Business Deliverables/Product Specifications"
 QA_REPORTS = "09 - Business Deliverables/Quality Assurance"
 KNOWLEDGE = "02 - Shared Business Knowledge/Product Intelligence"
-BASE = {"classification": "internal", "status": "active", "validation_status": "validated"}
+BASE = {"classification": "internal", "status": "active", "validation_status": "validated", "created_by": COS}
 
 
 def files(**target: Any) -> dict[str, Any]:
@@ -142,11 +148,11 @@ def files(**target: Any) -> dict[str, Any]:
     docs |= {
         f"{INDEX}/Master-Memory-Index.json": {**BASE, "id": "INDEX"},
         f"{INITIATIVES}/INIT-000001.json": {**BASE, "id": "INIT-000001", "title": "phonics"},
-        f"{INITIATIVES}/TASK-000001.json": {**BASE, "id": "TASK-000001", "initiative_id": "INIT-000001"},
+        f"{INITIATIVES}/TASK-000001.json": {**BASE, "id": "TASK-000001", "initiative_id": "INIT-000001", "assigned_to": PI},
         f"{KNOWLEDGE}/KB-000001.json": {**BASE, "id": "KB-000001", "title": "phonics"},
         f"{SEO_FOLDER}/NOTE-1.json": NOTE,
         f"{CHECKPOINT}/NOTE-1.json": NOTE,
-        f"{SPECS}/SPEC-000001.json": {**BASE, "id": "SPEC-000001", "status": "submitted_for_review", **target},
+        f"{SPECS}/SPEC-000001.json": {**BASE, "id": "SPEC-000001", "status": "submitted_for_review", "created_by": PI, **target},
     }
     return docs
 
@@ -175,6 +181,7 @@ def test_qa_opens_only_the_layers_the_owner_chose(open_record, layer) -> None:
     allowed = {
         INDEX,
         "01 - Business Constitution",
+        "02 - Shared Business Knowledge",
         "08 - Research and Evidence",
         "09 - Business Deliverables",
     }
@@ -237,20 +244,20 @@ def test_a_link_opens_nothing_more_for_other_agents(open_record) -> None:
 
 @pytest.mark.parametrize("named", [False, True])
 def test_search_gives_qa_no_more_than_a_direct_read(named) -> None:
-    links = {"related_records": ["INIT-000001", "KB-000001"]} if named else {}
+    links = {"related_records": ["INIT-000001"]} if named else {}
     _, memory, _ = make_stack(initial_files=files(**links))
     request = RetrievalRequest(
         query="phonics", initiative_id="INIT-000001", task_id="TASK-000001", knowledge_ids=["KB-000001"]
     )
-    wanted = {"INIT-000001", "KB-000001"} if named else set()
-    for agent_id, extra in ((QA, set()), (PI, {"INIT-000001", "TASK-000001", "KB-000001"})):
+    wanted = {"INIT-000001", "KB-000001"} if named else {"KB-000001"}
+    for agent_id, extra in ((QA, set()), (PI, {"INIT-000001", "TASK-000001"})):
         items = memory.retrieve_context(request, caller=P(agent_id)).items
         assert {i.record_id for i in items} == wanted | extra
 
 
 @pytest.mark.parametrize("named", [False, True])
 def test_ranked_search_gives_qa_no_more_than_a_direct_read(named) -> None:
-    links = {"related_records": ["INIT-000001", "KB-000001"]} if named else {}
+    links = {"related_records": ["INIT-000001"]} if named else {}
     _, memory, _ = make_stack(initial_files=files(**links))
     engine = HybridRetrievalService(memory)
     request = TaskAwareRetrievalRequest(
@@ -258,7 +265,7 @@ def test_ranked_search_gives_qa_no_more_than_a_direct_read(named) -> None:
     )
     found = {r.record_id for r in engine.retrieve(request, caller=P(QA)).results}
     assert found & {"INIT-000001", "TASK-000001", "KB-000001"} == (
-        {"INIT-000001", "KB-000001"} if named else set()
+        {"INIT-000001", "KB-000001"} if named else {"KB-000001"}
     )
     assert engine.retrieve(request, caller=P(PI)).results
 
@@ -279,7 +286,8 @@ def test_the_context_package_for_qa_holds_only_readable_records(named) -> None:
     package = client.get_context(principal, initiative_id="INIT-000001", knowledge_ids=["KB-000001"])
     assert package["constitution"]
     assert (package["initiative"] is not None) == named
-    assert package["tasks"] == package["knowledge"] == package["applicable_decisions"] == []
+    assert package["tasks"] == package["applicable_decisions"] == []
+    assert [k["id"] for k in package["knowledge"]] == ["KB-000001"]
 
 
 def test_the_approval_queue_is_closed_to_qa_in_both_clients() -> None:

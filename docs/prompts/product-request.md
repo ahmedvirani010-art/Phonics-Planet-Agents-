@@ -17,4 +17,6 @@ Prepare question-and-answer content (AEO) too: [YES OR NO]
 Follow only the step that "next" shows. Tell me when you need me. Do not publish anything.
 ```
 
+You sign twice before the end: once to start the work, once for the exact specification that passed QA. You sign a third time for the final package.
+
 The request file holds `title`, `acceptance_criteria` and, if wanted, `"aeo": true`.

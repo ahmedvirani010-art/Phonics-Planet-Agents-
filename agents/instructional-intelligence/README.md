@@ -1,6 +1,6 @@
 # Instructional Intelligence Agent (`agent-instructional-intelligence`)
 
-Designs the lesson content: skill, order, words, sentences and adult guidance. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Designs the lesson content: skill, order, words, sentences and adult guidance.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

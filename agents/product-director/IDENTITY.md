@@ -2,7 +2,7 @@
 id: agent-product-director
 name: Product Director Agent
 version: 1.0.0
-status: planned
+status: active
 reports_to: agent-chief-of-staff
 department: product-management
 phase: 1
@@ -20,9 +20,14 @@ owner_approval_required:
 - **Identifier:** `agent-product-director`
 - **Role:** Runs the product stages inside an initiative the owner approved
 - **Reports To:** `agent-chief-of-staff`
+- **Direct Reports:**
+  - `agent-customer-intelligence`
+  - `agent-opportunity-intelligence`
+  - `agent-instructional-intelligence`
+  - `agent-product-architect`
+  - `agent-seo-aeo-listing-optimizer`
+  - `agent-performance-analyst`
 - **Inputs:** approved `INIT-*`, stage status, returned `HOF-*`, QA verdicts
-
-**Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
 
 ## Mission
 

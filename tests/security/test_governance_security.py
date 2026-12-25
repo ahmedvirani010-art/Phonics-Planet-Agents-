@@ -71,25 +71,25 @@ def test_security_3_unauthorized_drive_layer_and_working_memory_isolation():
 
     # Working memory isolation: SEO and AEO own folders allowed (regression for Phase 0 bug)
     ev_seo = gov.authorize(
-        "agent-seo-marketplace",
+        "agent-seo-aeo-listing-optimizer",
         "write_own_working_memory",
-        resource="07 - Agent Working Memory/SEO and Marketplace/notes.md",
+        resource="07 - Agent Working Memory/SEO-AEO-Listing Optimizer/notes.md",
     )
     assert ev_seo.allowed is True
 
     ev_aeo = gov.authorize(
-        "agent-aeo-brand-authority",
+        "agent-performance-analyst",
         "write_own_working_memory",
-        resource="07 - Agent Working Memory/AEO and Brand Authority/notes.md",
+        resource="07 - Agent Working Memory/Performance Analyst/notes.md",
     )
     assert ev_aeo.allowed is True
 
     # Cross-agent working memory write denied
     with pytest.raises(GovernanceViolationError, match="another agent's working memory"):
         gov.authorize(
-            "agent-seo-marketplace",
+            "agent-seo-aeo-listing-optimizer",
             "write_own_working_memory",
-            resource="07 - Agent Working Memory/Product Innovation/spec.md",
+            resource="07 - Agent Working Memory/Product Architect/spec.md",
         )
 
 

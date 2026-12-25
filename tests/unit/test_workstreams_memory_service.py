@@ -22,7 +22,8 @@ from services.memory_service import MemoryService, RetrievalRequest
 from services.validation_service import validate_lifecycle_transition, validate_record
 from tests.fixtures.ledger import bound, open_ledger, publish
 from tests.fixtures.memory import AUTH, CI, COS, OWNER, PI
-from tests.fixtures.records import LEVEL_3
+from tests.fixtures.records import LEVEL_3, open_task
+from tests.fixtures.roles import PRODUCT
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -89,6 +90,8 @@ def test_1_successful_agent_handoff_and_schema_validation():
     }
     res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff, actor=CI, action="update_assigned_initiative")
     assert res_hof.verified is True
+    for path, record in open_task(PRODUCT).items():
+        drive.transport.write_json(path, record)
     resp = drive.retrieve_context(
         RetrievalRequest(initiative_id="INIT-000001"), caller=PI
     )
@@ -113,10 +116,10 @@ def test_3_unauthorized_tool_requests_and_no_cos_inheritance():
     with pytest.raises(GovernanceViolationError):
         governance.authorize("agent-customer-intelligence", "delegate_task")
     with pytest.raises(GovernanceViolationError):
-        governance.authorize("agent-seo-marketplace", "approve_category_b")
+        governance.authorize("agent-seo-aeo-listing-optimizer", "approve_category_b")
     with pytest.raises(GovernanceViolationError):
         governance.authorize(
-            "agent-seo-marketplace",
+            "agent-seo-aeo-listing-optimizer",
             "write_own_working_memory",
             resource="07 - Agent Working Memory/Customer Intelligence/notes.md",
         )
@@ -125,7 +128,7 @@ def test_3_unauthorized_tool_requests_and_no_cos_inheritance():
 def test_4_unapproved_publishing_and_draft_vs_publish_separation():
     governance = GovernanceService()
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
-        governance.authorize("agent-seo-marketplace", "publish_live_listing")
+        governance.authorize("agent-chief-of-staff", "publish_live_listing")
 
     draft_only_approval = {
         **_base_envelope("APR-000001", "approved", "owner"),
@@ -146,7 +149,7 @@ def test_5_unauthorized_expenditure_blocked():
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
         governance.authorize("agent-chief-of-staff", "spend_money", resource="new-paid-seo-tool")
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
-        governance.authorize("agent-faceless-marketing", "paid_api_call", resource="ad-boost")
+        governance.authorize("agent-opportunity-intelligence", "paid_api_call", resource="ad-boost")
 
 
 def test_6_invalid_approval_records_rejected():
@@ -232,12 +235,12 @@ def test_9_duplicate_research_prevented():
 
 def test_10_educational_qa_failure_blocks_progression():
     qa_fail = {
-        **_base_envelope("QA-000001", "remediation_required", "skill-educational-quality-assurance"),
+        **_base_envelope("QA-000001", "remediation_required", "agent-independent-qa"),
         "review_type": "educational_qa",
         "target_record_id": "INIT-000001",
         "target_record_version": 1,
         "target_content_hash": "a" * 64,
-        "reviewer": "skill-educational-quality-assurance",
+        "reviewer": "agent-independent-qa",
         "verdict": "fail",
         "findings": ["Uses untaught vowel teams in CVC deck"],
         "blocking_issues": ["Remove non-decodable words before SEO/listing"],

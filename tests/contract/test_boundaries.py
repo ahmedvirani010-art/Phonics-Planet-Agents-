@@ -21,7 +21,7 @@ from services.governance_service import (
 from services.validation_service import ValidationService
 from tests.fixtures.records import make_valid_records
 
-QA_SKILL = "skill-educational-quality-assurance"
+QA_SKILL = "agent-independent-qa"
 
 
 def _production_schemas() -> set[str]:

@@ -8,6 +8,7 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from services.approval_service import key_fingerprint, signed_bytes
+from tests.fixtures.roles import PRODUCT, QA_ACTOR
 
 NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
@@ -108,7 +109,7 @@ def _make_operational_records() -> dict[str, dict[str, Any]]:
             "transition_history": [],
         },
         "deliverable": {
-            **base_envelope("SPEC-000001", "draft", "agent-product-innovation"),
+            **base_envelope("SPEC-000001", "draft", PRODUCT),
             "initiative_id": "INIT-000001",
             "deliverable_type": "product_specification",
             "summary": "CVC blending mat specification.",
@@ -152,7 +153,7 @@ def make_valid_records_base() -> dict[str, dict[str, Any]]:
         "agent-handoff": {
             **base_envelope("HOF-000001", "submitted", "agent-customer-intelligence"),
             "from_agent": "agent-customer-intelligence",
-            "to_agent": "agent-product-innovation",
+            "to_agent": PRODUCT,
             "initiative_id": "INIT-000001",
             "task_id": "TASK-000001",
             "outcome_summary": "Collected 5 verified buyer interviews on CVC blending.",
@@ -221,12 +222,12 @@ def make_valid_records_base() -> dict[str, dict[str, Any]]:
             "write_verified": True,
         },
         "quality-review": {
-            **base_envelope("QA-000001", "completed", "skill-educational-quality-assurance"),
+            **base_envelope("QA-000001", "completed", QA_ACTOR),
             "review_type": "educational_qa",
             "target_record_id": "INIT-000001",
             "target_record_version": 1,
             "target_content_hash": "a" * 64,
-            "reviewer": "skill-educational-quality-assurance",
+            "reviewer": QA_ACTOR,
             "verdict": "pass",
             "findings": ["100% decodable within target CVC scope."],
         },
@@ -324,3 +325,13 @@ def make_valid_records_base() -> dict[str, dict[str, Any]]:
             "record_version": 1,
         },
     }
+
+
+def open_task(agent: str, *names: str) -> dict[str, Any]:
+    """An open task, by path. It lets the agent read INIT-000001 and the records it names."""
+    record = {
+        **base_envelope("TASK-000001", "in_progress", "agent-chief-of-staff"),
+        "initiative_id": "INIT-000001", "assigned_to": agent, "input_refs": list(names),
+        "classification": "internal",
+    }
+    return {"03 - Active Initiatives/TASK-000001.json": record}

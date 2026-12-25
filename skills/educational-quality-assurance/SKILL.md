@@ -3,7 +3,7 @@ name: educational-quality-assurance
 version: 2.2.0
 description: "Review phonics content against the taught inventory."
 scope: independent_on_demand
-allowed_agents: [skill-educational-quality-assurance, agent-independent-qa]
+allowed_agents: [agent-independent-qa]
 commissioned_by: [agent-chief-of-staff]
 ---
 # Independent Educational Quality Assurance

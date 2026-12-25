@@ -3,7 +3,7 @@ name: decision-proposal
 version: 2.1.0
 description: "Prepare a decision or protected change for review."
 scope: shared
-allowed_agents: [agent-chief-of-staff, agent-customer-intelligence, agent-product-innovation, agent-seo-marketplace, agent-aeo-brand-authority, agent-faceless-marketing]
+allowed_agents: [agent-chief-of-staff, agent-customer-intelligence]
 ---
 # Decision Proposal and Owner Approval Packet
 

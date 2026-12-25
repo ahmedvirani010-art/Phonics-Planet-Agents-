@@ -18,6 +18,7 @@ from tests.fixtures.memory import (
     prov,
     seed_source,
 )
+from tests.fixtures.records import open_task
 
 
 def test_unified_retrieval_across_wiki_graph_episodic_initiative_and_kb() -> None:
@@ -31,7 +32,7 @@ def test_unified_retrieval_across_wiki_graph_episodic_initiative_and_kb() -> Non
     )
     transport.write_json(
         "03 - Active Initiatives/TASK-000001.json",
-        {"id": "TASK-000001", "status": "in_progress", "validation_status": "validated"},
+        {**next(iter(open_task("agent-customer-intelligence", "EP-000001").values())), "validation_status": "validated"},
     )
     transport.write_json(
         "04 - Episodic Memory/EP-000001.json",
@@ -41,6 +42,7 @@ def test_unified_retrieval_across_wiki_graph_episodic_initiative_and_kb() -> Non
             "task_id": "TASK-000001",
             "status": "active",
             "validation_status": "validated",
+            "classification": "internal",
         },
     )
     transport.write_json(

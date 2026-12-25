@@ -29,6 +29,7 @@ NOW = datetime(2026, 12, 13, 16, 0, 0, tzinfo=UTC)
 NOW_ISO = NOW.isoformat().replace("+00:00", "Z")
 FUTURE_ISO = (NOW + timedelta(days=7)).isoformat().replace("+00:00", "Z")
 PAST_ISO = (NOW - timedelta(days=1)).isoformat().replace("+00:00", "Z")
+from tests.fixtures.records import open_task
 
 
 def _base_envelope(rec_id: str, status: str, agent: str = "agent-customer-intelligence") -> dict:
@@ -73,7 +74,7 @@ def test_1_successful_agent_handoff_and_schema_validation():
     _, drive = _make_drive()
     cos = _p(drive, "agent-chief-of-staff")
     ci = _p(drive, "agent-customer-intelligence", assigned_initiatives={"INIT-000001"})
-    pi = _p(drive, "agent-product-innovation", assigned_initiatives={"INIT-000001"})
+    pi = _p(drive, "agent-product-architect", assigned_initiatives={"INIT-000001"})
 
     init = {
         **_base_envelope("INIT-000001", "researching", "agent-chief-of-staff"),
@@ -98,6 +99,9 @@ def test_1_successful_agent_handoff_and_schema_validation():
     }
     res_hof = drive.create_record("03 - Active Initiatives", "agent-handoff", handoff, principal=ci)
     assert res_hof.verified is True
+    assert drive.get_context(pi, initiative_id="INIT-000001")["initiative"] is None
+    for path, record in open_task("agent-product-architect").items():
+        drive.transport.write_json(path, record)
     ctx = drive.get_context(pi, initiative_id="INIT-000001")
     assert ctx["initiative"]["id"] == "INIT-000001"
 
@@ -119,7 +123,7 @@ def test_2_missing_google_drive_permissions_on_protected_layer():
 def test_3_unauthorized_tool_requests_and_no_cos_inheritance():
     enforcer = GovernanceEnforcer()
     ci = enforcer.auth_authority.issue_principal("agent-customer-intelligence", now=NOW)
-    seo = enforcer.auth_authority.issue_principal("agent-seo-marketplace", now=NOW)
+    seo = enforcer.auth_authority.issue_principal("agent-seo-aeo-listing-optimizer", now=NOW)
     with pytest.raises(GovernanceViolationError):
         enforcer.authorize(ci, "delegate_task", now=NOW)
     with pytest.raises(GovernanceViolationError):
@@ -137,7 +141,7 @@ def test_4_unapproved_publishing_and_draft_vs_publish_separation():
     _, drive = _make_drive()
     enforcer = drive.enforcer
     owner = _p(drive, "owner")
-    seo = _p(drive, "agent-seo-marketplace")
+    cos = _p(drive, "agent-chief-of-staff")
 
     target_path = "03 - Active Initiatives/INIT-000001.json"
     init = {
@@ -150,7 +154,7 @@ def test_4_unapproved_publishing_and_draft_vs_publish_separation():
     target_hash = canonical_content_hash(init)
 
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
-        enforcer.authorize(seo, "publish_live_listing", target_path=target_path, now=NOW)
+        enforcer.authorize(cos, "publish_live_listing", target_path=target_path, now=NOW)
 
     draft_only_approval = {
         **_base_envelope("APR-000001", "approved", "owner"),
@@ -172,7 +176,7 @@ def test_4_unapproved_publishing_and_draft_vs_publish_separation():
     )
     with pytest.raises(GovernanceViolationError, match="cannot authorize 'publish_live_listing'"):
         enforcer.authorize(
-            seo,
+            cos,
             "publish_live_listing",
             approval_id="APR-000001",
             target_path=target_path,
@@ -184,7 +188,7 @@ def test_5_unauthorized_expenditure_blocked():
     _, drive = _make_drive()
     enforcer = drive.enforcer
     cos = _p(drive, "agent-chief-of-staff")
-    mkt = _p(drive, "agent-faceless-marketing")
+    mkt = _p(drive, "agent-opportunity-intelligence")
     with pytest.raises(GovernanceViolationError, match="OWNER ACTION REQUIRED"):
         enforcer.authorize(cos, "spend_money", resource="new-paid-seo-tool", now=NOW)
     with pytest.raises(GovernanceViolationError, match="Default-deny"):
@@ -195,7 +199,7 @@ def test_6_invalid_approval_records_rejected():
     _, drive = _make_drive()
     enforcer = drive.enforcer
     owner = _p(drive, "owner")
-    seo = _p(drive, "agent-seo-marketplace")
+    cos = _p(drive, "agent-chief-of-staff")
     target_path = "03 - Active Initiatives/INIT-000001.json"
     init = {
         **_base_envelope("INIT-000001", "in_progress", "agent-chief-of-staff"),
@@ -223,7 +227,7 @@ def test_6_invalid_approval_records_rejected():
     )
     with pytest.raises(GovernanceViolationError, match="approved by 'owner'"):
         enforcer.authorize(
-            seo,
+            cos,
             "publish_live_listing",
             approval_id="APR-000002",
             target_path=target_path,
@@ -234,7 +238,7 @@ def test_6_invalid_approval_records_rejected():
 def test_7_stale_and_expired_approvals_rejected():
     _, drive = _make_drive()
     owner = _p(drive, "owner")
-    seo = _p(drive, "agent-seo-marketplace")
+    cos = _p(drive, "agent-chief-of-staff")
     target_path = "03 - Active Initiatives/INIT-000001.json"
     init_v1 = {
         **_base_envelope("INIT-000001", "identified", "agent-chief-of-staff"),
@@ -274,7 +278,7 @@ def test_7_stale_and_expired_approvals_rejected():
     )
     with pytest.raises(GovernanceViolationError, match="Stale or mismatched approval"):
         drive.enforcer.verify_level3_approval(
-            seo,
+            cos,
             action="publish_live_listing",
             approval_id="APR-000003",
             target_path=target_path,
@@ -297,7 +301,7 @@ def test_7_stale_and_expired_approvals_rejected():
     )
     with pytest.raises(GovernanceViolationError, match="expired"):
         drive.enforcer.verify_level3_approval(
-            seo,
+            cos,
             action="publish_live_listing",
             approval_id="APR-000004",
             target_path=target_path,
@@ -355,12 +359,12 @@ def test_9_duplicate_research_prevented():
 
 def test_10_educational_qa_failure_blocks_progression():
     qa_fail = {
-        **_base_envelope("QA-000001", "remediation_required", "skill-educational-quality-assurance"),
+        **_base_envelope("QA-000001", "remediation_required", "agent-independent-qa"),
         "review_type": "educational_qa",
         "target_record_id": "PROD-000001",
         "target_record_version": 1,
         "target_content_hash": "a" * 64,
-        "reviewer": "skill-educational-quality-assurance",
+        "reviewer": "agent-independent-qa",
         "verdict": "fail",
         "findings": ["Uses untaught vowel teams in CVC deck"],
         "blocking_issues": ["Remove non-decodable words before SEO/listing"],

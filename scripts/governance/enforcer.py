@@ -66,17 +66,17 @@ OWNER_APPROVAL_ACTIONS: dict[str, tuple[str, str, set[str]]] = {
     "publish_live_listing": (
         "live_listing_publish",
         "publishing_approval",
-        {"owner", "agent-chief-of-staff", "agent-seo-marketplace"},
+        {"owner", "agent-chief-of-staff"},
     ),
     "edit_live_listing": (
         "live_listing_publish",
         "publishing_approval",
-        {"owner", "agent-chief-of-staff", "agent-seo-marketplace"},
+        {"owner", "agent-chief-of-staff"},
     ),
     "post_external_communication": (
         "external_communication",
         "publishing_approval",
-        {"owner", "agent-chief-of-staff", "agent-aeo-brand-authority", "agent-faceless-marketing"},
+        {"owner", "agent-chief-of-staff"},
     ),
     "modify_constitution": (
         "protected_memory_change",
@@ -92,6 +92,16 @@ OWNER_APPROVAL_ACTIONS: dict[str, tuple[str, str, set[str]]] = {
         "protected_memory_change",
         "production_investment_approval",
         {"owner"},
+    ),
+    "approve_observation_promotion_l3": (
+        "observation_promotion",
+        "production_investment_approval",
+        {"owner", "agent-chief-of-staff"},
+    ),
+    "approve_memory_rollout": (
+        "memory_rollout",
+        "production_investment_approval",
+        {"owner", "agent-chief-of-staff"},
     ),
 }
 
@@ -119,7 +129,7 @@ def _ledger_path(approval_id: str) -> str:
 def load_registered_agents(agents_dir: Path = AGENTS_DIR) -> set[str]:
     """Actors that may act or take work: active agents, the owner and the QA skill."""
     active = {a for a, status in agent_statuses(agents_dir).items() if status == "active"}
-    return {"owner", "skill-educational-quality-assurance"} | active
+    return {"owner"} | active
 
 
 canonical_json_digest = canonical_content_hash

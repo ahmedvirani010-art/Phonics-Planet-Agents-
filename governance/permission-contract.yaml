@@ -53,7 +53,7 @@ drive_layers:
     specialists: [read]
     owner: [authorize_permanent_delete]
 
-# In force from the switch to the target hierarchy (core/pipeline_profiles.py). It then replaces
+# In force while core/pipeline_profiles.py names an eleven-role pipeline. It then replaces
 # the rows of every role below the Chief of Staff above. `read` is the whole folder. The other
 # three open one record at a time (core/review_scope.py): own, named by somebody else in open
 # work, or linked to an initiative the Director runs. A folder left out is shut.

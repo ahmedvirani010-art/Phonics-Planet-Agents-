@@ -34,9 +34,9 @@ If the files differ: `design.md` for what, `build-and-test-plan.md` for how, thi
 | #43 | runtime evidence | BLOCKED; runtime UNVERIFIED | traces L-1 to L-8 | provide a host before go-live, owner |
 | #44 | decision pack | PARTIALLY COMPLETED | signature | signature, owner |
 | #45 | review of the design | **PASS stated by the owner, not independent** (D27) | evidence per criterion was not given | signature (#46), owner |
-| #46 | approval | version 1.3 approved for building only (D28), without a signed sheet | the switch and every merge need their own yes | ask after C5, agent |
-| #47 | hierarchy build | IN PROGRESS on the working branch, switched off: C1 to C5 built | the switch C6 | separate yes to C6, owner |
-| #48 | memory and access build | IN PROGRESS on the working branch, not in force: need-to-know reads and folder rights built (C5) | the switch C6; record levels; new Drive folders | separate yes to C6, owner |
+| #46 | approval | version 1.3 approved for building (D28) and for the switch on the working branch only (D29), without a signed sheet | every merge needs its own yes | rows 2 to 7 of section 4, then the merge, owner |
+| #47 | hierarchy build | BUILT ON THE WORKING BRANCH, C1 to C6: nine agents active, four old ones retired there. Tested by the author on made-up records. Not merged, not live | a check on real records and a real host; the merge | rows 2 to 7 of section 4, owner |
+| #48 | memory and access build | BUILT ON THE WORKING BRANCH and in force there: need-to-know reads and folder rights. Not merged, not live | record levels; new Drive folders; reading speed on the live Drive | run the level script, owner |
 | #49 | implementation QA | NOT STARTED, gated | all | after #47 and #48 |
 
 **The owner reviewed the older set (package 4) on 2026-12-25** and found it too long, with a risk of inconsistency. That is owner feedback, not the independent review, and it is why this shorter set exists. Package 4 is void.
@@ -89,6 +89,7 @@ Given in chat. They settle the text. **They are not the signature;** D2 confirms
 | D22 | two reviewers, not one. Replaces D19 | **replaced by D27** |
 | D27 | **the owner is the only human reviewer, for design and code. Replaces D1 and D22.** Nobody independent has checked either. The owner directed the design and does not read code, so the code rests on the author's tests. Risk accepted by the owner on 2026-12-25. Look at it again before go-live, at the latest on 2027-03-25 (proposed date) | now |
 | D28 | **build steps C1 to C5 may start now, on the working branch, with every new role switched off.** Version 1.3 (combined hash in section 6) is approved for this without a signed sheet. For these steps only, rows 2 to 7 of section 4 need not hold first; this changes D8 and D9 for building, not for switching on. **C6, every merge and every Drive change still need the owner's separate yes, and rows 2 to 7 hold before C6.** Given by approving the written build plan on 2026-12-25 | now |
+| D29 | **the switch C6 may be made on the working branch.** No merge and no Drive change. Rows 2 to 7 of section 4 did not hold first; this changes D28 on that one point. **They still hold before any merge into the baseline or `main`.** Given in chat on 2026-12-25 | now |
 | D23 | the owner approves at stage 4 and at stage 9 | with the build |
 | D24 | a mention of UFLI is approved with the final package at stage 9, not before stage 8b | with the build |
 | D25 | web and Etsy pages only where a step needs them. Any other role asks the CoS, who has a role with that source collect it | with the build |
@@ -155,17 +156,17 @@ The list itself is design section 12.2.
 
 | Actions | In today's code | Gap |
 |---|---|---|
-| OA-01 to OA-10 | the enforcer refuses them without a stored owner approval of the right scope, stage, target and hash. On the baseline | the signature is checked on the working branch only (DEP-01). Until the switch the SEO role may also ask for OA-05 and OA-06, and the AEO and Faceless roles for OA-07 |
+| OA-01 to OA-10 | the enforcer refuses them without a stored owner approval of the right scope, stage, target and hash. On the baseline | the signature is checked on the working branch only (DEP-01). On the baseline the SEO role may also ask for OA-05 and OA-06, and the AEO and Faceless roles for OA-07; on the working branch only the Chief of Staff asks (C6) |
 | OA-14 to OA-17 | the memory service concerned asks for the approval. On the baseline | the same signature gap |
 | OA-11 | an approval scope exists; no action in code | a rule in text only |
 | OA-12, OA-13 | nothing | a rule in text only; an owner `DEC` (Q-37) |
-| OA-18 | nothing | not built (G-3) |
+| OA-18 | on the working branch the gate after curriculum QA refuses a deviation without an approved owner `DEC` for that exact version (G-3) | not on the baseline |
 
 Tested by the author only. In real use: **UNVERIFIED**.
 
-## 4. What blocks building
+## 4. What blocks the merge
 
-#47 and #48 start only when rows 1 to 7 are all met. The conditions themselves are in the build plan, section 1.
+By D28 and D29 the build and the switch were made on the working branch before these rows were met. **No merge happens until rows 1 to 7 are all met.** The conditions themselves are in the build plan, section 1.
 
 | # | Condition | State | Who | Issue |
 |---|---|---|---|---|
@@ -271,7 +272,7 @@ Record commit, pull request number and a picture of each result. DEP-29 closes o
 
 ## 6. Hash list
 
-**The owner stated PASS on 2026-12-25, for HR-02 to HR-20. Approved by the owner for C1 to C5 without a signed sheet (D28). Not approved for the switch.** Changes since that statement: D27 only. One set, one signature. A change to a signed file, even a spelling fix, changes the hash; the list is then renewed. A change in substance also needs a new review and a new signature.
+**The owner stated PASS on 2026-12-25, for HR-02 to HR-20. Approved by the owner for C1 to C5 without a signed sheet (D28). Approved on the same day for the switch on the working branch only (D29). Not approved for a merge.** Changes since that statement: D27 only. One set, one signature. A change to a signed file, even a spelling fix, changes the hash; the list is then renewed. A change in substance also needs a new review and a new signature.
 
 | File | SHA-256 |
 |---|---|
@@ -316,6 +317,7 @@ Leave empty until #45 passes and the hash is final.
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | D29: the switch C6 made on the working branch only, with a rehearsal of going back on made-up records. The switch date in `core/pipeline_profiles.py` must be set again on the day of the real merge |
 | 2026-12-25 | D28: build steps C1 to C5 started, everything switched off |
 | 2026-12-25 | D27: the owner is the only reviewer and stated PASS for the design. Signed files to 1.3: who reviews (build plan 1, 5; design 8.3). Nothing else changed |
 | 2026-12-25 | owner answers to Q-29, Q-35, Q-36, Q-37. Signed files to 1.2: one set of finding labels (design 11); the owner writes the final adult text, and how 5c checks it (design 8.6). No other rule changed |

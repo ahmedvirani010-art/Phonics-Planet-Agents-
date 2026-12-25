@@ -238,3 +238,14 @@ def test_uncalled_function_is_found(tmp_path: Path) -> None:
     )
     found = check_uncalled(tmp_path, ["services/a.py"])
     assert [(f.rule, f.line, f.subject) for f in found] == [("PP409", 8, "services/a.py:idle")]
+
+
+def test_both_owner_approval_lists_agree_and_only_the_chief_of_staff_may_ask() -> None:
+    from scripts.governance import enforcer
+    from services import governance_service
+
+    drive = enforcer.OWNER_APPROVAL_ACTIONS
+    assert {name: scope for name, (scope, _stage, _who) in drive.items()} == governance_service.OWNER_APPROVAL_ACTIONS
+    nobody = {"modify_constitution", "permanent_delete", "git_remote_push"}  # design 12.2: no agent asks
+    for name, (_scope, _stage, who) in drive.items():
+        assert who == ({"owner"} if name in nobody else {"owner", "agent-chief-of-staff"}), name

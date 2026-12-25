@@ -139,7 +139,7 @@ def test_a_task_names_work_from_its_own_initiative() -> None:
 @pytest.mark.parametrize("agent", [CI_ID, PI_ID, QA_ID])
 def test_read_limits_hold_beside_the_work_controls(agent: str) -> None:
     desk = Desk()
-    folder = "07 - Agent Working Memory/SEO and Marketplace"
+    folder = "07 - Agent Working Memory/SEO-AEO-Listing Optimizer"
     desk.drive.transport.write_json(f"{folder}/NOTE-1.json", {"id": "NOTE-1", "classification": "internal"})
     with pytest.raises((PermissionDeniedError, GovernanceViolationError)):
         desk.drive.read_path(f"{folder}/NOTE-1.json", principal=desk.as_(agent))

@@ -22,6 +22,7 @@ from tests.fixtures.memory import (
 )
 
 KB_DIR = "02 - Shared Business Knowledge"
+from tests.fixtures.records import open_task
 
 
 def _kb(kid: str, **extra: Any) -> dict[str, Any]:
@@ -40,6 +41,8 @@ def _seeded() -> tuple[MemoryService, str]:
         "03 - Active Initiatives/INIT-000001.json",
         {"id": "INIT-000001", "status": "researching", "validation_status": "validated"},
     )
+    for path, record in open_task("agent-customer-intelligence").items():
+        transport.write_json(path, record)
     transport.write_json(f"{KB_DIR}/KB-000001.json", _kb("KB-000001"))
     transport.write_json(f"{KB_DIR}/KB-000002.json", _kb("KB-000002", status="disputed"))
     unclassified = _kb("KB-000003")

@@ -1,6 +1,6 @@
 # SEO-AEO-Listing Optimizer Agent (`agent-seo-aeo-listing-optimizer`)
 
-Keywords, listing audits, listing drafts and answer content. **Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
+Keywords, listing audits, listing drafts and answer content.
 
 ## Files
 - [`IDENTITY.md`](./IDENTITY.md) — name, status and reporting line

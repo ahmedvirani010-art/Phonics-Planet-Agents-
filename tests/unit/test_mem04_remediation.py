@@ -208,7 +208,7 @@ def test_session_and_working_memory_lifecycle_and_cot_prohibition():
     auth = ActorAuthenticator()
     store = InMemorySessionStore(authorizer=MemoryAuthorizer(authenticator=auth))
     ci = auth.issue("agent-customer-intelligence")
-    pi = auth.issue("agent-product-innovation")
+    pi = auth.issue("agent-product-architect")
     now = datetime(2026, 12, 20, 12, 0, 0, tzinfo=UTC)
 
     store.put_session("S1", "context", {"topic": "CVC"}, actor=ci, ttl_seconds=60, now=now)

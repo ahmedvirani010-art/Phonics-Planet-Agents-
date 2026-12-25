@@ -15,13 +15,14 @@ from core.exceptions import (
 from integrations.command_centre.gateway import ExecutiveCommandCentre
 from integrations.google_drive.drive_memory import DriveMemoryClient, InMemoryTestDriveTransport
 from services.memory_service import MASTER_INDEX_PATH
+from tests.fixtures import hierarchy as h
 from tests.fixtures.memory import CI, make_stack
 from tests.fixtures.records import PAST_ISO, base_envelope, make_valid_records, signed
-from tests.integration.test_pipeline_end_to_end import ORDER, Run
+from tests.integration.test_phase_1_pipeline import MAIN, Run
 
 COS_ID, CI_ID = "agent-chief-of-staff", "agent-customer-intelligence"
-PI_ID, SEO_ID = "agent-product-innovation", "agent-seo-marketplace"
-QA_ID = "skill-educational-quality-assurance"
+PI_ID, SEO_ID = "agent-product-architect", "agent-seo-aeo-listing-optimizer"
+QA_ID = "agent-independent-qa"
 INITIATIVES = "03 - Active Initiatives"
 QUEUE = "03 - Active Initiatives/Task Queue"
 SPECS = "09 - Business Deliverables/Product Specifications"
@@ -60,6 +61,7 @@ class Desk:
             "objective": f"Objective {number}",
             "acceptance_criteria": ["Done"],
             "deliverable_type": "evidence" if assignee == CI_ID else "product_specification",
+            "reason": "The Director is not available",
             **changes,
         }
         return self.centre.create_proposed_assignment(self.as_(COS_ID), record)["record"]
@@ -90,15 +92,9 @@ class Desk:
 
     def review(self, number: int = 1, verdict: str = "pass") -> None:
         target = self.drive.transport.read_json(f"{SPECS}/SPEC-000001.json")
-        record = {
-            **make_valid_records()["quality-review"],
-            "id": f"QA-{number:06d}",
-            "target_record_id": "SPEC-000001",
-            "target_record_version": target["record_version"],
-            "target_content_hash": canonical_content_hash(target),
-            "verdict": verdict,
-        }
-        self.drive.create_record(QA_FOLDER, "quality-review", record, principal=self.as_(QA_ID))
+        for step, kind in enumerate(h.SPEC_CHECKS):
+            record = h.review(number * 10 + step, kind, target, verdict)
+            self.drive.create_record(QA_FOLDER, "quality-review", record, principal=self.as_(QA_ID))
 
     def accept(self, version: int = 1) -> dict:
         return self.centre.accept_deliverable(
@@ -112,23 +108,26 @@ class Desk:
 @pytest.mark.parametrize(
     "stage",
     [
-        "1_customer_research", "2_opportunity_assessment", "3_commercial_validation",
-        "4_product_specification", "6_seo_assessment", "7_aeo_assessment", "8_marketing_preparation",
+        "0_commercial_screening", "1_customer_research", "2_opportunity_assessment",
+        "3_commercial_validation", "3a_instructional_design", "4_product_specification",
+        "6_seo_assessment", "7_aeo_assessment", "6c_file_manifest", "8bp_package_assembly",
     ],
 )
 def test_a_stage_that_saves_nothing_stops_the_run(stage: str) -> None:
     run = Run()
-    result = run.go(**{stage: lambda ctx, cfg: {}})
+    result = run.go(optional={"7_aeo_assessment"}, **{stage: dict})
     assert result.blocked_at == stage
-    assert "saved no" in result.block_reason
+    # Stage 2 rewrites the stage 0 record, so an old one is found and refused.
+    needed = "does not name" if stage == "2_opportunity_assessment" else "saved no"
+    assert needed in result.block_reason
     assert run.published == 0
 
 
 def test_a_thin_specification_stops_the_run() -> None:
     run = Run()
     result = run.go(**{
-        "4_product_specification": lambda ctx, cfg: run.deliverable(
-            ctx, SPECS, "SPEC-000001", [], content={"pages": []}
+        "4_product_specification": lambda: run.made(
+            {**h.specification(), "content": {"pages": []}}, "DELIV-000012"
         )
     })
     assert result.blocked_at == "4_product_specification"
@@ -138,8 +137,8 @@ def test_a_thin_specification_stops_the_run() -> None:
 def test_an_invalid_saved_record_stops_the_run() -> None:
     run = Run()
 
-    def broken_spec(ctx: dict, cfg: dict) -> dict:
-        run.deliverable(ctx, SPECS, "SPEC-000001", [])
+    def broken_spec() -> dict:
+        run.specify()
         path = f"{SPECS}/SPEC-000001.json"
         held = run.drive.transport.read_json(path)
         run.drive.transport.write_json(path, {**held, "summary": ""})
@@ -153,13 +152,13 @@ def test_an_invalid_saved_record_stops_the_run() -> None:
 def test_a_tool_failure_is_reported_as_blocked() -> None:
     run = Run()
 
-    def broken(ctx: dict, cfg: dict) -> dict:
+    def broken() -> dict:
         raise ConnectionError("Etsy unavailable")
 
     result = run.go(**{"6_seo_assessment": broken})
     assert result.blocked_at == "6_seo_assessment"
     assert "Etsy unavailable" in result.block_reason
-    assert result.completed_stages == ORDER[: ORDER.index("6_seo_assessment")]
+    assert result.completed_stages == MAIN[: MAIN.index("6_seo_assessment")]
 
 
 # --- acceptance ----------------------------------------------------------------------------------
@@ -286,9 +285,9 @@ def test_only_the_owner_lowers_the_authority_tier() -> None:
 
 
 def test_the_pipeline_stops_before_the_specification_without_approval() -> None:
-    run = Run(tier="level_3")
+    run = Run(h.initiative("researching", authority_tier="level_3"))
     result = run.go()
-    assert result.blocked_at == "4_product_specification"
+    assert result.blocked_at == "0_commercial_screening"
     assert "OWNER ACTION REQUIRED" in result.block_reason
 
 
@@ -326,8 +325,10 @@ def test_a_task_must_fit_the_role() -> None:
         record = {**record, "id": "TASK-000004", "objective": "Write the Etsy listing"}
         del record["deliverable_type"]
         desk.centre.create_proposed_assignment(desk.as_(COS_ID), record)
-    desk.task(5)
+    desk.task(5, deliverable_type="customer_research")
     with pytest.raises(PermissionDeniedError, match="outside the role"):
+        desk.move(QUEUE, "task", "TASK-000005", COS_ID, assigned_to=SEO_ID, reason="Reassigned")
+    with pytest.raises(PermissionDeniedError, match="needs a reason"):
         desk.delegate(5, SEO_ID)
 
 

@@ -2,7 +2,7 @@
 id: agent-aeo-brand-authority
 name: AEO & Brand Authority Agent
 version: 1.0.0
-status: active
+status: deprecated
 reports_to: agent-chief-of-staff
 department: aeo-brand-authority
 phase: 1

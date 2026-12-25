@@ -30,7 +30,7 @@ FOLDERS = {
 # Everyone else's records are written by the owner.
 WRITERS = {
     "evidence": "agent-customer-intelligence",
-    "quality-review": "skill-educational-quality-assurance",
+    "quality-review": "agent-independent-qa",
 }
 ACTIONS = {"evidence": "append_provisional_evidence", "quality-review": "create_qa_report"}
 # Work records may be updated only by moving to an allowed next status.

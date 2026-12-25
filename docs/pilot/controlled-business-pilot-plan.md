@@ -1,5 +1,7 @@
 # Controlled Business Pilot Plan — CVC Blending Transition Pack (Ages 4–6)
 
+> Written for the earlier pipeline and agents, now deprecated. Kept as a record. A new pilot needs a new plan.
+
 ## 1. Pilot Objective & Guardrails
 
 Execute one end-to-end business assignment across `agent-chief-of-staff`, all five specialist agents, and `skill-educational-quality-assurance` to validate operational coordination, Google Drive memory persistence, and Level 3 Owner Approval gating on a real Phonics Planet opportunity—with **zero live publishing, zero live listing edits, and zero paid spend**.

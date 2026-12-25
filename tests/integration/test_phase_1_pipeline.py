@@ -1,6 +1,5 @@
-"""The Phase 1 pipeline end to end on synthetic data. Runs only inside a switched copy.
+"""The Phase 1 pipeline end to end on synthetic data.
 
-``tests/integration/test_target_pipeline.py`` makes the copy and starts this file there.
 Every record is written by its stage owner through the governed client. Nothing is published.
 """
 
@@ -19,6 +18,7 @@ from core.exceptions import GovernanceViolationError, PermissionDeniedError, Wor
 from core.pipeline_profiles import CURRENT, PHASE_1, PHASE_2, active_profile, pipeline_file
 from core.workflow_engine import WorkflowEngine
 from integrations.google_drive.drive_memory import DriveMemoryClient, InMemoryTestDriveTransport
+from scripts.governance.enforcer import OWNER_APPROVAL_ACTIONS
 from scripts.workflow.runner import REPO_ROOT, WorkflowRunner
 from services.memory_service import MASTER_INDEX_PATH
 from tests.fixtures import hierarchy as h
@@ -151,7 +151,7 @@ class Run:
 
     def approve(self, target: str, action: str, expires: datetime) -> str:
         record = self.stored(target)
-        scope, stage, _ = self.drive.enforcer_actions[action]
+        scope, stage, _ = OWNER_APPROVAL_ACTIONS[action]
         approval = {
             **make_valid_records()["approval"], "id": self.next("APR"), "scope": scope,
             "authorized_action": action, "approval_stage": stage, "target_record_id": target,
@@ -241,12 +241,7 @@ class Run:
 
 
 @pytest.fixture
-def run(monkeypatch):
-    from scripts.governance import enforcer
-
-    monkeypatch.setattr(
-        DriveMemoryClient, "enforcer_actions", enforcer.OWNER_APPROVAL_ACTIONS, raising=False
-    )
+def run():
     return Run()
 
 

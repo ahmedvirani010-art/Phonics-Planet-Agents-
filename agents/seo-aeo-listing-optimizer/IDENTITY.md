@@ -2,7 +2,7 @@
 id: agent-seo-aeo-listing-optimizer
 name: SEO-AEO-Listing Optimizer Agent
 version: 1.0.0
-status: planned
+status: active
 reports_to: agent-product-director
 department: growth-and-listings
 phase: 1
@@ -21,8 +21,6 @@ owner_approval_required:
 - **Role:** Keywords, listing audits, listing drafts and answer content
 - **Reports To:** `agent-product-director`
 - **Inputs:** the `SPEC-*`, the customer brief, QA-passed claims, the file manifest, public Etsy pages
-
-**Switched off.** The status is `planned` until the owner approves the switch. Until then every service refuses this role.
 
 ## Mission
 

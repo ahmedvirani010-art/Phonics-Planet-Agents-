@@ -8,6 +8,7 @@ import pytest
 
 from core.canonical import canonical_content_hash, normalize_drive_path
 from core.exceptions import ApprovalError, GovernanceViolationError, PermissionDeniedError
+from core.pipeline_profiles import CURRENT, PROFILES
 from core.write_policy import CHECKPOINTS, WritePolicy
 from integrations.google_drive.drive_memory import DriveMemoryClient, InMemoryTestDriveTransport
 from services.approval_service import ApprovalService
@@ -15,9 +16,9 @@ from tests.fixtures.ledger import TARGET_PATH, bound, open_ledger, publish
 from tests.fixtures.records import FUTURE_ISO, NOW, make_valid_records, signed
 
 COS = "agent-chief-of-staff"
-QA = "skill-educational-quality-assurance"
-PI = "agent-product-innovation"
-SEO = "agent-seo-marketplace"
+QA = "agent-independent-qa"
+PI = "agent-product-architect"
+SEO = "agent-seo-aeo-listing-optimizer"
 WORK = "03 - Active Initiatives"
 SPECS = "09 - Business Deliverables/Product Specifications"
 QA_FOLDER = "09 - Business Deliverables/Quality Assurance"
@@ -35,7 +36,7 @@ def approval(**changes: Any) -> dict[str, Any]:
 
 def reserve(record: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
     ledger = open_ledger(record)
-    principal = ledger.auth_authority.issue_principal(SEO, now=NOW)
+    principal = ledger.auth_authority.issue_principal(COS, now=NOW)
     return ledger.reserve_execution(
         principal, "publish_live_listing", record["id"], TARGET_PATH, now=NOW, **kwargs
     )
@@ -83,7 +84,7 @@ def test_payload_the_owner_did_not_approve_is_refused() -> None:
 
 def test_used_approval_no_longer_authorizes() -> None:
     ledger = open_ledger(approval())
-    principal = ledger.auth_authority.issue_principal(SEO, now=NOW)
+    principal = ledger.auth_authority.issue_principal(COS, now=NOW)
     call = {"approval_id": "APR-000001", "target_path": TARGET_PATH, "now": NOW}
     ledger.authorize(principal, "publish_live_listing", **call)
     publish(ledger)
@@ -296,7 +297,11 @@ def test_specification_and_claims_are_judged_by_content_not_id() -> None:
              f"09 - Business Deliverables/Listing Recommendations/{listing['id']}.json": listing}
     specs, others = policy(files).split_deliverables(mkt["initiative_id"])
     assert [doc["id"] for _, doc in specs] == ["MKT-000001"] and len(others) == 1
+    # The old pipeline asks what a listing claims; the target checks every listing in any case.
+    old = WritePolicy(InMemoryTestDriveTransport(initial_files=files), profile=PROFILES[CURRENT])
     with pytest.raises(PermissionDeniedError, match="does not say"):
+        old.check_completion(mkt["initiative_id"], RECORDS["initiative"])
+    with pytest.raises(PermissionDeniedError, match="no current file manifest"):
         policy(files).check_completion(mkt["initiative_id"], RECORDS["initiative"])
 
 
@@ -316,11 +321,12 @@ def secret_records() -> dict[str, Any]:
 def test_drive_client_reads_do_not_leak_owner_only_records() -> None:
     client = DriveMemoryClient(InMemoryTestDriveTransport(initial_files=secret_records()))
     seo = client.enforcer.auth_authority.issue_principal(SEO)
-    with pytest.raises(PermissionDeniedError, match="not cleared"):
+    with pytest.raises(PermissionDeniedError, match="may not read this checkpoint"):
         client.load_checkpoint("pre-update-X", seo)
     with pytest.raises(PermissionDeniedError, match="not cleared"):
         client.read_path("02 - Shared Business Knowledge/KB-000001.json", seo)
-    assert client.get_pending_approvals(seo) == []
+    with pytest.raises(PermissionDeniedError, match="may not read this folder"):
+        client.get_pending_approvals(seo)
     found = client.get_context(seo, initiative_id="INIT-000001", knowledge_ids=["KB-000001"])
     assert not found["initiative"] and not found["applicable_decisions"]
     assert "KB-000001" not in str(found)

@@ -12,7 +12,8 @@ from core.config import REPO_ROOT
 from core.exceptions import RegistryError
 
 COS = "agents/chief-of-staff"
-SEO = "agents/seo-marketplace"
+SEO = "agents/seo-aeo-listing-optimizer"
+DIRECTOR = "agents/product-director"
 CUSTOMER = "agents/customer-intelligence"
 POLICY = "governance/agent-registry-policy.yaml"
 
@@ -38,8 +39,8 @@ def edit(repo: Path, path: str, old: str, new: str) -> None:
 def test_current_definitions_pass(repo: Path):
     registry = load(repo)
     assert len(registry) == 15
-    assert sum(a.status == "active" for a in registry.list_agents()) == 6
-    assert "daily-triage-and-reconciliation" in registry.get("agent-chief-of-staff").assigned_workflows
+    assert sum(a.status == "active" for a in registry.list_agents()) == 9
+    assert "owner-approval-inbox-triage" in registry.get("agent-chief-of-staff").assigned_workflows
 
 
 CASES = {
@@ -50,20 +51,20 @@ CASES = {
     "bad version": (SEO, "IDENTITY.md", "version: 1.0.0", "version: latest", "not MAJOR.MINOR.PATCH"),
     "bad yaml shape": (SEO, "TOOLS.yaml", "authorized_tools:\n", "authorized_tools: []\nignored:\n", "authorized_tools must be a mapping"),
     # hierarchy
-    "missing target": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: agent-ghost", "reports_to unknown actor"),
-    "self reference": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: agent-seo-marketplace", "reports_to cycle"),
-    "cycle": (COS, "IDENTITY.md", "reports_to: owner", "reports_to: agent-seo-marketplace", "reports_to cycle"),
-    "two roots": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: owner", "exactly one agent reporting to a human, found 2"),
-    "skill as manager": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: skill-educational-quality-assurance", "reports_to unknown actor"),
+    "missing target": (SEO, "IDENTITY.md", "reports_to: agent-product-director", "reports_to: agent-ghost", "reports_to unknown actor"),
+    "self reference": (SEO, "IDENTITY.md", "reports_to: agent-product-director", "reports_to: agent-seo-aeo-listing-optimizer", "reports_to cycle"),
+    "cycle": (COS, "IDENTITY.md", "reports_to: owner", "reports_to: agent-seo-aeo-listing-optimizer", "reports_to cycle"),
+    "two roots": (SEO, "IDENTITY.md", "reports_to: agent-product-director", "reports_to: owner", "exactly one agent reporting to a human, found 2"),
+    "skill as manager": (SEO, "IDENTITY.md", "reports_to: agent-product-director", "reports_to: skill-educational-quality-assurance", "reports_to unknown actor"),
     "inactive orchestrator": (COS, "IDENTITY.md", "status: active", "status: retired", "must be active"),
     # delegation
     "unauthorized delegation": (SEO, "TOOLS.yaml", "authorized_tools:\n", "authorized_tools:\n  subagent_orchestration:\n    permissions: [delegate_task]\n    targets: [agent-customer-intelligence]\n", "is not allowed to delegate"),
-    "unknown target": (COS, "TOOLS.yaml", "      - agent-seo-marketplace\n", "      - agent-ghost\n", "unknown orchestration target 'agent-ghost'"),
-    "unlisted report": (COS, "TOOLS.yaml", "      - agent-seo-marketplace\n", "", "does not list active direct report"),
+    "unknown target": (DIRECTOR, "TOOLS.yaml", "      - agent-seo-aeo-listing-optimizer\n", "      - agent-ghost\n", "unknown orchestration target 'agent-ghost'"),
+    "unlisted report": (DIRECTOR, "TOOLS.yaml", "      - agent-seo-aeo-listing-optimizer\n", "", "does not list active direct report"),
     "retired target": (SEO, "IDENTITY.md", "status: active", "status: retired", "delegates to retired agent"),
     "planned target": (SEO, "IDENTITY.md", "status: active", "status: planned", "delegates to planned agent"),
-    "not a direct report": (SEO, "IDENTITY.md", "reports_to: agent-chief-of-staff", "reports_to: agent-customer-intelligence", "which is not a direct report"),
-    "delegation cycle": (SEO, "TOOLS.yaml", "authorized_tools:\n", "authorized_tools:\n  subagent_orchestration:\n    permissions: [delegate_task]\n    targets: [agent-seo-marketplace]\n", "Delegation cycle"),
+    "not a direct report": (SEO, "IDENTITY.md", "reports_to: agent-product-director", "reports_to: agent-customer-intelligence", "which is not a direct report"),
+    "delegation cycle": (SEO, "TOOLS.yaml", "authorized_tools:\n", "authorized_tools:\n  subagent_orchestration:\n    permissions: [delegate_task]\n    targets: [agent-seo-aeo-listing-optimizer]\n", "Delegation cycle"),
     # authority
     "unknown tool": (SEO, "TOOLS.yaml", "  google_docs:", "  payment_gateway:", "tool 'payment_gateway' is not allowed"),
     "undefined tool": ("governance", "agent-registry-policy.yaml", "  etsy_read_only: {status: active", "  other: {status: active", "tool 'etsy_read_only' is not defined"),
@@ -78,11 +79,11 @@ CASES = {
     "path escape": (SEO, "TOOLS.yaml", '"03 - Active Initiatives/"', '"03 - Active Initiatives/../01 - Business Constitution/"', "is not allowed"),
     # workflows
     "no steps": (COS, "WORKFLOWS.yaml", "    steps:", "    stages:", "has no steps"),
-    "shared workflow id": (SEO, "WORKFLOWS.yaml", "id: listing-audit-and-deliverable-verification", "id: daily-triage-and-reconciliation", "already defined by"),
+    "shared workflow id": (SEO, "WORKFLOWS.yaml", "id: optimizer-listing-audit-and-deliverable-verification", "id: owner-approval-inbox-triage", "already defined by"),
     # documents
-    "identifier drift": (SEO, "IDENTITY.md", "**Identifier:** `agent-seo-marketplace`", "**Identifier:** `agent-seo`", "Identifier line does not match"),
-    "manager drift": (SEO, "IDENTITY.md", "**Reports To:** `agent-chief-of-staff`", "**Reports To:** `agent-customer-intelligence`", "'Reports To' does not match"),
-    "direct report drift": (COS, "IDENTITY.md", "  - `agent-seo-marketplace`\n", "", "direct reports differ"),
+    "identifier drift": (SEO, "IDENTITY.md", "**Identifier:** `agent-seo-aeo-listing-optimizer`", "**Identifier:** `agent-seo`", "Identifier line does not match"),
+    "manager drift": (SEO, "IDENTITY.md", "**Reports To:** `agent-product-director`", "**Reports To:** `agent-customer-intelligence`", "'Reports To' does not match"),
+    "direct report drift": (DIRECTOR, "IDENTITY.md", "  - `agent-seo-aeo-listing-optimizer`\n", "", "direct reports differ"),
     "readme gap": (SEO, "README.md", "](./SOUL.md)", "](SOUL)", "does not link SOUL.md"),
     "ghost mention": (SEO, "AGENTS.md", "`agent-chief-of-staff`", "`agent-ghost`", "unregistered agent 'agent-ghost'"),
 }

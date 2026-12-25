@@ -54,7 +54,7 @@ def test_skill_manifest_inventory_paths_digests_and_frontmatter():
             assert row["agents"] == ["agent-chief-of-staff"]
         if fm["scope"] == "independent_on_demand":
             assert fm["commissioned_by"] == ["agent-chief-of-staff"]
-            assert row["agents"] == ["skill-educational-quality-assurance", "agent-independent-qa"]
+            assert row["agents"] == ["agent-independent-qa"]
         if "eight governance fields" in body:
             for key in manifest["owner_packet_keys"]:
                 assert f"`{key}`" in body

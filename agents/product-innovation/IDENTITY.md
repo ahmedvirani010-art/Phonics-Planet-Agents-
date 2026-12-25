@@ -2,7 +2,7 @@
 id: agent-product-innovation
 name: Product Innovation Agent
 version: 1.0.0
-status: active
+status: deprecated
 reports_to: agent-chief-of-staff
 department: product-innovation
 phase: 1

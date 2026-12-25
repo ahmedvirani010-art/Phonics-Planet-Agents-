@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from core.exceptions import PermissionDeniedError
-from core.pipeline_profiles import CURRENT, PROFILES, active_profile, profile_for
+from core.pipeline_profiles import CURRENT, PHASE_1, PROFILES, active_profile, profile_for
 from core.write_policy import WritePolicy, check_handoff_route
 from integrations.google_drive.drive_memory import InMemoryTestDriveTransport
 from services.validation_service import ValidationService
@@ -37,9 +37,10 @@ def refused(world: World, agent: str, record: dict[str, Any], folder: str | None
     assert world.files() == before
 
 
-def test_the_target_rules_are_written_but_not_in_force():
-    assert active_profile().workflow_id == CURRENT and not active_profile().target
-    assert not WritePolicy(InMemoryTestDriveTransport()).profile.target
+def test_the_target_rules_are_in_force():
+    assert active_profile().workflow_id == PHASE_1 and active_profile().target
+    assert WritePolicy(InMemoryTestDriveTransport()).profile.target
+    assert not profile_for(CURRENT).target  # the old set stays for switching back
     assert profile_for("something-unknown").target  # unknown gets the strict set
 
 
@@ -493,8 +494,8 @@ def test_a_contract_without_target_rights_gives_none():
     from core.write_policy import load_contract
 
     contract = load_contract()
-    today = layers_in_force(contract)
-    assert today == contract["drive_layers"]  # nothing changes before the switch
+    before = layers_in_force(contract, False)
+    assert before == contract["drive_layers"] != layers_in_force(contract)
     later = layers_in_force({**contract, "from_switch": {}}, True)
     assert not any(set(roles) - {"chief_of_staff", "owner"} for roles in later.values())
     with pytest.raises(GovernanceViolationError):
