@@ -294,6 +294,15 @@ def collect(root: Path = REPO_ROOT) -> list[Finding]:
         _stage(root, found, "references", lambda: check_references(root, reports))
         _stage(root, found, "test reach", lambda: check_test_reach(files, reports["graph.json"]))
         _stage(root, found, "inventory findings", lambda: _inventory_findings(reports))
+    _stage(
+        root,
+        found,
+        "external integrations",
+        lambda: [
+            _located(root, "PP206", e, "governance/permission-contract.yaml")
+            for e in validate_external_integrations(root)
+        ],
+    )
     _stage(root, found, "docs", lambda: [_located(root, "PP303", e, "docs") for e in check_docs(root)])
     _stage(root, found, "secrets", lambda: check_secrets(root, files))
     _stage(root, found, "imports", lambda: check_imports(root, files), "pyproject.toml")
@@ -305,6 +314,55 @@ def collect(root: Path = REPO_ROOT) -> list[Finding]:
     else:
         found += waived
     return sorted(found, key=Finding.sort_key)
+
+
+def validate_external_integrations(root: Path = REPO_ROOT) -> list[str]:
+    """The permission contract, the action table and each TOOLS.yaml must give the same rights."""
+    contract = root / "governance" / "permission-contract.yaml"
+    if not contract.is_file():
+        return []
+    section = (yaml.safe_load(contract.read_text(encoding="utf-8")) or {}).get("external_integrations")
+    if not isinstance(section, dict):
+        return []
+
+    from core.agent_actions import ActionTable
+    from core.config import DEFAULT_PLAYWRIGHT_ALLOWED_DOMAINS
+    from integrations.registry import PROVIDER_ACTION, contract_permissions
+
+    errors: list[str] = []
+    rows = ActionTable.load(root).rows
+    by_agent: dict[str, set[str]] = {}
+    for capability, agents in sorted(contract_permissions(root).items()):
+        needed = PROVIDER_ACTION.get(capability.partition(".")[0])
+        for agent in sorted(agents):
+            by_agent.setdefault(agent, set()).add(capability)
+            if needed not in rows.get(agent, {}).get("actions", ()):
+                errors.append(f"'{agent}' is given '{capability}' without the action it needs")
+
+    for path in sorted((root / "agents").glob("*/TOOLS.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        tool = (data.get("authorized_tools") or {}).get("canonical_integrations") or {}
+        declared, agent = set(tool.get("capabilities") or []), data.get("agent_id")
+        expected = by_agent.get(agent, set())
+        if declared != expected:
+            errors.append(
+                f"TOOLS.yaml drift for '{agent}': declared={sorted(declared)} "
+                f"vs permission-contract.yaml={sorted(expected)}"
+            )
+
+    domains = (section.get("playwright") or {}).get("allowed_domains") or []
+    if set(domains) != set(DEFAULT_PLAYWRIGHT_ALLOWED_DOMAINS):
+        errors.append("The browser's allowed domains differ between core/config.py and the contract")
+
+    # Detect unexpected duplicate legacy integration directories.
+    integrations_dir = root / "integrations"
+    allowed_dirs = {"command_centre", "google_drive", "plugins", "etsy", "playwright", "canva", "profittree", "__pycache__"}
+    if integrations_dir.is_dir():
+        for child in sorted(p for p in integrations_dir.iterdir() if p.is_dir()):
+            if child.name not in allowed_dirs:
+                errors.append(f"Unexpected or legacy integration directory detected: {child}")
+
+    return errors
 
 
 def validate_repository(root: Path = REPO_ROOT) -> list[str]:

@@ -155,6 +155,14 @@ flowchart TB
 | `integrations/command_centre/gateway.py` | `ExecutiveCommandCentre`: owner view and owner actions ([contract](../contracts/executive-command-centre-contract.md)) |
 | `integrations/google_drive/transport.py` | In-memory, local-folder, read-only CLI and single-writer transports |
 | `integrations/plugins/registry.py` | Plugin manifest loading. No runtime caller |
+| `integrations/base.py` | Adapter, capability and result types |
+| `integrations/registry.py` | `ToolRegistry`: authorisation, approvals and audit for external tools. No runtime caller |
+| `integrations/audit.py` | Hash-chained integration audit store |
+| `integrations/bootstrap.py` | Builds the registry and adapters |
+| `integrations/etsy/adapter.py` | Etsy, read only |
+| `integrations/playwright/adapter.py` | Allowlisted public web research |
+| `integrations/canva/adapter.py` | Canva over MCP |
+| `integrations/profittree/adapter.py` | ProfitTree over MCP |
 | `scripts/governance/enforcer.py` | `GovernanceEnforcer`: signed sessions, owner approvals and the single-use execution ledger |
 | `scripts/validation/schema_validator.py` | Schema and lifecycle validation used by `DriveMemoryClient` |
 | `scripts/validation/validate_repo.py` | Integrity gate; fails on critical or high findings |

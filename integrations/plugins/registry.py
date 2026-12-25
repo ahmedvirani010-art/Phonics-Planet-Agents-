@@ -101,5 +101,8 @@ class PluginRegistry:
             raise PluginError(f"Plugin '{name}' is deprecated")
         return plugin
 
+    def list_plugins(self) -> tuple[PluginDefinition, ...]:
+        return tuple(self._plugins[name] for name in sorted(self._plugins))
+
     def __len__(self) -> int:
         return len(self._plugins)

@@ -15,6 +15,10 @@
 | [MEM-04 and 05 report](./architecture/mem-04-05-completion-report.md) | historical |
 | [MEM-06 to 08 report](./architecture/mem-06-08-implementation-report.md) | historical |
 | [MEM-06 to 08 audit](./architecture/mem-06-08-remediation-audit.md) | historical |
+| [INT-01 integration architecture](./architecture/int-01-integration-architecture.md) | current |
+| [Integration setup and operations](./integrations/setup-and-operations.md) | current |
+| [INT-01 acceptance report](./integrations/legacy-and-acceptance-report.md) | historical |
+| [PR 35 remediation report](./integrations/pr-35-remediation-report.md) | historical |
 | [SYS-01 audit](./architecture/sys-01-system-integrity-audit.md) | historical |
 | [SYS-02 change record](./architecture/sys-02-legacy-removal.md) | historical |
 | [SYS-03 change record](./architecture/sys-03-agent-integrity.md) | historical |

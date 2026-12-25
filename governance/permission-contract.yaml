@@ -120,3 +120,23 @@ prohibited_without_owner_approval:
   - permanent_file_deletion
   - git_remote_push
   - architecture_or_permission_expansion
+
+# The only list of agents that may call an outside service (integrations/registry.py reads it).
+# An agent also needs status active and the matching action in agent-actions.yaml. All reading only.
+external_integrations:
+  etsy:
+    agents:
+      agent-opportunity-intelligence: [get_shop, list_shop_listings, get_listing, search_public_listings]
+      agent-seo-aeo-listing-optimizer: [get_shop, list_shop_listings, get_listing, search_public_listings]
+      agent-performance-analyst: [get_shop, list_shop_listings]
+    own_shop_only: [agent-performance-analyst]
+  playwright:
+    agents:
+      agent-opportunity-intelligence: [fetch_page]
+      agent-customer-intelligence: [fetch_page]
+    allowed_domains: [etsy.com, teacherspayteachers.com, pinterest.com, reddit.com, quora.com]
+  # The design gives no agent these two. An entry here opens nothing until the design changes.
+  canva:
+    agents: {}
+  profittree:
+    agents: {}

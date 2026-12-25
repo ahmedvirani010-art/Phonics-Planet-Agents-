@@ -24,6 +24,12 @@ authorized_tools:
     restrictions:
       - read_only_no_listing_edits
       - own_public_listings_only
+  canonical_integrations:
+    permissions: [invoke_listed_capabilities]
+    capabilities: [etsy.get_shop, etsy.list_shop_listings]
+    restrictions:
+      - read_only_data_only
+      - own_shop_only
 
 prohibited_tools_or_actions:
   - self_approval_of_educational_qa

@@ -18,6 +18,7 @@ tools:
   etsy_read_only: {status: active, provider: host connector or browser, use: Public listings and reviews.}
   learning_commons: {status: active, provider: host connector, use: Read-only learning standards.}
   subagent_orchestration: {status: active, provider: host, use: Delegation to direct reports.}
+  canonical_integrations: {status: active, provider: integrations/registry.py, use: Read-only calls to Etsy and allowlisted public pages.}
 
 # The most the permission contract may give each role, and what it must keep owner-only.
 contract_limits:
@@ -192,6 +193,9 @@ authority_levels:
           - read_public_listings_and_pricing_benchmarks
           - read_public_listings_tags_and_shop_catalog
         required_restrictions: [read_only_no_listing_edits]
+      canonical_integrations:
+        permissions: [invoke_listed_capabilities]
+        required_restrictions: [read_only_data_only]
       learning_commons:
         permissions: [read_standards]
         required_restrictions: [read_only_data_only]

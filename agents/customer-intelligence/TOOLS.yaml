@@ -29,6 +29,11 @@ authorized_tools:
     permissions: [read_reviews_and_public_listings]
     restrictions:
       - read_only_no_listing_edits
+  canonical_integrations:
+    permissions: [invoke_listed_capabilities]
+    capabilities: [playwright.fetch_page]
+    restrictions:
+      - read_only_data_only
 
 prohibited_tools_or_actions:
   - self_approval_of_educational_qa
